@@ -71,6 +71,11 @@ const scheduleOpen = ref(true)
 
 const selectedScripts = ref([]) // row objects
 const casesExecuteConfig = ref({})
+/** 环境绑定数据缓存（/env/list 原始结构 {应用ID: {节点类型: [{env_id, env_name}]}}）：
+ *  “涉及环境”列反显与第三环节环境选项共享，按应用增量补查，避免重复请求 */
+const envBindsCache = ref({})
+/** 表单会话序号：每次打开抽屉自增，作为第三环节组件 key（会话内增减脚本不重挂载，跨会话重置内存态） */
+const formSession = ref(0)
 // 任务级数据源开关(AutoTestTaskModel.dataset_enabled 独立字段)：ExecConfigModal 内开关变化时同步
 const datasetEnabled = ref(false)
 const scriptPickerRef = ref(null)
@@ -108,8 +113,8 @@ watch(selectedCaseIds, (ids) => {
   const cfg = { ...casesExecuteConfig.value }
   const idSet = new Set(ids.map(String))
   for (const key of Object.keys(cfg)) {
-    // 顶层全局配置(env_mode/env_id)不属于用例键，清理时必须跳过，否则编辑回显与保存均丢失全局环境
-    if (key === 'env_mode' || key === 'env_id') continue
+    // 顶层环境模式(env_mode)不属于用例键，清理时必须跳过
+    if (key === 'env_mode') continue
     if (!idSet.has(key)) delete cfg[key]
   }
   casesExecuteConfig.value = cfg
@@ -211,21 +216,21 @@ function validateStep2() {
   if (execConfigRef.value?.validateConfigPayload && !execConfigRef.value.validateConfigPayload({ actionLabel: '保存' })) {
     return false
   }
-  // 新结构：顶层携带全局环境绑定ID(env_id)，各用例仅含 execute_count/involve_env_ids/steps_execute_config
+  // 顶层仅环境模式(env_mode)落库，各用例仅含 execute_count/involve_env_ids/steps_execute_config
   const cfgRoot = casesExecuteConfig.value || {}
-  // 多环境模式下全局 env_id 可空：任一用例已选步骤环境即视为环境配置完备
+  // 全局环境仅前端消费不落库：任一用例已选步骤环境即视为环境配置完备
   const hasCaseEnv = selectedCaseIds.value.some((cid) => {
     const ids = cfgRoot[String(cid)]?.involve_env_ids
     return Array.isArray(ids) && ids.length > 0
   })
-  if (!cfgRoot.env_id && !hasCaseEnv) {
-    window.$message?.warning?.('请完善环境与数据源配置（全局环境与步骤配置）')
+  if (!hasCaseEnv) {
+    window.$message?.warning?.('请完善环境与数据源配置（步骤环境配置）')
     return false
   }
   for (const cid of selectedCaseIds.value) {
     const cfg = cfgRoot[String(cid)]
     if (!cfg?.steps_execute_config) {
-      window.$message?.warning?.('请完善环境与数据源配置（全局环境与步骤配置）')
+      window.$message?.warning?.('请完善环境与数据源配置（步骤环境配置）')
       return false
     }
   }
@@ -248,18 +253,15 @@ function goPrev() {
 function onCasesExecConfigsUpdate(configsMap) {
   if (!configsMap || typeof configsMap !== 'object') return
   
-  // 新结构：configsMap 顶层包含环境配置(env_mode/env_id)；数据源开关为任务表独立字段
+  // configsMap 顶层仅环境模式(env_mode)；全局环境仅前端消费，不回传不落库
   const next = { ...casesExecuteConfig.value }
   
-  // 保存顶层的全局配置：env_mode/env_id；数据源开关为任务表独立字段，不在 cases_execute_config 中
   if (configsMap.env_mode) next.env_mode = configsMap.env_mode
-  // 显式处理 null：多环境模式下全局环境可被清空，必须同步置空，避免提交旧绑定的残留值
-  if ('env_id' in configsMap) next.env_id = configsMap.env_id ?? null
   
   // 处理每个用例的配置
   for (const [key, cfg] of Object.entries(configsMap)) {
     // 跳过顶层字段
-    if (key === 'env_mode' || key === 'env_id') continue
+    if (key === 'env_mode') continue
     
     const prev = next[key] || {}
     const script = selectedScripts.value.find((r) => Number(r.case_id) === Number(key))
@@ -309,6 +311,7 @@ function resetState() {
   scheduleOpen.value = true
   selectedScripts.value = []
   casesExecuteConfig.value = {}
+  envBindsCache.value = {}
   datasetEnabled.value = false
   editOriginalName = ''
   editOriginalProject = null
@@ -330,9 +333,14 @@ async function fillScriptInvolveEnvs() {
     .map((row) => Number(row.case_project?.project_id ?? row.project_id))
     .filter((n) => Number.isFinite(n) && n > 0))]
   try {
-    const res = await api.listEnvNames({ project_id: projectIds })
+    const missing = projectIds.filter((pid) => envBindsCache.value[String(pid)] == null)
+    if (missing.length) {
+      const res = await api.listEnvNames({ project_id: missing })
+      const data = res?.data && typeof res.data === 'object' ? res.data : {}
+      envBindsCache.value = { ...envBindsCache.value, ...data }
+    }
     const nameById = new Map()
-    Object.values(res?.data || {}).forEach((byType) => {
+    Object.values(envBindsCache.value).forEach((byType) => {
       Object.values(byType || {}).forEach((binds) => {
         if (!Array.isArray(binds)) return
         binds.forEach((bind) => {
@@ -366,7 +374,12 @@ async function loadTaskDetail() {
     const caseIds = Array.isArray(d.task_case_ids) ? d.task_case_ids : []
 
     const rawCfg = d.cases_execute_config && typeof d.cases_execute_config === 'object' ? d.cases_execute_config : {}
-    casesExecuteConfig.value = { ...rawCfg }
+    // 剥离存量残留的顶层全局环境键（env_id/env_name等）：顶层仅 env_mode 与数字用例键合法，避免透传后端被校验拒绝
+    const loadedCfg = { ...rawCfg }
+    Object.keys(loadedCfg).forEach((key) => {
+      if (key !== 'env_mode' && !/^\d+$/.test(key)) delete loadedCfg[key]
+    })
+    casesExecuteConfig.value = loadedCfg
     // 任务级数据源开关回显
     datasetEnabled.value = !!d.dataset_enabled
 
@@ -452,6 +465,7 @@ watch(
       return
     }
     resetState()
+    formSession.value += 1
     // 编辑模式：加载任务详情并回显已选脚本
     // 新增模式：初始化状态，暂未绑定脚本，无须回显已选脚本
     if (props.taskId != null && props.taskId !== '') {
@@ -477,11 +491,9 @@ async function handleSubmit() {
   const caseIds = selectedCaseIds.value
   const casesCfgPayload = {}
   
-  // 新结构：顶层包含全局配置 env_mode/env_id（只存绑定ID）；数据源开关为任务表独立字段 dataset_enabled
+  // 顶层仅环境模式(env_mode)落库；全局环境仅前端消费不提交，数据源开关为任务表独立字段 dataset_enabled
   const cfgRoot = casesExecuteConfig.value || {}
   casesCfgPayload.env_mode = cfgRoot.env_mode || 'single'
-  const globalEnvId = Number(cfgRoot.env_id)
-  casesCfgPayload.env_id = Number.isFinite(globalEnvId) && globalEnvId > 0 ? globalEnvId : null
   
   // 每个用例的配置：只提交引用键（involve_env_ids + steps_execute_config），involve_envs 仅前端展示用
   for (const cid of caseIds) {
@@ -687,13 +699,14 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
             <div v-else class="exec-config-wrap">
               <ExecConfigModal
                 ref="execConfigRef"
-                :key="selectedCaseIds.join(',')"
+                :key="formSession"
                 embedded
                 :case-ids="selectedCaseIds"
                 :project-options="projectOptions"
                 :saved-configs="casesExecuteConfig"
                 :current-step="currentStep"
                 :dataset-enabled="datasetEnabled"
+                :env-binds="envBindsCache"
                 @update:configs="onCasesExecConfigsUpdate"
                 @update:dataset-enabled="(v) => (datasetEnabled = v)"
               />

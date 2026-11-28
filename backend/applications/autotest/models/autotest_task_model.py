@@ -37,7 +37,6 @@ class AutoTestTaskModel(ScaffoldModel, MaintainMixin, TimestampMixin, StateModel
     # cases_execute_config 存储为Dict[str, Any]格式, 如下（执行配置只存引用键，名称/地址由执行期解析）：
     # {
     #     "env_mode": "single/multiple",
-    #     "env_id": 12,              # 全局环境绑定ID
     #     "<case_id>": {
     #         "execute_count": 1,
     #         "involve_env_ids": [12],   # 用例级涉及环境绑定ID

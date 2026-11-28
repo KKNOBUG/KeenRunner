@@ -61,7 +61,8 @@
  *
  * 嵌入式（任务向导）：传 caseIds + savedConfigs，聚合多脚本步骤环境行，
  * 统一全局环境与数据源开关，通过 update:configs 回传
- * { env_mode, env_id, [caseId]: { execute_count, involve_env_ids, steps_execute_config } }（只含引用键）
+ * { env_mode, [caseId]: { execute_count, involve_env_ids, steps_execute_config } }（只含引用键）
+ * 全局环境仅前端消费（选择后按同名换算刷满行级），不落库；编辑回显全局为空，行级按已存绑定ID反显
  */
 import { computed, provide, reactive, ref, watch } from 'vue'
 import {
@@ -88,6 +89,8 @@ const props = defineProps({
   currentStep: { type: Number, default: 0 },
   /** 任务级数据源开关初始状态(AutoTestTaskModel.dataset_enabled 独立字段) */
   datasetEnabled: { type: Boolean, default: false },
+  /** 父组件预加载的环境绑定数据（/env/list 原始结构 {应用ID: {节点类型: [{env_id, env_name}]}}），命中应用免重复请求 */
+  envBinds: { type: Object, default: () => ({}) },
 })
 
 const emit = defineEmits(['update:config', 'update:configs', 'update:dataset-enabled'])
@@ -98,6 +101,8 @@ const debugLoading = defineModel('debugLoading', { type: Boolean, default: false
 const embeddedLoading = ref(false)
 /** 嵌入式：避免 init 与 emit 互相触发导致重复请求（值为 caseId 或 caseIds 拼接） */
 const embeddedInitCaseId = ref(null)
+/** 已完成初始化的用例集合键：同一集合反复进入第三环节不重复拉取步骤树与环境数据 */
+const embeddedInitializedKey = ref(null)
 let embeddedSkipConfigEmit = false
 /** 恢复 savedConfig 时跳过 watcher，由 init 末尾统一拉取数据集，避免重复请求 */
 let suppressDatasetAutoFetch = false
@@ -436,7 +441,8 @@ const deriveGlobalEnvOptions = () => {
 }
 
 /** 环境选项加载：/env/list 提供绑定ID→名称（跨应用按名称换算的依据），
- *  /env/query 提供配置字典（判断某环境是否配置了某 log级标识），两请求并行且互不阻断 */
+ *  /env/query 提供配置字典（判断某环境是否配置了某 log级标识），两请求并行且互不阻断；
+ *  父组件预加载数据（envBinds）命中的应用不再请求 /env/list，仅补查缺失应用 */
 const loadEnvOptionsForContext = async () => {
   const project_ids = debugApps.value.map((x) => Number(x.project_id)).filter((x) => Number.isFinite(x))
   if (!project_ids.length) {
@@ -449,11 +455,15 @@ const loadEnvOptionsForContext = async () => {
   envLoading.value = true
   try {
     const config_modes = collectReferencedConfigModes()
+    const preloaded = props.envBinds && typeof props.envBinds === 'object' ? props.envBinds : {}
+    const missingIds = project_ids.filter((pid) => preloaded[String(pid)] == null)
     const [envListRes, cfgRes] = await Promise.all([
-      api.listEnvNames({ project_id: project_ids }).catch((e) => {
-        console.error('加载环境绑定失败', e)
-        return null
-      }),
+      missingIds.length
+        ? api.listEnvNames({ project_id: missingIds }).catch((e) => {
+          console.error('加载环境绑定失败', e)
+          return null
+        })
+        : Promise.resolve(null),
       api.queryEnvConfigClassifiedByProjects({
         project_ids,
         ...(config_modes.length ? { config_modes } : {}),
@@ -462,7 +472,12 @@ const loadEnvOptionsForContext = async () => {
         return null
       }),
     ])
-    const byProject = envListRes?.data && typeof envListRes.data === 'object' ? envListRes.data : {}
+    const mergedBinds = { ...preloaded, ...(envListRes?.data && typeof envListRes.data === 'object' ? envListRes.data : {}) }
+    // 仅保留本次聚合行涉及的应用，避免缓存中无关应用混入全局选项兜底
+    const byProject = {}
+    project_ids.forEach((pid) => {
+      if (mergedBinds[String(pid)] != null) byProject[String(pid)] = mergedBinds[String(pid)]
+    })
     const nameById = new Map()
     const bindsByProject = {}
     Object.entries(byProject).forEach(([pid, byType]) => {
@@ -539,7 +554,8 @@ const rowBucketType = (row) => row?.config_bucket || 'app'
  * 解析行实际生效的环境绑定ID。
  * - 多环境：行选绑定优先，未选回落全局；
  * - 单环境：全局绑定ID；全局绑定不属于行所属应用/节点类型时，按环境名称换算该应用同节点类型的同名绑定，
- *   换算不到返回 null（由缺失校验标红提示）。
+ *   换算不到返回 null（由缺失校验标红提示）；
+ * - 全局为空（编辑回显默认态）：回落行级已存绑定ID，避免重保存清空已保存配置。
  */
 const resolveRowEnvId = (row) => {
   const globalIdRaw = Number(debugGlobalEnvId.value)
@@ -548,7 +564,10 @@ const resolveRowEnvId = (row) => {
     const picked = Number(row.env_id)
     if (Number.isFinite(picked) && picked > 0) return picked
   }
-  if (globalId == null) return null
+  if (globalId == null) {
+    const saved = Number(row?.env_id)
+    return Number.isFinite(saved) && saved > 0 ? saved : null
+  }
   const type = rowBucketType(row)
   const binds = envBindsByProject.value[String(row.project_id)]?.[type] || []
   if (binds.some((bind) => Number(bind.env_id) === globalId)) return globalId
@@ -872,9 +891,18 @@ const getDatasetPayloadPart = () => {
   return part
 }
 
+/** 任一行已有绑定ID（编辑回显注入或行级手选）：全局环境为空时据此放行，缺失明细由 collectExecConfigMissingRows 拦截 */
+const hasAnyRowEnvId = () => {
+  const bags = debugRows.value
+  return [...bags.apiRows, ...bags.dbRows, ...bags.redisRows, ...bags.fileRows].some((row) => {
+    const n = Number(row?.env_id)
+    return Number.isFinite(n) && n > 0
+  })
+}
+
 const confirmExecConfigBeforeRun = async (actionLabel, runAction) => {
-  // 多环境模式下行级环境独立生效，全局环境可为空；单环境模式必须选全局环境
-  if (debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value) {
+  // 全局环境可空（编辑回显回落行级已存值）；单环境模式且无任何行级环境时才提示选择全局
+  if (debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value && !hasAnyRowEnvId()) {
     window.$message?.warning?.('请选择全局环境')
     return
   }
@@ -1012,27 +1040,12 @@ provide(
     }),
 )
 
-/** 回显顶层环境配置：存储枚举 single/multiple，UI 内部值 single/multi；存量 env_name 按名称匹配代表绑定 */
+/** 回显顶层环境模式：存储枚举 single/multiple，UI 内部值 single/multi；全局环境不落库，回显恒为空由用户重选 */
 const applySavedConfig = (cfg) => {
   if (!cfg || typeof cfg !== 'object') return
   if (cfg.env_mode === 'multiple' || cfg.env_mode === 'single') {
     debugEnvMode.value = cfg.env_mode === 'single' ? 'single' : 'multi'
   }
-  let globalId = Number(cfg.env_id)
-  if (!Number.isFinite(globalId) || globalId <= 0) {
-    const legacyName = typeof cfg.env_name === 'string' ? cfg.env_name : ''
-    const matched = legacyName ? debugEnvOptions.value.find((opt) => opt.label === legacyName) : null
-    globalId = matched ? Number(matched.value) : null
-  }
-  if (globalId == null || !Number.isFinite(globalId) || globalId <= 0) return
-  // 选项按环境名称去重（value 为代表绑定ID）：已保存绑定不在选项中时按名称换算，换算不到则留空由用户重选
-  if (debugEnvOptions.value.some((opt) => Number(opt.value) === globalId)) {
-    debugGlobalEnvId.value = globalId
-    return
-  }
-  const envName = envNameById.value.get(globalId)
-  const fallback = envName ? debugEnvOptions.value.find((opt) => opt.label === envName) : null
-  debugGlobalEnvId.value = fallback ? fallback.value : null
 }
 
 /** 多脚本：按 savedConfigs 中各 case 的 steps_execute_config 精确定位行 targets 还原环境（同一 mode 的多行可各选不同环境） */
@@ -1082,13 +1095,12 @@ const applySavedStepsEnv = () => {
   applyTo(debugRows.value.fileRows, 'file')
 }
 
-/** 多脚本回显：顶层环境配置(env_mode/env_id) + 首个匹配脚本的用例级配置 */
+/** 多脚本回显：顶层环境模式 + 首个匹配脚本的用例级配置（全局环境不落库，不参与回显） */
 const pickSavedConfigForCases = (ids) => {
   const map = props.savedConfigs && typeof props.savedConfigs === 'object' ? props.savedConfigs : null
   if (map) {
     const topLevelConfig = {
       env_mode: map.env_mode,
-      env_id: map.env_id,
     }
     for (const cid of ids) {
       const cfg = map[String(cid)]
@@ -1108,12 +1120,11 @@ const collectInvolveEnvIds = (stepsConfig) => [...new Set(
     .filter((n) => Number.isFinite(n) && n > 0),
 )].sort((a, b) => a - b)
 
-/** 单脚本嵌入式回传：只含引用键（env_mode/env_id + steps_execute_config），数据源由任务表字段独立承载 */
+/** 单脚本嵌入式回传：只含引用键（env_mode + steps_execute_config），全局环境与数据源不落库 */
 const buildConfigPayload = () => {
   const stepsConfig = buildStepExecConfigMap()
   const payload = {
     env_mode: debugEnvMode.value === 'multi' ? 'multiple' : 'single',
-    env_id: debugGlobalEnvId.value ?? null,
     steps_execute_config: stepsConfig,
   }
   if (debugExecDataSourceEnabled.value && debugExecDatasetSelectedIds.value.length) {
@@ -1127,7 +1138,6 @@ const buildConfigsPayload = () => {
   const ids = resolveEmbeddedCaseIds()
   const out = {
     env_mode: debugEnvMode.value === 'multi' ? 'multiple' : 'single',
-    env_id: debugGlobalEnvId.value ?? null,
   }
   for (const cid of ids) {
     const stepsConfig = buildStepExecConfigMap(cid)
@@ -1143,8 +1153,8 @@ const buildConfigsPayload = () => {
 }
 
 const validateConfigPayload = ({ silent = false, actionLabel = '保存' } = {}) => {
-  // 多环境模式下行级环境独立生效（缺失由 collectExecConfigMissingRows 拦截），且全局环境已置灰可能为空，不在此强制
-  if (debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value) {
+  // 全局环境可空（编辑回显回落行级已存值）；单环境模式且无任何行级环境时才提示选择全局
+  if (debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value && !hasAnyRowEnvId()) {
     if (!silent) window.$message?.warning?.('请选择全局环境')
     return false
   }
@@ -1174,9 +1184,8 @@ const initEmbeddedCases = async () => {
   embeddedSkipConfigEmit = true
   suppressDatasetAutoFetch = true
   try {
-    const bags = []
     const quoteStepsMapAll = {}
-    
+
     // 使用 /build_splice_tree 接口批量获取多用例步骤树
     const res = await api.spliceStepTree({ case_ids: ids })
     const { details, indexes } = res?.data || {}
@@ -1206,8 +1215,8 @@ const initEmbeddedCases = async () => {
       })
     })
     
-    // 根据 indexes 拆分各用例的步骤树，并插入环境信息
-    for (const cid of ids) {
+    // 根据 indexes 拆分各用例的步骤树并注入环境信息；用例间并行加载引用步骤，避免串行等待
+    const caseResults = await Promise.all(ids.map(async (cid) => {
       const caseIndexes = indexes[String(cid)] || []
       const caseSteps = caseIndexes.map(idx => {
         const step = details[idx]
@@ -1227,9 +1236,10 @@ const initEmbeddedCases = async () => {
       const execSourceSteps = caseSteps.map(mapBackendStep).filter(Boolean)
       const quoteStepsMap = {}
       await loadQuoteStepsForList(execSourceSteps, quoteStepsMap)
-      Object.assign(quoteStepsMapAll, quoteStepsMap)
-      bags.push(collectDebugRows(execSourceSteps, quoteStepsMap, cid))
-    }
+      return { bag: collectDebugRows(execSourceSteps, quoteStepsMap, cid), quoteStepsMap }
+    }))
+    const bags = caseResults.map((r) => r.bag)
+    caseResults.forEach((r) => Object.assign(quoteStepsMapAll, r.quoteStepsMap))
     
     execCtx.value = {
       sourceSteps: [],
@@ -1260,6 +1270,7 @@ const initEmbeddedCases = async () => {
       // 任务向导仅开关控制数据源，无需拉取数据集名称列表
       if (!isAggregatedEmbedded.value) await fetchDebugExecDatasetNames({ force: true })
     }
+    embeddedInitializedKey.value = ids.join(',')
   } catch (e) {
     console.error('加载用例执行配置失败', e)
     if (!props.embedded) return
@@ -1283,12 +1294,13 @@ watch(
     { immediate: true },
   )
 
-// 监听父组件的 currentStep，进入第三步骤时才初始化
+// 监听父组件的 currentStep，进入第三步骤时才初始化；同一用例集合已初始化过则复用内存态，不重复请求
 watch(
     () => props.currentStep,
     (step) => {
       if (!props.embedded) return
       if (step === 2 && embeddedInitCaseId.value) {
+        if (embeddedInitializedKey.value === embeddedInitCaseId.value) return
         initEmbeddedCases()
       }
     },

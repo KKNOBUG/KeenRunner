@@ -53,12 +53,11 @@ class AutoTestTaskCaseExecuteConfig(BaseModel):
 
 
 class AutoTestTaskCasesExecuteConfig(BaseModel):
-    """任务级用例执行配置：顶层环境配置env_mode/env_id，加上指向AutoTestTaskCaseExecuteConfig的动态case_id键。"""
+    """任务级用例执行配置：顶层环境模式env_mode，加上指向AutoTestTaskCaseExecuteConfig的动态case_id键。"""
 
     model_config = ConfigDict(extra="allow")
 
     env_mode: AutoTestEnvMode = Field(AutoTestEnvMode.SINGLE, description="环境模式")
-    env_id: Optional[int] = Field(None, ge=1, description="全局环境绑定ID")
 
     @model_validator(mode="after")
     def _validate_case_configs(self):

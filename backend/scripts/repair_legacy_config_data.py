@@ -62,7 +62,7 @@ _REPO_ROOT = os.path.dirname(_BACKEND_DIR)
 _ENV_TYPE_ALIAS = {"app": "app", "database": "database", "db": "database", "redis": "redis", "file": "file"}
 _REQUEST_STEP_TYPES = ("HTTP请求", "TCP请求")  # step_type 落库为枚举中文描述
 _STEP_DROP_KEYS = ("env_name", "config_name", "config_host", "config_port", "database_name")
-_TOP_LEVEL_KEYS = ("env_mode", "env_id")
+_TOP_LEVEL_KEYS = ("env_mode",)
 
 
 def _load_env_defaults() -> dict:
@@ -329,7 +329,7 @@ def repair_tasks(ctx: RepairContext):
                 new_cfg[case_key] = case_cfg
                 continue
             if not str(case_key).isdigit() or not isinstance(case_cfg, dict):
-                changed = True  # 废弃顶层键（env_name/env_ids等）与非用例键一律剔除
+                changed = True  # 废弃顶层键（env_id/env_name/env_ids等）与非用例键一律剔除
                 continue
             case_cfg = dict(case_cfg)
             steps = case_cfg.get("steps_execute_config") or {}
