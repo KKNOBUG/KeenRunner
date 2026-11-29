@@ -158,21 +158,26 @@ class StepDebugService:
             log: Callable[[str], None],
     ) -> List[StepVariablesBase]:
         """
-        解析初始变量池占位符并回写查找字典。
+        按声明顺序逐项解析初始变量池占位符并回写查找字典。
 
         :param initial_var_models: 初始变量列表
         :param merged_lookup: 可变查找字典（就地更新）
         :param log: 日志回调
         :return: 解析后的finished_variables
         """
-        finished_variables: List[StepVariablesBase] = AutoTestToolService.resolve_placeholders(
-            value=initial_var_models,
-            logger_object=log,
-            finished_variables={},
-        )
-        for item in finished_variables:
-            if isinstance(item, StepVariablesBase) and item.key and item.key.strip():
-                merged_lookup[item.key] = item.value
+        # 逐项解析后立即追加进finished_variables并回写merged_lookup，后项的${ref}据此读到前项已求值结果，
+        # 与执行引擎resolve_session_variables_in_order同口径，避免被引用变量的函数占位符被再次执行
+        finished_variables: List[StepVariablesBase] = []
+        for item in initial_var_models:
+            resolved_value: Any = AutoTestToolService.resolve_placeholders(
+                value=item.value,
+                logger_object=log,
+                finished_variables=finished_variables,
+            )
+            resolved_item: StepVariablesBase = item.model_copy(update={"value": resolved_value})
+            finished_variables.append(resolved_item)
+            if resolved_item.key and resolved_item.key.strip():
+                merged_lookup[resolved_item.key] = resolved_item.value
         return finished_variables
 
     @staticmethod
