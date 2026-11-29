@@ -57,7 +57,7 @@
  *   - ensureQuoteStepsLoaded: 仅 debug，打开前 await 加载 quoteStepsMap
  *   - buildDebugExecutePayload(step_exec_config_map, datasetPart): 调试专用请求体
  *
- * defineExpose: openRun(ctx), openDebug(ctx)
+ * defineExpose: openRun(ctx), openDebug(ctx), validateConfigPayload, refreshEmbeddedCases
  *
  * 嵌入式（任务向导）：传 caseIds + savedConfigs，聚合多脚本步骤环境行，
  * 统一全局环境与数据源开关，通过 update:configs 回传
@@ -1159,6 +1159,11 @@ const buildConfigsPayload = () => {
 }
 
 const validateConfigPayload = ({ silent = false, actionLabel = '保存' } = {}) => {
+  // 重建进行中或尚未按当前用例集合初始化成功时拒绝提交，避免校验并写入旧步骤树快照
+  if (props.embedded && (embeddedLoading.value || embeddedInitializedKey.value !== resolveEmbeddedCaseIds().join(','))) {
+    if (!silent) window.$message?.warning?.('执行配置尚未加载完成，请稍后重试')
+    return false
+  }
   // 全局环境可空（编辑回显回落行级已存值）；有请求行且单环境模式无任何行级环境时才提示选择全局
   if (hasAnyConfigRow() && debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value && !hasAnyRowEnvId()) {
     if (!silent) window.$message?.warning?.('请选择全局环境')
@@ -1342,11 +1347,23 @@ watch(
   { deep: true },
 )
 
+/** 用例在其他页签保存后按最新步骤树重建环境行：正在第三环节立即重建，否则下次进入时重建；
+ *  已选环境由父组件 savedConfigs 实时快照还原，执行次数等任务级配置不受影响 */
+const refreshEmbeddedCases = () => {
+  if (!props.embedded || !resolveEmbeddedCaseIds().length) return
+  if (props.currentStep === 2) {
+    initEmbeddedCases()
+  } else {
+    embeddedInitializedKey.value = null
+  }
+}
+
 /* 父组件 index.vue：execConfigModalRef.value?.openRun / openDebug；任务向导父组件提交前调用 validateConfigPayload 校验配置完整性 */
 defineExpose({
   openDebug,
   openRun,
   validateConfigPayload,
+  refreshEmbeddedCases,
 })
 </script>
 

@@ -3,7 +3,7 @@
  * 新增/编辑任务 — 三步向导
  * 0 任务与调度信息配置 → 1 脚本与执行次数配置 → 2 环境与数据源信息配置
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import {
   NButton,
   NCard,
@@ -33,6 +33,7 @@ import {
   scheduleStateFromExpr,
 } from '@/utils/common/schedule'
 import ExecConfigModal from '@/views/autotest/steps/components/ExecConfigModal.vue'
+import { subscribeCaseSaved } from '@/utils/common/caseEditorSync'
 import ScheduleConfig from './ScheduleConfig.vue'
 import ScriptSelectModal from './ScriptSelectModal.vue'
 import SelectedScriptTable from './SelectedScriptTable.vue'
@@ -457,15 +458,45 @@ async function loadTaskDetail() {
   }
 }
 
+/** 其他页签保存了已选脚本：刷新脚本行展示字段（执行次数/涉及环境为任务本地态，保留不覆盖），
+ *  并让第三环节按最新步骤树重建环境行（步骤增删/改选配置后需重新保存任务才会刷新执行配置快照） */
+async function onCaseSavedInOtherTab({ case_id: caseId }) {
+  const id = Number(caseId)
+  const row = selectedScripts.value.find((r) => Number(r.case_id) === id)
+  if (!row) return
+  let freshName = row.case_name
+  try {
+    const res = await api.getApiTestcaseList({ page: 1, page_size: 10, state: 0, case_ids: [id] })
+    const fresh = (Array.isArray(res?.data) ? res.data : []).find((r) => Number(r.case_id) === id)
+    if (fresh) {
+      freshName = fresh.case_name
+      selectedScripts.value = selectedScripts.value.map((r) =>
+        Number(r.case_id) === id
+          ? { ...fresh, execute_count: r.execute_count, involve_envs: r.involve_envs }
+          : r,
+      )
+    }
+  } catch (e) {
+    console.error('同步脚本最新信息失败', e)
+  }
+  execConfigRef.value?.refreshEmbeddedCases?.()
+  window.$message?.info?.(`脚本「${freshName}」已在其他页签保存，任务内信息已同步`)
+}
+
+let unsubscribeCaseSaved = null
+
 watch(
   () => props.show,
   async (visible) => {
     if (!visible) {
+      unsubscribeCaseSaved?.()
+      unsubscribeCaseSaved = null
       resetState()
       return
     }
     resetState()
     formSession.value += 1
+    unsubscribeCaseSaved = subscribeCaseSaved(onCaseSavedInOtherTab)
     // 编辑模式：加载任务详情并回显已选脚本
     // 新增模式：初始化状态，暂未绑定脚本，无须回显已选脚本
     if (props.taskId != null && props.taskId !== '') {
@@ -473,6 +504,11 @@ watch(
     }
   },
 )
+
+onUnmounted(() => {
+  unsubscribeCaseSaved?.()
+  unsubscribeCaseSaved = null
+})
 
 async function handleSubmit() {
   if (!(await validateStep0())) {

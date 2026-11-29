@@ -3,6 +3,7 @@
  * 添加脚本面板（可折叠 Card，样式对齐用例编辑 Request/Response）：展开后查询并勾选，勾选即添加
  */
 import { computed, h, nextTick, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   NCollapse,
   NCollapseItem,
@@ -17,6 +18,7 @@ import {
 import CrudTable from '@/components/table/CrudTable.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import { formatDateTime } from '@/utils'
+import { resolveCaseEditorHref } from '@/utils/common/caseEditorSync'
 import api from '@/api'
 
 const props = defineProps({
@@ -26,6 +28,20 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['add', 'remove'])
+
+const router = useRouter()
+
+/** 用例名称超链接：新浏览器页签打开用例编辑，任务抽屉保持打开 */
+function renderCaseNameLink(row) {
+  const href = resolveCaseEditorHref(router, row)
+  const name = row.case_name || '-'
+  if (!href) return h('span', name)
+  return h(
+    'a',
+    { class: 'case-name-link', href, target: '_blank', rel: 'noopener', title: '在新页签打开用例编辑' },
+    name,
+  )
+}
 
 const expandedNames = ref([])
 const tableRef = ref(null)
@@ -196,6 +212,9 @@ const columns = computed(() => {
       width: 220,
       align: 'center',
       ellipsis: { tooltip: true },
+      render(row) {
+        return renderCaseNameLink(row)
+      },
     },
     {
       title: '用例属性',
@@ -543,6 +562,22 @@ defineExpose({ collapse })
 
 :deep(.case-tags-cell-trigger) {
   max-width: 100%;
+}
+
+:deep(.case-name-link) {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: #2080f0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:deep(.case-name-link:hover) {
+  color: #4098fc;
 }
 
 :deep(.case-tags-more) {

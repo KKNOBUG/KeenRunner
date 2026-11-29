@@ -62,8 +62,12 @@ export async function handleDownloadError(err, fallback = '下载失败') {
         if (unauthorized) {
                 // 动态引入避免utils与store之间的循环依赖
                 const { useUserStore } = await import('@/store')
-                useUserStore().clearSession()
-                window.$message?.error('登录已过期，请重新登录', { keepAliveOnHover: true })
+                const { getToken } = await import('@/utils/auth/token')
+                // 仅在仍持有token时清理会话并提示一次；登出后并发到达的401不再重复清理/提示/跳转
+                if (getToken()) {
+                        useUserStore().clearSession()
+                        window.$message?.error('登录已过期，请重新登录', { keepAliveOnHover: true })
+                }
                 return
         }
         window.$message?.error(body?.message || err?.message || fallback, { keepAliveOnHover: true })

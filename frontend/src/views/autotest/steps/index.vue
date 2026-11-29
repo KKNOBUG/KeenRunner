@@ -296,7 +296,7 @@ import {
   useMessage
 } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
-import {formatDateTime, renderIcon} from '@/utils'
+import {formatDateTime, getToken, renderIcon} from '@/utils'
 import AppPage from "@/components/page/AppPage.vue";
 import CaseInfoPanel from './components/CaseInfoPanel.vue'
 import StepSourceJsonPanel from './components/StepSourceJsonPanel.vue'
@@ -319,6 +319,7 @@ import ApiAssertEditor from "@/views/autotest/assert_controller/index.vue";
 import ApiExtractEditor from "@/views/autotest/extract_controller/index.vue";
 import api from "@/api";
 import { awaitPendingDataSourceSaves } from '@/composables/step-editor/pendingDataSourceSaves'
+import { broadcastCaseSaved } from '@/utils/common/caseEditorSync'
 import { mapBackendStep, forEachStep } from './utils/stepTreeMap'
 import { resolveCaseIdFromSteps, toPositiveCaseId } from './utils/prepareCaseExecute'
 import {
@@ -1171,6 +1172,8 @@ const {
 })
 
 const { isDirty, markSaved: markDirtySaved, markLoaded: markDirtyLoaded, reset: resetDirty, confirmIfDirty } = useDirtyCheck(buildSourceJsonFromMemoryTree)
+// 新挂载实例不继承上一实例的脏基准，避免重挂载后加载失败时空树对比旧快照误判脏
+resetDirty()
 
 // 离开「用例编辑」路由时拦截未保存改动。
 // 注意：仅「切换标签」选离开时必须保活内存态，不可在此强制刷新/resetDirty，
@@ -1197,6 +1200,8 @@ watch(
     () => tagsStore.tags.map((t) => t.path),
     (tagPaths, prevTagPaths) => {
       if (!Array.isArray(prevTagPaths)) return
+      // 登出清空页签（token已移除）不做关签重置，避免无token重挂载引发请求风暴
+      if (!getToken()) return
       const removed = prevTagPaths.filter(
           (path) => !tagPaths.includes(path) && String(path).startsWith('/autotest/steps'),
       )
@@ -1455,6 +1460,11 @@ const handleSaveAll = async () => {
           })
         }
       }
+
+      // 通知同源其他页签（如任务向导）该用例已保存，订阅方据此刷新已选脚本与环境配置
+      broadcastCaseSaved(
+        toPositiveCaseId(caseId.value) ?? toPositiveCaseId(res?.data?.cases?.success_detail?.[0]?.case_id),
+      )
 
       // 公共家族(公共脚本/公共接口)不允许使用数据源：树保存成功后真正解绑（清空步骤指针 + 软删数据源记录）。
       // 必须在树保存之后执行，否则树保存会用非空指针把已清空的列重新写回。

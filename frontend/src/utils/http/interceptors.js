@@ -100,8 +100,11 @@ export async function resReject(error) {
   if (isUnauthorized) {
     const code = data?.code ?? status
     const message = '登录已过期，请重新登录'
-    useUserStore().clearSession()
-    window.$message?.error(message, { keepAliveOnHover: true })
+    // 仅在仍持有token时清理会话并提示一次；登出后并发到达的401不再重复清理/提示/跳转
+    if (getToken()) {
+      useUserStore().clearSession()
+      window.$message?.error(message, { keepAliveOnHover: true })
+    }
     return Promise.reject({ code, message, error: data || error.response })
   }
 

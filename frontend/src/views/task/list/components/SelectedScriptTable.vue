@@ -4,15 +4,31 @@
  * 执行次数默认 1，双击单元格可编辑
  */
 import { computed, h, nextTick, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { NButton, NCollapse, NCollapseItem, NInputNumber, NTag, NTooltip } from 'naive-ui'
 import CrudTable from '@/components/table/CrudTable.vue'
 import { formatDateTime, renderIcon } from '@/utils'
+import { resolveCaseEditorHref } from '@/utils/common/caseEditorSync'
 
 const props = defineProps({
   scripts: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['remove', 'update:execute-count'])
+
+const router = useRouter()
+
+/** 脚本名称超链接：新浏览器页签打开用例编辑，任务抽屉保持打开 */
+function renderCaseNameLink(row) {
+  const href = resolveCaseEditorHref(router, row)
+  const name = row.case_name || '-'
+  if (!href) return h('span', name)
+  return h(
+    'a',
+    { class: 'case-name-link', href, target: '_blank', rel: 'noopener', title: '在新页签打开用例编辑' },
+    name,
+  )
+}
 
 const tableRef = ref(null)
 const expandedNames = ref(['selected'])
@@ -237,6 +253,9 @@ const columns = computed(() => {
       key: 'case_name',
       minWidth: 140,
       ellipsis: { tooltip: true },
+      render(row) {
+        return renderCaseNameLink(row)
+      },
     },
     {
       title: '所属应用',
@@ -393,6 +412,22 @@ const columns = computed(() => {
 
 :deep(.case-tags-cell-trigger) {
   max-width: 100%;
+}
+
+:deep(.case-name-link) {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  color: #2080f0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+:deep(.case-name-link:hover) {
+  color: #4098fc;
 }
 
 :deep(.case-tags-more) {
