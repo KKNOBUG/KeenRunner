@@ -122,7 +122,8 @@
           </div>
 
           <div class="exec-config-right overlay-scroll">
-            <div v-if="!panel.debugSelectedProjectId" class="exec-config-empty">请选择应用</div>
+            <div v-if="panel.debugApps.length === 0" class="exec-config-empty">暂无可配置的请求步骤</div>
+            <div v-else-if="!panel.debugSelectedProjectId" class="exec-config-empty">请选择应用</div>
             <template v-else>
               <div v-if="panel.debugApiRowsForSelected.length" class="exec-config-section">
                 <div class="exec-config-section-title">

@@ -900,9 +900,15 @@ const hasAnyRowEnvId = () => {
   })
 }
 
+/** 是否存在可配置的请求行（API/数据库/Redis/文件）；仅含用户变量/Python/断言/提取等步骤时无请求行，全局环境选择不参与校验 */
+const hasAnyConfigRow = () => {
+  const bags = debugRows.value
+  return bags.apiRows.length > 0 || bags.dbRows.length > 0 || bags.redisRows.length > 0 || bags.fileRows.length > 0
+}
+
 const confirmExecConfigBeforeRun = async (actionLabel, runAction) => {
-  // 全局环境可空（编辑回显回落行级已存值）；单环境模式且无任何行级环境时才提示选择全局
-  if (debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value && !hasAnyRowEnvId()) {
+  // 全局环境可空（编辑回显回落行级已存值）；有请求行且单环境模式无任何行级环境时才提示选择全局
+  if (hasAnyConfigRow() && debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value && !hasAnyRowEnvId()) {
     window.$message?.warning?.('请选择全局环境')
     return
   }
@@ -1153,8 +1159,8 @@ const buildConfigsPayload = () => {
 }
 
 const validateConfigPayload = ({ silent = false, actionLabel = '保存' } = {}) => {
-  // 全局环境可空（编辑回显回落行级已存值）；单环境模式且无任何行级环境时才提示选择全局
-  if (debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value && !hasAnyRowEnvId()) {
+  // 全局环境可空（编辑回显回落行级已存值）；有请求行且单环境模式无任何行级环境时才提示选择全局
+  if (hasAnyConfigRow() && debugEnvMode.value !== 'multi' && !debugGlobalEnvId.value && !hasAnyRowEnvId()) {
     if (!silent) window.$message?.warning?.('请选择全局环境')
     return false
   }
