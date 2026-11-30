@@ -127,28 +127,28 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
 
     async def create_config(self, config_in: AutoTestEnvConfigCreate, scope: DataScope) -> AutoTestEnvConfigModel:
         """
-        创建环境配置；同应用同节点同名配置复用逻辑标识，同名软删记录在写权限内恢复启用。
+        创建环境配置并复用同名逻辑标识，同名软删配置仅在写权限内恢复。
 
-        :param config_in: 环境配置创建schema（project_id/env_name/env_type 用于解析绑定，env_name 不落配置表，project_id/env_type 冗余回填）
+        :param config_in: 环境配置创建参数
         :param scope: 数据权限上下文
-        :return: 配置ORM实例
+        :return: 创建或恢复后的配置实例
         :raises ParameterException: 配置名称或环境名称为空
-        :raises NotFoundException: 所属应用/环境绑定不存在或已软删
-        :raises NoPermissionException: 应用或环境归属不在当前用户可操作范围
-        :raises DataAlreadyExistsException: 同绑定下已存在启用态同名配置，或 host/port 重复
-        :raises DataBaseStorageException: 落库失败（索引冲突或关联数据无效）
+        :raises NotFoundException: 所属应用或环境绑定不存在或已软删
+        :raises NoPermissionException: 应用、环境或配置归属不在当前用户可操作范围
+        :raises DataAlreadyExistsException: 同环境已存在启用同名配置，或主机、端口、数据库名称冲突
+        :raises DataBaseStorageException: 唯一索引冲突或并发冲突
         """
         env_type = config_in.env_type
         project_id = int(config_in.project_id)
         config_name = config_in.config_name.strip()
-        # schema 只约束必填，空白名称会绕过改名与唯一性判断直接落库，入口必须拦截
+        # 空白名称会绕过同名判断，服务层需在落库前拒绝
         if not config_name:
             error_message: str = "新增环境配置失败, 参数[config_name]不允许为空"
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
         # 密码只接受RSA密文，明文传递在服务层入口拒绝
         self._assert_password_payload(config_in.config_password, env_type, is_update=False)
-        # B级父资源校验：应用必须可读，向后挂载的配置才能被当前用户感知
+        # 先校验应用可读性，避免创建当前用户不可见的配置
         await load_readable_project(scope, project_id)
 
         env_bind = await self._get_or_create_env_bind(
@@ -166,8 +166,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         )
         payload.update({"env_bind_id": env_bind.id, "state": 0})
         try:
-            # 锁定同应用同节点的全部启用绑定行：创建/恢复与改名在该维度串行，
-            # 保证“按名查逻辑配置—落库”之间不被并发写入穿透（设计 5.2）
+            # 绑定行锁串行化同应用同节点的创建、恢复与改名，防止同名配置分裂为多个逻辑组
             async with in_transaction():
                 await self._lock_project_type_binds(project_id, env_type)
                 existing = await self.model.filter(
@@ -185,7 +184,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                         raise NoPermissionException(message=error_message)
                     payload.pop("created_user", None)
                     if existing.config_mode:
-                        # 恢复沿用原逻辑标识；同组启用行存在时以现有写法为准（设计 5.6）
+                        # 恢复时沿用原逻辑标识，并以同组启用实例的名称写法为准
                         sibling_names: List[str] = await self.model.filter(
                             config_mode=existing.config_mode,
                             state=0,
@@ -193,7 +192,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                         payload["config_mode"] = existing.config_mode
                         payload["config_name"] = sibling_names[0] if sibling_names else existing.config_name
                     else:
-                        # 批次空隙遗留的空标识行：按同名启用行解析或就地补标识，避免分裂第二组逻辑配置
+                        # 兼容空标识存量行，按同名配置解析或补齐逻辑标识
                         mode, canonical_name = await self._resolve_config_mode(
                             project_id=project_id,
                             env_type=env_type,
@@ -206,7 +205,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                     await self._assert_host_unique(env_bind_id=env_bind.id, env_type=env_type, mapped=payload, exclude_id=existing.id)
                     return await self.update(id=existing.id, obj_in=payload)
 
-                # 同应用同节点下同名配置共享一个逻辑标识，名称取已有写法（设计 5.2/5.9）
+                # 同名配置共享逻辑标识，并沿用组内已有名称写法
                 mode, canonical_name = await self._resolve_config_mode(
                     project_id=project_id,
                     env_type=env_type,
@@ -227,7 +226,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             )
             raise DataBaseStorageException(message=error_message) from e
         except OperationalError as e:
-            # 事务内的批量写入不经过基类的死锁转换，这里统一兜底
+            # 事务内的锁冲突统一转换为业务存储异常
             errno: Optional[int] = self._deadlock_errno(e)
             if errno in (1213, 1205):
                 error_message = "新增环境配置失败, 操作存在并发冲突"
@@ -241,48 +240,44 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
 
     async def update_config(self, config_in: AutoTestEnvConfigUpdate, scope: DataScope, ) -> Tuple[AutoTestEnvConfigModel, str, Dict[str, Any]]:
         """
-        更新环境配置：按 config_id 或 config_code 定位，改名时同步该逻辑配置的全部启用实例。
+        更新环境配置并在改名时同步同组启用实例。
 
-        :param config_in: 环境配置更新schema
+        :param config_in: 环境配置更新参数
         :param scope: 数据权限上下文
-        :return: (更新后的配置实例, 环境名称, 绑定维度信息)；绑定维度供响应序列化复用，避免重复查询
+        :return: 更新后的配置实例、环境名称和包含project_id与env_type的绑定维度信息
         :raises ParameterException: 定位参数缺失、应用或节点与绑定不匹配、环境已下线、名称为空
         :raises NotFoundException: 配置或关联环境绑定不存在
-        :raises NoPermissionException: 配置归属人不在写范围
-        :raises DataAlreadyExistsException: 同绑定内 host 重复，或改名目标名称被同应用同节点下其他逻辑配置占用（含软删记录）
-        :raises DataBaseStorageException: 落库失败或并发冲突
+        :raises NoPermissionException: 主配置归属人不在写范围
+        :raises DataAlreadyExistsException: 主机信息冲突，或目标名称被同应用同节点下其他逻辑组占用（含软删记录）
+        :raises DataBaseStorageException: 唯一索引冲突或并发冲突
         """
-        # 所属应用、环境与节点类型在创建时确定，更新时不再接受变更；
-        # 不改名时仅更新当前配置的地址/端口/账密/备注等，改名时同步该逻辑配置的全部启用实例
-        # 定位参数二选一，缺失时直接拒绝，避免无效查询
         config_id: Optional[int] = config_in.config_id
         config_code: Optional[str] = config_in.config_code
         if not config_id and not config_code:
             error_message = "更新环境配置失败, 参数[config_id, config_code]不允许同时为空"
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
-        # 优先按主键定位，未传主键时回退配置编码
+
         if config_id:
             instance = await self.get_by_id(config_id=config_id, on_error=True, state__not=1)
         else:
             instance = await self.get_by_code(config_code=config_code, on_error=True, state__not=1)
             config_id = instance.id
 
-        # 只有归属人在写范围内的用户才能修改主配置
+        # 权限只校验主配置归属，同组实例同步改名时不逐个校验创建人
         await scope.load_owners([instance.created_user])
         if not scope.can_write(instance.created_user):
             error_message = f"更新环境配置失败, 配置[{instance.config_name}]创建人[{instance.created_user}]不在当前用户可操作范围内"
             LOGGER.error(error_message)
             raise NoPermissionException(message=error_message)
 
-        # 回查所属绑定，环境与节点以创建时的绑定为准；一次join取回环境名，响应序列化不再重复查询
+        # 关联查询环境名称，供冲突提示与响应序列化复用
         bind = await AutoTestEnvBindModel.filter(id=instance.env_bind_id).select_related("env_enum").first()
         if not bind:
             raise NotFoundException(message="配置关联的环境信息不存在")
         # 环境已下线时不再允许修改，避免改动不可见数据
         if bind.state != 0:
-            raise ParameterException(message="配置关联的环境已下线, 不允许修改")
-        # 环境名已随绑定 join 取回，改名冲突文案与响应序列化共用，不再重复查库
+            raise ParameterException(message="配置关联的环境信息已下线")
         env_name: str = bind.env_enum.env_name if bind.env_enum else ""
         # 所属应用不可变更
         if config_in.project_id is not None and int(config_in.project_id) != int(bind.project_id):
@@ -296,14 +291,14 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         # 应用与环境是配置的父资源，更新前仍校验可读
         await load_readable_project(scope, int(bind.project_id))
         await assert_parent_readable(scope, ENV_TAG, bind, "环境")
-        # 提取落库字段，环境与节点字段不参与更新
+        # 所属应用、环境与节点不参与更新
         update_dict = config_in.model_dump(
             exclude_none=True,
             exclude_unset=True,
             exclude={"config_id", "config_code", "env_name", "project_id", "env_type", "env_id"},
         )
-        # 显式置空的可空字段回补，避免 exclude_none 丢弃导致库内旧值残留；
-        # config_password 不在回补列：未传/None表示不修改，清空只走空串免密信号
+        # 显式置空的可空字段必须回补，避免exclude_none丢弃后保留旧值；
+        # config_password例外：未传或None表示不修改，空串仅用于免密场景
         self.explicit_restored_null_fields(
             config_in,
             update_dict,
@@ -313,16 +308,15 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                 "is_no_password", "database_name", "database_type",
             ),
         )
-        # 与创建入口同口径：先 strip 再校验，避免带空白名称绕过同名判定（设计 5.2）
+        # 名称去除首尾空白后必须仍有值，确保同名判断与创建入口一致
         if "config_name" in update_dict:
             update_dict["config_name"] = str(update_dict["config_name"] or "").strip()
         config_name = update_dict.get("config_name", instance.config_name)
-        # 空名称会绕过改名判断直接落库，服务层必须兜底
         if not config_name:
             error_message = "更新环境配置失败, 参数[config_name]不允许为空"
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
-        # 逻辑标识决定改名同步范围；冗余维度随写入同步，空标识在事务锁内补齐
+        # 逻辑标识决定同步范围，应用与节点冗余字段随写入回填
         config_mode: str = str(instance.config_mode or "")
         update_dict["config_mode"] = config_mode
         update_dict["project_id"] = int(bind.project_id)
@@ -330,7 +324,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
 
         # 改名只同步名称，地址端口等具体信息只改当前配置
         is_renamed: bool = config_name != instance.config_name
-        # host 不是数据库唯一键，相关字段变化时需在事务内加锁后重查
+        # 主机地址不是数据库唯一键，需在事务锁内重查冲突
         host_changed: bool = (
                 ("config_host" in update_dict and update_dict["config_host"] != instance.config_host)
                 or ("config_port" in update_dict and update_dict["config_port"] != instance.config_port)
@@ -338,11 +332,11 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         )
         sync_count: int = 0
         try:
-            # 先锁同应用同节点绑定行（与创建/恢复互斥），改名时再锁同标识行
+            # 绑定行锁与创建、恢复互斥，改名时再锁定同组配置
             async with in_transaction():
                 await self._lock_project_type_binds(int(bind.project_id), env_type)
                 if not config_mode:
-                    # 批次空隙遗留的空标识在锁内补齐，避免与并发创建分裂出第二组逻辑配置
+                    # 空标识存量行在锁内补齐，避免并发创建分裂逻辑组
                     config_mode, _ = await self._resolve_config_mode(
                         project_id=int(bind.project_id),
                         env_type=env_type,
@@ -356,7 +350,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                     await self._assert_host_unique(
                         env_bind_id=bind.id,
                         env_type=env_type,
-                        # 未传的列回退主行值，避免只改 host 时丢失端口与库名条件
+                        # 未传字段回退主行值，保证主机冲突校验条件完整
                         mapped={
                             "config_host": update_dict.get("config_host", instance.config_host),
                             "config_port": update_dict.get("config_port", instance.config_port),
@@ -364,7 +358,6 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                         },
                         exclude_id=instance.id,
                     )
-                # 改名走同逻辑标识跨环境同步，其余场景按主行更新
                 if is_renamed:
                     updated, sync_count = await self._sync_config_mode_group_name(
                         instance=instance,
@@ -385,7 +378,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                 f"{traceback.format_exc()}"
             )
             raise DataBaseStorageException(message=error_message) from e
-        # 事务内的批量写入不经过基类的死锁转换，这里统一兜底
+        # 事务内的锁冲突统一转换为业务存储异常
         except OperationalError as e:
             errno: Optional[int] = self._deadlock_errno(e)
             if errno in (1213, 1205):
@@ -421,29 +414,27 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             env_name: str = "",
     ) -> Tuple[AutoTestEnvConfigModel, int]:
         """
-        配置改名：目标名被同应用、同节点类型下其他逻辑配置占用时拒绝；
-        目标名空闲时按逻辑标识同步全部启用实例。
+        同步修改同组启用配置的名称，目标名称被其他逻辑组占用时拒绝。
 
         :param instance: 待改名的主配置实例
         :param project_id: 配置所属应用ID
-        :param env_type: 配置所属节点类型，同步范围限定在该节点
-        :param config_mode: 逻辑配置标识，同步范围限定在该标识
-        :param update_dict: 已过滤的更新字段，config_name 为新名称
-        :param env_name: 主行所属环境名，冲突文案用（调用方已 join 取回，避免重复查库）
-        :return: (改名后的主配置实例, 同步的其他实例条数)
-        :raises DataAlreadyExistsException: 同应用同节点下已存在新名称配置，含软删记录
-        :raises DataBaseStorageException: 落库失败或并发冲突
+        :param env_type: 配置所属节点类型
+        :param config_mode: 同组配置共享的逻辑标识
+        :param update_dict: 主配置更新字段，config_name为目标名称
+        :param env_name: 主配置所属环境名称
+        :return: 更新后的主配置实例和同步的其他实例数量
+        :raises DataAlreadyExistsException: 目标名称被同应用同节点下其他逻辑组占用（含软删记录）
+        :raises DataBaseStorageException: 唯一索引冲突或并发冲突
         """
         new_config_name: str = update_dict["config_name"]
         instance_bind_id: int = int(instance.env_bind_id)
-        # 绑定行锁由调用方持有；这里锁定同标识启用行（主键升序），防止同组并发改名/删除穿插
+        # 调用方已持有绑定行锁，这里按主键顺序锁定同组配置，避免并发改名或删除穿插
         group_rows: List[AutoTestEnvConfigModel] = await self.model.filter(
             config_mode=config_mode,
             state__not=1,
         ).select_for_update().order_by("id").only("id")
         group_ids: List[int] = [int(row.id) for row in group_rows] or [int(instance.id)]
-        # 同环境同名会撞唯一键；其他环境同名会造成两个逻辑组共用展示名，均须拒绝。
-        # 禁止切换 config_mode 并入目标组，避免旧标识的用例、任务与压测引用失去可解析配置
+        # 冲突预检覆盖同应用同节点的其他逻辑组，防止切换标识后旧引用失效
         bind_ids: List[int] = list(await AutoTestEnvBindModel.filter(
             project_id=project_id,
             env_type=env_type,
@@ -458,7 +449,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             if int(conflict_config["env_bind_id"]) == instance_bind_id
         ]
         if same_bind_conflicts:
-            # 同环境启用行撞名称唯一键、软删行占用唯一键，均拒绝并点出环境
+            # 同环境的启用或软删同名记录都占用名称唯一键，拒绝时保留环境定位
             env_label: str = env_name or f"bind_id={instance_bind_id}"
             if any(int(conflict_config["state"]) == 1 for conflict_config in same_bind_conflicts):
                 env_label = f"{env_label}(含已删除记录)"
@@ -469,9 +460,9 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             error_message = f"更新环境配置失败, 配置名称[{new_config_name}]已存在，请更换名称后重试"
             LOGGER.error(error_message)
             raise DataAlreadyExistsException(message=error_message)
-        # group_ids 可能因空标识自愈而未包含主行，同步范围始终排除主行
+        # 空标识自愈后同组查询可能不含主行，同步范围始终排除主行
         sync_ids: List[int] = [cid for cid in group_ids if cid != int(instance.id)]
-        # 主行统一写入名称与其余字段，再按标识批量同步同组实例
+        # 其他字段只更新主行，同组其他实例仅同步名称
         updated = await self.update(id=instance.id, obj_in=update_dict)
         if sync_ids:
             await self.model.filter(
@@ -480,7 +471,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             ).update(
                 config_name=new_config_name,
                 updated_user=get_current_username() or updated.updated_user or instance.updated_user,
-                # 批量 update 不触发 auto_now，显式刷新更新时间
+                # 批量更新不触发auto_now，需显式刷新更新时间
                 updated_time=datetime.now(),
             )
         return updated, len(sync_ids)
@@ -491,13 +482,13 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             env_type: Union[AutoTestConfigNodeType, str],
     ) -> None:
         """
-        事务内锁定同应用同节点的全部启用绑定行，串行化该维度下的配置创建/恢复与改名。
+        事务内锁定同应用同节点的启用绑定行，串行化配置创建、恢复与改名。
 
         :param project_id: 应用ID
         :param env_type: 节点类型
         :return: None
         """
-        # 锁粒度是该应用该节点类型的绑定行（通常 1~4 行），只影响同维度并发写入；按主键升序加锁降低死锁概率
+        # 按主键升序加锁降低死锁概率，锁范围仅限同应用同节点的并发写入
         await AutoTestEnvBindModel.filter(
             project_id=project_id,
             env_type=env_type,
@@ -512,16 +503,16 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             config_name: str,
     ) -> Tuple[str, str]:
         """
-        按同应用+同节点+同名启用配置解析逻辑标识与组内统一写法。
+        解析同应用同节点下同名启用配置的逻辑标识与统一名称。
 
         :param project_id: 应用ID
         :param env_type: 节点类型
         :param config_name: 用户输入的配置名称
-        :return: (config_mode, 组内统一名称)
+        :return: 逻辑标识和组内统一名称
         """
-        # 经绑定表定位同维度全部配置行，不依赖冗余列（兼容批次空隙未回填的存量行）：
-        # 命中启用行复用其 config_mode 与名称写法；仅命中空标识行时以新标识就地补齐；
-        # 未命中生成新标识；调用方需已持有绑定行锁
+        # 通过绑定表定位配置，兼容冗余应用或节点字段未回填的存量行；
+        # 已有逻辑标识时直接复用，空标识行补齐，未命中时生成新标识；
+        # 调用方必须持有绑定行锁
         bind_ids: List[int] = list(await AutoTestEnvBindModel.filter(
             project_id=project_id,
             env_type=env_type,
@@ -537,7 +528,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                 return str(row["config_mode"]), str(row["config_name"])
         mode: str = unique_identify()
         if rows:
-            # 批次 1~2 之间旧逻辑写入的空标识行：就地补齐，避免同一名称分裂出第二组逻辑配置
+            # 空标识存量行就地补齐，避免同名配置分裂为多个逻辑组
             healed_ids: List[int] = [int(row["id"]) for row in rows]
             await self.model.filter(id__in=healed_ids).update(
                 config_mode=mode,
@@ -555,29 +546,25 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
 
     async def _assert_configs_not_referenced(self, targets: List[AutoTestEnvConfigModel]) -> None:
         """
-        校验环境配置删除后引用仍可解析：逻辑标识精确匹配，DB/Redis 操作保留旧名称兜底。
-
-        步骤/压测引用按 mode/名称定位、不绑定具体环境，同组（同应用同节点同名）仍有启用实例时
-        允许删除部分实例；仅当本次删除会清空整组（无任何存留启用实例）时才拒绝。
+        校验删除环境配置后被引用的逻辑组仍保留启用实例。
 
         :param targets: 待删除的环境配置实例列表
         :return: None
-        :raises NotFoundException: 配置关联的环境绑定已不存在
-        :raises DataAlreadyExistsException: 被引用配置所在逻辑组将被本次删除清空时拒绝删除
+        :raises NotFoundException: 配置关联的环境绑定不存在
+        :raises DataAlreadyExistsException: 本次删除将清空被引用逻辑组的全部启用实例
         """
-        # 步骤与压测接口按 request_config_mode 精确匹配（旧名称列已随迁移 32 删除），
-        # DB/Redis 的 operates 内仍可能残留未回填的 config_name，按同应用名称兜底；
-        # 同应用的配置合并扫描，单次取回引用行后在内存匹配，避免逐条查库
+        # 步骤与压测接口按逻辑标识匹配，数据库和Redis操作兼容旧名称引用；
+        # 按应用批量取回引用后在内存匹配，避免逐配置查库
         if not targets:
             return
-        # 延迟导入: autotest 服务层不在模块加载期依赖 performance 模块，避免初始化顺序耦合
+        # 延迟导入压测模型，避免模块初始化顺序耦合
         from backend.applications.performance.models.perf_api_model import PerfApiModel
 
         bind_map: Dict[int, int] = {
             obj.id: obj.project_id
             for obj in await AutoTestEnvBindModel.filter(id__in=[item.env_bind_id for item in targets])
         }
-        # 配置（mode/名称）只在所属应用的用例步骤与压测接口中生效，按项目归组后统一扫描
+        # 引用只在所属应用内生效，按应用分组后统一扫描
         targets_by_project: Dict[int, List[AutoTestEnvConfigModel]] = {}
         for instance in targets:
             project_id = bind_map.get(instance.env_bind_id)
@@ -586,7 +573,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             targets_by_project.setdefault(int(project_id), []).append(instance)
 
         for project_id, project_targets in targets_by_project.items():
-            # 目标行按 mode 与名称建索引：单个步骤/接口内多处引用同一配置只计一次，与“引用数”口径一致
+            # 单个步骤或接口内重复引用同一配置只计一次，避免夸大引用数
             mode_to_ids: Dict[str, List[int]] = defaultdict(list)
             name_to_ids: Dict[str, List[int]] = defaultdict(list)
             for target in project_targets:
@@ -595,7 +582,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                 if target.config_name:
                     name_to_ids[target.config_name].append(int(target.id))
 
-            # 步骤引用：请求配置按 mode 精确匹配，DB/Redis 操作按 mode 匹配并以旧名称兜底
+            # 步骤请求按标识匹配，数据库和Redis操作额外匹配旧名称
             step_counts: Dict[int, int] = {}
             case_ids = await AutoTestCaseModel.filter(case_project=project_id, state__not=1).values_list("id", flat=True)
             if case_ids:
@@ -626,7 +613,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                     for target_id in matched_ids:
                         step_counts[target_id] = step_counts.get(target_id, 0) + 1
 
-            # 压测接口引用：同应用启用接口按 mode 精确匹配（一次查询覆盖整组目标）
+            # 同应用压测接口一次查询覆盖本批目标
             perf_counts: Dict[int, int] = {}
             target_modes: List[str] = list(mode_to_ids)
             if target_modes:
@@ -645,13 +632,13 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             ]
             if not referenced_targets:
                 continue
-            # 同组存留判定：引用不绑定环境，删除后同组仍有启用实例即可继续解析，至少保留一个
+            # 引用不绑定具体环境，同组仍存留启用实例即可继续解析
             survivor_modes, survivor_names = await self._count_group_survivors(
                 project_id=project_id,
                 batch_targets=project_targets,
                 referenced=referenced_targets
             )
-            # 仅被引用行参与存留判定；未被引用行可直接删除，避免混批时误拦
+            # 仅被引用行需要存留判定，避免混合批量误拦未引用配置
             for target in referenced_targets:
                 target_id: int = int(target.id)
                 if target.config_mode:
@@ -683,12 +670,12 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             referenced: List[AutoTestEnvConfigModel],
     ) -> Tuple[Dict[str, int], Dict[str, int]]:
         """
-        统计被引用配置所属逻辑组在本次删除后的存留启用实例数（按绑定表定位，不依赖冗余列）。
+        统计本次删除后被引用逻辑组的存留启用实例数。
 
         :param project_id: 应用ID
-        :param batch_targets: 本批全部待删除配置（含未被引用行，一并从存留数中扣除）
-        :param referenced: 本批被引用的配置，用于确定需要统计的 mode/名称键
-        :return: (按 mode 的存留数, 按名称的存留数；名称键仅覆盖无 mode 的存量行)
+        :param batch_targets: 本批全部待删除配置
+        :param referenced: 本批被引用配置
+        :return: 按逻辑标识和名称分组的存留实例计数字典，名称仅用于无标识存量配置
         """
         mode_counts: Dict[str, int] = defaultdict(int)
         name_counts: Dict[str, int] = defaultdict(int)
@@ -696,6 +683,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         ref_names = {item.config_name for item in referenced if not item.config_mode and item.config_name}
         if not ref_modes and not ref_names:
             return mode_counts, name_counts
+        # 通过绑定表定位应用内配置，避免依赖可能未回填的冗余字段
         bind_ids = list(await AutoTestEnvBindModel.filter(project_id=project_id, state__not=1).values_list("id", flat=True))
         if not bind_ids:
             return mode_counts, name_counts
@@ -704,6 +692,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             conditions |= Q(config_mode__in=ref_modes)
         if ref_names:
             conditions |= Q(config_name__in=ref_names)
+        # 本批待删行全部扣除，避免把同事务内将删除的配置计为存留
         batch_ids = {int(item.id) for item in batch_targets}
         rows = await self.model.filter(env_bind_id__in=bind_ids, state=0).filter(conditions).values("id", "config_mode", "config_name")
         for row in rows:
@@ -717,15 +706,15 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
 
     async def delete_config(self, config_in: AutoTestEnvConfigTypedDelete, scope: DataScope) -> AutoTestEnvConfigModel:
         """
-        按节点类型物理删除环境配置；被引用且同组无其他启用实例可保留时禁止删除。
+        物理删除环境配置，被引用逻辑组没有存留启用实例时拒绝。
 
-        :param config_in: 删除入参
+        :param config_in: 环境配置删除参数
         :param scope: 数据权限上下文
         :return: 删除后的配置实例快照
         :raises ParameterException: 环境节点类型不匹配
         :raises NotFoundException: 配置或关联环境绑定不存在
         :raises NoPermissionException: 配置创建人不在当前用户可删除范围
-        :raises DataAlreadyExistsException: 配置被引用且同组将被清空
+        :raises DataAlreadyExistsException: 本次删除将清空被引用逻辑组的全部启用实例
         """
         instance = await self.get_by_id(config_id=config_in.config_id, on_error=True)
         bind = await AutoTestEnvBindModel.filter(id=instance.env_bind_id).first()
@@ -746,15 +735,15 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
 
     async def delete_configs(self, config_in: AutoTestEnvConfigDelete, scope: DataScope) -> int:
         """
-        根据ID或code列表批量软删除环境配置；软删与物理删同样要求被引用配置所在组至少保留一个启用实例。
+        批量软删除环境配置，被引用逻辑组没有存留启用实例时拒绝。
 
-        :param config_in: 环境配置批量删除schema
-        :param scope: 数据权限上下文，仅允许删除归属人在当前用户可删除范围内的环境配置
-        :return: 更新条数
+        :param config_in: 环境配置批量删除参数
+        :param scope: 数据权限上下文
+        :return: 实际软删除的配置数量
         :raises ParameterException: 两个定位参数同时为空，或列表中包含空值
         :raises NotFoundException: 任一目标配置不存在或已软删，或关联环境丢失
         :raises NoPermissionException: 任一配置创建人不在当前用户可删除范围
-        :raises DataAlreadyExistsException: 任一被引用配置所在组将被本次删除清空
+        :raises DataAlreadyExistsException: 本次删除将清空任一被引用逻辑组的全部启用实例
         """
         config_ids: Optional[List[int]] = config_in.config_ids
         config_codes: Optional[List[str]] = config_in.config_codes
@@ -1071,18 +1060,17 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             exclude_id: Optional[int] = None,
     ) -> None:
         """
-        校验同绑定下host、port、database_name唯一。
+        校验同环境绑定下启用配置的主机连接信息是否重复。
 
         :param env_bind_id: 环境绑定ID
-        :param env_type: 节点类型（仅影响DB提示文案与database_name条件）
-        :param mapped: 已映射的落库字段
+        :param env_type: 节点类型
+        :param mapped: 待校验的配置字段
         :param exclude_id: 更新时排除的配置ID
         :return: None
-        :raises DataAlreadyExistsException: 命中同 host/port(/database_name) 的启用态配置
+        :raises DataAlreadyExistsException: 同环境已存在相同主机连接信息的启用配置
         """
-        # 未传 host 时视为不限制（凭据型配置可能只有名称）；仅 DB 节点额外比较 database_name；
-        # 唯一性含节点类型、软删与空值等条件分支，无法用普通唯一索引表达，
-        # 由调用方在同一事务内加锁后校验，保证少量并发下不产生重复主机
+        # 空主机不参与校验，DB节点仅在提供库名时追加库名条件
+        # 条件唯一性无法由普通唯一索引表达，调用方需在事务内加锁后校验
         host = mapped.get("config_host")
         if not host:
             return
