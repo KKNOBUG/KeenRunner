@@ -249,7 +249,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         :raises ParameterException: 定位参数缺失、应用或节点与绑定不匹配、环境已下线、名称为空
         :raises NotFoundException: 配置或关联环境绑定不存在
         :raises NoPermissionException: 配置归属人不在写范围
-        :raises DataAlreadyExistsException: 同绑定内名称或 host 重复，改名目标名称被同环境内的同名配置占用（含软删记录）
+        :raises DataAlreadyExistsException: 同绑定内 host 重复，或改名目标名称被同应用同节点下其他逻辑配置占用（含软删记录）
         :raises DataBaseStorageException: 落库失败或并发冲突
         """
         # 所属应用、环境与节点类型在创建时确定，更新时不再接受变更；
@@ -421,8 +421,8 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             env_name: str = "",
     ) -> Tuple[AutoTestEnvConfigModel, int]:
         """
-        配置改名：目标名空闲时按逻辑标识同步同应用、同节点类型下全部启用实例；
-        目标名被其他环境占用时与创建同口径并入既有组（只改主行）；仅同环境内同名占用才拒绝。
+        配置改名：目标名被同应用、同节点类型下其他逻辑配置占用时拒绝；
+        目标名空闲时按逻辑标识同步全部启用实例。
 
         :param instance: 待改名的主配置实例
         :param project_id: 配置所属应用ID
@@ -430,8 +430,8 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         :param config_mode: 逻辑配置标识，同步范围限定在该标识
         :param update_dict: 已过滤的更新字段，config_name 为新名称
         :param env_name: 主行所属环境名，冲突文案用（调用方已 join 取回，避免重复查库）
-        :return: (改名后的主配置实例, 同步的其他实例条数)；并入既有组时只改主行，同步条数为0
-        :raises DataAlreadyExistsException: 同环境内已存在新名称配置，含占用唯一键的软删记录
+        :return: (改名后的主配置实例, 同步的其他实例条数)
+        :raises DataAlreadyExistsException: 同应用同节点下已存在新名称配置，含软删记录
         :raises DataBaseStorageException: 落库失败或并发冲突
         """
         new_config_name: str = update_dict["config_name"]
@@ -442,8 +442,8 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             state__not=1,
         ).select_for_update().order_by("id").only("id")
         group_ids: List[int] = [int(row.id) for row in group_rows] or [int(instance.id)]
-        # 唯一键按环境绑定独立：只有同环境内的同名行才真正撞键（软删行同样占用 UNIQUE(env_bind, config_name)），
-        # 其他环境占用目标名不影响当前环境落库，与创建同口径复用逻辑标识并入该组
+        # 同环境同名会撞唯一键；其他环境同名会造成两个逻辑组共用展示名，均须拒绝。
+        # 禁止切换 config_mode 并入目标组，避免旧标识的用例、任务与压测引用失去可解析配置
         bind_ids: List[int] = list(await AutoTestEnvBindModel.filter(
             project_id=project_id,
             env_type=env_type,
@@ -452,7 +452,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         conflict_configs: List[Dict[str, Any]] = await self.model.filter(
             env_bind_id__in=bind_ids,
             config_name__iexact=new_config_name,
-        ).exclude(id__in=group_ids).order_by("id").values("env_bind_id", "state", "config_mode")
+        ).exclude(id__in=group_ids).order_by("id").values("env_bind_id", "state")
         same_bind_conflicts: List[Dict[str, Any]] = [
             conflict_config for conflict_config in conflict_configs
             if int(conflict_config["env_bind_id"]) == instance_bind_id
@@ -465,34 +465,12 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             error_message: str = f"更新环境配置失败, 环境[{env_label}]下已存在同名配置[{new_config_name}], 无法改名"
             LOGGER.error(error_message)
             raise DataAlreadyExistsException(message=error_message)
-        foreign_conflicts: List[Dict[str, Any]] = [
-            conflict_config for conflict_config in conflict_configs
-            if int(conflict_config["env_bind_id"]) != instance_bind_id
-        ]
-        # 目标名空闲才同步同组实例；group_ids 可能因空标识自愈而未包含主行，同步范围始终排除主行
-        sync_ids: List[int] = [] if foreign_conflicts else [cid for cid in group_ids if cid != int(instance.id)]
-        if foreign_conflicts:
-            active_conflicts: List[Dict[str, Any]] = [
-                conflict_config for conflict_config in foreign_conflicts if int(conflict_config["state"]) == 0
-            ]
-            if active_conflicts:
-                # 存在启用行：与创建同口径（设计 5.2）复用其标识与组内写法，含空标识自愈；绑定ID复用免重查
-                target_mode, canonical_name = await self._resolve_config_mode(
-                    project_id=project_id,
-                    env_type=env_type,
-                    config_name=new_config_name,
-                    bind_ids=bind_ids,
-                )
-            else:
-                # 仅软删行占用：直接沿用其标识，避免日后恢复时同名分裂出第二组逻辑配置
-                legacy_modes: List[str] = [
-                    str(conflict_config["config_mode"]) for conflict_config in foreign_conflicts
-                    if conflict_config["config_mode"]
-                ]
-                target_mode = legacy_modes[0] if legacy_modes else unique_identify()
-                canonical_name = new_config_name
-            update_dict["config_mode"] = target_mode
-            update_dict["config_name"] = canonical_name
+        if conflict_configs:
+            error_message = f"更新环境配置失败, 配置名称[{new_config_name}]已存在，请更换名称后重试"
+            LOGGER.error(error_message)
+            raise DataAlreadyExistsException(message=error_message)
+        # group_ids 可能因空标识自愈而未包含主行，同步范围始终排除主行
+        sync_ids: List[int] = [cid for cid in group_ids if cid != int(instance.id)]
         # 主行统一写入名称与其余字段，再按标识批量同步同组实例
         updated = await self.update(id=instance.id, obj_in=update_dict)
         if sync_ids:
@@ -532,7 +510,6 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
             project_id: int,
             env_type: Union[AutoTestConfigNodeType, str],
             config_name: str,
-            bind_ids: Optional[List[int]] = None,
     ) -> Tuple[str, str]:
         """
         按同应用+同节点+同名启用配置解析逻辑标识与组内统一写法。
@@ -540,18 +517,16 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         :param project_id: 应用ID
         :param env_type: 节点类型
         :param config_name: 用户输入的配置名称
-        :param bind_ids: 可选预取的同维度启用绑定ID，传入时免重复查绑定表
         :return: (config_mode, 组内统一名称)
         """
         # 经绑定表定位同维度全部配置行，不依赖冗余列（兼容批次空隙未回填的存量行）：
         # 命中启用行复用其 config_mode 与名称写法；仅命中空标识行时以新标识就地补齐；
         # 未命中生成新标识；调用方需已持有绑定行锁
-        if bind_ids is None:
-            bind_ids = list(await AutoTestEnvBindModel.filter(
-                project_id=project_id,
-                env_type=env_type,
-                state__not=1,
-            ).values_list("id", flat=True))
+        bind_ids: List[int] = list(await AutoTestEnvBindModel.filter(
+            project_id=project_id,
+            env_type=env_type,
+            state__not=1,
+        ).values_list("id", flat=True))
         rows: List[Dict[str, Any]] = await self.model.filter(
             env_bind_id__in=bind_ids,
             config_name__iexact=config_name,
