@@ -622,9 +622,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
 
             # 步骤引用：请求配置按 mode 精确匹配，DB/Redis 操作按 mode 匹配并以旧名称兜底
             step_counts: Dict[int, int] = {}
-            case_ids = await AutoTestCaseModel.filter(
-                case_project=project_id, state__not=1
-            ).values_list("id", flat=True)
+            case_ids = await AutoTestCaseModel.filter(case_project=project_id, state__not=1).values_list("id", flat=True)
             if case_ids:
                 step_rows = await AutoTestStepModel.filter(
                     case_id__in=list(case_ids), state__not=1
@@ -678,7 +676,8 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                 batch_targets=project_targets,
                 referenced=referenced_targets
             )
-            for target in project_targets:
+            # 仅被引用行参与存留判定；未被引用行可直接删除，避免混批时误拦
+            for target in referenced_targets:
                 target_id: int = int(target.id)
                 if target.config_mode:
                     survivor_count: int = survivor_modes.get(str(target.config_mode), 0)
@@ -691,10 +690,13 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
                     )
                     continue
                 step_count: int = step_counts.get(target_id, 0)
+                perf_count: int = perf_counts.get(target_id, 0)
                 references: List[str] = []
                 if step_count > 0:
                     references.append(f"{step_count}个步骤")
-                error_message: str = f"删除环境配置失败, 该配置被{'、'.join(references)}引用(同应用同节点下至少需保留一个启用实例)"
+                if perf_count > 0:
+                    references.append(f"{perf_count}个压测接口")
+                error_message: str = f"删除环境配置失败, 该配置被{'、'.join(references)}引用（同应用同节点下至少需保留一个启用实例）"
                 LOGGER.error(error_message)
                 raise DataAlreadyExistsException(message=error_message)
 
@@ -719,9 +721,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         ref_names = {item.config_name for item in referenced if not item.config_mode and item.config_name}
         if not ref_modes and not ref_names:
             return mode_counts, name_counts
-        bind_ids = list(await AutoTestEnvBindModel.filter(
-            project_id=project_id, state__not=1
-        ).values_list("id", flat=True))
+        bind_ids = list(await AutoTestEnvBindModel.filter(project_id=project_id, state__not=1).values_list("id", flat=True))
         if not bind_ids:
             return mode_counts, name_counts
         conditions = Q()
@@ -730,9 +730,7 @@ class AutoTestEnvConfigCrud(ScaffoldCrud[AutoTestEnvConfigModel, AutoTestEnvConf
         if ref_names:
             conditions |= Q(config_name__in=ref_names)
         batch_ids = {int(item.id) for item in batch_targets}
-        rows = await self.model.filter(
-            env_bind_id__in=bind_ids, state=0
-        ).filter(conditions).values("id", "config_mode", "config_name")
+        rows = await self.model.filter(env_bind_id__in=bind_ids, state=0).filter(conditions).values("id", "config_mode", "config_name")
         for row in rows:
             if int(row["id"]) in batch_ids:
                 continue

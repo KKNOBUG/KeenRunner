@@ -61,12 +61,13 @@ class AutoTestTaskCasesExecuteConfig(BaseModel):
 
     @model_validator(mode="after")
     def _validate_case_configs(self):
-        """校验动态case_id键对应对象必须符合用例级执行配置结构。"""
+        """校验动态case_id键对应对象必须符合用例级执行配置结构，非用例ID的废弃顶层键入口剔除。"""
         extra = getattr(self, "__pydantic_extra__", None) or {}
-        for case_key, case_cfg in extra.items():
+        for case_key in list(extra):
             if not str(case_key).isdigit():
-                raise ValueError(f"cases_execute_config存在非法键[{case_key}]，应为用例ID")
-            AutoTestTaskCaseExecuteConfig.model_validate(case_cfg)
+                extra.pop(case_key)
+                continue
+            AutoTestTaskCaseExecuteConfig.model_validate(extra[case_key])
         return self
 
 
