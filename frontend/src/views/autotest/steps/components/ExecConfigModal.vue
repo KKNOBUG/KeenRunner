@@ -73,8 +73,8 @@ import {
 } from 'naive-ui'
 import api from '@/api'
 import ExecConfigPanelBody from './ExecConfigPanelBody.vue'
-import { loadQuoteStepsForList, toPositiveCaseId } from '@/views/autotest/steps/utils/prepareCaseExecute'
-import { mapBackendStep } from '@/views/autotest/steps/utils/stepTreeMap'
+import { toPositiveCaseId } from '@/views/autotest/steps/utils/prepareCaseExecute'
+import { mapBackendStep, buildQuoteStepsMapFromSteps } from '@/views/autotest/steps/utils/stepTreeMap'
 
 const props = defineProps({
   embedded: { type: Boolean, default: false },
@@ -1226,8 +1226,8 @@ const initEmbeddedCases = async () => {
       })
     })
     
-    // 根据 indexes 拆分各用例的步骤树并注入环境信息；用例间并行加载引用步骤，避免串行等待
-    const caseResults = await Promise.all(ids.map(async (cid) => {
+    // 根据 indexes 拆分各用例的步骤树并注入环境信息；splice 响应已内嵌引用链，零请求填充
+    const caseResults = ids.map((cid) => {
       const caseIndexes = indexes[String(cid)] || []
       const caseSteps = caseIndexes.map(idx => {
         const step = details[idx]
@@ -1245,10 +1245,9 @@ const initEmbeddedCases = async () => {
       }).filter(Boolean)
       
       const execSourceSteps = caseSteps.map(mapBackendStep).filter(Boolean)
-      const quoteStepsMap = {}
-      await loadQuoteStepsForList(execSourceSteps, quoteStepsMap)
+      const quoteStepsMap = buildQuoteStepsMapFromSteps(execSourceSteps)
       return { bag: collectDebugRows(execSourceSteps, quoteStepsMap, cid), quoteStepsMap }
-    }))
+    })
     const bags = caseResults.map((r) => r.bag)
     caseResults.forEach((r) => Object.assign(quoteStepsMapAll, r.quoteStepsMap))
     

@@ -504,7 +504,7 @@ function openCaseEdit(row) {
  *   - 复制指定脚本：仅复制步骤，插入当前正在编辑的用例步骤树中
  *
  * 实现原理：
- * 1. 调用 copyCaseStepTree(case_id) 获取后端返回的 { case, steps }（与复制指定脚本共用同一接口）
+ * 1. 调用 copyCaseStepTree(case_id) 获取后端返回的 { case, steps }（单用例副本接口）
  * 2. 使用 case + steps：case 填充用例表单，steps 作为步骤树
  * 3. 拼接 case_info：合并 case、steps，追加 is_copy: true，case_name 加「(副本)」
  * 4. router.push 将 case_info 以 query 传入编辑页，编辑页据此加载（不请求 DB）

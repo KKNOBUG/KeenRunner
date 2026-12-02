@@ -184,9 +184,8 @@ export default {
    *   - case: 来自原用例，case_id/case_code 已置空，表示未持久化
    *   - steps: 对 get_by_case_id 结果做 strip 后的步骤树（移除 step_id、step_code、parent_step_id 等）
    *
-   * 前端使用场景（同一接口，两种用法）：
-   *   1. 用例管理「复制」：使用 case + steps，创建新用例编辑页（路由跳转）
-   *   2. 步骤明细「复制指定脚本」：仅使用 steps，将步骤插入当前用例的步骤树
+   * 前端使用场景：用例管理「复制」使用 case + steps 创建新用例编辑页（路由跳转）；
+   * 步骤明细「复制指定脚本」多选走 batchCopyCaseStepTree 批量接口
    */
   copyCaseStepTree: (params = {}) => {
     const q = []
@@ -194,6 +193,8 @@ export default {
     if (params.case_code != null) q.push(`case_code=${encodeURIComponent(params.case_code)}`)
     return request.get(`/autotest/step/copy_tree${q.length ? '?' + q.join('&') : ''}`)
   },
+  /** Body: { case_ids?: number[], case_codes?: string[] } —— 批量复制多用例步骤树副本，data 为 [{case, steps}] 数组（按入参顺序，全有或全无） */
+  batchCopyCaseStepTree: (data = {}) => request.post('/autotest/step/batch_copy_tree', data),
   updateOrCreateStepTree: (data = {}) => request.post('/autotest/step/update_or_create_tree', data),
   httpRequestDebugging: (data = {}) => request.post('/autotest/step/http_debugging', data),
   tcpRequestDebugging: (data = {}) => request.post('/autotest/step/tcp_debugging', data),

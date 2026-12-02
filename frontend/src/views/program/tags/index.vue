@@ -312,7 +312,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '所属应用',
+      title: '应用名称',
       key: 'tag_project',
       minWidth: 150,
       align: 'center',
@@ -472,14 +472,14 @@ const columns = computed(() => {
         @pagination-meta="onListPaginationMeta"
     >
       <template #queryBar>
-        <QueryBarItem label="所属应用：">
+        <QueryBarItem label="应用名称：">
           <NSelect
               v-model:value="queryItems.tag_project"
               :options="projectOptions"
               :loading="projectLoading"
               clearable
               filterable
-              placeholder="请选择应用"
+              placeholder="请选择应用名称"
               style="width: 180px"
               @update:value="onQueryProjectChange"
           />
@@ -561,16 +561,16 @@ const columns = computed(() => {
           <NInput :value="modalForm.tag_code" disabled placeholder="系统自动生成" />
         </NFormItem>
         <NFormItem
-            label="所属应用"
+            label="应用名称"
             path="tag_project"
-            :rule="{ required: true, type: 'number', message: '请选择所属应用', trigger: ['change', 'blur'] }"
+            :rule="{ required: true, type: 'number', message: '请选择应用名称', trigger: ['change', 'blur'] }"
         >
           <NSelect
               v-model:value="modalForm.tag_project"
               :options="projectOptions"
               :loading="projectLoading"
               filterable
-              placeholder="请选择应用"
+              placeholder="请选择应用名称"
               :disabled="modalAction === 'edit'"
           />
         </NFormItem>
@@ -586,7 +586,7 @@ const columns = computed(() => {
               filterable
               tag
               clearable
-              placeholder="如：冒烟、回归；可输入新建"
+              placeholder="请选择或输入标签大类"
           />
         </NFormItem>
         <NFormItem
@@ -599,7 +599,7 @@ const columns = computed(() => {
               maxlength="64"
               show-count
               clearable
-              placeholder="用例选标时展示的名称"
+              placeholder="请输入标签名称"
           />
         </NFormItem>
         <NFormItem label="标签描述" path="tag_desc">
@@ -609,7 +609,7 @@ const columns = computed(() => {
               maxlength="2048"
               show-count
               :autosize="{ minRows: 2, maxRows: 6 }"
-              placeholder="可选：说明该标签适用场景"
+              placeholder="请输入标签描述"
           />
         </NFormItem>
       </NForm>

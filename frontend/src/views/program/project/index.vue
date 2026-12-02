@@ -491,7 +491,7 @@ const columns = computed(() => {
           <NInput
               v-model:value="queryItems.project_name"
               clearable
-              placeholder="支持模糊搜索"
+              placeholder="请输入应用名称"
               style="width: 160px"
               @keypress.enter="$table?.handleSearch()"
           />
@@ -503,7 +503,7 @@ const columns = computed(() => {
               clearable
               filterable
               tag
-              placeholder="全部状态"
+              placeholder="请选择应用状态"
               style="width: 140px"
               @update:value="$table?.handleSearch()"
           />
@@ -515,7 +515,7 @@ const columns = computed(() => {
               clearable
               filterable
               tag
-              placeholder="全部阶段"
+              placeholder="请选择应用阶段"
               style="width: 140px"
               @update:value="$table?.handleSearch()"
           />
@@ -524,7 +524,7 @@ const columns = computed(() => {
           <NInput
               v-model:value="queryItems.project_dev_owners"
               clearable
-              placeholder="多人用逗号分隔"
+              placeholder="请输入开发负责人"
               style="width: 160px"
               @keypress.enter="$table?.handleSearch()"
           />
@@ -533,7 +533,7 @@ const columns = computed(() => {
           <NInput
               v-model:value="queryItems.project_test_owners"
               clearable
-              placeholder="多人用逗号分隔"
+              placeholder="请输入测试负责人"
               style="width: 160px"
               @keypress.enter="$table?.handleSearch()"
           />
@@ -563,7 +563,7 @@ const columns = computed(() => {
               maxlength="128"
               show-count
               clearable
-              placeholder="全局唯一"
+              placeholder="请输入应用名称"
           />
         </NFormItem>
         <NFormItem label="应用状态" path="project_state">
@@ -573,7 +573,7 @@ const columns = computed(() => {
               clearable
               filterable
               tag
-              placeholder="选择或输入状态"
+              placeholder="请选择应用状态"
           />
         </NFormItem>
         <NFormItem label="应用阶段" path="project_phase">
@@ -583,7 +583,7 @@ const columns = computed(() => {
               clearable
               filterable
               tag
-              placeholder="选择或输入阶段，如迭代1"
+              placeholder="请选择应用阶段"
           />
         </NFormItem>
         <NFormItem label="当前月版环境" path="project_current_month_env">
@@ -593,7 +593,7 @@ const columns = computed(() => {
               clearable
               filterable
               tag
-              placeholder="选择或输入环境名称"
+              placeholder="请选择环境名称"
           />
         </NFormItem>
         <NFormItem label="应用描述" path="project_desc">
@@ -603,7 +603,7 @@ const columns = computed(() => {
               maxlength="2048"
               show-count
               :autosize="{ minRows: 2, maxRows: 6 }"
-              placeholder="可选"
+              placeholder="请输入应用描述"
           />
         </NFormItem>
         <NFormItem label="开发负责人" path="project_dev_owners">

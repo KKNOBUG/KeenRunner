@@ -1211,8 +1211,10 @@ const debugLoading = ref(false)
 const responseCardCollapsed = ref(false)
 const toggleResponseCardCollapsed = () => { responseCardCollapsed.value = !responseCardCollapsed.value }
 
-// 响应类型
+// 响应类型：显式RAW保持文本展示，其余类型仍按实际响应内容识别
 const contentType = computed(() => {
+  const requestType = String(response.value?.request_info?.body_type || '').toLowerCase()
+  if (requestType === 'raw') return 'text/plain'
   const data = response.value?.data
   if (data === null || data === undefined) return 'text'
   if (typeof data === 'object') return 'application/json'
@@ -1237,6 +1239,7 @@ const responseLanguage = computed(() => {
 const formattedResponse = computed(() => {
   try {
     const data = response.value?.data
+    if (contentType.value === 'text/plain') return String(data ?? '')
     if (data && typeof data === 'object') {
       return JSON.stringify(data, null, 2)
     }

@@ -1,6 +1,8 @@
 import { ref } from 'vue'
 import api from '@/api'
-import { mapBackendStep, forEachStep } from '@/views/autotest/steps/utils/stepTreeMap'
+import { mapBackendStep, forEachStep, isQuoteStepType, buildQuoteStepsMapFromSteps } from '@/views/autotest/steps/utils/stepTreeMap'
+
+export { isQuoteStepType }
 
 const QUOTE_INNER_PREFIX = 'quote-inner:'
 
@@ -27,11 +29,6 @@ export const getQuoteStepsFlattened = (list, depth = 0, out = []) => {
     }
     return out
 }
-
-/**
- * 引用类步骤判断：引用公共脚本 / 引用公共接口（用例编辑页与执行配置共用）
- */
-export const isQuoteStepType = (type) => type === 'quote_public_script' || type === 'quote_public_api'
 
 /**
  * 引用公共脚本/公共接口管理：加载、展示、暂存/恢复、删除
@@ -72,52 +69,49 @@ export function useQuoteSteps({
         }
     }
 
-    const loadQuoteStepsForStep = async (step) => {
-        if (!isQuoteStepType(step.type) || !step.config?.quote_case_id) {
-            quoteStepsMap.value = { ...quoteStepsMap.value, [step.id]: [] }
+    /** 一次 build_splice_tree 批量加载给定引用壳的内层步骤，按 indexes 切片归位，禁止逐壳请求 */
+    const loadQuoteStepsViaSplice = async (quoteSteps) => {
+        const targets = (quoteSteps || []).filter((s) => isQuoteStepType(s?.type))
+        if (!targets.length) return
+        const next = { ...quoteStepsMap.value }
+        const withId = targets.filter((s) => s?.config?.quote_case_id)
+        for (const s of targets) {
+            if (!s?.config?.quote_case_id) next[s.id] = []
+        }
+        if (!withId.length) {
+            quoteStepsMap.value = next
             return
         }
+        const caseIds = [...new Set(withId.map((s) => Number(s.config.quote_case_id)))]
         try {
-            const res = await api.getAutoTestStepTree({ case_id: step.config.quote_case_id })
-            const data = Array.isArray(res?.data) ? res.data : []
-            quoteStepsMap.value = { ...quoteStepsMap.value, [step.id]: data.map(mapBackendStep).filter(Boolean) }
+            const res = await api.spliceStepTree({ case_ids: caseIds })
+            const details = res?.data?.details
+            const indexes = res?.data?.indexes
+            const innerByCase = {}
+            for (const cid of caseIds) {
+                const idxs = Array.isArray(indexes?.[String(cid)]) ? indexes[String(cid)] : []
+                innerByCase[cid] = idxs.map((i) => details?.[i]).filter(Boolean).map(mapBackendStep).filter(Boolean)
+            }
+            for (const s of withId) next[s.id] = innerByCase[Number(s.config.quote_case_id)] || []
         } catch (e) {
             console.error('加载引用脚本步骤失败', e)
-            quoteStepsMap.value = { ...quoteStepsMap.value, [step.id]: [] }
+            for (const s of withId) next[s.id] = []
         }
+        quoteStepsMap.value = next
     }
 
-    const loadQuoteStepsForAllQuoteSteps = () => {
-        forEachStep(steps.value, (step) => {
-            if (isQuoteStepType(step.type)) loadQuoteStepsForStep(step)
-        })
-    }
-
-    const loadQuoteStepsForAllQuoteStepsAsync = async () => {
+    /** 刷新整棵树的引用内层步骤（调试打开前/源数据应用后/暂存恢复后），一次批量请求 */
+    const refreshAllQuoteSteps = () => {
         const quoteSteps = []
         forEachStep(steps.value, (s) => {
-            if (isQuoteStepType(s?.type) && s?.config?.quote_case_id) quoteSteps.push(s)
+            if (isQuoteStepType(s?.type)) quoteSteps.push(s)
         })
-        if (!quoteSteps.length) return
-        await Promise.all(quoteSteps.map((s) => loadQuoteStepsForStep(s)))
+        return loadQuoteStepsViaSplice(quoteSteps)
     }
 
-    const fillQuoteStepsMapFromRawData = (rawList, mappedList) => {
-        if (!rawList?.length || !mappedList?.length) return
-        for (let i = 0; i < rawList.length; i++) {
-            const raw = rawList[i]
-            const mapped = mappedList[i]
-            if (!raw || !mapped) continue
-            if (raw.quote_steps?.length) {
-                quoteStepsMap.value = {
-                    ...quoteStepsMap.value,
-                    [mapped.id]: raw.quote_steps.map(mapBackendStep).filter(Boolean),
-                }
-            }
-            if (raw.children?.length && mapped.children?.length) {
-                fillQuoteStepsMapFromRawData(raw.children, mapped.children)
-            }
-        }
+    /** 用已映射步骤树内嵌的 quote_steps 零请求填充引用映射（含 IF 分支子步骤） */
+    const fillQuoteStepsMapFromSteps = (mappedList) => {
+        quoteStepsMap.value = { ...quoteStepsMap.value, ...buildQuoteStepsMapFromSteps(mappedList) }
     }
 
     const getQuoteInnerStep = (key) => {
@@ -190,7 +184,7 @@ export function useQuoteSteps({
         }
         stashedQuoteStepsWhenPublic.value = []
         updateStepDisplayNames()
-        loadQuoteStepsForAllQuoteSteps()
+        refreshAllQuoteSteps()
         return sorted.length
     }
 
@@ -232,10 +226,9 @@ export function useQuoteSteps({
         stashedQuoteStepsWhenPublic,
         stashedDataSourceWhenPublic,
         forEachStepWithQuote,
-        loadQuoteStepsForStep,
-        loadQuoteStepsForAllQuoteSteps,
-        loadQuoteStepsForAllQuoteStepsAsync,
-        fillQuoteStepsMapFromRawData,
+        loadQuoteStepsViaSplice,
+        refreshAllQuoteSteps,
+        fillQuoteStepsMapFromSteps,
         getQuoteStepsFlattened,
         getQuoteInnerKey,
         getQuoteInnerStep,

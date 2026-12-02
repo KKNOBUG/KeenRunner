@@ -86,6 +86,9 @@ export function forEachStep(list, fn) {
   }
 }
 
+/** 引用类步骤判断：引用公共脚本 / 引用公共接口 */
+export const isQuoteStepType = (type) => type === 'quote_public_script' || type === 'quote_public_api'
+
 /** 将后端步骤转为前端树节点（含 original、step_is_skipped，供编辑页与执行配置共用） */
 export function mapBackendStep(step) {
   if (!step || !step.step_type) return null
@@ -306,4 +309,20 @@ export function mapBackendStep(step) {
   }
 
   return base
+}
+
+/**
+ * 从已映射步骤树构建引用内层映射（零请求）：遍历含 IF 分支子步骤，
+ * 取各引用壳 original.quote_steps（后端树响应已内嵌）映射为前端节点。
+ * @param {Array} mappedList - mapBackendStep 后的步骤树
+ * @returns {Object} 键为引用壳前端 id、值为内层步骤数组的普通对象
+ */
+export function buildQuoteStepsMapFromSteps(mappedList) {
+  const map = {}
+  forEachStep(mappedList, (step) => {
+    if (!isQuoteStepType(step?.type)) return
+    const inner = step.original?.quote_steps
+    map[step.id] = Array.isArray(inner) ? inner.map(mapBackendStep).filter(Boolean) : []
+  })
+  return map
 }

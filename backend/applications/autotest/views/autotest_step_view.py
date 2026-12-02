@@ -373,6 +373,38 @@ async def copy_step_tree(
         return FailureResponse(message=f"复制失败，异常描述: {str(e)}")
 
 
+@autotest_step.post("/batch_copy_tree", summary="批量查询步骤树结构(副本)", description="根据用例id或code列表批量查询步骤树结构(返回未保存的副本)")
+async def batch_copy_step_tree(
+        copy_in: AutoTestStepTreeSplice = Body(..., description="批量复制查询条件"),
+        services: AutoTestServices = DependAutoTestServices,
+        scope: DataScope = DependTagScope,
+):
+    """
+    批量复制多用例步骤树：按入参顺序返回未保存的副本列表。
+
+    :param copy_in: 批量复制入参(case_ids与case_codes二选一)
+    :param services: 自动化测试CRUD依赖聚合
+    :param scope: 数据权限上下文
+    :return: 统一HTTP响应，data为[{case, steps}]列表，total为用例数
+    """
+    try:
+        data = await services.step_curd.get_cases_copy_tree(
+            case_ids=copy_in.case_ids,
+            case_codes=copy_in.case_codes,
+            scope=scope,
+        )
+        return SuccessResponse(message="复制成功", data=data, total=len(data))
+    except NoPermissionException:  # 读范围校验失败需向上抛出，交由全局处理器返回403
+        raise
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except Exception as e:
+        LOGGER.error(f"根据用例id或code列表批量查询步骤树结构副本失败，异常描述: {e}\n{traceback.format_exc()}")
+        return FailureResponse(message=f"复制失败，异常描述: {str(e)}")
+
+
 @autotest_step.post("/build_splice_tree", summary="查询拼接步骤树结构", description="根据用例id或code列表批量查询并拼接步骤树结构")
 async def splice_step_tree(
         splice_in: AutoTestStepTreeSplice = Body(..., description="拼接查询条件"),

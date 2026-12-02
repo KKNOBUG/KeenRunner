@@ -2,7 +2,8 @@
   ScriptSelectDrawer — 脚本选择抽屉（纯 UI 壳）
 
   业务逻辑在父组件 index.vue：
-  - 引用模式（quote_public_script / quote_public_api）：表格列 onSelect → onSelectPublicScript（单选插入对应类型引用步骤）
+  - 引用模式（quote_public_script / quote_public_api）：新增时多选 selectedForQuote，底部「确定引用」→ confirmQuoteSelection；
+    「重新选择」替换时保持单选，表格列 onSelect → onSelectPublicScript
   - copy 模式：多选 selectedForCopy，底部「确定复制」→ confirmCopySteps
 
   父组件传入 columns、getData（getScriptListForDrawer），本组件只负责展示与查询。
@@ -62,6 +63,12 @@
           确定复制
         </n-button>
       </div>
+      <div v-else-if="quoteMultiSelect" class="script-drawer-footer">
+        <span>已选 {{ selectedForQuote.length }} 个公共用例</span>
+        <n-button type="primary" :disabled="selectedForQuote.length === 0" @click="emit('confirm-quote')">
+          确定引用
+        </n-button>
+      </div>
     </n-drawer-content>
   </n-drawer>
 </template>
@@ -73,6 +80,7 @@
  * - columns: 表格列（含行点击选脚本逻辑）
  * - getData: 拉取用例列表，一般为 getScriptListForDrawer
  * - caseTypeOptionsForCopy / selectedForCopy: 仅 copy 模式使用
+ * - selectedForQuote / quoteMultiSelect: 引用新增模式多选使用（替换单选时 quoteMultiSelect 为 false）
  *
  * v-model:show / v-model:queryItems — 与父双向绑定
  *
@@ -89,9 +97,11 @@ const props = defineProps({
   getData: { type: Function, required: true },
   caseTypeOptionsForCopy: { type: Array, default: () => [] },
   selectedForCopy: { type: Array, default: () => [] },
+  selectedForQuote: { type: Array, default: () => [] },
+  quoteMultiSelect: { type: Boolean, default: false },
 })
 
-const emit = defineEmits(['confirm-copy'])
+const emit = defineEmits(['confirm-copy', 'confirm-quote'])
 
 /** 抽屉标题：按引用类型区分公共脚本/公共接口 */
 const drawerTitle = computed(() => {

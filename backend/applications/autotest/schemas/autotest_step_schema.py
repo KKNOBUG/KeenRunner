@@ -591,7 +591,7 @@ class AutoTestBatchExecuteCases(BaseModel):
 
 
 class AutoTestStepTreeSplice(BaseModel):
-    """批量拼接多用例步骤树入参：case_ids与case_codes二选一，同时传递时以case_ids为准。"""
+    """批量步骤树查询入参（拼接与复制副本共用）：case_ids与case_codes二选一，同时传递时以case_ids为准。"""
 
     case_ids: Optional[List[int]] = Field(None, min_length=1, description="用例ID列表")
     case_codes: Optional[List[str]] = Field(None, min_length=1, description="用例标识代码列表")

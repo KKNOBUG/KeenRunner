@@ -191,10 +191,10 @@
     </NForm>
     <template #footer>
       <NSpace justify="end">
-        <NButton v-if="configType === ENV_TYPE.DB && mode === 'edit'" :loading="testing" @click="handleTestConnection">
+        <NButton @click="emit('update:show', false)">取消</NButton>
+        <NButton type="info" v-if="configType === ENV_TYPE.DB && mode === 'edit'" :loading="testing" @click="handleTestConnection">
           测试连接
         </NButton>
-        <NButton @click="emit('update:show', false)">取消</NButton>
         <NButton type="primary" :loading="saving" @click="handleSave">保存</NButton>
       </NSpace>
     </template>

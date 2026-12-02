@@ -17,7 +17,7 @@
             :options="projectSelectOptions"
             clearable
             filterable
-            placeholder="请选择应用"
+            placeholder="请选择应用名称"
         />
       </NFormItem>
       <NFormItem
@@ -44,7 +44,7 @@
             filterable
             tag
             clearable
-            placeholder="选择已有环境，或输入新名称后回车"
+            placeholder="请选择或输入环境名称"
         />
       </NFormItem>
       <NFormItem label="环境描述" path="env_desc">
@@ -54,7 +54,7 @@
             maxlength="2048"
             show-count
             :autosize="{ minRows: 2, maxRows: 4 }"
-            placeholder="可选：说明该环境用途或接入范围"
+            placeholder="请输入环境描述"
         />
       </NFormItem>
     </NForm>

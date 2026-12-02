@@ -2,7 +2,7 @@
  * 已保存用例「执行」：拉取步骤树、加载引用脚本、打开 ExecConfigModal（用例列表等入口）
  */
 import api from '@/api'
-import { forEachStep, mapBackendStep } from './stepTreeMap'
+import { mapBackendStep, buildQuoteStepsMapFromSteps } from './stepTreeMap'
 
 export function toPositiveCaseId(v) {
   if (v == null || v === '') return null
@@ -31,31 +31,6 @@ export function resolveCaseIdFromSteps(steps, fallbackCaseId) {
   return found
 }
 
-async function loadQuoteStepsForStep(step, quoteStepsMap) {
-  const isQuoteStep = step.type === 'quote_public_script' || step.type === 'quote_public_api'
-  if (!isQuoteStep || !step.config?.quote_case_id) {
-    quoteStepsMap[step.id] = []
-    return
-  }
-  try {
-    const res = await api.getAutoTestStepTree({ case_id: step.config.quote_case_id })
-    const data = Array.isArray(res?.data) ? res.data : []
-    quoteStepsMap[step.id] = data.map(mapBackendStep).filter(Boolean)
-  } catch (e) {
-    console.error('加载引用脚本步骤失败', e)
-    quoteStepsMap[step.id] = []
-  }
-}
-
-export async function loadQuoteStepsForList(list, quoteStepsMap) {
-  const quoteSteps = []
-  forEachStep(list, (s) => {
-    if (s?.type === 'quote_public_script' || s?.type === 'quote_public_api') quoteSteps.push(s)
-  })
-  if (!quoteSteps.length) return
-  await Promise.all(quoteSteps.map((s) => loadQuoteStepsForStep(s, quoteStepsMap)))
-}
-
 /**
  * @param {import('vue').Ref} execConfigModalRef ExecConfigModal 组件 ref
  * @param {{ caseId?: *, caseCode?: string, projectOptions?: Array, executeType?: string }} options
@@ -72,8 +47,8 @@ export async function openSavedCaseExecModal(
   const res = await api.getAutoTestStepTree(params)
   const data = Array.isArray(res?.data) ? res.data : []
   const execSourceSteps = data.map(mapBackendStep).filter(Boolean)
-  const quoteStepsMap = {}
-  await loadQuoteStepsForList(execSourceSteps, quoteStepsMap)
+  // 树响应已内嵌引用链，零请求填充引用内层映射
+  const quoteStepsMap = buildQuoteStepsMapFromSteps(execSourceSteps)
 
   const resolveCaseId = () => resolveCaseIdFromSteps(execSourceSteps, caseId)
   const numericCaseId = resolveCaseId()

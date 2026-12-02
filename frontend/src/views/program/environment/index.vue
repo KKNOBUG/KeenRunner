@@ -153,7 +153,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '所属应用',
+      title: '应用名称',
       key: 'project_name',
       width: 150,
       align: 'center',
@@ -288,7 +288,7 @@ const columns = computed(() => {
               :options="projectOptions"
               clearable
               filterable
-              placeholder="应用名称"
+              placeholder="请选择应用名称"
               style="width: 180px"
           />
         </QueryBarItem>
@@ -296,7 +296,7 @@ const columns = computed(() => {
           <NInput
               v-model:value="queryItems.env_name"
               clearable
-              placeholder="支持模糊搜索"
+              placeholder="请输入环境名称"
               style="width: 160px"
               @keypress.enter="$table?.handleSearch()"
           />
@@ -306,15 +306,15 @@ const columns = computed(() => {
               v-model:value="queryItems.env_type"
               :options="ENV_TYPE_OPTIONS"
               clearable
-              placeholder="节点类型"
+              placeholder="请选择节点类型"
               style="width: 130px"
           />
         </QueryBarItem>
-        <QueryBarItem label="IP地址：">
+        <QueryBarItem label="主机地址：">
           <NInput
               v-model:value="queryItems.ip"
               clearable
-              placeholder="按子表主机IP过滤"
+              placeholder="请输入主机地址"
               style="width: 150px"
               @keypress.enter="$table?.handleSearch()"
           />
@@ -323,7 +323,7 @@ const columns = computed(() => {
           <NInput
               v-model:value="queryItems.config_name"
               clearable
-              placeholder="按子表配置名称过滤"
+              placeholder="请输入配置名称"
               style="width: 150px"
               @keypress.enter="$table?.handleSearch()"
           />

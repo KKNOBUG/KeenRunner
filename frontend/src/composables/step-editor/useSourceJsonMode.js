@@ -21,7 +21,7 @@ import {
  * @param {object} deps.stepDefinitions - 步骤类型定义表
  * @param {() => string} deps.buildSourceJsonFromMemoryTree - 内存树序列化
  * @param {() => void} deps.updateStepDisplayNames - 刷新展示名
- * @param {() => void} deps.loadQuoteStepsForAllQuoteSteps - 加载引用脚本步骤
+ * @param {() => void} deps.refreshAllQuoteSteps - 批量刷新引用脚本内层步骤
  * @param {(msg: string) => void} deps.notifyError - 错误提示
  */
 export function useSourceJsonMode({
@@ -35,7 +35,7 @@ export function useSourceJsonMode({
     stepDefinitions,
     buildSourceJsonFromMemoryTree,
     updateStepDisplayNames,
-    loadQuoteStepsForAllQuoteSteps,
+    refreshAllQuoteSteps,
     notifyError,
 }) {
     const treeMode = ref(true)
@@ -76,7 +76,7 @@ export function useSourceJsonMode({
         markExpandStatesForMappedSteps(mapped)
         selectedKeys.value = mapped[0]?.id ? [mapped[0].id] : []
         updateStepDisplayNames()
-        loadQuoteStepsForAllQuoteSteps()
+        refreshAllQuoteSteps()
         sourceJsonText.value = buildSourceJsonFromMemoryTree()
         return { ok: true }
     }

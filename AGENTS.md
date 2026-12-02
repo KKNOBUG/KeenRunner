@@ -127,7 +127,7 @@ views/autotest_task_view.py (/autotest/task/run)
 - HTTP/TCP 报文类型判定统一走 `AutoTestToolService.resolve_datagram_is_xml`（显式类型优先，RAW/NONE 按内容嗅探），执行器与数据源采集共用同一口径
 - 执行器子类：Http / Tcp / DataBase / Redis / Python / Wait / Assert / UserVariables / QuoteCase / Loop / Condition / DatagramDiff / Default
 - TCP 连接方式（`tcp_connect_type`）：短连接单次收发；长连接暂未实现按短连接降级（`tcp_async_utils.AsyncTcpConnection` 为长连接预留实现，当前零调用，经用户确认保留待 LONG 接入时启用，不作为死代码清理）；只发不收发送后即返回空响应；**读取口径对齐 JMeter 通讯级**（`tcp_async_utils` 固有语义，无开关参数）：0字节响应（读超时/对端关闭）按「连接建立+发送完成」判定访达成功（「未收到响应」提示仅在对端未响应任何字节时给出，合法空帧不提示），收到字节仍正常解析/断言，部分字节/非法帧/连接异常仍失败；0字节容忍覆盖全部帧模式（长度前缀首段、TERMINATOR、RAW各读取器同口径，`empty_ok`是读取阶段开关而非帧模式限制）；长度前缀模式正文阶段0字节仍报错（前缀已收=对端已响应，承诺正文缺失=协议异常）；不新增连接方式选项，用户配置与 JMeter 保持一致；反馈文案分类：发送失败（连接未建立/写入异常，提示检查环境配置是否可达）、接收失败（带阶段/期待/实收字节诊断）、发送成功但未收响应（成功+提示检查环境配置是否正确），调试主提示复用分类文案；帧配置统一由 `resolve_tcp_frame_config` 推导
-- TCP 寻址与调试对齐：主机/端口取自 APP 节点执行配置，主机与调试同口径剥离 http(s):// 前缀（`strip_host_scheme`，保存链路允许带协议主机），端口须为纯数字并在发送前预校验；调试与执行共用 body 规范化（`try_serialize_request_body`）、XML 存 body 回落、body/text 无条件双占位符解析与 XML 统一判定口径；`exchange` 返回（正文字节, 对端是否响应过字节），`AsyncTcpUtils.response_received` 记录最近一次收发信号，合法空帧（0长度正文/仅结束符）为 True；编码在 `resolve_tcp_frame_config` 入口一次性校验（非法字符集报参数错误），HEX 校验非法字符与奇数长度分开报错
+- TCP 寻址与调试对齐：主机/端口取自 APP 节点执行配置，主机与调试同口径剥离 http(s):// 前缀（`strip_host_scheme`，保存链路允许带协议主机），端口须为纯数字并在发送前预校验；调试与执行共用 body 规范化（`try_serialize_request_body`）、XML 存 body 回落、body/text 无条件双占位符解析与 XML 统一判定口径；`select_tcp_payload` 统一选择载荷并把 dict/list 序列化为 JSON 字符串，再交给客户端按用户配置编码，禁止任一链路绕过该入口直接传对象；请求侧提取来源统一走 `resolve_tcp_request_extract_sources` 并传实际 payload；`exchange` 返回（正文字节, 对端是否响应过字节），`AsyncTcpUtils.response_received` 记录最近一次收发信号，合法空帧（0长度正文/仅结束符）为 True；编码在 `resolve_tcp_frame_config` 入口一次性校验（非法字符集报参数错误），HEX 校验非法字符与奇数长度分开报错；调试页显式 RAW 的响应保持原文展示，即使内容形似 JSON 也不自动美化成 JSON
 
 **运行时子包**（`services/autotest_runtime/`）：
 - `builtin_variables.py`：内置变量（SERVER_HOST/PORT、TARGET_HOST/PORT/PATH）
@@ -190,7 +190,13 @@ views (/http_debugging, /tcp_debugging, /redis_debugging)
   → inject_builtin_variables_for_debug → resolve_env_config_by_mode(env_id + config_mode) → 占位符替换 → 发请求返回
 ```
 
-**TCP 测试服务器管理**（/autotest/tcp_test/*）：视图 `views/autotest_tcp_test_view.py` 仅薄路由层，实现下沉 `services/autotest_tcp_test_service.py`（`TcpTestServerService` 静态门面 + `TcpTestServerManager` 声明式端口编排 + mock/帧诊断服务器），内置端口组合与启动入参在 `schemas/autotest_tcp_test_schema.py`；端口矩阵：业务 mock 9091/9092（9091 JSON银行交易查询请求→JSON响应，含账户嵌套对象/交易流水列表/汇总对象；9092 XML贷款申请请求→XML审批响应，含还款计划/条款列表；帧自动检测8位十进制长度前缀或RAW） + 帧诊断回显 9093~9099 + 行为模拟 9100~9110（`behavior` 声明式：silent 读后不回复/close 读后即关/empty_frame 合法空帧/partial 部分字节/prefix_no_body 前缀缺正文/oversize_prefix 前缀超限/invalid_prefix 非法前缀/delay 延迟响应，覆盖客户端 0 字节容忍/合法空帧 response_received/部分字节失败等判定口径；delay 按帧模式分叉：长度前缀整体延迟验首段容忍，RAW/结束符先发一半再延迟验接收阶段超时），全部端口经 /start 手动一键启动，诊断快照含 behavior/action；/sample/* 返回含端口与报文的结构化对象，响应预览与端口实际响应构造同源（复用同一请求示例）；挂在独立的 `autotest_public` 蓝图（`applications/autotest/views/__init__.py`），不并入 `autotest`、不挂权限依赖，启动契约判定为 public 不参与 RBAC 路由收集；认证由 `auth_middleware` 白名单 `* /autotest/tcp_test/*` 放行，无需用户认证；审计仍按行为分类落库（无 Token 时 user_id=0）。
+**TCP 测试服务器管理**（/autotest/tcp_test/*）：
+- 唯一职责是充当 `StepDebugService.debug_tcp` 与 `TcpStepExecutor` 的测试对端，验证 TCP 请求步骤的载荷编码、组包、解帧、响应解析及异常处理；不再提供银行、贷款等业务仿真。
+- 视图 `views/autotest_tcp_test_view.py` 仅保留 `/start`、`/stop`、`/status` 三个薄路由；实现下沉 `services/autotest_tcp_test_service.py`（`TcpTestServerService` 静态门面 + `TcpTestServerManager` 端口编排 + 单一 `TcpTestServer`），内置配置集中在 `schemas/autotest_tcp_test_schema.py` 的 `DEFAULT_TCP_TEST_SERVER_CONFIGS`。
+- 常驻端口仅 9093～9101：9093=10进制8位不含长度位；9094=16进制4位含长度位；9095=请求/响应结束符 `\r\n`；9096=10进制8位+HEX；9097=10进制8位+GBK；9098=无长度位无结束符 RAW；9099=长度前缀与结束符共存时前缀优先；9100=完整读取后 silent；9101=完整读取后 close。原 9091/9092 业务 Mock、9102～9110 扩展常驻端口及 `/sample/*` 示例/预览接口均删除。
+- echo 成功时直接回写实际收到的完整请求帧 `raw_frame`，不解码、不重组、不识别业务类型，因此 JSON/XML/RAW/HEX/GBK 正文及原始长度前缀/结束符均保持不变；silent/close 也必须先完整消费请求。请求解析失败按端口帧配置返回纯文本错误帧，并在 `last_report` 保留阶段、期待/实收字节等诊断；状态快照包含 `is_running/host/port`，诊断字段为 `frame_config/exchange_count/last_report`。
+- RAW 是无显式边界的字节流：Mock 以连续 1 秒未收到新字节的静默窗口或对方关闭判定请求完整，随后回显并关闭；客户端 RAW 响应仍读至 EOF，0 字节超时/关闭按既有通讯级口径处理。结束符不是 RAW 的默认结束规则，需要结束符时应使用 TERMINATOR 配置。
+- 蓝图仍挂独立的 `autotest_public`（`applications/autotest/views/__init__.py`），不参与 RBAC 路由收集；认证白名单 `* /autotest/tcp_test/*` 放行，审计仍按行为分类落库（无 Token 时 user_id=0）。白盒脚本 `backend/output/tcp_chain_check.py` 自行启停九端口，用真实 `AioTcpClient` 覆盖回显/错误/空帧/行为，并以一次性临时端口覆盖部分正文、非法前缀、响应超限等异常；同一报文分别跑真实 `debug_tcp` 与 `TcpStepExecutor`，比较 Mock 实收线上字节。
 
 ### 3.2 performance — 性能压测
 
@@ -608,6 +614,7 @@ models → schemas → services → views(router)
 
 - **动态路由/权限**：`main.js` → `setupRouter` → `/user/menu/list` 生成菜单路由 + `/user/get_user_routers` 生成接口权限键；菜单组件路径为 `/src/views{component}/index.vue`，KeepAlive 的 `include` 匹配 `defineOptions({name})`，即菜单名必须与组件名一致。
 - **用例编辑保存**：用例列表 → `/autotest/steps?case_id&case_code` → `/autotest/step/tree` → 前端树编辑/校验 → **先保存数据源**（新步骤无 `step_code` 时跳过）→ `useStepTreeSerialization.buildUpdateOrCreateTreePayload` → `/autotest/step/update_or_create_tree` → 用 `success_detail` 回写 `step_id/step_code`，被跳过的数据源在拿到 `step_code` 后补存。离开页签由 `useDirtyCheck` 拦截。
+- **添加步骤多选（引用/复制）**：「引用公共脚本/公共接口」新增模式多选公共用例，确认后同步插入 M 个引用壳，再一次 `POST /autotest/step/build_splice_tree`（`case_ids`）批量拉取全部壳的内部步骤；「重新选择」替换保持单选。「复制指定脚本」多选后一次 `POST /autotest/step/batch_copy_tree`（`case_ids`/`case_codes` 二选一，复用 `AutoTestStepTreeSplice` 入参）返回 `[{case, steps}]` 副本列表（后端 `get_cases_copy_tree` 并发 `get_copy_tree` 后 strip 标识字段，任一异常整批上抛不返回部分结果）。`/autotest/step/tree`、`/autotest/step/copy_tree` 单用例契约不变。引用内部步骤展示数据统一由 `stepTreeMap.buildQuoteStepsMapFromSteps` 从已内嵌 `quote_steps` 的树响应零请求填充（走 mapped 树，覆盖 IF 分支内引用壳）；仅调试打开时经 `refreshAllQuoteSteps` 一次 splice 主动刷新。禁止在循环内逐个请求 tree/copy_tree。
 
 ### 16.2 开发规范
 

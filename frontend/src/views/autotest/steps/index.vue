@@ -254,7 +254,10 @@
         :get-data="getScriptListForDrawer"
         :case-type-options-for-copy="caseTypeOptionsForCopy"
         :selected-for-copy="selectedForCopy"
+        :selected-for-quote="selectedForQuote"
+        :quote-multi-select="isQuoteMultiSelect"
         @confirm-copy="confirmCopySteps"
+        @confirm-quote="confirmQuoteSelection"
     />
 
     <ExecConfigModal
@@ -480,6 +483,12 @@ const quotePublicScriptParentId = ref(null)
 const quotePublicScriptReplaceStepId = ref(null)
 // 复制模式：已选待复制的用例列表
 const selectedForCopy = ref([])
+// 引用模式（新增）：已选待引用的公共用例列表
+const selectedForQuote = ref([])
+// 引用抽屉是否多选：仅新增模式多选，「重新选择」替换保持单选
+const isQuoteMultiSelect = computed(() =>
+    scriptDrawerMode.value !== 'copy' && !quotePublicScriptReplaceStepId.value
+)
 const quotePublicScriptQueryItems = ref({
   case_name: '',
   case_type: '',
@@ -528,31 +537,50 @@ const snapshotQuoteCaseFromScriptRow = (row) => {
   }
 }
 
-/** 引用模式：选中公共脚本/公共接口后插入或替换对应类型引用步骤 */
+/** 引用步骤「重新选择」：替换已选引用壳的目标公共用例（单选） */
 const onSelectPublicScript = (row) => {
   const replaceId = quotePublicScriptReplaceStepId.value
+  if (!replaceId) return
   const quoteCaseSnapshot = snapshotQuoteCaseFromScriptRow(row)
   const config = { quote_case_id: row.case_id, step_name: row.case_name || (scriptDrawerMode.value === 'quote_public_api' ? '引用公共接口' : '引用公共脚本') }
-  if (replaceId) {
-    updateStepConfig(replaceId, config)
-    const updated = findStep(replaceId)
-    if (updated) {
-      updated.original = { ...(updated.original || {}), quote_case: quoteCaseSnapshot }
-      loadQuoteStepsForStep(updated)
-    }
-    quotePublicScriptReplaceStepId.value = null
-  } else {
-    const parentId = quotePublicScriptParentId.value
-    const created = insertStep(parentId, scriptDrawerMode.value, null, config)
+  updateStepConfig(replaceId, config)
+  const updated = findStep(replaceId)
+  if (updated) {
+    updated.original = { ...(updated.original || {}), quote_case: quoteCaseSnapshot }
+    loadQuoteStepsViaSplice([updated])
+  }
+  quotePublicScriptReplaceStepId.value = null
+  quotePublicScriptDrawerVisible.value = false
+}
+
+/**
+ * 【引用公共脚本/公共接口】确认引用：按已选列表批量插入引用壳，再一次拼接接口拉取全部引用内部步骤
+ * 壳仅存 quote_case_id 引用，内部步骤展示数据由 splice 批量返回，避免逐壳请求
+ */
+const confirmQuoteSelection = async () => {
+  const rows = selectedForQuote.value
+  if (!rows.length) {
+    window.$message?.warning?.('请至少选择一个公共用例')
+    return
+  }
+  const parentId = quotePublicScriptParentId.value
+  const defaultName = scriptDrawerMode.value === 'quote_public_api' ? '引用公共接口' : '引用公共脚本'
+  const createdShells = []
+  for (const row of rows) {
+    const created = insertStep(parentId, scriptDrawerMode.value, null, { quote_case_id: row.case_id, step_name: row.case_name || defaultName })
     if (created) {
-      created.original = { ...(created.original || {}), quote_case: quoteCaseSnapshot }
-      selectedKeys.value = [created.id]
-      updateStepDisplayNames()
-      loadQuoteStepsForStep(created)
+      created.original = { ...(created.original || {}), quote_case: snapshotQuoteCaseFromScriptRow(row) }
+      createdShells.push(created)
     }
-    quotePublicScriptParentId.value = null
+  }
+  if (createdShells.length) {
+    selectedKeys.value = [createdShells[createdShells.length - 1].id]
+    updateStepDisplayNames()
+    await loadQuoteStepsViaSplice(createdShells)
   }
   quotePublicScriptDrawerVisible.value = false
+  quotePublicScriptParentId.value = null
+  selectedForQuote.value = []
 }
 
 // 复制模式：将用例加入待复制列表
@@ -566,18 +594,29 @@ const removeFromCopySelection = (row) => {
   selectedForCopy.value = selectedForCopy.value.filter((r) => r.case_id !== row.case_id)
 }
 
+// 引用模式：将公共用例加入待引用列表
+const addToQuoteSelection = (row) => {
+  if (selectedForQuote.value.some((r) => r.case_id === row.case_id)) return
+  selectedForQuote.value = [...selectedForQuote.value, row]
+}
+
+// 引用模式：从待引用列表移除
+const removeFromQuoteSelection = (row) => {
+  selectedForQuote.value = selectedForQuote.value.filter((r) => r.case_id !== row.case_id)
+}
+
 /**
- * 【步骤明细「复制指定脚本」】确认复制：调用 copyCaseStepTree 获取 steps 并插入当前用例步骤树
+ * 【步骤明细「复制指定脚本」】确认复制：一次批量接口获取全部副本并插入当前用例步骤树
  *
  * 与用例管理「复制」的区别：
  *   - 本功能：仅使用 steps，将步骤插入当前正在编辑的用例步骤树中（多选可插入多个脚本的步骤）
  *   - 用例管理「复制」：使用 case + steps，创建新用例编辑页（路由跳转）
  *
  * 实现原理：
- * 1. 对每个选中的脚本调用 copyCaseStepTree(case_id)（与用例管理「复制」共用同一后端接口）
+ * 1. batchCopyCaseStepTree(case_ids) 一次请求返回 [{case, steps}] 副本列表（后端已 strip 标识字段）
  * 2. 仅使用返回的 steps，忽略 case（用例信息来自当前编辑页）
- * 3. mapBackendStep 将后端步骤转为前端树节点格式
- * 4. insertStepFromMapped 将步骤插入到 parentId 下或根级
+ * 3. mapBackendStep 将后端步骤转为前端树节点格式后 insertStepFromMapped 插入
+ * 4. 副本响应内嵌引用链，零请求填充 quoteStepsMap
  */
 const confirmCopySteps = async () => {
   const rows = selectedForCopy.value
@@ -586,13 +625,13 @@ const confirmCopySteps = async () => {
     return
   }
   const parentId = quotePublicScriptParentId.value
-  let insertedCount = 0
-  let lastInsertedId = null
   try {
-    for (const row of rows) {
-      const res = await api.copyCaseStepTree({ case_id: row.case_id })
-      const stepsData = res?.data?.steps || res?.steps || []
-      const mapped = stepsData.map(mapBackendStep).filter(Boolean)
+    const res = await api.batchCopyCaseStepTree({ case_ids: rows.map((r) => r.case_id) })
+    const groups = Array.isArray(res?.data) ? res.data : []
+    const mappedGroups = groups.map((g) => (g?.steps || []).map(mapBackendStep).filter(Boolean))
+    let insertedCount = 0
+    let lastInsertedId = null
+    for (const mapped of mappedGroups) {
       for (const step of mapped) {
         insertStepFromMapped(parentId, step)
         lastInsertedId = step.id
@@ -600,8 +639,8 @@ const confirmCopySteps = async () => {
       }
     }
     if (insertedCount > 0) {
+      fillQuoteStepsMapFromSteps(mappedGroups.flat())
       updateStepDisplayNames()
-      loadQuoteStepsForAllQuoteSteps()
       if (lastInsertedId) selectedKeys.value = [lastInsertedId]
       window.$message?.success?.(`已复制${insertedCount}个步骤`)
     }
@@ -789,6 +828,14 @@ const quotePublicScriptColumns = [
           size: 'small',
           type: isSelected ? 'default' : 'primary',
           onClick: () => isSelected ? removeFromCopySelection(row) : addToCopySelection(row)
+        }, {default: () => isSelected ? '移除' : '加入'})
+      }
+      if (isQuoteMultiSelect.value) {
+        const isSelected = selectedForQuote.value.some((r) => r.case_id === row.case_id)
+        return h(NButton, {
+          size: 'small',
+          type: isSelected ? 'default' : 'primary',
+          onClick: () => isSelected ? removeFromQuoteSelection(row) : addToQuoteSelection(row)
         }, {default: () => isSelected ? '移除' : '加入'})
       }
       return h(NButton, {
@@ -1020,10 +1067,9 @@ const {
   stashedQuoteStepsWhenPublic,
   stashedDataSourceWhenPublic,
   forEachStepWithQuote,
-  loadQuoteStepsForStep,
-  loadQuoteStepsForAllQuoteSteps,
-  loadQuoteStepsForAllQuoteStepsAsync,
-  fillQuoteStepsMapFromRawData,
+  loadQuoteStepsViaSplice,
+  refreshAllQuoteSteps,
+  fillQuoteStepsMapFromSteps,
   getQuoteInnerStep,
   removeAllQuoteSteps,
   collectQuoteStepsWithPosition,
@@ -1167,7 +1213,7 @@ const {
   stepDefinitions,
   buildSourceJsonFromMemoryTree,
   updateStepDisplayNames: () => updateStepDisplayNames(),
-  loadQuoteStepsForAllQuoteSteps,
+  refreshAllQuoteSteps,
   notifyError,
 })
 
@@ -1525,7 +1571,7 @@ const handleDebug = async () => {
     quoteStepsMap: { ...quoteStepsMap.value },
     caseId: caseId.value,
     projectOptions: editorProjectOptions.value,
-    ensureQuoteStepsLoaded: loadQuoteStepsForAllQuoteStepsAsync,
+    ensureQuoteStepsLoaded: refreshAllQuoteSteps,
     resolveCaseId: resolveNumericCaseIdForExecuteApi,
     buildDebugExecutePayload: (step_exec_config_map, datasetPart) => {
       const stepNoMap = assignStepNumbers(steps.value)
@@ -1589,7 +1635,7 @@ const loadStepsFromCopy = (caseInfo) => {
   const mappedSteps = cleanedRawSteps.map(mapBackendStep).filter(Boolean)
   steps.value = mappedSteps
   selectedKeys.value = [mappedSteps[0]?.id].filter(Boolean)
-  fillQuoteStepsMapFromRawData(cleanedRawSteps, mappedSteps)
+  fillQuoteStepsMapFromSteps(mappedSteps)
   initializeStepExpandStates()
   updateStepDisplayNames()
   return true
@@ -1634,7 +1680,7 @@ const loadSteps = async ({ force = false } = {}) => {
       steps.value = JSON.parse(JSON.stringify(cached.steps)).filter(Boolean)
       selectedKeys.value = [steps.value[0]?.id].filter(Boolean)
       quoteStepsMap.value = {}
-      fillQuoteStepsMapFromRawData(cached.rawData, steps.value)
+      fillQuoteStepsMapFromSteps(steps.value)
       nextTick(() => markDirtyLoaded())
       return
     }
@@ -1650,7 +1696,8 @@ const loadSteps = async ({ force = false } = {}) => {
     const mappedSteps = data.map(mapBackendStep).filter(Boolean)
     steps.value = mappedSteps
     selectedKeys.value = [steps.value[0]?.id].filter(Boolean)
-    loadQuoteStepsForAllQuoteSteps()
+    // 树响应已内嵌引用链，零请求填充（含 IF 分支内引用壳）
+    fillQuoteStepsMapFromSteps(mappedSteps)
     autotestStore.setStepTreeCache(caseId.value, caseCode.value, { rawData: data, steps: mappedSteps })
     nextTick(() => markDirtyLoaded())
   } catch (error) {
@@ -1959,11 +2006,12 @@ const handleAddStep = (type, parentId) => {
     scriptDrawerMode.value = type
     quotePublicScriptParentId.value = parentId
     quotePublicScriptReplaceStepId.value = null
+    selectedForQuote.value = []
     quotePublicScriptQueryItems.value.case_type = ''
     quotePublicScriptDrawerVisible.value = true
     return
   }
-  // 【复制指定脚本】打开抽屉：多选脚本，确定复制后调用 copyCaseStepTree 获取 steps 并插入当前步骤树
+  // 【复制指定脚本】打开抽屉：多选脚本，确定复制后一次批量接口获取副本并插入当前步骤树
   if (type === 'copy_steps') {
     scriptDrawerMode.value = 'copy'
     quotePublicScriptParentId.value = parentId

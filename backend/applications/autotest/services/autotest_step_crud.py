@@ -609,6 +609,41 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
 
         return {"case": case_info or {}, "steps": steps}
 
+    async def get_cases_copy_tree(
+            self,
+            case_ids: Optional[List[int]] = None,
+            case_codes: Optional[List[str]] = None,
+            scope: Optional[DataScope] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        批量读取多个用例的步骤树副本并按入参顺序返回。
+
+        :param case_ids: 用例主键ID列表，与case_codes二选一（同时传递时以case_ids为准，重复ID去重保序）
+        :param case_codes: 用例标识代码列表，与case_ids二选一（重复编码去重保序）
+        :param scope: 数据权限上下文，传入时逐个校验用例所属人的读范围
+        :return: [{"case": {...}, "steps": [...]}] 列表，顺序与入参一致，每组结构与单用例复制副本相同
+        :raises ParameterException: case_ids 与 case_codes 同时为空
+        :raises NotFoundException: 任一所选用例不存在（首个异常立即上抛，不返回部分结果）
+        """
+        if not case_ids and not case_codes:
+            error_message: str = "参数[case_ids, case_codes]不允许同时为空"
+            LOGGER.error(error_message)
+            raise ParameterException(message=error_message)
+
+        if case_ids:
+            targets: List[Tuple[Optional[int], Optional[str]]] = [(tid, None) for tid in dict.fromkeys(case_ids)]
+        else:
+            targets: List[Tuple[Optional[int], Optional[str]]] = [(None, tcd) for tcd in dict.fromkeys(case_codes)]
+
+        # 各用例副本相互独立，并发加载摊薄往返开销；gather 结果与 targets 顺序严格一致；
+        # 任一用例异常立即上抛，不返回部分结果，与批量操作全有或全无口径一致
+        copies = await asyncio.gather(*[
+            self.get_copy_tree(case_id=target_id, case_code=target_code, scope=scope)
+            for target_id, target_code in targets
+        ])
+        LOGGER.info(f"多用例步骤树副本批量读取完成: 用例数={len(targets)}")
+        return list(copies)
+
     async def get_cases_splice_tree(
             self,
             case_ids: Optional[List[int]] = None,
