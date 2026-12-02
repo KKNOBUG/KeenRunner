@@ -828,7 +828,9 @@ class StepDebugService:
         log("【参数替换】结束")
 
         payload = select_tcp_payload(
-            request_args_type, request_text=request_text, request_body=request_body, serialize_json=True
+            request_args_type=request_args_type,
+            request_text=request_text,
+            request_body=request_body
         )
         frame_config = resolve_tcp_frame_config(debug_in)
         # 连接超时固定15秒；响应超时取 tcp_response_timeout，read_td为空时回落30秒
@@ -893,7 +895,9 @@ class StepDebugService:
             hex_string=frame_config.hex_string,
         )
         request_json_for_extract, request_text_for_extract = resolve_tcp_request_extract_sources(
-            request_body=request_body, request_text=request_text
+            request_body=request_body,
+            request_text=request_text,
+            payload=payload
         )
 
         extract_results, validator_results = cls.run_extract_and_assert_for_debug(

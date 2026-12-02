@@ -187,26 +187,23 @@ def select_tcp_payload(
         *,
         request_text: Optional[str],
         request_body: Any,
-        serialize_json: bool = False,
 ) -> Any:
     """
-    按请求体类型选择TCP载荷；调试路径可将JSON对象序列化为字符串。
+    按请求体类型选择并规范化TCP载荷。
 
     :param request_args_type: 请求体类型
     :param request_text: 文本/XML/RAW载荷
     :param request_body: JSON载荷（可为dict/list）
-    :param serialize_json: True时JSON/未知类型对象转UTF-8 JSON字符串（仅调试发送需要）
-    :return: 发往TCP客户端的payload
+    :return: 发往TCP客户端的payload，对象与数组统一转为JSON字符串
     """
-    # JSON 取 request_body，RAW/XML 取 request_text；其余类型优先 request_text（非 None/空串），
-    # 为空时回落 request_body；serialize_json 仅对 dict/list 生效
+    # 调试与执行都先序列化对象/数组，再交给客户端按用户编码转成字节，避免两条链路编码结果不同
     if request_args_type == AutoTestReqArgsType.JSON:
         payload = request_body
     elif request_args_type in (AutoTestReqArgsType.RAW, AutoTestReqArgsType.XML):
         payload = request_text
     else:
         payload = request_text if request_text not in (None, "") else request_body
-    if serialize_json and isinstance(payload, (dict, list)):
+    if isinstance(payload, (dict, list)):
         return orjson.dumps(payload).decode("UTF-8")
     return payload
 
