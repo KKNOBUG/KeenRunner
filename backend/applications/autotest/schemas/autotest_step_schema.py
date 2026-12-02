@@ -196,7 +196,7 @@ class AutoTestStepReqBase(BaseModel):
     tcp_connect_type: Optional[AutoTestTcpConnectType] = Field(None, description="TCP连接方式")
     tcp_encoding: Optional[str] = Field(None, max_length=32, description="TCP文本编码")
     tcp_hex_string: Optional[bool] = Field(None, description="TCP HEX报文开关")
-    tcp_response_timeout: Optional[float] = Field(None, ge=0, description="TCP响应接收超时")
+    tcp_response_timeout: Optional[float] = Field(None, gt=0, description="TCP响应接收超时")
 
     @field_validator(
         "request_header",

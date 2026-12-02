@@ -789,7 +789,7 @@ class StepDebugService:
                     f"TCP请求调试失败, 执行配置[{endpoint.config_name}]的服务器地址或端口未配置"
                 )
             )
-        if not port.isdigit():
+        if not port.isdecimal():
             raise StepDebugException(
                 message=f"TCP请求调试失败, 执行配置[{endpoint.config_name}]的端口[{port}]不是有效数字"
             )

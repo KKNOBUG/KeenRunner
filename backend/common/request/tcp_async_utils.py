@@ -668,8 +668,10 @@ class AioTcpClient:
                 return await self._read_until_eof(reader, read_to, self.max_response_bytes)
             except ReqInvalidException:
                 raise
+            except ConnectionResetError as e:
+                raise ReqInvalidException(message=f"TCP响应异常: 请求帧可能不符合对端协议(帧模式/进制/长度位宽度/结束符)") from e
             except Exception as e:
-                raise ReqInvalidException(message=f"TCP请求异常({host}:{port}): {e}")
+                raise ReqInvalidException(message=f"TCP请求异常: {e}({host}:{port})")
             finally:
                 try:
                     writer.close()

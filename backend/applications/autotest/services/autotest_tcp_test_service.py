@@ -8,6 +8,8 @@
 """
 import asyncio
 import datetime
+import socket
+import struct
 import traceback
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
@@ -42,8 +44,9 @@ class TcpMockRequestError(ValueError):
 class TcpTestServer:
     """按单端口帧配置读取请求并执行回显、沉默或关闭行为。"""
 
-    _READ_TIMEOUT = 10.0  # 长度前缀及结束符帧的单次读取超时
+    _READ_TIMEOUT = 3.0  # 须短于常见步骤响应超时(5s/10s)，让解析失败的RST先于客户端0字节超时到达
     _RAW_IDLE_TIMEOUT = 1.0  # RAW无显式边界时用于判定请求结束的静默窗口
+    _WRITE_TIMEOUT = 3.0  # 回显drain超时，防止对端不读时大帧写出永久阻塞
     _SILENT_HOLD_TIMEOUT = 60.0  # silent行为等待客户端主动断开的最长时长
 
     def __init__(self) -> None:
@@ -54,7 +57,7 @@ class TcpTestServer:
         self._frame_config: Any = None  # 由端口配置推导出的帧配置
         self._frame_desc: Dict[str, Any] = {}  # 状态接口展示的帧配置快照
         self._exchange_count: int = 0  # 当前实例累计连接次数
-        self._last_report: Dict[str, Any] = {}  # 最近一次连接的处理快照
+        self._last_report: Dict[str, Any] = {}  # 最近受理连接的处理快照，处理期间原地更新，并发时可能读到半程状态
 
     @property
     def is_running(self) -> bool:
@@ -200,13 +203,14 @@ class TcpTestServer:
         prefix = await self._read_exactly(reader, cfg.radix_length, self._READ_TIMEOUT, "长度前缀")
         prefix_text = prefix.decode("ascii", errors="replace")
         report["prefix_text"] = prefix_text
-        try:
-            declared = int(prefix_text, cfg.radix)
-        except ValueError as e:
+        # int()会接受符号/下划线/0x前缀/空白，须先逐字符校验保证固定宽度纯数字的帧契约
+        digit_chars = "0123456789abcdefABCDEF" if cfg.radix == 16 else "0123456789"
+        if any(ch not in digit_chars for ch in prefix_text):
             raise TcpMockRequestError(
                 f"长度前缀[{prefix_text}]不是合法的{cfg.radix_length}位{cfg.radix}进制数字, "
                 f"请检查帧模式、进制和长度位宽度"
-            ) from e
+            )
+        declared = int(prefix_text, cfg.radix)
 
         report["declared_length"] = declared
         body_length = declared - cfg.radix_length if cfg.include_length_prefix else declared
@@ -250,6 +254,11 @@ class TcpTestServer:
                     f"对端提前关闭连接: 已收{len(buffer)}字节, 仍未匹配到请求结束符{symbol!r}"
                 )
             buffer.extend(chunk)
+            # 与客户端同口径先查体积上限再扫描结束符，超限即拒绝而非收下后再回显
+            if len(buffer) > TCP_MAX_RESPONSE_BYTES:
+                raise TcpMockRequestError(
+                    f"请求数据超过最大限制({TCP_MAX_RESPONSE_BYTES} bytes), 停止读取结束符{symbol!r}"
+                )
             scan_from = max(0, len(buffer) - len(chunk) - len(symbol) + 1)
             index = buffer.find(symbol, scan_from)
             if index >= 0:
@@ -258,10 +267,6 @@ class TcpTestServer:
                 return TcpMockRequest(
                     raw_frame=bytes(buffer[:frame_end]),
                     body=bytes(buffer[:index]),
-                )
-            if len(buffer) > TCP_MAX_RESPONSE_BYTES:
-                raise TcpMockRequestError(
-                    f"请求数据超过最大限制({TCP_MAX_RESPONSE_BYTES} bytes)仍未匹配到结束符{symbol!r}"
                 )
 
     async def _read_raw(self, reader: asyncio.StreamReader, report: Dict[str, Any]) -> TcpMockRequest:
@@ -290,43 +295,6 @@ class TcpTestServer:
             chunks.append(chunk)
         body = b"".join(chunks)
         return TcpMockRequest(raw_frame=body, body=body)
-
-    def _build_error_frame(self, message: str) -> bytes:
-        """
-        按当前端口帧配置封装纯文本错误响应。
-
-        :param message: 面向用户的错误描述
-        :return: 完整错误响应帧
-        """
-        cfg = self._frame_config
-        payload = message.encode(cfg.encoding, errors="replace")
-        if cfg.frame_mode == TcpFrameMode.LENGTH_PREFIX:
-            value = len(payload) + cfg.radix_length if cfg.include_length_prefix else len(payload)
-            prefix_text = format(value, "d" if cfg.radix == 10 else "x").zfill(cfg.radix_length)
-            if len(prefix_text) > cfg.radix_length:
-                raise ValueError(f"错误响应长度[{value}]超出长度位宽度[{cfg.radix_length}]")
-            return prefix_text.encode("ascii") + payload
-        if cfg.frame_mode == TcpFrameMode.TERMINATOR:
-            return payload + (cfg.response_end_symbol or cfg.request_end_symbol)
-        return payload
-
-    async def _write_error(self, writer: asyncio.StreamWriter, message: str, report: Dict[str, Any]) -> None:
-        """
-        尽最大努力返回错误帧，发送结果不影响原始解析结论。
-
-        :param writer: 连接写端
-        :param message: 面向用户的错误描述
-        :param report: 当前连接的诊断快照
-        :return: None
-        """
-        try:
-            frame = self._build_error_frame(message)
-            writer.write(frame)
-            await writer.drain()
-            report["error_response_bytes"] = len(frame)
-        except Exception as e:
-            report["errors"].append(f"错误响应发送失败: {e}")
-            LOGGER.warning(f"TCP测试服务器错误响应发送失败(端口{self._port}): {e}")
 
     async def _handle_client(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         """
@@ -373,14 +341,23 @@ class TcpTestServer:
             else:
                 report["action"] = "原样回显完整请求帧"
                 writer.write(request.raw_frame)
-                await writer.drain()
+                try:
+                    await asyncio.wait_for(writer.drain(), timeout=self._WRITE_TIMEOUT)
+                except asyncio.TimeoutError:
+                    report["errors"].append(f"回显写出超时({self._WRITE_TIMEOUT}s): 对端未读取响应数据")
+                    LOGGER.warning(f"TCP测试服务器回显写出超时(端口{self._port}): 对端未读取响应数据")
+                    return
                 report["response_bytes"] = len(request.body)
             report["success"] = True
         except TcpMockRequestError as e:
             message = f"TCP Mock请求解析失败(端口{self._port}): {e}"
             report["errors"].append(message)
             LOGGER.warning(message)
-            await self._write_error(writer, message, report)
+            # 模拟协议严格服务：解析失败即RST重置连接，任何帧模式的客户端都会自然失败而非误收错误帧
+            sock = writer.transport.get_extra_info("socket")
+            if sock is not None:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            report["rst_abort"] = True
         except ConnectionError as e:
             report["errors"].append(f"TCP连接异常: {e}")
             LOGGER.warning(f"TCP测试服务器连接异常(端口{self._port}): {e}")

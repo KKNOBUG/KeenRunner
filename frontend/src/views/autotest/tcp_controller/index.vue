@@ -116,7 +116,7 @@
           <n-form-item label="响应超时" path="tcp_response_timeout">
             <n-input-number
                 v-model:value="state.form.tcp_response_timeout"
-                :min="0"
+                :min="1"
                 :step="1"
                 placeholder="默认30"
                 clearable
