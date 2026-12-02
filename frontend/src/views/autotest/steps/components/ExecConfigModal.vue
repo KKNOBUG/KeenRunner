@@ -985,12 +985,9 @@ const doDebug = async (step_exec_config_map = null) => {
     const res = await api.executeStepTree(payload)
     if (res?.code === '000000') {
       window.$message?.success?.(res.message)
-    } else {
-      window.$message?.error?.(res?.message || '调试失败')
     }
   } catch (error) {
     console.error('Failed to debug step tree', error)
-    window.$message?.error?.(error?.message || '调试失败')
   } finally {
     debugLoading.value = false
   }

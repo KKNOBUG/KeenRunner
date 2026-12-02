@@ -438,13 +438,9 @@ const handleDebug = async () => {
     if (response.code === '000000' && response.data) {
       debugResponse.value = response.data
       window.$message?.success?.(response.message || '代码调试成功')
-    } else {
-      debugResponse.value = response.data
-      window.$message?.error?.(response.message || '代码调试失败')
     }
   } catch (error) {
     console.error('调试请求异常:', error)
-    window.$message?.error?.(error.message || '代码调试异常')
   } finally {
     debugLoading.value = false
   }

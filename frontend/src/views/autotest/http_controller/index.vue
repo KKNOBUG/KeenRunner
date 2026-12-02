@@ -1520,11 +1520,9 @@ const doDebugRequest = async (env_id) => {
           block: 'start'
         })
       })
-    } else {
-      $message.error(`请求失败：${responseData.message}`);
     }
-  } catch (error) {
-    $message.error(`调试失败：${error.message}`);
+  } catch {
+    // 失败提示由全局响应拦截器统一弹出
   } finally {
     // 关闭加载状态
     debugLoading.value = false

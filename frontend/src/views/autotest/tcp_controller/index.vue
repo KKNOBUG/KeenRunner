@@ -1633,11 +1633,9 @@ const doDebugRequest = async (env_id) => {
     if (res.code === '000000') {
       response.value = res.data
       window.$message?.success?.('调试成功')
-    } else {
-      window.$message?.error?.(`调试失败：${res.message || '未知错误'}`)
     }
-  } catch (e) {
-    window.$message?.error?.(`调试失败：${e?.message || e}`)
+  } catch {
+    // 失败提示由全局响应拦截器统一弹出
   } finally {
     debugLoading.value = false
   }
