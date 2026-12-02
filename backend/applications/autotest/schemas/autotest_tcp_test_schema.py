@@ -28,68 +28,68 @@ class AutoTestTcpTestServerConfig(BaseModel):
 
 
 DEFAULT_TCP_TEST_SERVER_CONFIGS: List[AutoTestTcpTestServerConfig] = [
-    # 9093 帧诊断：10进制/8位长度位/不包含长度位 | 原样回显完整请求帧
+    # 9091 帧诊断：10进制/8位长度位/不包含长度位 | 原样回显完整请求帧
     AutoTestTcpTestServerConfig(
-        port=9093,
+        port=9091,
         tcp_radix=AutoTestTcpRadix.DECIMAL,
         tcp_radix_length=8,
         tcp_datagram_length=AutoTestTcpDatagramLength.EXCLUDE,
     ),
-    # 9094 帧诊断：16进制/4位长度位/包含长度位 | 原样回显完整请求帧
+    # 9092 帧诊断：16进制/4位长度位/包含长度位 | 原样回显完整请求帧
     AutoTestTcpTestServerConfig(
-        port=9094,
+        port=9092,
         tcp_radix=AutoTestTcpRadix.HEX,
         tcp_radix_length=4,
         tcp_datagram_length=AutoTestTcpDatagramLength.INCLUDE,
     ),
-    # 9095 帧诊断：进制不使用/请求与响应结束符\r\n | 原样回显完整请求帧
+    # 9093 帧诊断：进制不使用/请求与响应结束符\r\n | 原样回显完整请求帧
     AutoTestTcpTestServerConfig(
-        port=9095,
+        port=9093,
         tcp_radix=AutoTestTcpRadix.NONE,
         tcp_request_end_symbol=AutoTestTcpEndSymbol.CRLF,
         tcp_response_end_symbol="\\r\\n",
     ),
-    # 9096 帧诊断：10进制/8位长度位/不包含长度位/HEX开启 | 原样回显完整请求帧
+    # 9094 帧诊断：10进制/8位长度位/不包含长度位/HEX开启 | 原样回显完整请求帧
     AutoTestTcpTestServerConfig(
-        port=9096,
+        port=9094,
         tcp_radix=AutoTestTcpRadix.DECIMAL,
         tcp_radix_length=8,
         tcp_datagram_length=AutoTestTcpDatagramLength.EXCLUDE,
         tcp_hex_string=True,
     ),
-    # 9097 帧诊断：10进制/8位长度位/不包含长度位/GBK编码 | 原样回显完整请求帧
+    # 9095 帧诊断：10进制/8位长度位/不包含长度位/GBK编码 | 原样回显完整请求帧
     AutoTestTcpTestServerConfig(
-        port=9097,
+        port=9095,
         tcp_radix=AutoTestTcpRadix.DECIMAL,
         tcp_radix_length=8,
         tcp_datagram_length=AutoTestTcpDatagramLength.EXCLUDE,
         tcp_encoding="GBK",
     ),
-    # 9098 帧诊断：RAW(进制不使用且无结束符) | 原样回显完整请求帧
+    # 9096 帧诊断：RAW(进制不使用且无结束符) | 原样回显完整请求帧
     AutoTestTcpTestServerConfig(
-        port=9098,
+        port=9096,
         tcp_radix=AutoTestTcpRadix.NONE,
     ),
-    # 9099 帧诊断：10进制/8位长度位/不包含长度位+结束符\r\n共存 | 长度前缀优先并原样回显
+    # 9097 帧诊断：10进制/8位长度位/不包含长度位+结束符\r\n共存 | 长度前缀优先并原样回显
     AutoTestTcpTestServerConfig(
-        port=9099,
+        port=9097,
         tcp_radix=AutoTestTcpRadix.DECIMAL,
         tcp_radix_length=8,
         tcp_datagram_length=AutoTestTcpDatagramLength.EXCLUDE,
         tcp_request_end_symbol=AutoTestTcpEndSymbol.CRLF,
         tcp_response_end_symbol="\\r\\n",
     ),
-    # 9100 行为模拟：10进制/8位长度位/不包含长度位 | silent完整读取后不回复
+    # 9098 行为模拟：10进制/8位长度位/不包含长度位 | silent完整读取后不回复
     AutoTestTcpTestServerConfig(
-        port=9100,
+        port=9098,
         tcp_radix=AutoTestTcpRadix.DECIMAL,
         tcp_radix_length=8,
         tcp_datagram_length=AutoTestTcpDatagramLength.EXCLUDE,
         behavior="silent",
     ),
-    # 9101 行为模拟：RAW(进制不使用且无结束符) | close完整读取后立即关闭
+    # 9099 行为模拟：RAW(进制不使用且无结束符) | close完整读取后立即关闭
     AutoTestTcpTestServerConfig(
-        port=9101,
+        port=9099,
         tcp_radix=AutoTestTcpRadix.NONE,
         behavior="close",
     ),
