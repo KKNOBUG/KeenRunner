@@ -1,4 +1,5 @@
 export { default as useCRUD } from './useCRUD'
+export { useProfile } from './useProfile'
 export { useApiPermission } from './useApiPermission'
 export { useBatchDeleteGuard } from './useBatchDeleteGuard'
 export { useTaskRecordLogModal } from './useTaskRecordLogModal'

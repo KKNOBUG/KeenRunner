@@ -27,6 +27,10 @@ export default {
   deleteUserBatch: (data = {}) => request.post('/user/deletes', data),
   resetPassword: (data = {}) => request.post(`/user/reset_password`, data),
   updatePassword: (data = {}) => request.post('/user/update_password', data),
+  /** 更新当前登录用户个人资料：Body { alias, email?, phone? }（仅认证，字段白名单） */
+  selfUpdateUser: (data = {}) => request.post('/user/self_update', data),
+  /** FormData：file —— 上传当前用户头像(PNG/JPG/GIF, ≤2MB)，返回 { avatar } */
+  uploadAvatar: (formData) => request.post('/user/upload_avatar', formData),
   // 角色相关
   getRoleList: (params = {}) => request.get('/base/role/list', { params }),
   /** 角色分页搜索（支持code/name/description），Body 同后端 RoleSelect */

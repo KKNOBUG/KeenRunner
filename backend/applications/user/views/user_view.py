@@ -6,11 +6,13 @@
 @Module  : user_view.py
 @DateTime: 2025/1/18 10:28
 """
+import os
 import traceback
 from datetime import timedelta, datetime, timezone
-from typing import List, Optional, Tuple
+from typing import List, Optional, Tuple, Dict
 
-from fastapi import APIRouter, Body, Query, Depends, Request
+import aiofiles
+from fastapi import APIRouter, Body, Query, Depends, Request, UploadFile, File
 from tortoise.exceptions import IntegrityError
 
 from backend.applications.base.dependencies import get_menu_crud, get_router_crud
@@ -28,6 +30,7 @@ from backend.applications.user.schemas.user_schema import (
     UserSelect,
     UpdatePassword,
     UserBatchDelete,
+    UserSelfUpdate,
 )
 from backend.applications.user.services.user_crud import UserCrud
 from backend.configure import LOGGER, PROJECT_CONFIG, GLOBAL_CONFIG
@@ -61,6 +64,10 @@ user_self = APIRouter()
 
 # 权限端点：用户管理类接口
 user_secure = APIRouter()
+
+# 头像上传约束：仅允许常见图片格式，单文件不超过2MB
+AVATAR_ALLOWED_SUFFIX: Tuple[str, ...] = (".png", ".jpg", ".jpeg", ".gif")
+AVATAR_MAX_SIZE: int = 2 * 1024 * 1024
 
 
 @user_secure.post("/create", summary="新增用户", description="新增用户信息")
@@ -397,6 +404,8 @@ async def update_user_password(
     :return: 统一响应，成功时 data 为更新后的用户信息，不含密码
     """
     try:
+        if req_in.old_password == req_in.new_password:
+            return ParameterResponse(message="新密码不能与原密码相同")
         user_id = CTX_USER_ID.get()
         instance = await user_crud.change_password(
             user_id=user_id,
@@ -611,6 +620,107 @@ async def transfer_login(
 
 
 # ==================== 仅认证端点：当前用户自身 ====================
+@user_self.post("/self_update", summary="更新个人资料(个人)", description="更新当前登录用户的姓名/邮箱/电话")
+async def update_self_info(
+        user_in: UserSelfUpdate = Body(..., description="个人资料"),
+        user_crud: UserCrud = DependUserServices,
+):
+    """
+    更新当前登录用户个人资料。
+
+    与 /user/update 的差异：仅认证不鉴权，字段白名单仅姓名/邮箱/电话，杜绝越权改状态与角色。
+
+    :param user_in: 个人资料入参，user_id 由登录上下文解析
+    :param user_crud: 用户 CRUD 服务
+    :return: 统一响应，成功时 data 为更新后的用户信息，不含密码，主键字段为 user_id
+    """
+    try:
+        user_id = CTX_USER_ID.get()
+        instance = await user_crud.update_self(user_id=user_id, user_in=user_in)
+        data = await instance.to_dict(
+            exclude_fields=["password"],
+            replace_fields={"id": "user_id"}
+        )
+        return SuccessResponse(message="更新成功", data=data, total=1)
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
+    except Exception:
+        error_message: str = "暂时无法更新个人资料，请稍后重试"
+        LOGGER.error(
+            f"{error_message}, "
+            f"关键字段: [user_id={CTX_USER_ID.get()}]\n"
+            f"异常回溯: {traceback.format_exc()}"
+        )
+        return FailureResponse(message=error_message)
+
+
+@user_self.post("/upload_avatar", summary="上传头像(个人)", description="上传并更新当前登录用户头像")
+async def upload_avatar(
+        file: UploadFile = File(..., description="头像图片(PNG/JPG/GIF, 不超过2MB)"),
+        user_crud: UserCrud = DependUserServices,
+):
+    """
+    上传当前登录用户头像并落库。
+
+    文件落盘到静态目录 static/avatar/{user_id}/ 下，落库成功后清理同目录旧头像文件。
+
+    :param file: 头像图片文件
+    :param user_crud: 用户 CRUD 服务
+    :return: 统一响应，成功时 data 为 {"avatar": 头像静态资源路径}
+    """
+    user_id = CTX_USER_ID.get()
+    suffix: str = os.path.splitext(file.filename or "")[1].lower()
+    if suffix not in AVATAR_ALLOWED_SUFFIX:
+        return ParameterResponse(message="头像仅支持PNG/JPG/GIF格式")
+    content: bytes = await file.read()
+    if not content:
+        return ParameterResponse(message="头像文件内容为空，请重新选择图片")
+    if len(content) > AVATAR_MAX_SIZE:
+        return ParameterResponse(message="头像文件不能超过2MB")
+
+    avatar_dir: str = os.path.join(PROJECT_CONFIG.STATIC_IMG_DIR, str(user_id))
+    filename: str = f"{datetime.now().strftime(GLOBAL_CONFIG.DATETIME_FORMAT1)}{suffix}"
+    file_path: str = os.path.normpath(os.path.join(avatar_dir, filename))
+    # 写入路径必须落在头像静态目录内，防止构造文件名越界写盘
+    if not file_path.startswith(PROJECT_CONFIG.STATIC_IMG_DIR):
+        return ParameterResponse(message="头像存放路径不被允许")
+
+    try:
+        os.makedirs(avatar_dir, exist_ok=True)
+        async with aiofiles.open(file=file_path, mode="wb") as out_file:
+            await out_file.write(content)
+    except Exception:
+        error_message: str = "暂时无法保存头像文件，请稍后重试"
+        LOGGER.error(
+            f"{error_message}, "
+            f"关键字段: [user_id={user_id}, filename={file.filename}]\n"
+            f"异常回溯: {traceback.format_exc()}"
+        )
+        return FailureResponse(message=error_message)
+
+    avatar_path: str = f"/static/avatar/{user_id}/{filename}"
+    try:
+        await user_crud.update_avatar(user_id=user_id, avatar=avatar_path)
+    except Exception:
+        error_message: str = "暂时无法更新用户头像，请稍后重试"
+        LOGGER.error(
+            f"{error_message}, "
+            f"关键字段: [user_id={user_id}, avatar={avatar_path}]\n"
+            f"异常回溯: {traceback.format_exc()}"
+        )
+        return FailureResponse(message=error_message)
+
+    # 落库成功后清理同目录旧头像文件，失败不影响主流程
+    try:
+        for old_file in os.listdir(avatar_dir):
+            if old_file != filename:
+                os.remove(os.path.join(avatar_dir, old_file))
+    except Exception:
+        LOGGER.warning(f"清理旧头像文件失败, 目录: [{avatar_dir}]")
+
+    return SuccessResponse(message="上传成功", data={"avatar": avatar_path}, total=1)
+
+
 @user_self.post("/get_userinfo", summary="查询当前用户信息", description="查询当前登录用户的基本信息")
 async def get_user_info(
         request: Request,
@@ -626,7 +736,9 @@ async def get_user_info(
     try:
         data = await current_user.to_dict(exclude_fields=["password"], replace_fields={"id": "user_id"})
         # 管理员角色与超管同权，前端据此放开行级删除等归属限制
-        data["is_admin"], _ = await _load_admin_flag(request=request, user=current_user)
+        data["is_admin"], roles = await _load_admin_flag(request=request, user=current_user)
+        # 个人中心展示当前用户绑定的角色清单（超管无显式绑定，语义上拥有全部权限）
+        data["roles"] = [{"role_id": role.id, "role_name": role.name} for role in roles]
         return SuccessResponse(message="查询成功", data=data)
     except Exception:
         error_message: str = "暂时无法查询当前用户信息，请稍后重试"
@@ -654,11 +766,11 @@ async def get_user_menu(
     """
     try:
         is_admin, roles = await _load_admin_flag(request=request, user=current_user)
-        data = await menu_crud.get_user_menu_tree(
+        data: List[Dict] = await menu_crud.get_user_menu_tree(
             is_admin=is_admin,
             role_ids=[role.id for role in roles]
         )
-        return SuccessResponse(message="查询成功", data=data)
+        return SuccessResponse(message="查询成功", data=data, total=len(data))
     except Exception:
         error_message: str = "暂时无法查询当前用户菜单数据，请稍后重试"
         LOGGER.error(
@@ -689,7 +801,7 @@ async def get_user_routers(
             is_admin=is_admin,
             role_ids=[role.id for role in roles]
         )
-        return SuccessResponse(message="查询成功", data=routers)
+        return SuccessResponse(message="查询成功", data=routers, total=len(routers))
     except Exception:
         error_message: str = "暂时无法查询当前用户权限数据，请稍后重试"
         LOGGER.error(

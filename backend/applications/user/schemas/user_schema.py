@@ -6,6 +6,7 @@
 @Module  : user_schema.py
 @DateTime: 2025/1/18 11:58
 """
+import re
 from typing import Optional, List
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
@@ -95,6 +96,42 @@ class UserUpdate(UserBase):
         return value
 
 
+class UserSelfUpdate(BaseModel):
+    """当前用户个人资料更新入参（仅开放姓名/邮箱/电话安全字段）。"""
+
+    alias: str = Field(..., min_length=1, max_length=32, description="用户姓名")
+    email: Optional[EmailStr] = Field(default=None, max_length=64, description="用户邮箱(非必填)")
+    phone: Optional[str] = Field(default=None, max_length=20, description="用户电话")
+
+    @field_validator("alias", mode="before")
+    @classmethod
+    def _validate_alias(cls, value):
+        """用户姓名去空白，纯空白按未填写拒绝。"""
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise ValueError("参数[alias]不允许为空")
+        return value
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def _normalize_email(cls, value):
+        """邮箱非必填：空白输入统一按未填写处理，避免空串触发邮箱格式校验。"""
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
+    @field_validator("phone", mode="before")
+    @classmethod
+    def _normalize_phone(cls, value):
+        """电话非必填：空白输入统一按未填写处理，落库保持None而非空串。"""
+        if isinstance(value, str):
+            value = value.strip()
+            return value or None
+        return value
+
+
 class UserBatchDelete(BaseModel):
     """批量删除用户入参。"""
 
@@ -114,4 +151,14 @@ class UpdatePassword(BaseModel):
     """用户修改密码入参。"""
 
     old_password: str = Field(..., min_length=1, max_length=32, description="旧密码(明文，最长32位)")
-    new_password: str = Field(..., min_length=1, max_length=32, description="新密码(明文，最长32位)")
+    new_password: str = Field(..., min_length=1, max_length=32, description="新密码(明文，8-20位且包含字母和数字)")
+
+    @field_validator("new_password")
+    @classmethod
+    def _validate_new_password(cls, value: str) -> str:
+        """新密码复杂度：8-20位且同时包含字母与数字。"""
+        if not 8 <= len(value) <= 20:
+            raise ValueError("新密码长度需为8-20位")
+        if not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
+            raise ValueError("新密码必须同时包含字母和数字")
+        return value

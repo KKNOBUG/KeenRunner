@@ -28,7 +28,7 @@ from backend.services import get_current_username, normalize_username
 
 
 class AutoTestCaseTransferCrud(ScaffoldCrud[AutoTestCaseTransferModel, AutoTestCaseTransferCreate, AutoTestCaseTransferCreate]):
-    """用例转让CRUD：记录转让流水并在事务内改写用例归属，不改 created_user。"""
+    """用例转让CRUD：记录转让流水并在事务内改写用例归属，不改created_user/case_version，updated_user记录转让操作人。"""
 
     def __init__(self):
         """绑定转让记录模型，供基类通用CRUD复用。"""
@@ -57,13 +57,14 @@ class AutoTestCaseTransferCrud(ScaffoldCrud[AutoTestCaseTransferModel, AutoTestC
             raise NotFoundException(message=error_message)
         return instance
 
-    async def transfer_case(self, transfer_in: AutoTestCaseTransferCreate) -> AutoTestCaseTransferModel:
+    async def transfer_case(self, transfer_in: AutoTestCaseTransferCreate, allow_admin: bool = False) -> AutoTestCaseTransferModel:
         """
-        转让用例所属人：仅当前所属人可操作，写入转让记录并改owner_user，不改created_user。
+        转让用例所属人：仅所属人本人或管理员可操作，写入转让记录并改owner_user，不改created_user与case_version。
 
         :param transfer_in: 转让入参
+        :param allow_admin: 操作人是否为管理员(超管或管理员角色)，是则不受“仅所属人可转让”限制
         :return: 新增的转让记录
-        :raises ParameterException: 转入人为空、登录态为空、用例无归属人、非当前所属人操作、转入人与当前所属人相同
+        :raises ParameterException: 转入人为空、登录态为空、用例无归属人、非所属人且非管理员操作、转入人与当前所属人相同
         :raises NotFoundException: 用例不存在或已软删
         :raises DataAlreadyExistsException: 转入人名下已存在同应用同类型同名用例
         :raises DataBaseStorageException: 事务落库失败（并发冲突或状态已变）
@@ -88,8 +89,8 @@ class AutoTestCaseTransferCrud(ScaffoldCrud[AutoTestCaseTransferModel, AutoTestC
             error_message: str = "转让用例失败, 所属人员不允许为空"
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
-        if prev_owner_user != operator:
-            error_message: str = "转让用例失败, 仅当前所属人可转让"
+        if prev_owner_user != operator and not allow_admin:
+            error_message: str = "转让用例失败, 仅所属人或管理员可转让"
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
         if prev_owner_user == next_owner_user:
@@ -119,12 +120,11 @@ class AutoTestCaseTransferCrud(ScaffoldCrud[AutoTestCaseTransferModel, AutoTestC
         try:
             async with in_transaction():
                 # 先改归属再记流水：任一写入失败均回滚，避免出现“有转让记录但归属未变”
+                # 转让仅变更归属、不算用例内容修改：不递增case_version；
+                # updated_user/updated_time随本次写库刷新，记录转让操作人(所属人本人或管理员)与操作时间
                 await case_crud.update(
                     id=case_id,
-                    obj_in={
-                        "owner_user": next_owner_user,
-                        "case_version": (case_instance.case_version or 1) + 1,
-                    },
+                    obj_in={"owner_user": next_owner_user},
                 )
                 instance = await self.create({
                     "case_id": case_id,

@@ -21,7 +21,12 @@ from backend.applications.base.services.role_crud import RoleCrud
 from backend.applications.base.services.scaffold import ScaffoldCrud
 from backend.applications.department.services.department_crud import DepartmentCrud
 from backend.applications.user.models.user_model import User
-from backend.applications.user.schemas.user_schema import UserCreate, UserUpdate, UserBatchDelete
+from backend.applications.user.schemas.user_schema import (
+    UserCreate,
+    UserUpdate,
+    UserBatchDelete,
+    UserSelfUpdate,
+)
 from backend.common.request.request_async_utils import HttpxClient
 from backend.configure import LOGGER, PROJECT_CONFIG
 from backend.core.exceptions import (
@@ -450,6 +455,35 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         if not verify_password(old_password, instance.password):
             return None
         return await self.update_password(user_id=user_id, new_password=new_password)
+
+    async def update_self(self, user_id: int, user_in: UserSelfUpdate) -> User:
+        """
+        更新当前登录用户的个人资料（仅限姓名/邮箱/电话安全字段）。
+
+        :param user_id: 当前登录用户ID
+        :param user_in: 个人资料入参
+        :return: 更新后的用户实例
+        """
+        instance = await self.get_or_error(user_id)
+        instance.alias = user_in.alias
+        instance.email = user_in.email
+        instance.phone = user_in.phone
+        # 只写资料字段，避免整行回写覆盖并发变更的密码/状态等字段
+        await instance.save(update_fields=["alias", "email", "phone"])
+        return instance
+
+    async def update_avatar(self, user_id: int, avatar: str) -> User:
+        """
+        更新当前登录用户的头像路径。
+
+        :param user_id: 当前登录用户ID
+        :param avatar: 头像静态资源路径
+        :return: 更新后的用户实例
+        """
+        instance = await self.get_or_error(user_id)
+        instance.avatar = avatar
+        await instance.save(update_fields=["avatar"])
+        return instance
 
     async def logout(self, user_id: int) -> User:
         """

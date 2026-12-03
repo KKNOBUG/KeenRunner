@@ -1,226 +1,469 @@
 <script setup>
-import { ref } from 'vue'
-import { NButton, NForm, NFormItem, NInput, NTabPane, NTabs, NImage } from 'naive-ui'
-import { useI18n } from 'vue-i18n'
+import { computed, onMounted, ref } from 'vue'
+import { NButton, NCard } from 'naive-ui'
 import CommonPage from '@/components/page/CommonPage.vue'
+import TheIcon from '@/components/icon/TheIcon.vue'
 import { useUserStore } from '@/store'
-import api from '@/api'
-import { is } from '~/src/utils'
+import { useProfile } from '@/composables'
+import ProfileEditModal from './components/ProfileEditModal.vue'
+import PasswordChangeModal from './components/PasswordChangeModal.vue'
 
-const { t } = useI18n()
 const userStore = useUserStore()
-const isLoading = ref(false)
+const {
+  primaryRoleName,
+  stateText,
+  joinDate,
+  joinDays,
+  apiCount,
+  moduleCount,
+  roleCount,
+  roleSummary,
+} = useProfile()
 
-// 用户信息的表单
-const infoFormRef = ref(null)
-const infoForm = ref({
-  username: userStore.username,
-  email: userStore.email,
-  alias: userStore.alias,
-  phone: userStore.phone,
+const showEditModal = ref(false)
+const showPasswordModal = ref(false)
+
+const infoItems = computed(() => [
+  { label: '邮箱', value: userStore.email, icon: 'material-symbols:mail-outline' },
+  { label: '手机号', value: userStore.phone, icon: 'material-symbols:call-outline' },
+  { label: '注册时间', value: userStore.createdTime, icon: 'material-symbols:calendar-month-outline' },
+  { label: '最后登录', value: userStore.lastLogin, icon: 'material-symbols:schedule-outline' },
+])
+
+const statCards = computed(() => [
+  {
+    label: '拥有权限',
+    value: apiCount.value,
+    suffix: '项功能操作',
+    icon: 'material-symbols:link-rounded',
+    tone: 'green',
+  },
+  {
+    label: '可访问模块',
+    value: moduleCount.value,
+    suffix: '个功能模块',
+    icon: 'material-symbols:grid-view-outline-rounded',
+    tone: 'blue',
+  },
+  {
+    label: '我的角色',
+    value: roleCount.value,
+    suffix: roleSummary.value,
+    icon: 'material-symbols:shield-person-outline-rounded',
+    tone: 'purple',
+  },
+  {
+    label: '加入天数',
+    value: joinDays.value ?? '—',
+    suffix: `注册于 ${joinDate.value}`,
+    icon: 'material-symbols:calendar-today-outline-rounded',
+    tone: 'cyan',
+  },
+])
+
+onMounted(() => {
+  // 刷新用户信息：登录响应中的 last_login 为更新前快照，roles/created_time 由 get_userinfo 提供
+  userStore.getUserInfo()
 })
-async function updateProfile() {
-  isLoading.value = true
-  infoFormRef.value?.validate(async (err) => {
-    if (err) return
-    await api
-      .updateUser({ ...infoForm.value, id: userStore.userId })
-      .then(() => {
-        userStore.setUserInfo(infoForm.value)
-        isLoading.value = false
-        $message.success(t('common.text.update_success'))
-      })
-      .catch(() => {
-        isLoading.value = false
-      })
-  })
-}
-const infoFormRules = {
-  username: [
-    {
-      required: true,
-      message: t('views.profile.message_username_required'),
-      trigger: ['input', 'blur', 'change'],
-    },
-  ],
-}
-
-// 修改密码的表单
-const passwordFormRef = ref(null)
-const passwordForm = ref({
-  old_password: '',
-  new_password: '',
-  confirm_password: '',
-})
-
-async function updatePassword() {
-  isLoading.value = true
-  passwordFormRef.value?.validate(async (err) => {
-    if (!err) {
-      const data = { ...passwordForm.value, id: userStore.userId }
-      await api
-        .updatePassword(data)
-        .then((res) => {
-          $message.success(res.message)
-          passwordForm.value = {
-            old_password: '',
-            new_password: '',
-            confirm_password: '',
-          }
-          isLoading.value = false
-        })
-        .catch(() => {
-          isLoading.value = false
-        })
-    }
-  })
-}
-const passwordFormRules = {
-  old_password: [
-    {
-      required: true,
-      message: t('views.profile.message_old_password_required'),
-      trigger: ['input', 'blur', 'change'],
-    },
-    {
-      validator: validatePasswordLength,
-      message: t('views.profile.message_password_too_long'),
-      trigger: ['input', 'blur', 'change'],
-    },
-  ],
-  new_password: [
-    {
-      required: true,
-      message: t('views.profile.message_new_password_required'),
-      trigger: ['input', 'blur', 'change'],
-    },
-    {
-      validator: validatePasswordLength,
-      message: t('views.profile.message_password_too_long'),
-      trigger: ['input', 'blur', 'change'],
-    },
-  ],
-  confirm_password: [
-    {
-      required: true,
-      message: t('views.profile.message_password_confirmation_required'),
-      trigger: ['input', 'blur'],
-    },
-    {
-      validator: validatePasswordStartWith,
-      message: t('views.profile.message_password_confirmation_diff'),
-      trigger: 'input',
-    },
-    {
-      validator: validatePasswordSame,
-      message: t('views.profile.message_password_confirmation_diff'),
-      trigger: ['blur', 'password-input'],
-    },
-  ],
-}
-function validatePasswordLength(rule, value) {
-  // 超长不做截断，交给表单提示，保证用户看到的与实际提交的一致
-  return !value || value.length <= 32
-}
-function validatePasswordStartWith(rule, value) {
-  return (
-    !!passwordForm.value.new_password &&
-    passwordForm.value.new_password.startsWith(value) &&
-    passwordForm.value.new_password.length >= value.length
-  )
-}
-function validatePasswordSame(rule, value) {
-  return value === passwordForm.value.new_password
-}
 </script>
 
 <template>
   <CommonPage :show-header="false">
-    <NTabs type="line" animated>
-      <!--   修改信息   -->
-      <NTabPane name="website" :tab="$t('views.profile.label_modify_information')">
-        <div class="m-30 flex items-center">
-          <NForm
-            ref="infoFormRef"
-            label-placement="left"
-            label-align="left"
-            label-width="100"
-            :model="infoForm"
-            :rules="infoFormRules"
-            class="w-400">
-            <NFormItem :label="$t('views.profile.label_avatar')" path="avatar">
-              <NImage width="100" :src="userStore.avatar"></NImage>
-            </NFormItem>
-            <NFormItem :label="$t('views.profile.label_username')" path="username">
-              <NInput
-                v-model:value="infoForm.username"
-                type="text"
-                :disabled=true
-                :placeholder="$t('views.profile.placeholder_username')"/>
-            </NFormItem>
-            <NFormItem :label="$t('views.profile.label_alias')" path="alias">
-              <NInput
-                  v-model:value="infoForm.alias"
-                  type="text"
-                  :placeholder="$t('views.profile.placeholder_alias')"/>
-            </NFormItem>
-            <NFormItem :label="$t('views.profile.label_phone')" path="phone">
-              <NInput
-                  v-model:value="infoForm.phone"
-                  type="text"
-                  :placeholder="$t('views.profile.placeholder_phone')"/>
-            </NFormItem>
-            <NFormItem :label="$t('views.profile.label_email')" path="email">
-              <NInput
-                v-model:value="infoForm.email"
-                type="text"
-                :placeholder="$t('views.profile.placeholder_email')"/>
-            </NFormItem>
-            <NButton type="primary" :loading="isLoading" @click="updateProfile">
-              {{ $t('common.buttons.update') }}
-            </NButton>
-          </NForm>
+    <div class="profile-page">
+      <!-- 页头 -->
+      <header class="profile-header">
+        <div class="profile-title">
+          <div class="profile-title-icon">
+            <TheIcon icon="material-symbols:person-rounded" :size="22" />
+          </div>
+          <div class="profile-title-text">
+            <h1>个人中心</h1>
+            <p>查看你的账户信息、角色与平台权限</p>
+          </div>
         </div>
-      </NTabPane>
-
-      <!--   修改密码   -->
-      <NTabPane name="contact" :tab="$t('views.profile.label_change_password')">
-        <NForm
-          ref="passwordFormRef"
-          label-placement="left"
-          label-align="left"
-          :model="passwordForm"
-          label-width="100"
-          :rules="passwordFormRules"
-          class="m-30 w-500">
-          <NFormItem :label="$t('views.profile.label_old_password')" path="old_password">
-            <NInput
-              v-model:value="passwordForm.old_password"
-              type="password"
-              show-password-on="mousedown"
-              :placeholder="$t('views.profile.placeholder_old_password')"/>
-          </NFormItem>
-          <NFormItem :label="$t('views.profile.label_new_password')" path="new_password">
-            <NInput
-              v-model:value="passwordForm.new_password"
-              :disabled="!passwordForm.old_password"
-              type="password"
-              show-password-on="mousedown"
-              :placeholder="$t('views.profile.placeholder_new_password')"/>
-          </NFormItem>
-          <NFormItem :label="$t('views.profile.label_confirm_password')" path="confirm_password">
-            <NInput
-              v-model:value="passwordForm.confirm_password"
-              :disabled="!passwordForm.new_password"
-              type="password"
-              show-password-on="mousedown"
-              :placeholder="$t('views.profile.placeholder_confirm_password')"/>
-          </NFormItem>
-          <NButton type="primary" :loading="isLoading" @click="updatePassword">
-            {{ $t('common.buttons.update') }}
+        <div class="profile-actions">
+          <NButton secondary @click="showEditModal = true">
+            <template #icon>
+              <TheIcon icon="material-symbols:edit-outline" :size="15" />
+            </template>
+            编辑资料
           </NButton>
-        </NForm>
-      </NTabPane>
-    </NTabs>
+          <NButton type="primary" @click="showPasswordModal = true">
+            <template #icon>
+              <TheIcon icon="material-symbols:lock-outline" :size="15" />
+            </template>
+            修改密码
+          </NButton>
+        </div>
+      </header>
+
+      <div class="profile-body">
+        <!-- 身份与账户信息卡 -->
+        <NCard class="profile-card identity-card" content-style="padding: 32px 36px;">
+          <div class="identity-side">
+            <!-- 头像与顶部导航栏同口径：始终展示 avatar 字段图片（getter 内置默认头像回落） -->
+            <div class="identity-avatar">
+              <img :src="userStore.avatar" alt="用户头像" />
+            </div>
+            <div class="identity-name">{{ userStore.alias || userStore.username }}</div>
+            <div class="identity-sub">@{{ userStore.username }} · ID {{ userStore.userId }}</div>
+            <div class="identity-tags">
+              <span class="tag tag-role">
+                <TheIcon icon="material-symbols:shield-person-outline-rounded" :size="13" />
+                {{ primaryRoleName }}
+              </span>
+              <span class="tag tag-state">
+                <i class="tag-dot" />
+                {{ stateText }}
+              </span>
+            </div>
+          </div>
+
+          <div class="identity-divider" />
+
+          <div class="info-grid">
+            <div v-for="item in infoItems" :key="item.label" class="info-item">
+              <div class="info-icon">
+                <TheIcon :icon="item.icon" :size="18" />
+              </div>
+              <div class="info-text">
+                <span class="info-label">{{ item.label }}</span>
+                <span class="info-value" :title="item.value">{{ item.value || '—' }}</span>
+              </div>
+            </div>
+          </div>
+        </NCard>
+
+        <!-- 统计卡片组 -->
+        <div class="stats-grid">
+          <NCard
+            v-for="card in statCards"
+            :key="card.label"
+            class="profile-card stat-card"
+            content-style="padding: 22px 24px;"
+          >
+            <div class="stat-icon" :class="`stat-icon-${card.tone}`">
+              <TheIcon :icon="card.icon" :size="20" />
+            </div>
+            <div class="stat-label">{{ card.label }}</div>
+            <div class="stat-line">
+              <span class="stat-value">{{ card.value }}</span>
+              <span class="stat-suffix" :title="card.suffix">{{ card.suffix }}</span>
+            </div>
+            <TheIcon :icon="card.icon" :size="72" class="stat-deco" :class="`stat-deco-${card.tone}`" />
+          </NCard>
+        </div>
+      </div>
+    </div>
+
+    <ProfileEditModal v-model:show="showEditModal" />
+    <PasswordChangeModal v-model:show="showPasswordModal" />
   </CommonPage>
 </template>
+
+<style scoped>
+.profile-page {
+  padding: 2px;
+}
+
+/* ==================== 页头 ==================== */
+.profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.profile-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-title-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  corner-shape: squircle;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-color, #f4511e);
+  background: color-mix(in srgb, var(--primary-color, #f4511e) 12%, transparent);
+}
+
+.profile-title-text h1 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.profile-title-text p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.profile-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ==================== 卡片通用（圆角对齐环境配置模态框内卡 16px squircle） ==================== */
+.profile-card {
+  border-radius: 16px;
+  corner-shape: squircle;
+  overflow: hidden;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
+}
+
+.profile-body {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+}
+
+/* ==================== 身份与账户信息卡 ==================== */
+.identity-card {
+  flex: 1.25;
+  min-width: 0;
+}
+
+.identity-card :deep(.n-card__content) {
+  display: flex;
+  align-items: center;
+  gap: 36px;
+  height: 100%;
+}
+
+.identity-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 190px;
+}
+
+.identity-avatar {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--n-border-color) 20%, transparent);
+}
+
+.identity-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.identity-name {
+  margin-top: 16px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.identity-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  opacity: 0.55;
+}
+
+.identity-tags {
+  margin-top: 14px;
+  display: flex;
+  gap: 8px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0c7a43;
+  background: rgba(24, 160, 88, 0.14);
+}
+
+.tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #18a058;
+}
+
+.identity-divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--n-border-color);
+}
+
+.info-grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  /* 邮箱/手机号/注册时间/最后登录四项竖向单列排列 */
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-content: center;
+}
+
+.info-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.info-icon {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 10px;
+  corner-shape: squircle;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary-color, #f4511e);
+  background: color-mix(in srgb, var(--primary-color, #f4511e) 10%, transparent);
+}
+
+.info-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.info-label {
+  font-size: 12px;
+  opacity: 0.55;
+}
+
+.info-value {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==================== 统计卡片 ==================== */
+.stats-grid {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.stat-card {
+  position: relative;
+}
+
+.stat-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  corner-shape: squircle;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-icon-green {
+  color: #18a058;
+  background: rgba(24, 160, 88, 0.12);
+}
+
+.stat-icon-blue {
+  color: #2080f0;
+  background: rgba(32, 128, 240, 0.12);
+}
+
+.stat-icon-purple {
+  color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.12);
+}
+
+.stat-icon-cyan {
+  color: #0891b2;
+  background: rgba(6, 182, 212, 0.12);
+}
+
+.stat-label {
+  margin-top: 14px;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.stat-line {
+  margin-top: 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.stat-suffix {
+  font-size: 12px;
+  opacity: 0.55;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 右下角装饰图形：大号低透明图标，贴近参考图的淡色点缀 */
+.stat-deco {
+  position: absolute;
+  right: -10px;
+  bottom: -12px;
+  opacity: 0.07;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+
+.stat-deco-green { color: #18a058; }
+.stat-deco-blue { color: #2080f0; }
+.stat-deco-purple { color: #8b5cf6; }
+.stat-deco-cyan { color: #0891b2; }
+
+/* ==================== 暗色与响应式 ==================== */
+html.dark .profile-card {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 1200px) {
+  .profile-body {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 720px) {
+  .identity-card :deep(.n-card__content) {
+    flex-direction: column;
+  }
+
+  .identity-divider {
+    display: none;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

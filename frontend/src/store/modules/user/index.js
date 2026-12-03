@@ -47,6 +47,13 @@ export const useUserStore = defineStore('user', {
     lastLogin() {
       return this.userInfo?.last_login
     },
+    createdTime() {
+      return this.userInfo?.created_time
+    },
+    /** 当前用户绑定的角色清单：[{ role_id, role_name }]，超管无显式绑定时为空数组 */
+    roles() {
+      return this.userInfo?.roles || []
+    },
     deptId() {
       return this.userInfo?.dept_id
     },
@@ -72,8 +79,8 @@ export const useUserStore = defineStore('user', {
           return
         }
         // 接口主键已改为user_id返回，内部仍映射为id，保证getter(userId)与下游消费不变
-        const { user_id: id, username, alias, email, phone, avatar, state, is_superuser, is_admin, is_active, last_login, dept_id } = res.data
-        this.userInfo = { id, username, alias, email, phone, avatar, state, is_superuser, is_admin, is_active, last_login, dept_id }
+        const { user_id: id, username, alias, email, phone, avatar, state, is_superuser, is_admin, is_active, last_login, dept_id, created_time, roles } = res.data
+        this.userInfo = { id, username, alias, email, phone, avatar, state, is_superuser, is_admin, is_active, last_login, dept_id, created_time, roles }
         return res.data
       } catch (error) {
         return error

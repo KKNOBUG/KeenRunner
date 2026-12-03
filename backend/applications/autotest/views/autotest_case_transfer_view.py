@@ -9,7 +9,7 @@
 import traceback
 from typing import Optional
 
-from fastapi import APIRouter, Body, Query
+from fastapi import APIRouter, Body, Query, Request
 from tortoise.expressions import Q
 
 from backend.applications.autotest.dependencies import AutoTestServices, DependAutoTestServices
@@ -17,6 +17,7 @@ from backend.applications.autotest.schemas.autotest_case_transfer_schema import 
     AutoTestCaseTransferCreate,
     AutoTestCaseTransferSelect,
 )
+from backend.applications.user.models.user_model import User
 from backend.configure import LOGGER
 from backend.core.exceptions import (
     NotFoundException,
@@ -33,25 +34,35 @@ from backend.core.responses import (
     DataBaseStorageResponse,
     DataAlreadyExistsResponse,
 )
-from backend.services import DataScope, DependTagScope
+from backend.enums import BuiltinRoleCode
+from backend.services import DataScope, DependAuth, DependTagScope
+from backend.services.dependency import load_request_roles
 
 autotest_case_transfer = APIRouter()
 
 
-@autotest_case_transfer.post("/create", summary="更新用例所属人", description="将用例所属人转让给指定人员并写入转让记录")
+@autotest_case_transfer.post("/create", summary="更新用例所属人", description="所属人或管理员将用例转让给指定人员")
 async def transfer_case(
+        request: Request,
         transfer_in: AutoTestCaseTransferCreate = Body(..., description="转让信息"),
         services: AutoTestServices = DependAutoTestServices,
+        current_user: User = DependAuth,
 ):
     """
-    转让用例所属人。
+    转让用例所属人：所属人本人可直接转让，超管或管理员角色可代办转让。
 
+    :param request: 当前请求，用于复用请求级角色缓存
     :param transfer_in: 转让入参
     :param services: 自动化测试CRUD依赖聚合
+    :param current_user: 已认证用户
     :return: 统一HTTP响应
     """
     try:
-        instance = await services.case_transfer_curd.transfer_case(transfer_in)
+        is_admin: bool = current_user.is_superuser
+        if not is_admin:
+            roles = await load_request_roles(request=request, user=current_user)
+            is_admin = BuiltinRoleCode.includes_admin(role.code for role in roles)
+        instance = await services.case_transfer_curd.transfer_case(transfer_in, allow_admin=is_admin)
         data = await instance.to_dict(replace_fields={"id": "transfer_id"})
         return SuccessResponse(message="转让成功", data=data, total=1)
     except NotFoundException as e:
