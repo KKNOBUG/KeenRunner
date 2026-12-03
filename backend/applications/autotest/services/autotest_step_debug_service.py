@@ -873,10 +873,7 @@ class StepDebugService:
                 notice = None
                 # 仅对端未响应任何字节时提示；合法空帧（0长度正文/仅结束符）response_received为True不提示
                 if not frame_config.send_only and not utils.response_received:
-                    notice = (
-                        "请求报文发送成功, 但未收到响应报文: 请检查环境配置是否正确(帧口径/响应超时); "
-                        "若对端为通讯级(只发不答)协议则属正常"
-                    )
+                    notice = "请求报文发送成功, 但未收到响应报文: 请检查环境配置是否正确(帧口径/响应超时)"
                     log(f"TCP调试: {notice}")
             except (ReqInvalidException, ResInvalidException) as e:
                 LOGGER.error(f"{e.message}\n{traceback.format_exc()}")
