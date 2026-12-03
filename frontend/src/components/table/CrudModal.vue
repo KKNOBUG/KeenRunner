@@ -6,7 +6,7 @@
     :title="title"
     size="huge"
     :bordered="false"
-    :mask-closable="false"
+    :mask-closable="maskClosable"
   >
     <slot />
     <template v-if="showFooter" #footer>
@@ -39,6 +39,11 @@ const props = defineProps({
     required: true,
   },
   loading: {
+    type: Boolean,
+    default: false,
+  },
+  /** 点击遮罩空白是否关闭弹窗；默认 false 防误关，需要的页面显式传 true */
+  maskClosable: {
     type: Boolean,
     default: false,
   },

@@ -545,8 +545,10 @@ const columns = computed(() => {
 
     <CrudModal
         v-model:visible="modalVisible"
+        class="tag-edit-modal"
         :title="modalTitle"
         :loading="modalLoading"
+        :mask-closable="true"
         @save="customHandleSave"
     >
       <NForm
@@ -618,6 +620,13 @@ const columns = computed(() => {
 </template>
 
 <style scoped>
+/* 新增/编辑标签模态框：圆角对齐环境配置模态框（26px squircle） */
+:global(.tag-edit-modal.n-card) {
+  border-radius: 26px;
+  corner-shape: squircle;
+  overflow: hidden;
+}
+
 .tag-mode-selected {
   background-color: rgba(244, 81, 30, 0.1);
   font-weight: 500;
