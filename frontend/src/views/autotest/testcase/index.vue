@@ -730,7 +730,7 @@ const columns = computed(() => {
   const { page, page_size } = listPaginationMeta.value
   const seqBase = (page - 1) * page_size
   return [
-    { type: 'selection', fixed: 'left', width: 48 },
+    { type: 'selection', fixed: 'left', width: 50 },
     {
       title: '序号',
       key: '__seq',
@@ -765,7 +765,7 @@ const columns = computed(() => {
     {
       title: '用例名称',
       key: 'case_name',
-      width: 300,
+      width: 350,
       align: 'center',
       ellipsis: {tooltip: true},
       render(row) {
@@ -801,7 +801,7 @@ const columns = computed(() => {
     {
       title: '用例描述',
       key: 'case_desc',
-      width: 300,
+      width: 350,
       align: 'center',
       ellipsis: {tooltip: true},
     },
@@ -825,21 +825,6 @@ const columns = computed(() => {
         )
       },
     },
-
-    {
-      title: '用例步骤',
-      key: 'case_steps',
-      width: 100,
-      align: 'center',
-      ellipsis: {tooltip: true},
-    },
-    {
-      title: '用例版本',
-      key: 'case_version',
-      width: 100,
-      align: 'center',
-      ellipsis: {tooltip: true},
-    },
     {
       title: '所属应用',
       key: 'case_project',
@@ -859,11 +844,10 @@ const columns = computed(() => {
         return renderCaseTagsCompact(row)
       },
     },
-
     {
-      title: '最后执行结果',
+      title: '执行结果',
       key: 'case_state',
-      width: 110,
+      width: 100,
       align: 'center',
       render(row) {
         // case_state: null=未执行过, true=成功, false=失败
@@ -871,7 +855,27 @@ const columns = computed(() => {
         return h(NTag, {type: row.case_state ? 'success' : 'error', round: true, bordered: true}, () => (row.case_state ? '成功' : '失败'))
       },
     },
-
+    {
+      title: '用例步骤',
+      key: 'case_steps',
+      width: 100,
+      align: 'center',
+      ellipsis: {tooltip: true},
+    },
+    {
+      title: '用例版本',
+      key: 'case_version',
+      width: 100,
+      align: 'center',
+      ellipsis: {tooltip: true},
+    },
+    {
+      title: '所属人员',
+      key: 'owner_user',
+      width: 150,
+      align: 'center',
+      ellipsis: {tooltip: true},
+    },
     {
       title: '更新人员',
       key: 'updated_user',
@@ -887,13 +891,6 @@ const columns = computed(() => {
       render(row) {
         return h('span', formatDateTime(row.updated_time))
       },
-    },
-    {
-      title: '所属人员',
-      key: 'owner_user',
-      width: 150,
-      align: 'center',
-      ellipsis: {tooltip: true},
     },
     {
       title: '创建人员',
@@ -914,7 +911,7 @@ const columns = computed(() => {
     {
       title: '操作',
       key: 'actions',
-      width: 120,
+      width: 80,
       align: 'center',
       fixed: 'right',
       render(row) {
@@ -1047,7 +1044,7 @@ const columns = computed(() => {
         :columns="columns"
         :get-data="fetchCaseList"
         :row-key="'case_id'"
-        :scroll-x="2210"
+        :scroll-x="2500"
         :single-line="true"
         @pagination-meta="onListPaginationMeta"
         @query-bar-create="customHandleAdd"
