@@ -24,9 +24,9 @@ const form = reactive({
 })
 
 function validateNewPassword(rule, value) {
-  // 与后端 UpdatePassword 复杂度同口径：8-20位且同时包含字母和数字
+  // 与后端 UpdatePassword 复杂度同口径：8-32位且同时包含字母和数字
   if (!value) return true
-  if (value.length < 8 || value.length > 20) return new Error('新密码长度需为8-20位')
+  if (value.length < 8 || value.length > 32) return new Error('新密码长度需为8-32位')
   if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return new Error('新密码必须同时包含字母和数字')
   if (value === form.old_password) return new Error('新密码不能与原密码相同')
   return true
@@ -52,9 +52,9 @@ const rules = {
 
 // 密码要求提示（与前端校验、后端 schema 保持同一口径）
 const passwordTips = [
-  '长度为 8-20 个字符',
+  '长度为 8-32 个字符',
   '必须包含字母和数字',
-  '不能与原密码相同',
+  '不可以与原密码相同',
 ]
 
 async function handleSave() {
@@ -112,8 +112,8 @@ watch(
           v-model:value="form.new_password"
           type="password"
           show-password-on="mousedown"
-          maxlength="20"
-          placeholder="请输入新密码（8-20 位，包含字母和数字）"
+          maxlength="32"
+          placeholder="请输入新密码（8-32 位，包含字母和数字）"
         />
       </NFormItem>
       <NFormItem label="确认新密码" path="confirm_password">
@@ -121,7 +121,7 @@ watch(
           v-model:value="form.confirm_password"
           type="password"
           show-password-on="mousedown"
-          maxlength="20"
+          maxlength="32"
           placeholder="请再次输入新密码以确认"
         />
       </NFormItem>
@@ -144,9 +144,6 @@ watch(
       <NSpace justify="end">
         <NButton @click="emit('update:show', false)">取消</NButton>
         <NButton type="primary" :loading="saving" @click="handleSave">
-          <template #icon>
-            <TheIcon icon="material-symbols:check-circle-outline" :size="15" />
-          </template>
           确认修改
         </NButton>
       </NSpace>

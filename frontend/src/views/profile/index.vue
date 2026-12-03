@@ -32,16 +32,16 @@ const infoItems = computed(() => [
 
 const statCards = computed(() => [
   {
-    label: '拥有权限',
+    label: '我的权限',
     value: apiCount.value,
-    suffix: '项功能操作',
+    suffix: '项可操作接口',
     icon: 'material-symbols:link-rounded',
     tone: 'green',
   },
   {
-    label: '可访问模块',
+    label: '我的模块',
     value: moduleCount.value,
-    suffix: '个功能模块',
+    suffix: '个可访问模块',
     icon: 'material-symbols:grid-view-outline-rounded',
     tone: 'blue',
   },
@@ -53,9 +53,9 @@ const statCards = computed(() => [
     tone: 'purple',
   },
   {
-    label: '加入天数',
+    label: '我的加入',
     value: joinDays.value ?? '—',
-    suffix: `注册于 ${joinDate.value}`,
+    suffix: `天, 注册于 ${joinDate.value}`,
     icon: 'material-symbols:calendar-today-outline-rounded',
     tone: 'cyan',
   },

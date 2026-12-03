@@ -123,7 +123,7 @@ watch(
       </div>
       <div class="avatar-meta">
         <div class="avatar-title">个人头像</div>
-        <div class="avatar-desc">支持 PNG / JPG / GIF 格式，文件不超过 2MB，建议 200x200 像素</div>
+        <div class="avatar-desc">仅支持大小不超过2MB的PNG、JPG、GIF格式图像文件</div>
         <NUpload
           accept=".png,.jpg,.jpeg,.gif"
           :show-file-list="false"
