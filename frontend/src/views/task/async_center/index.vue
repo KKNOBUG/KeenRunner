@@ -29,7 +29,7 @@
               v-model:value="queryItems.created_user"
               clearable
               type="text"
-              placeholder="请输入创建人员(支持模糊)"
+              placeholder="请输入创建人员"
               class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
@@ -289,7 +289,7 @@ const columns = [
   {
     title: '操作',
     key: 'actions',
-    width: 120,
+    width: 80,
     align: 'center',
     fixed: 'right',
     render(row) {

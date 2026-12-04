@@ -1,30 +1,47 @@
 import { defineStore } from 'pinia'
 
+/**
+ * 用例编辑实例注册表（每条用例页签一个独立编辑实例）
+ *
+ * editorKey 与编辑实例的 KeepAlive 缓存键同口径（_tid 优先，无 _tid 兜底 case_id/case_code），
+ * 供页签栏渲染脏标记/用例名、页签关闭确认、beforeunload 在实例外（含 KeepAlive 休眠态）查询。
+ */
 export const useStepEditorStore = defineStore('stepEditor', {
     state() {
         return {
-            /** 脏检测基准：上次保存/加载时的步骤树序列化快照（JSON string），null 表示尚未建立基准 */
-            lastSavedSnapshot: null,
+            /** editorKey -> { dirty: boolean, caseName: string } */
+            editors: {},
         }
     },
     getters: {
-        /** 是否已建立脏检测基准（加载完成或保存成功后才为 true） */
-        hasDirtyBaseline(state) {
-            return state.lastSavedSnapshot !== null
+        /** 是否存在任一未保存的编辑实例（浏览器刷新/关闭前的兜底提示） */
+        hasAnyDirtyEditor(state) {
+            return Object.values(state.editors).some((editor) => editor?.dirty)
         },
     },
     actions: {
-        /** 保存成功后调用：以当前快照作为新基准 */
-        markSaved(snapshot) {
-            this.lastSavedSnapshot = snapshot
+        /** 编辑实例挂载注册（用例名在加载完成后另行回写） */
+        registerEditor(key, caseName = '') {
+            if (!this.editors[key]) this.editors[key] = { dirty: false, caseName: '' }
+            if (caseName) this.editors[key].caseName = caseName
         },
-        /** 加载完成后调用：以当前快照作为初始基准 */
-        markLoaded(snapshot) {
-            this.lastSavedSnapshot = snapshot
+        /** 实例卸载（页签关闭/实例销毁）注销，避免注册表泄漏 */
+        unregisterEditor(key) {
+            delete this.editors[key]
         },
-        /** 重置脏检测（离开页面/切换用例时） */
-        resetDirty() {
-            this.lastSavedSnapshot = null
+        /** 脏状态同步：未注册的实例自动补注册（防御性兜底） */
+        setEditorDirty(key, dirty) {
+            if (!this.editors[key]) this.editors[key] = { dirty: false, caseName: '' }
+            this.editors[key].dirty = !!dirty
+        },
+        /** 用例名回写（加载/保存完成后），供页签标题与关闭确认文案 */
+        setEditorName(key, caseName) {
+            if (!this.editors[key]) this.editors[key] = { dirty: false, caseName: '' }
+            this.editors[key].caseName = caseName || ''
+        },
+        /** 按 key 查询（页签渲染/关闭确认），未注册返回 null */
+        getEditorState(key) {
+            return this.editors[key] || null
         },
     },
 })

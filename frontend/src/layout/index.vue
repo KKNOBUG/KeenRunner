@@ -34,7 +34,7 @@ import AppHeader from './components/header/index.vue'
 import SideBar from './components/sidebar/index.vue'
 import AppMain from './components/AppMain.vue'
 import AppTags from './components/tags/index.vue'
-import { useAppStore } from '@/store'
+import { useAppStore, useStepEditorStore } from '@/store'
 import { header, tags } from '~/settings'
 
 // 移动端适配
@@ -71,4 +71,13 @@ watchEffect(() => {
     appStore.setFullScreen(true)
   }
 })
+
+// 浏览器刷新/关闭兜底：任一用例编辑实例有未保存修改时弹出浏览器原生确认
+const handleBeforeUnload = (event) => {
+  if (!useStepEditorStore().hasAnyDirtyEditor) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+onMounted(() => window.addEventListener('beforeunload', handleBeforeUnload))
+onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnload))
 </script>

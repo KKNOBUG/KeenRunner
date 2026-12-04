@@ -11,9 +11,10 @@
 </template>
 
 <script setup>
-import { useTagsStore, useAppStore } from '@/store'
+import { useTagsStore, useAppStore, useAutotestStore } from '@/store'
 import { WORKBENCH_TAG_PATH } from '@/store/modules/tags/helpers'
 import { renderIcon } from '@/utils'
+import { generateEditorTid, isCaseEditorPath, parseCaseEditorPath } from '@/utils/common/caseEditorOpen'
 
 const props = defineProps({
   show: {
@@ -79,10 +80,24 @@ const options = computed(() => [
 ])
 
 const route = useRoute()
+const router = useRouter()
+const autotestStore = useAutotestStore()
 const actionMap = new Map([
   [
     'reload',
-    () => {
+    async () => {
+      if (isCaseEditorPath(props.currentPath)) {
+        // 用例编辑页多实例：轮换 _tid 换键重载（同 key 直接重建会让新旧实例争抢同一脏注册表桶）。
+        // 先清缓存并标记强制走接口再 replace——新实例挂载时消费标记，保证拿到最新数据；
+        // 页签 path 同步迁移，旧实例在页签 watch 中识别自身页签已被替换后自清注销
+        const { caseId, caseCode } = parseCaseEditorPath(props.currentPath)
+        autotestStore.clearStepTreeCache(caseId, caseCode)
+        autotestStore.markStepEditorFreshLoad(caseId, caseCode)
+        const oldFullPath = route.fullPath
+        await router.replace({ path: route.path, query: { ...route.query, _tid: generateEditorTid() } })
+        tagsStore.updateTagPath(oldFullPath, route.fullPath)
+        return
+      }
       if (route.meta?.keepAlive) {
         // 重置keepAlive：键与 AppMain 保持一致用 route.path（路由名由菜单全路径+ID 派生，不再等于菜单名）
         appStore.setAliveKeys(route.path, +new Date())

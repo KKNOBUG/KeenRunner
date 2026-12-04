@@ -1,6 +1,5 @@
 <script setup>
 import {h, onMounted, ref, computed, watch} from 'vue'
-import {useRouter} from 'vue-router'
 import {NButton, NDropdown, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NTag, NTooltip, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm} from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
@@ -13,6 +12,7 @@ import CrudTable from '@/components/table/CrudTable.vue'
 
 import {formatDateTime, renderIcon} from '@/utils'
 import {downloadBlobResponse, handleDownloadError} from '@/utils/common/downloadFile'
+import { openCaseEditor } from '@/utils/common/caseEditorOpen'
 import {useApiPermission, useBatchDeleteGuard, useCRUD} from '@/composables'
 import api from '@/api'
 import {useAutotestStore, useTagsStore, useUserStore} from '@/store'
@@ -418,7 +418,6 @@ const {
   refresh: () => $table.value?.handleSearch(),
 })
 
-const router = useRouter()
 const tagsStore = useTagsStore()
 
 /** 从页签 path 解析 case_id / case_code */
@@ -465,35 +464,13 @@ function openHistoryDrawer(row) {
   historyDrawerVisible.value = true
 }
 
+// 统一入口：同用例已开页签激活复用，未开注入 _tid 新开独立编辑实例（含上限检查）
 function openCaseEdit(row) {
-  const query = {
-    case_id: row.case_id,
-    case_info: JSON.stringify(row),
-  }
-  if (row.case_code) {
-    query.case_code = row.case_code
-  }
-  const targetPath = (() => {
-    const match = (row.case_id != null && row.case_id !== '')
-        ? tagsStore.tags.find((t) => {
-          if (!t.path.startsWith('/autotest/steps')) return false
-          const { caseId } = parseCaseFromPath(t.path)
-          return caseId != null && String(caseId) === String(row.case_id)
-        })
-        : row.case_code
-            ? tagsStore.tags.find((t) => {
-              if (!t.path.startsWith('/autotest/steps')) return false
-              const { caseCode } = parseCaseFromPath(t.path)
-              return caseCode != null && String(caseCode) === String(row.case_code)
-            })
-            : null
-    return match ? match.path : null
-  })()
-  if (targetPath) {
-    router.push(targetPath)
-  } else {
-    router.push({path: '/autotest/steps', query})
-  }
+  openCaseEditor({
+    caseId: row.case_id,
+    caseCode: row.case_code || null,
+    caseInfo: JSON.stringify(row),
+  })
 }
 
 /**
@@ -529,10 +506,9 @@ const handleCopyCase = async (row) => {
         steps: steps || [],
         is_copy: true
       }
-      router.push({
-        path: '/autotest/steps',
-        query: { case_info: JSON.stringify(caseInfo) }
-      })
+      // 复制产生未保存的新用例草稿：统一入口注入 _tid 新开独立编辑实例；
+      // 被上限阻断时不提示复制成功（副本接口不落库，无残留数据）
+      if (!openCaseEditor({ caseInfo: JSON.stringify(caseInfo) })) return
       window.$message?.success?.('已成功复制用例，请在编辑后保存')
     } else {
       window.$message?.error?.(res?.message || '复制失败')
@@ -682,9 +658,9 @@ onMounted(() => {
 })
 
 
-// 重置逻辑（在handleAdd中处理）
+// 新建用例：统一入口注入 _tid 新开独立编辑实例（草稿不去重，每次新开）
 const customHandleAdd = () => {
-  router.push({path: '/autotest/steps'})
+  openCaseEditor()
 }
 
 /** 列表「所属标签」列：仅展示一个标签 + 数量角标，悬停展示全部（避免多标签撑高行高） */

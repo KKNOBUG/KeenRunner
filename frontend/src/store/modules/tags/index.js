@@ -13,8 +13,10 @@
 
 import { defineStore } from 'pinia'
 import { activeTag, tags, WITHOUT_TAG_PATHS, WORKBENCH_TAG_PATH } from './helpers'
+import { useStepEditorStore } from '../autotest/stepEditor'
 import { router } from '@/router'
 import { lStorage } from '@/utils'
+import { isCaseEditorPath, resolveCaseEditorKey } from '@/utils/common/caseEditorOpen'
 
 /**
  * 从路由解析「工作台」页签信息（path/name/title），用于在列表缺失工作台时补全
@@ -41,14 +43,39 @@ function sortTagsWithWorkbenchFirst(tagList) {
 }
 
 /**
- * 尝试导航到目标页签；若被路由守卫拦截（如用例编辑页脏检查选择「留下」）则返回 false。
- * 页签的增删/激活只在导航真正成功后进行，避免「页面留下但页签已关闭」的不一致。
+ * 尝试导航到目标页签；若被路由守卫拦截（如权限守卫拒绝）则返回 false。
+ * 页签的增删/激活只在导航真正成功后进行，避免「页面未切换但页签已变更」的不一致。
  * @param {string} path - 目标路由 path
  * @returns {Promise<boolean>} 导航成功返回 true，被拦截返回 false
  */
 async function navigateIfAllowed(path) {
   const failure = await router.push(path)
   return !failure
+}
+
+/**
+ * 关闭用例编辑页签前的未保存确认：存在脏实例即弹一次确认（关闭/取消）。
+ * 休眠实例（KeepAlive deactivated）无法触达组件内部，脏状态一律查注册表。
+ * @param {string[]} paths - 即将被关闭的页签 fullPath 列表
+ * @returns {Promise<boolean>} 确认关闭 true / 取消 false
+ */
+function confirmCloseCaseEditors(paths) {
+  const stepEditorStore = useStepEditorStore()
+  const hasDirty = paths.some(
+      (path) => isCaseEditorPath(path) && stepEditorStore.getEditorState(resolveCaseEditorKey(path))?.dirty,
+  )
+  if (!hasDirty) return Promise.resolve(true)
+  return new Promise((resolve) => {
+    window.$dialog?.confirm?.({
+      title: '提示',
+      type: 'warning',
+      content: '有未保存的修改，关闭后将丢失，确定关闭吗？',
+      positiveText: '关闭',
+      negativeText: '取消',
+      confirm: () => resolve(true),
+      cancel: () => resolve(false),
+    }) ?? resolve(true)
+  })
 }
 
 export const useTagsStore = defineStore('tag', {
@@ -101,16 +128,18 @@ export const useTagsStore = defineStore('tag', {
     /**
      * 关闭指定 path 的页签
      * - 工作台（WORKBENCH_TAG_PATH）不允许关闭，直接 return
-     * - 若关闭的是当前激活页签，先导航到相邻页签；导航被守卫拦截（如脏检查「留下」）时保留该页签
+     * - 用例编辑页签有未保存修改时先确认（含非激活页签，休眠实例脏状态查注册表）
+     * - 若关闭的是当前激活页签，先导航到相邻页签；导航被守卫拦截时保留该页签
      * @param {string} path - 要关闭的页签 path
      */
     async removeTag(path) {
       if (path === WORKBENCH_TAG_PATH) return
+      if (!await confirmCloseCaseEditors([path])) return
       if (path === this.activeTag) {
         const nextPath = this.activeIndex > 0
             ? this.tags[this.activeIndex - 1].path
             : this.tags[this.activeIndex + 1].path
-        // 先导航（可能被脏检查守卫拦截）；成功后再更新激活页签与列表，避免「页面留下但页签已关闭」。
+        // 先导航（可能被路由守卫拦截）；成功后再更新激活页签与列表，避免「页面留下但页签已关闭」。
         // 显式更新激活页签：相邻页签与当前页 route.path 相同（仅 query 不同，如多个「用例编辑」页签）时，
         // 布局 watch(route.path) 不会触发，activeTag 不会被自动更新，会导致后续关闭页签不再跳转
         if (!await navigateIfAllowed(nextPath)) return
@@ -121,15 +150,19 @@ export const useTagsStore = defineStore('tag', {
 
     /**
      * 关闭除「当前页签」和「工作台」以外的全部页签
-     * 工作台始终保留并排在第一位
+     * 工作台始终保留并排在第一位；含脏用例编辑页签时聚合一次确认
      * @param {string} [curPath=this.activeTag] - 要保留的当前页 path
      */
     async removeOther(curPath = this.activeTag) {
       const keep = this.tags.filter(
           (tag) => tag.path === curPath || tag.path === WORKBENCH_TAG_PATH
       )
+      const removedPaths = this.tags
+          .filter((tag) => !keep.some((item) => item.path === tag.path))
+          .map((tag) => tag.path)
+      if (!await confirmCloseCaseEditors(removedPaths)) return
       if (curPath !== this.activeTag) {
-        // 将离开当前激活页签：先导航（可能被脏检查拦截），成功后再裁剪列表
+        // 将离开当前激活页签：先导航（可能被路由守卫拦截），成功后再裁剪列表
         if (!await navigateIfAllowed(keep[keep.length - 1].path)) return
       }
       this.setTags(keep)
@@ -137,7 +170,7 @@ export const useTagsStore = defineStore('tag', {
 
     /**
      * 关闭当前页签左侧的所有页签（保留工作台与当前及右侧）
-     * 若当前为工作台则不做任何操作
+     * 若当前为工作台则不做任何操作；含脏用例编辑页签时聚合一次确认
      * @param {string} curPath - 作为分界线的页签 path
      */
     async removeLeft(curPath) {
@@ -146,8 +179,12 @@ export const useTagsStore = defineStore('tag', {
       const filterTags = this.tags.filter(
           (item, index) => index >= curIndex || item.path === WORKBENCH_TAG_PATH
       )
+      const removedPaths = this.tags
+          .filter((tag) => !filterTags.some((item) => item.path === tag.path))
+          .map((tag) => tag.path)
+      if (!await confirmCloseCaseEditors(removedPaths)) return
       if (!filterTags.find((item) => item.path === this.activeTag)) {
-        // 当前激活页签将被移除：先导航（可能被脏检查拦截），成功后再裁剪列表
+        // 当前激活页签将被移除：先导航（可能被路由守卫拦截），成功后再裁剪列表
         if (!await navigateIfAllowed(filterTags[filterTags.length - 1].path)) return
       }
       this.setTags(filterTags)
@@ -155,7 +192,7 @@ export const useTagsStore = defineStore('tag', {
 
     /**
      * 关闭当前页签右侧的所有页签（保留工作台与当前及左侧）
-     * 若当前为工作台则不做任何操作
+     * 若当前为工作台则不做任何操作；含脏用例编辑页签时聚合一次确认
      * @param {string} curPath - 作为分界线的页签 path
      */
     async removeRight(curPath) {
@@ -164,11 +201,46 @@ export const useTagsStore = defineStore('tag', {
       const filterTags = this.tags.filter(
           (item, index) => index <= curIndex || item.path === WORKBENCH_TAG_PATH
       )
+      const removedPaths = this.tags
+          .filter((tag) => !filterTags.some((item) => item.path === tag.path))
+          .map((tag) => tag.path)
+      if (!await confirmCloseCaseEditors(removedPaths)) return
       if (!filterTags.find((item) => item.path === this.activeTag)) {
-        // 当前激活页签将被移除：先导航（可能被脏检查拦截），成功后再裁剪列表
+        // 当前激活页签将被移除：先导航（可能被路由守卫拦截），成功后再裁剪列表
         if (!await navigateIfAllowed(filterTags[filterTags.length - 1].path)) return
       }
       this.setTags(filterTags)
+    },
+
+    /**
+     * 页签 path 迁移（用例编辑保存成功回写 case_id 后）：保持同一页签对象并同步激活态。
+     * 页签由布局 watch(route.path) 追加，仅 query 变化不会自动更新，需编辑页主动迁移。
+     * @param {string} oldPath - 迁移前 fullPath
+     * @param {string} newPath - 迁移后 fullPath
+     */
+    updateTagPath(oldPath, newPath) {
+      if (!oldPath || !newPath || oldPath === newPath) return
+      let changed = false
+      const nextTags = this.tags.map((tag) => {
+        if (tag.path !== oldPath) return tag
+        changed = true
+        return { ...tag, path: newPath }
+      })
+      if (!changed) return
+      this.setTags(nextTags)
+      if (this.activeTag === oldPath) this.setActiveTag(newPath)
+    },
+
+    /**
+     * 回写页签标题（用例编辑页签显示用例名）；无对应页签或标题未变时忽略
+     * @param {string} path - 页签 fullPath
+     * @param {string} title - 展示标题
+     */
+    updateTagTitle(path, title) {
+      if (!path || !title) return
+      const target = this.tags.find((tag) => tag.path === path)
+      if (!target || target.title === title) return
+      this.setTags(this.tags.map((tag) => (tag.path === path ? { ...tag, title } : tag)))
     },
 
     /**

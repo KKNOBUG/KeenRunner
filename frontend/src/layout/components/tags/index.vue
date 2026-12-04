@@ -12,7 +12,8 @@
         @close.stop="tagsStore.removeTag(tag.path)"
         @contextmenu.prevent="handleContextMenu($event, tag)"
     >
-      {{ tag.title }}
+      <span v-if="isCaseEditorDirty(tag.path)" class="case-editor-dirty-dot">●</span>
+      <span class="tag-title-text" :title="displayTagTitle(tag)">{{ displayTagTitle(tag) }}</span>
     </n-tag>
     <ContextMenu
         v-if="contextMenuOption.show"
@@ -26,14 +27,16 @@
 
 <script setup>
 import ContextMenu from './ContextMenu.vue'
-import { useTagsStore } from '@/store'
+import { useTagsStore, useStepEditorStore } from '@/store'
 import { WORKBENCH_TAG_PATH } from '@/store/modules/tags/helpers'
 import ScrollX from '@/components/common/ScrollX.vue'
+import { isCaseEditorPath, resolveCaseEditorKey } from '@/utils/common/caseEditorOpen'
 
 const workbenchTagPath = WORKBENCH_TAG_PATH
 const route = useRoute()
 const router = useRouter()
 const tagsStore = useTagsStore()
+const stepEditorStore = useStepEditorStore()
 
 /** 工作台页签不展示关闭按钮，其余页签在多于 1 个时可关闭 */
 function isTagClosable(tag) {
@@ -50,12 +53,15 @@ const contextMenuOption = reactive({
   currentPath: '',
 })
 
+// 用例编辑页签以 fullPath（含 _tid query）区分实例：同 path 的 query 变化也需入签/激活；
+// 其余页签沿用原口径：仅 path 变化才入签，避免 query 变体重复开签
 watch(
-    () => route.path,
-    () => {
-      const { name, fullPath: path } = route
+    [() => route.path, () => route.fullPath],
+    ([path], [prevPath]) => {
+      if (!isCaseEditorPath(path) && path === prevPath) return
+      const { name, fullPath: tagPath } = route
       const title = route.meta?.title
-      tagsStore.addTag({ name, path, title })
+      tagsStore.addTag({ name, path: tagPath, title })
     },
     { immediate: true },
 )
@@ -72,8 +78,20 @@ watch(
     { immediate: true },
 )
 
+/** 用例编辑页签脏标记：查实例注册表（含 KeepAlive 休眠实例），非编辑页签不展示 */
+function isCaseEditorDirty(path) {
+  if (!isCaseEditorPath(path)) return false
+  return !!stepEditorStore.getEditorState(resolveCaseEditorKey(path))?.dirty
+}
+
+/** 页签标题：用例编辑页签显示注册表回写的用例名，其余显示菜单标题 */
+function displayTagTitle(tag) {
+  if (!isCaseEditorPath(tag.path)) return tag.title
+  return stepEditorStore.getEditorState(resolveCaseEditorKey(tag.path))?.caseName || tag.title
+}
+
 const handleTagClick = async (path) => {
-  // 先导航（可能被脏检查守卫拦截）；成功后再激活页签，避免「页面留下但激活页签已切换」
+  // 先导航（可能被权限等路由守卫拦截）；成功后再激活页签，避免「页面未切换但激活页签已变更」
   const failure = await router.push(path)
   if (failure) return
   tagsStore.setActiveTag(path)
@@ -108,5 +126,23 @@ async function handleContextMenu(e, tagItem) {
   transform: scale(0.9);
   transform: translateX(5px);
   transition: all 0.3s;
+}
+
+/* 用例编辑页签脏标记圆点：主题色，与标题文本对齐 */
+.case-editor-dirty-dot {
+  color: #F4511E;
+  font-size: 10px;
+  margin-right: 4px;
+  line-height: 1;
+}
+
+/* 页签标题超长尾部省略（约 10 个汉字），悬停 title 展示完整名称 */
+.tag-title-text {
+  display: inline-block;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
 }
 </style>

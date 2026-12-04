@@ -282,7 +282,7 @@
  */
 defineOptions({ name: '用例编辑' })
 import {computed, h, nextTick, onActivated, onMounted, provide, ref, watch} from 'vue'
-import {useRoute, useRouter, onBeforeRouteLeave, onBeforeRouteUpdate} from 'vue-router'
+import {useRoute, useRouter} from 'vue-router'
 import {
   NButton,
   NCard,
@@ -330,6 +330,7 @@ import {
   stripIdentityFieldsForNewCase,
 } from './utils/stepSourceJson'
 import {useUserStore, useAutotestStore, useStepEditorStore, useTagsStore, useAppStore} from '@/store'
+import { CASE_EDITOR_PATH, resolveCaseEditorKey } from '@/utils/common/caseEditorOpen'
 import { useDirtyCheck, useLeftPanelResize, useStepTreeValidation, getFixedBranchStepDisplayName, useStepTreeSerialization, assignStepNumbers, mergeStepTreeWithSuccessDetail, useStepDragDrop, useQuoteSteps, getQuoteInnerKey, getQuoteStepsFlattened, parseQuoteInnerKey, isQuoteStepType, useSourceJsonMode, useDataSourceBatch } from '@/composables/step-editor'
 import { STEP_TYPE_ICONS, getStepTypeIcon, getStepTypeIconClass, STEP_TREE_ACTION_ICONS, stepExpandIcon, stepSkipIcon, toggleAllExpandIcon } from './utils/stepIcons'
 
@@ -398,8 +399,34 @@ const router = useRouter()
 const autotestStore = useAutotestStore()
 const tagsStore = useTagsStore()
 const appStore = useAppStore()
-const caseId = computed(() => route.query.case_id || null)
-const caseCode = computed(() => route.query.case_code || null)
+const stepEditorStore = useStepEditorStore()
+/**
+ * 本实例路由上下文快照：KeepAlive 多实例共存时，休眠实例看到的全局 route 属于别的页签，
+ * 只允许在「自己就是当前路由」时同步自有快照，休眠期间冻结——杜绝跨实例串扰
+ * （脏标记被清、数据被他页 query 重载、页签被误改名）。
+ */
+const ownQuery = ref({ ...route.query })
+const ownFullPath = ref(route.fullPath)
+
+/** 编辑实例标识：创建即冻结（_tid 终身制；存量无 _tid 页签退化为 case 标识/draft） */
+const editorKey = ref(resolveCaseEditorKey(ownFullPath.value))
+
+/** 当前全局路由是否属于本实例（休眠实例一律 false，借此屏蔽全局 route 变化） */
+const isCurrentRoute = () =>
+  route.path === CASE_EDITOR_PATH && resolveCaseEditorKey(route.fullPath) === editorKey.value
+
+// 仅本实例成为当前路由时跟随全局 route 同步自有快照
+watch(
+    () => route.fullPath,
+    () => {
+      if (!isCurrentRoute()) return
+      ownFullPath.value = route.fullPath
+      ownQuery.value = { ...route.query }
+    },
+)
+
+const caseId = computed(() => ownQuery.value.case_id || null)
+const caseCode = computed(() => ownQuery.value.case_code || null)
 
 /** 从页签 fullPath 解析 case_id / case_code */
 function parseCaseFromTagPath(path) {
@@ -1217,25 +1244,15 @@ const {
   notifyError,
 })
 
-const { isDirty, markSaved: markDirtySaved, markLoaded: markDirtyLoaded, reset: resetDirty, confirmIfDirty } = useDirtyCheck(buildSourceJsonFromMemoryTree)
-// 新挂载实例不继承上一实例的脏基准，避免重挂载后加载失败时空树对比旧快照误判脏
-resetDirty()
+// 基准快照为实例内私有状态（多实例互不干扰）；脏状态同步注册表供页签关闭确认与脏标记查询
+const { isDirty, markSaved: markDirtySaved, markLoaded: markDirtyLoaded, reset: resetDirty } = useDirtyCheck(buildSourceJsonFromMemoryTree, { editorKey })
 
-// 离开「用例编辑」路由时拦截未保存改动。
-// 注意：仅「切换标签」选离开时必须保活内存态，不可在此强制刷新/resetDirty，
-// 否则回来后编辑内容会被接口数据覆盖；强制拉数只在「关闭页签」时由下方 watch 处理。
-onBeforeRouteLeave(async () => {
-  // 保存流程中会 replace query 写入 case_id，此时不应弹「未保存」确认
-  if (saveLoading.value) return true
-  return await confirmIfDirty()
-})
-
-// 同一路由内切换用例（多个「用例编辑」标签页之间，仅 query 变化、组件复用）时，
-// 触发的是 onBeforeRouteUpdate 而非 onBeforeRouteLeave，需同样拦截未保存改动
-onBeforeRouteUpdate(async () => {
-  if (saveLoading.value) return true
-  return await confirmIfDirty()
-})
+/** 回写编辑实例身份：页签标题（用例名）与注册表用例名，供关闭确认文案与页签渲染；一律按本实例自有页签 path，禁用全局 route（休眠实例看到的是别的页签） */
+const syncEditorIdentity = () => {
+  const caseName = String(caseInfoPanelRef.value?.caseForm?.case_name || '').trim() || '新建用例'
+  stepEditorStore.setEditorName(editorKey.value, caseName)
+  tagsStore.updateTagTitle(ownFullPath.value, caseName)
+}
 
 /**
  * 关闭「用例编辑」导航页签：清该用例缓存并标记强制刷新。
@@ -1246,6 +1263,16 @@ watch(
     () => tagsStore.tags.map((t) => t.path),
     (tagPaths, prevTagPaths) => {
       if (!Array.isArray(prevTagPaths)) return
+      // 本实例页签已被关闭（含登出清空）：KeepAlive 不卸载休眠实例，需实例自清——
+      // 先复位脏基准（避免清空步骤树瞬间被误判为脏），释放步骤树等重状态，下一拍再注销脏注册表
+      // （isDirty 的 pre 队列同步先落 dirty=false，随后注销删桶，注册表不留残留）
+      if (!tagPaths.includes(ownFullPath.value)) {
+        resetDirty()
+        steps.value = []
+        selectedKeys.value = []
+        quoteStepsMap.value = {}
+        nextTick(() => stepEditorStore.unregisterEditor(editorKey.value))
+      }
       // 登出清空页签（token已移除）不做关签重置，避免无token重挂载引发请求风暴
       if (!getToken()) return
       const removed = prevTagPaths.filter(
@@ -1493,17 +1520,27 @@ const handleSaveAll = async () => {
         }
       }
 
-      // 先刷新脏检测基准，再改 URL：新建保存会 replace case_id，否则 onBeforeRouteUpdate 会误判未保存
+      // 先刷新脏检测基准，再改 URL：新建保存会 replace case_id，实例内 watch 才不会误判未保存
       markDirtySaved()
+      // 保存可能改了用例名：回写页签标题与注册表（按本实例自有页签 path，休眠中保存完成同样安全）
+      syncEditorIdentity()
 
       // 新增用例保存成功后，将 case_id / case_code 写入 URL，以便后续加载和刷新保留
       if (res?.data?.cases?.success_detail && res.data.cases.success_detail.length > 0) {
         const savedCase = res.data.cases.success_detail[0]
         if (savedCase.case_id && !caseId.value) {
-          await router.replace({
-            path: route.path,
-            query: {...route.query, case_id: String(savedCase.case_id), case_code: savedCase.case_code || ''}
-          })
+          // query 含 _tid 终身不变：replace 后 KeepAlive 实例键不变，保存零重建。
+          // 保存是异步流程，期间用户可能已切换到其他页签：仅当本实例仍是当前路由时才 replace 全局路由，
+          // 否则只迁移页签 path（用户切回本页签时由路由快照同步 + 过期检测接管重载）
+          const oldFullPath = ownFullPath.value
+          const newFullPath = router.resolve({
+            path: CASE_EDITOR_PATH,
+            query: {...ownQuery.value, case_id: String(savedCase.case_id), case_code: savedCase.case_code || ''}
+          }).fullPath
+          // 先更新自有页签 path 快照再迁移页签：避免页签 watch 误认本实例页签已关闭而触发自清
+          ownFullPath.value = newFullPath
+          if (isCurrentRoute()) await router.replace(newFullPath)
+          tagsStore.updateTagPath(oldFullPath, newFullPath)
         }
       }
 
@@ -1529,8 +1566,9 @@ const handleSaveAll = async () => {
 
       // 保存成功后清除缓存，确保下次加载获取最新数据
       autotestStore.clearStepTreeCache(caseId.value, caseCode.value)
-      // 重新加载数据（URL 已更新，loadSteps 会带上 case_id；若无步骤，CaseInfoPanel 保留当前表单）
-      await loadSteps()
+      // 重新加载数据（URL 已更新，loadSteps 会带上 case_id；若无步骤，CaseInfoPanel 保留当前表单）。
+      // 保存期间用户已切走页签时跳过重载：切回时由路由快照同步 + 过期检测自动重载
+      if (isCurrentRoute()) await loadSteps()
     } else {
       window.$message?.error?.(res?.message || '保存失败')
     }
@@ -1642,6 +1680,8 @@ const loadStepsFromCopy = (caseInfo) => {
 }
 
 const loadSteps = async ({ force = false } = {}) => {
+  // 防御：休眠实例禁止加载（正常链路只在本实例为当前路由时触发；挡住未来回归）
+  if (!isCurrentRoute()) return
   stepExpandStates.value = new Map()
   stashedQuoteStepsWhenPublic.value = []
   stashedDataSourceWhenPublic.value = []
@@ -1649,15 +1689,15 @@ const loadSteps = async ({ force = false } = {}) => {
     case_id: toPositiveCaseId(caseId.value),
     case_code: caseCode.value ? String(caseCode.value) : null,
   }
-  loadedCaseInfo.value = route.query.case_info
+  loadedCaseInfo.value = ownQuery.value.case_info
   if (!caseId.value && !caseCode.value) {
     // 检查是否为复制进入：case_info 含 is_copy 和 steps
-    const caseInfoStr = route.query.case_info
+    const caseInfoStr = ownQuery.value.case_info
     if (caseInfoStr) {
       try {
         const caseInfo = JSON.parse(caseInfoStr)
         if (loadStepsFromCopy(caseInfo)) {
-          nextTick(() => markDirtyLoaded())
+          nextTick(() => { markDirtyLoaded(); syncEditorIdentity() })
           return
         }
       } catch (_) {}
@@ -1667,7 +1707,7 @@ const loadSteps = async ({ force = false } = {}) => {
     appliedCaseMeta.value = { case_id: null, case_code: null }
     loadedCaseSessionVariables.value = null
     caseInfoPanelRef.value?.hydrateFromStepTree?.([])
-    nextTick(() => markDirtyLoaded())
+    nextTick(() => { markDirtyLoaded(); syncEditorIdentity() })
     return
   }
   // 关闭页签或外部标记 freshLoad 后强制走接口；普通切换页签仍可用缓存
@@ -1681,7 +1721,7 @@ const loadSteps = async ({ force = false } = {}) => {
       selectedKeys.value = [steps.value[0]?.id].filter(Boolean)
       quoteStepsMap.value = {}
       fillQuoteStepsMapFromSteps(steps.value)
-      nextTick(() => markDirtyLoaded())
+      nextTick(() => { markDirtyLoaded(); syncEditorIdentity() })
       return
     }
   }
@@ -1699,7 +1739,7 @@ const loadSteps = async ({ force = false } = {}) => {
     // 树响应已内嵌引用链，零请求填充（含 IF 分支内引用壳）
     fillQuoteStepsMapFromSteps(mappedSteps)
     autotestStore.setStepTreeCache(caseId.value, caseCode.value, { rawData: data, steps: mappedSteps })
-    nextTick(() => markDirtyLoaded())
+    nextTick(() => { markDirtyLoaded(); syncEditorIdentity() })
   } catch (error) {
     console.error('Failed to load step tree', error)
     steps.value = []
@@ -2414,11 +2454,12 @@ const isRouteCaseStale = () => {
   const meta = appliedCaseMeta.value
   return toPositiveCaseId(caseId.value) !== meta.case_id
       || (caseCode.value ? String(caseCode.value) : null) !== meta.case_code
-      || route.query.case_info !== loadedCaseInfo.value
+      || ownQuery.value.case_info !== loadedCaseInfo.value
 }
 
-// 同页切换用例（仅 query 变化、组件未销毁）时需重新解析 case_info 并拉步骤树；已加载则跳过，避免与 onActivated 重复重载
-watch([() => caseId.value, () => caseCode.value, () => route.query.case_info], () => {
+// 同页切换用例（仅 query 变化、组件未销毁）时需重新解析 case_info 并拉步骤树；已加载则跳过，避免与 onActivated 重复重载。
+// 监听源均为本实例自有快照（ownQuery 派生）：休眠期间全局 route 变化不会触发本 watcher
+watch([() => caseId.value, () => caseCode.value, () => ownQuery.value.case_info], () => {
   if (!isRouteCaseStale()) return
   resetDirty()
   caseInfoPanelRef.value?.reloadFromRoute?.()

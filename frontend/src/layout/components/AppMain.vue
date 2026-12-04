@@ -6,7 +6,7 @@
       <component
           :is="Component"
           v-if="appStore.reloadFlag"
-          :key="appStore.aliveKeys[route.path] || (route.meta?.keepAlive ? route.path : route.fullPath)"
+          :key="resolveComponentKey(route)"
       />
     </KeepAlive>
   </router-view>
@@ -15,6 +15,7 @@
 <script setup>
 import { useAppStore } from '@/store'
 import { useRouter } from 'vue-router'
+import { CASE_EDITOR_PATH, resolveCaseEditorKey } from '@/utils/common/caseEditorOpen'
 const appStore = useAppStore()
 const router = useRouter()
 
@@ -33,4 +34,19 @@ function collectKeepAliveNames(routes, result = []) {
 }
 
 const keepAliveComponentNames = computed(() => collectKeepAliveNames(allRoutes))
+
+/**
+ * KeepAlive 实例键：
+ * - 右键「重新加载」置 aliveKeys 时间戳前缀，同 path 的全部实例一起强制重建（前缀隔离互不撞键）
+ * - 用例编辑页按编辑实例标识缓存（_tid 优先）：每条用例页签一个独立实例、独立脏状态
+ * - 其余 keepAlive 页面沿用 path，非缓存页面用 fullPath（原口径）
+ */
+function resolveComponentKey(route) {
+  let base = route.meta?.keepAlive ? route.path : route.fullPath
+  if (route.path === CASE_EDITOR_PATH) {
+    base = `${route.path}:${resolveCaseEditorKey(route.fullPath)}`
+  }
+  const aliveKey = appStore.aliveKeys[route.path]
+  return aliveKey ? `${aliveKey}|${base}` : base
+}
 </script>

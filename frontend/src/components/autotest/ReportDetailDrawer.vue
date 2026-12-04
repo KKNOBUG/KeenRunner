@@ -522,9 +522,9 @@ import {
   NTag,
   NText,
 } from 'naive-ui'
-import { useRouter } from 'vue-router'
 import MonacoEditor from '@/components/monaco/index.vue'
 import api from '@/api'
+import { openCaseEditor } from '@/utils/common/caseEditorOpen'
 
 const props = defineProps({
   /** v-model 控制报告明细抽屉（右侧）的显示 */
@@ -536,8 +536,6 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:show'])
-
-const router = useRouter()
 
 const listDrawerVisible = computed({
   get: () => props.show,
@@ -1179,14 +1177,7 @@ const detailColumns = [
         h(NButton, {
           size: 'small',
           type: 'warning',
-          onClick: () => {
-            router.push({
-              path: '/autotest/steps',
-              query: {
-                case_id: row.case_id
-              }
-            })
-          }
+          onClick: () => openCaseEditor({ caseId: row.case_id })
         }, {default: () => '跳转'})
       ])
     },
