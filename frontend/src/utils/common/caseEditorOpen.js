@@ -3,11 +3,13 @@
  *
  * 模型：每条用例一个编辑实例，KeepAlive 缓存键、页签 path、脏注册表桶键均以 _tid 区分。
  * - 同用例已开页签：激活既有页签，不重复打开
+ * - 纯新增：优先激活「未保存且从未编辑」的空白草稿页签，全部被编辑过才新开（避免误点堆积）
+ * - 复制进入（case_info）为预填实例，每次新开、不参与草稿复用
  * - 未开页签：注入 _tid 新开；_tid 一经生成终身不变，新建保存回写 case_id 后实例不重建
  * - 同时打开的用例编辑页签有上限：超出提示阻断，避免 KeepAlive 实例无界增长
  */
 import { router } from '@/router'
-import { useTagsStore } from '@/store'
+import { useStepEditorStore, useTagsStore } from '@/store'
 
 export const CASE_EDITOR_PATH = '/autotest/steps'
 
@@ -24,15 +26,20 @@ export function isCaseEditorPath(path) {
     return String(path || '').startsWith(CASE_EDITOR_PATH)
 }
 
-/** 从页签 fullPath 解析用例标识（case_id / case_code / _tid） */
+/** 从页签 fullPath 解析用例标识（case_id / case_code / _tid / case_info） */
 export function parseCaseEditorPath(path) {
     try {
         const idx = String(path).indexOf('?')
-        if (idx === -1) return { caseId: null, caseCode: null, tid: null }
+        if (idx === -1) return { caseId: null, caseCode: null, tid: null, caseInfo: null }
         const query = new URLSearchParams(String(path).slice(idx + 1))
-        return { caseId: query.get('case_id'), caseCode: query.get('case_code'), tid: query.get('_tid') }
+        return {
+            caseId: query.get('case_id'),
+            caseCode: query.get('case_code'),
+            tid: query.get('_tid'),
+            caseInfo: query.get('case_info'),
+        }
     } catch (_) {
-        return { caseId: null, caseCode: null, tid: null }
+        return { caseId: null, caseCode: null, tid: null, caseInfo: null }
     }
 }
 
@@ -48,6 +55,7 @@ export function resolveCaseEditorKey(path) {
 /**
  * 打开用例编辑页签：
  * - 同用例（case_id 优先，其次 case_code）已开页签：激活既有页签，不重复打开
+ * - 纯新增（无标识、无复制预填）：存在「未保存且从未编辑」的空白草稿页签时激活复用，否则新开
  * - 未开：达到上限提示阻断；否则注入 _tid 新开实例
  * @param {{ caseId?: any, caseCode?: string|null, caseInfo?: string|null }} options
  *   caseInfo 为复制模式的序列化用例信息（含 is_copy 与 steps）
@@ -60,7 +68,7 @@ export function openCaseEditor({ caseId = null, caseCode = null, caseInfo = null
     if (caseId != null && caseId !== '') query.case_id = String(caseId)
     if (caseCode) query.case_code = String(caseCode)
 
-    // 去重激活：同用例已开页签则激活（新建草稿无标识不去重，每次新开独立实例）
+    // 去重激活：同用例已开页签则激活
     if (query.case_id || query.case_code) {
         const duplicated = tagsStore.tags.find((tag) => {
             if (!isCaseEditorPath(tag.path)) return false
@@ -72,6 +80,23 @@ export function openCaseEditor({ caseId = null, caseCode = null, caseInfo = null
         })
         if (duplicated) {
             router.push(duplicated.path)
+            return true
+        }
+    }
+
+    // 纯新增（无用例标识、无复制预填）：优先激活「空白草稿」页签（未保存过且从未编辑），
+    // 避免误点/双击堆积多个空草稿；所有草稿都被编辑过（脏）时才新开
+    if (!query.case_id && !query.case_code && !query.case_info) {
+        const stepEditorStore = useStepEditorStore()
+        const cleanDraft = tagsStore.tags.find((tag) => {
+            if (!isCaseEditorPath(tag.path)) return false
+            const parsed = parseCaseEditorPath(tag.path)
+            if (parsed.caseId || parsed.caseCode || parsed.caseInfo) return false
+            // 注册表无桶（刷新后实例尚未创建）等价于从未编辑：页签激活后加载的即空白草稿
+            return !stepEditorStore.getEditorState(resolveCaseEditorKey(tag.path))?.dirty
+        })
+        if (cleanDraft) {
+            router.push(cleanDraft.path)
             return true
         }
     }
