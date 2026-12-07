@@ -574,7 +574,7 @@ const onSelectPublicScript = (row) => {
   const updated = findStep(replaceId)
   if (updated) {
     updated.original = { ...(updated.original || {}), quote_case: quoteCaseSnapshot }
-    loadQuoteStepsViaSplice([updated])
+    loadQuoteStepsViaBatchTree([updated])
   }
   quotePublicScriptReplaceStepId.value = null
   quotePublicScriptDrawerVisible.value = false
@@ -603,7 +603,7 @@ const confirmQuoteSelection = async () => {
   if (createdShells.length) {
     selectedKeys.value = [createdShells[createdShells.length - 1].id]
     updateStepDisplayNames()
-    await loadQuoteStepsViaSplice(createdShells)
+    await loadQuoteStepsViaBatchTree(createdShells)
   }
   quotePublicScriptDrawerVisible.value = false
   quotePublicScriptParentId.value = null
@@ -1094,7 +1094,7 @@ const {
   stashedQuoteStepsWhenPublic,
   stashedDataSourceWhenPublic,
   forEachStepWithQuote,
-  loadQuoteStepsViaSplice,
+  loadQuoteStepsViaBatchTree,
   refreshAllQuoteSteps,
   fillQuoteStepsMapFromSteps,
   getQuoteInnerStep,

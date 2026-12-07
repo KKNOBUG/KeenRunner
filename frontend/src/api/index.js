@@ -178,8 +178,10 @@ export default {
     if (data.case_code) params.push(`case_code=${data.case_code}`)
     return request.get(`/autotest/step/tree${params.length ? '?' + params.join('&') : ''}`)
   },
-  /** Body: { case_ids?: number[], case_codes?: string[] } —— 批量查询多用例步骤树并拼接为一个列表 */
+  /** Body: { case_ids?: number[], case_codes?: string[] } —— 批量查询多用例步骤树并拼接为一个列表（data 为 {details, indexes}，任务多用例调试用） */
   spliceStepTree: (data = {}) => request.post('/autotest/step/build_splice_tree', data),
+  /** Body: { case_ids?: number[], case_codes?: string[] } —— 批量版 /tree，data 为 [[...], [...]]，每个内层与单用例 /tree 的 data 同构，按入参顺序排列（引用脚本/接口内层步骤加载用） */
+  batchStepTree: (data = {}) => request.post('/autotest/step/build_batch_tree', data),
   /**
    * 复制用例步骤树（返回未保存的副本，不含 step_id/step_code 等更新必填项）
    * 后端接口：GET /autotest/step/copy_tree?case_id=X 或 ?case_code=X

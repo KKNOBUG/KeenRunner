@@ -644,6 +644,54 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
         LOGGER.info(f"多用例步骤树副本批量读取完成: 用例数={len(targets)}")
         return list(copies)
 
+    async def get_cases_tree(
+            self,
+            case_ids: Optional[List[int]] = None,
+            case_codes: Optional[List[str]] = None,
+            scope: Optional[DataScope] = None,
+    ) -> Tuple[List[List[Dict[str, Any]]], int]:
+        """
+        批量读取多个用例的步骤树，按入参顺序返回每个用例独立的步骤树列表。
+
+        :param case_ids: 用例主键ID列表，与case_codes二选一（同时传递时以case_ids为准，重复ID去重保序）
+        :param case_codes: 用例标识代码列表，与case_ids二选一（重复编码去重保序）
+        :param scope: 数据权限上下文，传入时逐个校验用例所属人的读范围
+        :return: ([[...], [...]], 步骤总数)；每个内层列表结构与单用例/tree接口data一致，外层顺序与入参一致
+        :raises ParameterException: case_ids 与 case_codes 同时为空
+        :raises NotFoundException: 任一所选用例不存在（首个异常立即上抛，不返回部分结果）
+        """
+        if not case_ids and not case_codes:
+            error_message: str = "参数[case_ids, case_codes]不允许同时为空"
+            LOGGER.error(error_message)
+            raise ParameterException(message=error_message)
+
+        if case_ids:
+            targets: List[Tuple[Optional[int], Optional[str]]] = [(tid, None) for tid in dict.fromkeys(case_ids)]
+        else:
+            targets: List[Tuple[Optional[int], Optional[str]]] = [(None, tcd) for tcd in dict.fromkeys(case_codes)]
+
+        # 各用例步骤树相互独立，并发加载摊薄往返开销；gather 结果与 targets 顺序严格一致，
+        # 每个用例独立成组（不拍平、不建下标映射），内层结构与/tree接口data完全一致；
+        # 任一用例异常立即上抛，不返回部分结果，与批量操作全有或全无口径一致
+        loads = await asyncio.gather(*[
+            self.get_case_tree(case_id=target_id, case_code=target_code, scope=scope)
+            for target_id, target_code in targets
+        ])
+
+        groups: List[List[Dict[str, Any]]] = []
+        total_steps: int = 0
+        for load in loads:
+            if load.root_steps:
+                groups.append([s.model_dump(mode="json") for s in load.root_steps])
+            elif load.case_only_when_no_steps is not None:
+                groups.append([{"case": load.case_only_when_no_steps.model_dump(mode="json")}])
+            else:
+                groups.append([])
+            total_steps += load.step_counter.total_steps
+
+        LOGGER.info(f"多用例步骤树批量读取完成: 用例数={len(targets)}, 步骤总数={total_steps}")
+        return groups, total_steps
+
     async def get_cases_splice_tree(
             self,
             case_ids: Optional[List[int]] = None,

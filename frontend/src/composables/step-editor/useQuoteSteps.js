@@ -69,8 +69,8 @@ export function useQuoteSteps({
         }
     }
 
-    /** 一次 build_splice_tree 批量加载给定引用壳的内层步骤，按 indexes 切片归位，禁止逐壳请求 */
-    const loadQuoteStepsViaSplice = async (quoteSteps) => {
+    /** 一次 build_batch_tree 批量加载给定引用壳的内层步骤，按入参顺序与返回分组一一对应归位，禁止逐壳请求 */
+    const loadQuoteStepsViaBatchTree = async (quoteSteps) => {
         const targets = (quoteSteps || []).filter((s) => isQuoteStepType(s?.type))
         if (!targets.length) return
         const next = { ...quoteStepsMap.value }
@@ -84,14 +84,13 @@ export function useQuoteSteps({
         }
         const caseIds = [...new Set(withId.map((s) => Number(s.config.quote_case_id)))]
         try {
-            const res = await api.spliceStepTree({ case_ids: caseIds })
-            const details = res?.data?.details
-            const indexes = res?.data?.indexes
+            const res = await api.batchStepTree({ case_ids: caseIds })
+            const groups = Array.isArray(res?.data) ? res.data : []
+            // 后端按入参顺序保序返回，groups[i] 即 caseIds[i] 的步骤树（内层与 /tree data 同构）
             const innerByCase = {}
-            for (const cid of caseIds) {
-                const idxs = Array.isArray(indexes?.[String(cid)]) ? indexes[String(cid)] : []
-                innerByCase[cid] = idxs.map((i) => details?.[i]).filter(Boolean).map(mapBackendStep).filter(Boolean)
-            }
+            caseIds.forEach((cid, i) => {
+                innerByCase[cid] = (groups[i] || []).map(mapBackendStep).filter(Boolean)
+            })
             for (const s of withId) next[s.id] = innerByCase[Number(s.config.quote_case_id)] || []
         } catch (e) {
             console.error('加载引用脚本步骤失败', e)
@@ -106,7 +105,7 @@ export function useQuoteSteps({
         forEachStep(steps.value, (s) => {
             if (isQuoteStepType(s?.type)) quoteSteps.push(s)
         })
-        return loadQuoteStepsViaSplice(quoteSteps)
+        return loadQuoteStepsViaBatchTree(quoteSteps)
     }
 
     /** 用已映射步骤树内嵌的 quote_steps 零请求填充引用映射（含 IF 分支子步骤） */
@@ -226,7 +225,7 @@ export function useQuoteSteps({
         stashedQuoteStepsWhenPublic,
         stashedDataSourceWhenPublic,
         forEachStepWithQuote,
-        loadQuoteStepsViaSplice,
+        loadQuoteStepsViaBatchTree,
         refreshAllQuoteSteps,
         fillQuoteStepsMapFromSteps,
         getQuoteStepsFlattened,
