@@ -162,7 +162,7 @@ views/autotest_data_source_view.py (/autotest/data_source/*)
 
 **执行记录与异步中心**：
 - 异步导入/导出/脚本生成统一写 `krun_autotest_record`：`task_type` 分类、`task_summary` 结果快照（含 `attachments` 信封）、失败态也回填；终态以 `celery_status` 为准，`task_summary.success` 仅表示全部成功，失败/部分成功的 `task_error` 与 `task_summary.error` 写同一摘要，`task_summary.raw` 保留任务原始返回；异步中心按 `AutoTestTaskType` 的 `task_type_in` 过滤。
-- 报告读模型：`/report/search`（手工报告）、`/report/search_task_batches`（task_code 批次）、`/report/search_batch_scripts`（batch_code 脚本维度）、`/report/search_script_round_reports`（batch_code+case_id+round_no）、`/report/search_batch_reports`；报告明细树由 `/detail/search_tree` 后端组装。
+- 报告读模型：`/report/search`（手工报告）、`/report/search_task_batches`（task_code 批次）、`/report/search_batch_scripts`（batch_code 脚本维度）、`/report/search_script_round_reports`（batch_code+case_id+round_no）、`/report/search_batch_reports`；报告明细树由 `/detail/search_tree` 后端组装。`/report/search` 批次代表行（同 batch_code 唯一化一行）的 `case_state` 按批内全部报告成功才成功聚合（`Min(case_state)`），多数据源批次行 `step_pass_ratio` 为批内累积通过率，两者同口径；代表行其余字段取批内最后一条报告（Max(id)），状态过滤在报告行级生效、批次行按过滤后子集聚合。
 - 列表页与删除入口：报告 `/report/search`、执行明细 `/detail/search`（菜单 `/autotest/detail`）、执行记录 `/task/record/search`（菜单 `/task/record`）、异步中心（同执行记录接口 + `task_type_in` 过滤）；四页均支持列表多选批量删除，行级删除按钮按后端回传的 `can_delete` 控制。
 
 **环境配置命名约定（config_mode）**：

@@ -698,7 +698,7 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
 
     async def search_reports(self, search: Q, report_in: AutoTestReportSelect) -> Tuple[int, List[Dict[str, Any]]]:
         """
-        执行维度主查询：将同batch_code的多数据源执行唯一化为一行代表行, 批次行携带has_multiple_dataset与dataset_count, 多数据源批次行的step_pass_ratio为批内累积通过率; 批次明细由search_batch_reports按批次标识下钻。
+        执行维度主查询：将同batch_code的多数据源执行唯一化为一行代表行, 批次行携带has_multiple_dataset与dataset_count, 多数据源批次行的step_pass_ratio为批内累积通过率, 批次行的case_state为批内全部报告成功才成功的聚合状态; 批次明细由search_batch_reports按批次标识下钻。
 
         :param search: 查询条件(view层组装, 含state过滤, 不含batch_code空值分段)
         :param report_in: 报告查询入参(分页与state)
@@ -717,15 +717,25 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
                 # 批内步骤通过数/步骤总数合计, 供批次行计算累积通过率
                 rep_pass_sum=Sum("step_pass_count"),
                 rep_total_sum=Sum("step_total"),
-            ).group_by("batch_code").values("batch_code", "rep_id", "rep_time", "rep_count", "rep_pass_sum", "rep_total_sum"),
-            self.model.filter(search & (Q(batch_code__isnull=True) | Q(batch_code=""))).values("id", "case_st_time", "step_pass_ratio"),
+                # 批内状态最小值: 布尔落库0/1, 任一报告失败即为0, 供批次行聚合执行结果
+                rep_state_min=Min("case_state"),
+            ).group_by("batch_code").values(
+                "batch_code",
+                "rep_id", "rep_time", "rep_count",
+                "rep_pass_sum", "rep_total_sum", "rep_state_min"
+            ),
+            self.model.filter(
+                search & (Q(batch_code__isnull=True) | Q(batch_code=""))
+            ).values("id", "case_st_time", "step_pass_ratio"),
         )
         exec_rows: List[Dict[str, Any]] = [{
             "rep_id": row["rep_id"],
             "rep_time": row["rep_time"],
             "dataset_count": row["rep_count"],
             # 批次累积通过率 = 批内步骤通过数合计 / 步骤总数合计
-            "rep_pass_ratio": round(row["rep_pass_sum"] / row["rep_total_sum"] * 100, 2) if row["rep_total_sum"] else None
+            "rep_pass_ratio": round(row["rep_pass_sum"] / row["rep_total_sum"] * 100, 2) if row["rep_total_sum"] else None,
+            # 批次聚合执行结果: 批内全部报告成功才成功
+            "rep_case_state": bool(row["rep_state_min"]),
         } for row in batch_rep_rows] + [{
             "rep_id": row["id"],
             "rep_time": row["case_st_time"],
@@ -764,8 +774,11 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
         for row, report_item in zip(exec_rows, data):
             report_item["has_multiple_dataset"] = bool(report_item.get("batch_code")) and row["dataset_count"] > 1
             report_item["dataset_count"] = row["dataset_count"]
+            # 批次行执行结果覆盖为批内聚合状态, 避免最后一条成功报告掩盖中间失败场景, 与累积通过率同口径
+            if report_item.get("batch_code"):
+                report_item["case_state"] = row["rep_case_state"]
+            # 多数据源批次行: step_pass_ratio覆盖为批内累积通过率(步骤通过数合计/步骤总数合计)
             if report_item["has_multiple_dataset"]:
-                # 多数据源批次行: step_pass_ratio覆盖为批内累积通过率(步骤通过数合计/步骤总数合计)
                 report_item["step_pass_ratio"] = f"{round(float(row['rep_pass_ratio'] or 0), 2)}%"
         return total, data
 
