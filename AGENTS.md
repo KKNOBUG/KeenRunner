@@ -127,7 +127,7 @@ views/autotest_task_view.py (/autotest/task/run)
 - HTTP/TCP 报文类型判定统一走 `AutoTestToolService.resolve_datagram_is_xml`（显式类型优先，RAW/NONE 按内容嗅探），执行器与数据源采集共用同一口径
 - 执行器子类：Http / Tcp / DataBase / Redis / Python / Wait / Assert / UserVariables / QuoteCase / Loop / Condition / DatagramDiff / Default
 - TCP 连接方式（`tcp_connect_type`）：短连接单次收发；长连接暂未实现按短连接降级（`tcp_async_utils.AsyncTcpConnection` 为长连接预留实现，当前零调用，经用户确认保留待 LONG 接入时启用，不作为死代码清理）；只发不收发送后即返回空响应；**读取口径对齐 JMeter 通讯级**（`tcp_async_utils` 固有语义，无开关参数）：0字节响应（读超时/对端关闭）按「连接建立+发送完成」判定访达成功（「未收到响应」提示仅在对端未响应任何字节时给出，合法空帧不提示），收到字节仍正常解析/断言，部分字节/非法帧/连接异常仍失败；0字节容忍覆盖全部帧模式（长度前缀首段、TERMINATOR、RAW各读取器同口径，`empty_ok`是读取阶段开关而非帧模式限制）；长度前缀模式正文阶段0字节仍报错（前缀已收=对端已响应，承诺正文缺失=协议异常）；不新增连接方式选项，用户配置与 JMeter 保持一致；反馈文案分类：发送失败（连接未建立/写入异常，提示检查环境配置是否可达）、接收失败（带阶段/期待/实收字节诊断）、发送成功但未收响应（成功+提示检查环境配置是否正确），调试主提示复用分类文案；帧配置统一由 `resolve_tcp_frame_config` 推导；响应超时 `tcp_response_timeout` schema 约束 `gt=0`，0 与负值在入口即拒绝（避免 `timedelta(0)` 被下游 `or` 兜底吞成默认 30s）
-- TCP 寻址与调试对齐：主机/端口取自 APP 节点执行配置，主机与调试同口径剥离 http(s):// 前缀（`strip_host_scheme`，保存链路允许带协议主机），端口须为纯数字并在发送前预校验；调试与执行共用 body 规范化（`try_serialize_request_body`）、XML 存 body 回落、body/text 无条件双占位符解析与 XML 统一判定口径；`select_tcp_payload` 统一选择载荷并把 dict/list 序列化为 JSON 字符串，再交给客户端按用户配置编码，禁止任一链路绕过该入口直接传对象；请求侧提取来源统一走 `resolve_tcp_request_extract_sources` 并传实际 payload；`exchange` 返回（正文字节, 对端是否响应过字节），`AsyncTcpUtils.response_received` 记录最近一次收发信号，合法空帧（0长度正文/仅结束符）为 True；编码在 `resolve_tcp_frame_config` 入口一次性校验（非法字符集报参数错误），HEX 校验非法字符与奇数长度分开报错；调试页显式 RAW 的响应保持原文展示，即使内容形似 JSON 也不自动美化成 JSON
+- TCP 寻址与调试对齐：主机/端口取自 APP 节点执行配置，主机与调试同口径剥离 http(s):// 前缀（`strip_host_scheme`，保存链路允许带协议主机），端口须为纯数字并在发送前预校验；调试与执行共用 body 规范化（`try_serialize_request_body`）、XML 存 body 回落、body/text 无条件双占位符解析与 XML 统一判定口径（XML 占位符解析走 `XmlUtils.replace_text_segments` 文本级原位替换，仅替换文本段/属性值/CDATA/注释/PI 内的占位符，不做解析重序列化，命名空间声明位置/空白与原始排版逐字节保留，避免改写发往目标服务器的真实报文；注入值按片段类型格式化：文本与属性值做 XML 转义（属性值额外转义对应引号、\t\n\r 用字符引用防规范化），注释/PI 原样注入，含占位符的 CDATA 对齐旧 ElementTree 往返口径去包裹并按普通文本整段转义、无占位符的 CDATA 原样保留）；`select_tcp_payload` 统一选择载荷并把 dict/list 序列化为 JSON 字符串，再交给客户端按用户配置编码，禁止任一链路绕过该入口直接传对象；请求侧提取来源统一走 `resolve_tcp_request_extract_sources` 并传实际 payload；`exchange` 返回（正文字节, 对端是否响应过字节），`AsyncTcpUtils.response_received` 记录最近一次收发信号，合法空帧（0长度正文/仅结束符）为 True；编码在 `resolve_tcp_frame_config` 入口一次性校验（非法字符集报参数错误），HEX 校验非法字符与奇数长度分开报错；调试页显式 RAW 的响应保持原文展示，即使内容形似 JSON 也不自动美化成 JSON
 
 **运行时子包**（`services/autotest_runtime/`）：
 - `builtin_variables.py`：内置变量（SERVER_HOST/PORT、TARGET_HOST/PORT/PATH）
@@ -380,7 +380,7 @@ views (/http_debugging, /tcp_debugging, /redis_debugging)
 - `database/`：MySQL 连接池（异步/同步/原生 SQL 操作）
 - 配置驱动池管理器（`DBConnPoolFromConfig`/`RedisConnPoolFromConfig`，进程单例）生命周期契约：`get_or_create_*` 经 loop 感知异步锁串行建池（锁内 double-check，Celery 换 loop 自动重建锁）；`*_by_mode` 四层缓存键含 host/port，改地址命中新键后旧键池/客户端空闲时自动淘汰、忙时保留待回收；测试连接 `close_coordinate` 即用即关（不波及执行期 mode 池）；FastAPI lifespan 关停与 Celery `worker_process_shutdown` 统一 `close()` 释放
 - `excel/`：openpyxl + pandas 读写
-- `xml_utils.py`：XML 命名空间/声明保留解析与序列化（数据驱动替换、占位符解析共用）
+- `xml_utils.py`：XML 命名空间/声明保留解析与序列化（数据驱动 XPath 替换用，会重排声明位置/转义 CDATA）；`replace_text_segments` 文本级原位替换（占位符解析用，逐字节保留原文仅替换可编辑片段，回调携带片段类型 SEGMENT_* 供调用方决定注入值转义策略，CDATA 回调收到含包裹的完整区域）
 - `request/`：HTTP（`request_async_utils`/`request_sync_utils`）+ TCP（`tcp_async_utils`）
 - 单文件工具：`curl_utils`、`jsonpath_utils`、`xpath_utils`、`yaml_utils`、`openapi_utils`、`api_doc_convert`、`file_utils`、`generate_utils`、`convert_utils`、`replace_utils`、`shell_utils`、`url_utils`、`async_or_sync_convert`、`request_context`
 
@@ -528,7 +528,7 @@ models → schemas → services → views(router)
 | 统一响应 | `core/responses/` |
 | 异常体系 | `core/exceptions/` |
 | 脚手架基类 | `applications/base/services/scaffold.py` |
-| XML 解析/序列化 | `common/xml_utils.py` |
+| XML 解析/序列化/文本级替换 | `common/xml_utils.py` |
 | autotest CRUD 聚合 | `applications/autotest/dependencies.py` |
 | perf CRUD 聚合 | `applications/performance/dependencies.py` |
 | autotest 数据源解析 | `applications/autotest/services/autotest_data_source_parser.py` |

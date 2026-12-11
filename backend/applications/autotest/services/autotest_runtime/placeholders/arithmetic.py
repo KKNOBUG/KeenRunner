@@ -19,12 +19,12 @@ class PlaceholderArithmetic:
     """占位符场景下的数值判定、表达式拼接与安全算术，基于AST白名单仅数字常量与四则运算。"""
 
     # 多占位符算术路径的骨架白名单：骨架只允许数字、四则运算符、括号与空白（变量名内的符号不计入骨架）
-    _RE_ARITHMETIC_ONLY = re.compile(r"^[\d+\-*/().\s]+$")
+    RE_ARITHMETIC_ONLY = re.compile(r"^[\d+\-*/().\s]+$")
     # 表达式长度上限：防超长算式拖垮 AST 解析与求值
-    _MAX_ARITH_EXPR_CHARS = 8192
+    MAX_ARITH_EXPR_CHARS = 8192
 
     @classmethod
-    def _is_calculated_numeric(cls, value: Any) -> Optional[float]:
+    def is_calculated_numeric(cls, value: Any) -> Optional[float]:
         """
         判断 value 能否作为数值参与算术计算，返回 float 可参与计算，None 则回退字符串拼接。
 
@@ -49,7 +49,7 @@ class PlaceholderArithmetic:
         return None
 
     @classmethod
-    def _is_calculate_placeholder_expr(
+    def is_calculate_placeholder_expr(
             cls,
             content: str,
             regularly_slots: List[Tuple[re.Match[str], Optional[Any], Optional[str]]],
@@ -87,7 +87,7 @@ class PlaceholderArithmetic:
         return bool(skeleton) and bool(cls._RE_ARITHMETIC_ONLY.fullmatch(skeleton))
 
     @classmethod
-    def _normalize_float(cls, f: float) -> str:
+    def normalize_float(cls, f: float) -> str:
         """
         将浮点数转为可嵌入算术表达式的字面量字符串，整数等价物去小数点。
 
@@ -99,7 +99,7 @@ class PlaceholderArithmetic:
         return str(f)
 
     @classmethod
-    def _formatter_resolved_placeholders(cls, value: Any) -> str:
+    def formatter_resolved_placeholders(cls, value: Any) -> str:
         """
         非纯算术路径下将解析后的Python值转为字符串片段，dict/list用JSON，None为空串。
 
@@ -113,7 +113,7 @@ class PlaceholderArithmetic:
         return str(value)
 
     @staticmethod
-    def _formatter_calculated_result(result: Union[int, float]) -> str:
+    def formatter_calculated_result(result: Union[int, float]) -> str:
         """
         将算术求值结果格式化为对外字符串，整数等价float输出整数形式。
 
@@ -125,7 +125,7 @@ class PlaceholderArithmetic:
         return str(result)
 
     @classmethod
-    def _split_placeholders(
+    def split_placeholders(
             cls,
             content: str,
             regularly_slots: List[Tuple[re.Match[str], Optional[Any], Optional[str]]],
@@ -149,7 +149,7 @@ class PlaceholderArithmetic:
         return "".join(parts)
 
     @classmethod
-    def _build_numeric_merged_expr(cls, content: str, reg_matches: List[re.Match[str]], calculated_numeric: List[float]) -> str:
+    def build_numeric_merged_expr(cls, content: str, reg_matches: List[re.Match[str]], calculated_numeric: List[float]) -> str:
         """
         将全部解析成功的占位符替换为数字字面量, 保留两侧运算符与括号, 生成可被AST解析的表达式字符串。
 
@@ -162,13 +162,13 @@ class PlaceholderArithmetic:
         parts: List[str] = []
         for match, numer in zip(reg_matches, calculated_numeric):
             parts.append(content[pos: match.start()])
-            parts.append(cls._normalize_float(numer))
+            parts.append(cls.normalize_float(numer))
             pos = match.end()
         parts.append(content[pos:])
         return "".join(parts)
 
     @classmethod
-    def _safe_calculation_expr(cls, expr: str) -> Union[int, float]:
+    def safe_calculation_expr(cls, expr: str) -> Union[int, float]:
         """
         安全计算纯算术表达式字符串结果，基于AST白名单校验，禁止变量/函数调用等非算术语法。
 

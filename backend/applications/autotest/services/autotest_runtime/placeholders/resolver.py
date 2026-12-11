@@ -12,7 +12,7 @@ import re
 import traceback
 from datetime import datetime
 from typing import Any, Callable, List, Optional, Tuple, Union
-from xml.etree import ElementTree
+from xml.sax.saxutils import escape as xml_escape
 
 import orjson
 
@@ -27,11 +27,10 @@ from backend.common.xml_utils import XmlUtils
 class PlaceholderResolver:
     """占位符解析器：递归处理 str/dict/list/XML 中的 ${...}。"""
 
-    # 单个占位符支持变量名与 GenerateUtils 辅助函数两种形态；全部占位符解析成功且骨架为合法算式时
-    # 走安全算术求值，否则按字符串拼接/JSON 序列化输出；解析失败的占位符保留原文
+    # 单个占位符支持变量名与 GenerateUtils 辅助函数两种形态；全部占位符解析成功且骨架为合法算式时走安全算术求值，否则按字符串拼接/JSON 序列化输出；解析失败的占位符保留原文
 
     @classmethod
-    def _resolve_placeholder_inner(cls, inner: str, is_core_engine: bool, finished_variables: Optional[Any]) -> Any:
+    def resolve_placeholder_inner(cls, inner: str, is_core_engine: bool, finished_variables: Optional[Any]) -> Any:
         """
         解析单个${...}花括号内的文本：含括号视为GenerateUtils函数, 否则根据变量名解析。
 
@@ -55,12 +54,13 @@ class PlaceholderResolver:
         return resolver.get_variable(inner)
 
     @classmethod
-    def _resolve_string_placeholders(
+    def resolve_string_placeholders(
             cls,
             content: str,
             logger_object: Callable,
             is_core_engine: bool,
             finished_variables: Optional[Any],
+            value_formatter: Optional[Callable[[Any], str]] = None,
     ) -> str:
         """
         解析str内所有${...}：先占位符求值；失败则保留原${...}；全成功则视情况整式算术或拼接。
@@ -69,10 +69,12 @@ class PlaceholderResolver:
         :param logger_object: 日志回调, 签名为(str) -> None
         :param is_core_engine: True时finished_variables需提供get_variable
         :param finished_variables: 核心引擎上下文或变量列表
+        :param value_formatter: 拼接路径下解析值的格式化回调, 缺省用通用字符串化; XML场景传入转义回调避免注入值破坏报文
         :return: 占位符替换后的字符串
         """
         # 失败按占位符粒度降级：未定义变量/非法函数调用记录日志后保留原文，空占位符同样保留；
         # 全成功时仅当骨架满足算术条件且全部值可数值化才求值，否则逐段拼接（dict/list 以 JSON 输出，None 为空串）
+        formatter = value_formatter or PlaceholderArithmetic.formatter_resolved_placeholders
         if "${" not in content:
             return content
         regularly_matched: List[re.Match[str]] = list(UserCodeSandbox.RE_PLACEHOLDER.finditer(content))
@@ -89,7 +91,7 @@ class PlaceholderResolver:
                 regularly_slots.append((match, None, match.group(0)))
                 continue
             try:
-                value = cls._resolve_placeholder_inner(inner, is_core_engine, finished_variables)
+                value = cls.resolve_placeholder_inner(inner, is_core_engine, finished_variables)
                 logger_object("【参数替换】获取数据成功: \n\t${" + inner + "}  >>>>>  " + str(value))
                 regularly_slots.append((match, value, None))
             except (KeyError, AttributeError) as e:
@@ -97,120 +99,69 @@ class PlaceholderResolver:
                 regularly_slots.append((match, None, match.group(0)))
 
         if any(failed_content is not None for match, value, failed_content in regularly_slots):
-            return PlaceholderArithmetic._split_placeholders(
+            return PlaceholderArithmetic.split_placeholders(
                 content=content,
                 regularly_slots=regularly_slots,
-                to_string=PlaceholderArithmetic._formatter_resolved_placeholders
+                to_string=formatter
             )
 
-        if not PlaceholderArithmetic._is_calculate_placeholder_expr(content=content, regularly_slots=regularly_slots):
-            return PlaceholderArithmetic._split_placeholders(
+        if not PlaceholderArithmetic.is_calculate_placeholder_expr(content=content, regularly_slots=regularly_slots):
+            return PlaceholderArithmetic.split_placeholders(
                 content=content,
                 regularly_slots=regularly_slots,
-                to_string=PlaceholderArithmetic._formatter_resolved_placeholders
+                to_string=formatter
             )
 
         resolved_values: List[Any] = [value for match, value, failed_content in regularly_slots]
-        calculated_nums: List[Optional[float]] = [PlaceholderArithmetic._is_calculated_numeric(v) for v in resolved_values]
+        calculated_nums: List[Optional[float]] = [PlaceholderArithmetic.is_calculated_numeric(v) for v in resolved_values]
         if not all(cn is not None for cn in calculated_nums):
-            return PlaceholderArithmetic._split_placeholders(
+            return PlaceholderArithmetic.split_placeholders(
                 content=content,
                 regularly_slots=regularly_slots,
-                to_string=PlaceholderArithmetic._formatter_resolved_placeholders
+                to_string=formatter
             )
 
         calculated_numeric: List[float] = [number for number in calculated_nums if number is not None]
         reg_matches: List[re.Match[str]] = [match for match, value, failed_content in regularly_slots]
-        merged: str = PlaceholderArithmetic._build_numeric_merged_expr(content, reg_matches, calculated_numeric).strip()
+        merged: str = PlaceholderArithmetic.build_numeric_merged_expr(content, reg_matches, calculated_numeric).strip()
         if (
                 merged
-                and len(merged) <= PlaceholderArithmetic._MAX_ARITH_EXPR_CHARS
-                and PlaceholderArithmetic._RE_ARITHMETIC_ONLY.fullmatch(merged)
+                and len(merged) <= PlaceholderArithmetic.MAX_ARITH_EXPR_CHARS
+                and PlaceholderArithmetic.RE_ARITHMETIC_ONLY.fullmatch(merged)
         ):
             try:
-                calculated_result: Union[int, float] = PlaceholderArithmetic._safe_calculation_expr(merged)
-                formatted_result: str = PlaceholderArithmetic._formatter_calculated_result(calculated_result)
+                calculated_result: Union[int, float] = PlaceholderArithmetic.safe_calculation_expr(merged)
+                formatted_result: str = PlaceholderArithmetic.formatter_calculated_result(calculated_result)
                 logger_object(f"【变量运算】算式求值成功: \n\t{content} >>>>> {merged} >>>>> {formatted_result}")
                 return formatted_result
             except Exception as e:
                 logger_object(f"【变量运算】算式求值失败: \n\t{content} >>>>> {merged} >>>>> {e}, 改为根据字符串拼接")
 
-        return PlaceholderArithmetic._split_placeholders(
+        return PlaceholderArithmetic.split_placeholders(
             content=content,
             regularly_slots=regularly_slots,
-            to_string=PlaceholderArithmetic._formatter_resolved_placeholders
+            to_string=formatter
         )
 
-    @classmethod
-    def _resolve_xml_string_segment(
-            cls,
-            segment: Optional[str],
-            logger_object: Callable,
-            is_core_engine: bool,
-            finished_variables: Optional[Any],
-    ) -> Optional[str]:
+    @staticmethod
+    def xml_value_formatter(kind: str, quote: Optional[str]) -> Callable[[Any], str]:
         """
-        对XML文本片段即元素text、tail或属性值解析占位符。
+        构造XML场景的注入值格式化回调，按片段类型决定转义策略。
 
-        :param segment: 待处理文本；None时原样返回
-        :param logger_object: 日志回调, 签名为(str) -> None
-        :param is_core_engine: True时finished_variables需提供get_variable
-        :param finished_variables: 核心引擎上下文或变量列表
-        :return: 解析后的文本
+        :param kind: 片段类型，取XmlUtils的SEGMENT系列常量；CDATA整段转义在调用处处理，不经过本回调
+        :param quote: 属性引号字符，非属性片段为None；属性值额外转义对应引号避免提前闭合
+        :return: 接收解析值返回XML安全文本的格式化回调
         """
-        if segment is None or "${" not in segment:
-            return segment
-        return cls._resolve_string_placeholders(
-            content=segment,
-            logger_object=logger_object,
-            is_core_engine=is_core_engine,
-            finished_variables=finished_variables,
-        )
-
-    @classmethod
-    def _resolve_xml_element_placeholders(
-            cls,
-            element: ElementTree.Element,
-            logger_object: Callable,
-            is_core_engine: bool,
-            finished_variables: Optional[Any],
-    ) -> None:
-        """
-        原地解析单个元素及其子树中的占位符，覆盖text、attrib与子元素tail。
-
-        :param element: 当前XML元素节点
-        :param logger_object: 日志回调, 签名为(str) -> None
-        :param is_core_engine: True时finished_variables需提供get_variable
-        :param finished_variables: 核心引擎上下文或变量列表
-        :return: None
-        """
-        element.text = cls._resolve_xml_string_segment(
-            segment=element.text,
-            logger_object=logger_object,
-            is_core_engine=is_core_engine,
-            finished_variables=finished_variables,
-        )
-        for attr_key, attr_value in list(element.attrib.items()):
-            if attr_value and "${" in attr_value:
-                element.attrib[attr_key] = cls._resolve_xml_string_segment(
-                    segment=attr_value,
-                    logger_object=logger_object,
-                    is_core_engine=is_core_engine,
-                    finished_variables=finished_variables,
-                )
-        for child in element:
-            cls._resolve_xml_element_placeholders(
-                element=child,
-                logger_object=logger_object,
-                is_core_engine=is_core_engine,
-                finished_variables=finished_variables,
-            )
-            child.tail = cls._resolve_xml_string_segment(
-                segment=child.tail,
-                logger_object=logger_object,
-                is_core_engine=is_core_engine,
-                finished_variables=finished_variables,
-            )
+        base = PlaceholderArithmetic.formatter_resolved_placeholders
+        # 注释与PI是字面量区域，旧链路序列化即原样输出，注入值不做转义
+        if kind in (XmlUtils.SEGMENT_COMMENT, XmlUtils.SEGMENT_PI):
+            return base
+        # 仅转义注入值，原文骨架与既有实体由文本级替换原样保留，不会二次转义
+        if kind != XmlUtils.SEGMENT_ATTRIBUTE:
+            return lambda value: xml_escape(base(value))
+        # 属性值内的字面\t\n\r会被XML规范化为空格，须用字符引用保留（对齐旧ElementTree序列化）
+        entities = {'\t': "&#9;", '\n': "&#10;", '\r': "&#13;", quote: "&quot;" if quote == '"' else "&apos;"}
+        return lambda value: xml_escape(base(value), entities)
 
     @classmethod
     def resolve_xml_placeholders(
@@ -221,60 +172,45 @@ class PlaceholderResolver:
             finished_variables: Optional[Any] = None,
     ) -> str:
         """
-        解析XML报文中各文本节点与属性内的${...}占位符，支持算术表达式。
+        在原始XML报文上原位解析各可编辑片段内的占位符，支持算术表达式，未涉及片段的字节原样保留。
 
         :param xml_text: XML报文字符串
         :param logger_object: 日志回调, 签名为(str) -> None
         :param is_core_engine: True时finished_variables提供get_variable
         :param finished_variables: 核心引擎上下文或变量列表
-        :return: 占位符替换后的XML字符串
+        :return: 占位符替换后的XML字符串，命名空间声明位置与原始排版保留；含占位符的CDATA按旧口径转为转义文本
         """
-        # 按元素text/tail/attrib粒度调用_resolve_string_placeholders，与JSON字段级行为对齐；
-        # 无效XML时回退为整串替换
+        # 文本级原位替换：不解析不重序列化，完整保留命名空间声明/注释/空白与原始排版，
+        # 避免往返改写破坏发往目标服务器的真实报文；按文本段/属性值粒度解析，与JSON字段级行为对齐；
+        # 含占位符的CDATA对齐旧ElementTree往返口径：包裹丢弃、内容并入普通文本统一转义
         if not xml_text or not isinstance(xml_text, str):
             return xml_text
         if "${" not in xml_text:
             return xml_text
-        try:
-            # 统一走 XmlUtils：保留默认命名空间/XML声明/注释，避免 ElementTree 生成 ns0 前缀；
-            # 也避免对 ns0 这类保留前缀再次 register_namespace 触发 ValueError 后中断占位符替换。
-            parsed = XmlUtils.parse(xml_text)
-            cls._resolve_xml_element_placeholders(
-                element=parsed.root,
+
+        def transform(segment: str, kind: str, quote: Optional[str]) -> str:
+            """对单个可编辑片段解析占位符，注入值按片段类型决定转义策略。"""
+            if "${" not in segment:
+                return segment
+            if kind == XmlUtils.SEGMENT_CDATA:
+                # CDATA是字面量区域，注入值先原样拼入再对整段统一转义一次，
+                # 与旧链路解析后按普通文本序列化的结果一致，避免包裹内出现字面实体
+                resolved = cls.resolve_string_placeholders(
+                    content=segment.removeprefix("<![CDATA[").removesuffix("]]>"),
+                    logger_object=logger_object,
+                    is_core_engine=is_core_engine,
+                    finished_variables=finished_variables,
+                )
+                return xml_escape(resolved)
+            return cls.resolve_string_placeholders(
+                content=segment,
                 logger_object=logger_object,
                 is_core_engine=is_core_engine,
                 finished_variables=finished_variables,
+                value_formatter=cls.xml_value_formatter(kind, quote),
             )
-            return XmlUtils.serialize(
-                parsed.root,
-                namespaces=parsed.namespaces,
-                declaration=parsed.declaration,
-            )
-        except ElementTree.ParseError:
-            logger_object(
-                "【参数替换】XML 报文解析失败, 回退为整串占位符替换"
-            )
-            return cls._resolve_string_placeholders(
-                content=xml_text,
-                logger_object=logger_object,
-                is_core_engine=is_core_engine,
-                finished_variables=finished_variables,
-            )
-        except Exception as e:
-            logger_object(
-                f"【参数替换】解析 XML 占位符时发生异常: \n\t"
-                f"错误描述: {e}\n\t"
-                f"错误类型: {type(e).__name__}\n\t"
-                f"错误时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\t"
-                f"错误回溯: {traceback.format_exc()}"
-            )
-            # XML 解析/序列化异常时回退整串替换，避免把 ${...} 原样发给对端
-            return cls._resolve_string_placeholders(
-                content=xml_text,
-                logger_object=logger_object,
-                is_core_engine=is_core_engine,
-                finished_variables=finished_variables,
-            )
+
+        return XmlUtils.replace_text_segments(xml_text, transform)
 
     @classmethod
     def resolve_placeholders(cls, value: Any, logger_object: Callable, is_core_engine: bool = False, finished_variables: Optional[Any] = None) -> Any:
@@ -308,7 +244,7 @@ class PlaceholderResolver:
                         if isinstance(node, list):
                             return [_treatment(item) for item in node]
                         if isinstance(node, str) and "${" in node:
-                            return cls._resolve_string_placeholders(
+                            return cls.resolve_string_placeholders(
                                 content=node,
                                 logger_object=logger_object,
                                 is_core_engine=is_core_engine,
@@ -320,7 +256,7 @@ class PlaceholderResolver:
                         return value
                     return orjson.dumps(_treatment(value_json)).decode("UTF-8")
 
-                return cls._resolve_string_placeholders(
+                return cls.resolve_string_placeholders(
                     content=value,
                     logger_object=logger_object,
                     is_core_engine=is_core_engine,

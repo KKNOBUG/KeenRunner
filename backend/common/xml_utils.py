@@ -5,19 +5,6 @@
 @Project : KeenRunner
 @Module  : xml_utils.py
 @DateTime: 2026/10/23
-
-XML 解析/序列化通用工具：为数据驱动报文替换与占位符解析提供命名空间、声明、注释保留能力。
-
-背景：
-- 标准库 ElementTree 默认序列化会把默认命名空间改写为 ns0/ns1 前缀；
-- 若后续再对该结果做 register_namespace("ns0", ...)，Python 会抛
-  "Prefix format reserved for internal use"，导致占位符解析中断；
-- 因此 XML 的解析与序列化必须统一收敛到本工具，禁止各业务模块自行 tostring。
-
-约束：
-- 仅使用标准库；不改变 XML 语义，只保留原始命名空间前缀/默认命名空间与 XML 声明；
-- ElementTree 不支持 CDATA，CDATA 文本会被转义后输出（语义等价，字节不保真）；
-- register_namespace 为进程级全局状态，序列化期间加锁并在结束后恢复，避免并发串扰。
 """
 from __future__ import annotations
 
@@ -25,25 +12,21 @@ import io
 import re
 import threading
 from dataclasses import dataclass
-from typing import Iterable, Optional, Tuple
+from typing import Callable, Iterable, List, Optional, Tuple
 from xml.etree import ElementTree
+from xml.sax.saxutils import quoteattr
 
 __all__ = ["ParsedXml", "XmlUtils"]
 
 
 @dataclass(frozen=True)
 class ParsedXml:
-    """一次 XML 解析结果：根节点、命名空间映射与可选 XML 声明。"""
-
     root: ElementTree.Element
     namespaces: Tuple[Tuple[str, str], ...] = ()
     declaration: Optional[str] = None
 
 
 class XmlUtils:
-    """XML 解析/序列化工具类：保留命名空间前缀、默认命名空间与 XML 声明。"""
-
-    # XML 声明只允许出现在文档最前，捕获后从待解析正文中剥离；
     # 剥离可避免 ElementTree 对“Unicode 字符串携带 encoding 声明”的限制，也便于解析后原样回填。
     _DECLARATION_RE = re.compile(r"^\s*(<\?xml[^>]*\?>)\s*", re.IGNORECASE)
     # ElementTree 内部保留前缀：ns0/ns1/...，不允许业务侧注册
@@ -123,7 +106,7 @@ class XmlUtils:
             include_declaration: bool = True,
     ) -> str:
         """
-        序列化 XML 根节点，保留默认命名空间/原始前缀并可选回填 XML 声明。
+        序列化 XML 根节点，保留默认命名空间/原始前缀/未使用的命名空间声明并可选回填 XML 声明。
 
         :param root: XML 根节点
         :param namespaces: 原始 (prefix, uri) 列表；为空时由 ElementTree 自行处理
@@ -135,11 +118,6 @@ class XmlUtils:
         root_tag = root.tag if isinstance(root.tag, str) else ""
         root_uri = root_tag[1:].split("}", 1)[0] if root_tag.startswith("{") else None
 
-        # 根节点命名空间优先还原原始前缀：默认命名空间/保留前缀(ns0等)统一按默认命名空间输出，
-        # 其余情况沿用原始前缀（如<ns:Root xmlns:ns=...>）。
-        # 注意不能使用 tostring(default_namespace=...)：标准库遇到未加前缀的属性会直接抛
-        # ValueError("cannot use non-qualified names with default_namespace option")，
-        # 因此这里通过 register_namespace("", uri) 实现默认命名空间输出。
         preferred_root_prefix: Optional[str] = "" if root_uri else None
         if root_uri:
             for prefix, uri in namespace_items:
@@ -159,16 +137,12 @@ class XmlUtils:
                         continue
                     if uri == root_uri and preferred_root_prefix is not None:
                         prefix = preferred_root_prefix
-                    # 非根节点的默认命名空间不能注册为进程级默认前缀，否则会给根节点错误补上 xmlns，
-                    # 使根节点进入子节点的命名空间；交由 ElementTree 生成局部前缀。
                     if prefix == "" and uri != root_uri:
                         continue
                     if cls._RESERVED_PREFIX_RE.match(prefix or ""):
                         continue
                     if uri in registered_uris:
                         continue
-                    # 同一前缀在嵌套作用域可能绑定不同 URI；进程级映射无法同时表达，
-                    # 保留首次绑定，后者交由 ElementTree 生成 nsN 前缀，确保语义正确。
                     if prefix in used_prefixes and used_prefixes[prefix] != uri:
                         continue
                     try:
@@ -177,8 +151,6 @@ class XmlUtils:
                         registered_uris.add(uri)
                     except ValueError:
                         continue
-                # 传入的是 Element（无原始命名空间表）时，为根节点命名空间补默认声明，
-                # 避免序列化退化为 ns0/ns1 前缀。
                 if root_uri and root_uri not in registered_uris:
                     try:
                         ElementTree.register_namespace(preferred_root_prefix or "", root_uri)
@@ -191,6 +163,237 @@ class XmlUtils:
                     namespace_map.clear()
                     namespace_map.update(previous_map)
 
+        body = cls.restore_unused_namespaces(body, namespace_items, root_uri)
         if declaration and include_declaration:
             return f"{declaration}{body}"
         return body
+
+    @classmethod
+    def restore_unused_namespaces(
+            cls,
+            body: str,
+            namespace_items: Tuple[Tuple[str, str], ...],
+            root_uri: Optional[str],
+    ) -> str:
+        """
+        把原文声明过但序列化后丢失的未使用命名空间补回根节点起始标签。
+
+        :param body: ElementTree序列化后的XML正文
+        :param namespace_items: 原始按文档顺序收集的(prefix, uri)列表
+        :param root_uri: 根节点命名空间URI，无命名空间时为None
+        :return: 补回未使用命名空间声明后的XML正文
+        """
+        if not namespace_items or not body.startswith("<"):
+            return body
+        tag_end = body.find(">")
+        if tag_end == -1:
+            return body
+        start_tag = body[:tag_end]
+        self_closing = start_tag.endswith("/")
+        if self_closing:
+            start_tag = start_tag[:-1]
+
+        existing = re.findall(r'xmlns(?::([\w.-]+))?="([^"]*)"', start_tag)
+        present_pairs = {(prefix, uri) for prefix, uri in existing}
+        present_uris = {uri for _, uri in existing}
+        present_prefixes = {prefix: uri for prefix, uri in existing}
+
+        additions: List[str] = []
+        added_uris: set = set()
+        added_prefixes: dict = {}
+        for prefix, uri in namespace_items:
+            if not uri or prefix == "xml" or cls._RESERVED_PREFIX_RE.match(prefix or ""):
+                continue
+            if (prefix, uri) in present_pairs or uri in present_uris or uri in added_uris:
+                continue
+            if prefix == "" and uri != root_uri:
+                continue
+            if present_prefixes.get(prefix, uri) != uri or added_prefixes.get(prefix, uri) != uri:
+                continue
+            declaration = f"xmlns:{prefix}={quoteattr(uri)}" if prefix else f"xmlns={quoteattr(uri)}"
+            additions.append(declaration)
+            added_uris.add(uri)
+            added_prefixes[prefix] = uri
+
+        if not additions:
+            return body
+        insertion = " " + " ".join(additions)
+        closing = "/>" if self_closing else ">"
+        return f"{start_tag}{insertion}{closing}{body[tag_end + 1:]}"
+
+    # ==================== 文本级原位替换 ====================
+
+    SEGMENT_TEXT = "text"
+    SEGMENT_ATTRIBUTE = "attribute"
+    SEGMENT_CDATA = "cdata"
+    SEGMENT_COMMENT = "comment"
+    SEGMENT_PI = "pi"
+
+    # 起始标签内的属性值：= 后跟双引号或单引号包裹的内容，仅捕获值本身用于原位替换
+    _ATTR_VALUE_RE = re.compile(r"""=\s*(?:"([^"]*)"|'([^']*)')""")
+
+    @classmethod
+    def replace_text_segments(cls, xml_text: str, transform: Callable[[str, str, Optional[str]], str]) -> str:
+        """
+        在原始XML文本上原位替换可编辑片段，其余字节原样保留，不做解析与重序列化。
+
+        :param xml_text: 原始XML文本
+        :param transform: 片段替换回调，入参为(片段文本, 片段类型, 属性引号字符)；类型为SEGMENT系列常量，
+                          CDATA传入含包裹标记的完整区域，其余片段为内容本身；属性值引号为对应引号字符，
+                          其余片段为None；返回替换后文本，返回原值表示该片段不变
+        :return: 仅可编辑片段被替换、其余字节与原文完全一致的XML文本
+        """
+        if not xml_text:
+            return xml_text
+        edits: List[Tuple[int, int, str]] = []
+        index = 0
+        length = len(xml_text)
+        while index < length:
+            if xml_text[index] != "<":
+                next_tag = xml_text.find("<", index)
+                segment_end = length if next_tag == -1 else next_tag
+                cls.collect_segment_edit(xml_text, index, segment_end, cls.SEGMENT_TEXT, None, transform, edits)
+                index = segment_end
+                continue
+            if xml_text.startswith("<!--", index):
+                close = xml_text.find("-->", index + 4)
+                if close == -1:
+                    cls.collect_segment_edit(xml_text, index, length, cls.SEGMENT_TEXT, None, transform, edits)
+                    break
+                cls.collect_segment_edit(xml_text, index + 4, close, cls.SEGMENT_COMMENT, None, transform, edits)
+                index = close + 3
+            elif xml_text.startswith("<![CDATA[", index):
+                close = xml_text.find("]]>", index + 9)
+                if close == -1:
+                    cls.collect_segment_edit(xml_text, index, length, cls.SEGMENT_TEXT, None, transform, edits)
+                    break
+                cls.collect_segment_edit(xml_text, index, close + 3, cls.SEGMENT_CDATA, None, transform, edits)
+                index = close + 3
+            elif xml_text.startswith("<?", index):
+                close = xml_text.find("?>", index + 2)
+                if close == -1:
+                    cls.collect_segment_edit(xml_text, index, length, cls.SEGMENT_TEXT, None, transform, edits)
+                    break
+                cls.collect_segment_edit(xml_text, index + 2, close, cls.SEGMENT_PI, None, transform, edits)
+                index = close + 2
+            elif xml_text.startswith("<!", index):
+                index = cls.scan_declaration_end(xml_text, index)
+            else:
+                tag_end = cls.scan_tag_end(xml_text, index)
+                if tag_end == -1:
+                    cls.collect_segment_edit(xml_text, index, length, cls.SEGMENT_TEXT, None, transform, edits)
+                    break
+                if not xml_text.startswith("</", index):
+                    cls.collect_attribute_edits(xml_text, index, tag_end, transform, edits)
+                index = tag_end
+        if not edits:
+            return xml_text
+        for start, end, replacement in sorted(edits, key=lambda item: item[0], reverse=True):
+            xml_text = xml_text[:start] + replacement + xml_text[end:]
+        return xml_text
+
+    @staticmethod
+    def collect_segment_edit(
+            xml_text: str,
+            start: int,
+            end: int,
+            kind: str,
+            quote: Optional[str],
+            transform: Callable[[str, str, Optional[str]], str],
+            edits: List[Tuple[int, int, str]],
+    ) -> None:
+        """
+        对单个可编辑片段调用transform并在发生变化时记录替换区间。
+
+        :param xml_text: 原始XML文本
+        :param start: 片段起始下标
+        :param end: 片段结束下标（不含）
+        :param kind: 片段类型，SEGMENT系列常量
+        :param quote: 属性引号字符，非属性片段为None
+        :param transform: 片段替换回调
+        :param edits: 替换区间收集列表，原地追加(start, end, 替换文本)
+        :return: None
+        """
+        segment = xml_text[start:end]
+        replacement = transform(segment, kind, quote)
+        if replacement != segment:
+            edits.append((start, end, replacement))
+
+    @classmethod
+    def collect_attribute_edits(
+            cls,
+            xml_text: str,
+            tag_start: int,
+            tag_end: int,
+            transform: Callable[[str, str, Optional[str]], str],
+            edits: List[Tuple[int, int, str]],
+    ) -> None:
+        """
+        扫描起始标签内各属性值并记录替换区间，标签名/属性名/引号/空白不动。
+
+        :param xml_text: 原始XML文本
+        :param tag_start: 起始标签起始下标
+        :param tag_end: 起始标签结束下标（含>之后）
+        :param transform: 片段替换回调
+        :param edits: 替换区间收集列表，原地追加
+        :return: None
+        """
+        for matched in cls._ATTR_VALUE_RE.finditer(xml_text, tag_start, tag_end):
+            if matched.group(1) is not None:
+                quote, value_start, value_end = '"', matched.start(1), matched.end(1)
+            else:
+                quote, value_start, value_end = "'", matched.start(2), matched.end(2)
+            cls.collect_segment_edit(xml_text, value_start, value_end, cls.SEGMENT_ATTRIBUTE, quote, transform, edits)
+
+    @staticmethod
+    def scan_tag_end(xml_text: str, start: int) -> int:
+        """
+        从起始标签扫描到真正的>边界，引号内的>不视为边界。
+
+        :param xml_text: 原始XML文本
+        :param start: 标签起始下标（指向<）
+        :return: >之后一位的下标；未找到闭合>时返回-1
+        """
+        quote: Optional[str] = None
+        index = start + 1
+        length = len(xml_text)
+        while index < length:
+            char = xml_text[index]
+            if quote is not None:
+                if char == quote:
+                    quote = None
+            elif char in ('"', "'"):
+                quote = char
+            elif char == ">":
+                return index + 1
+            index += 1
+        return -1
+
+    @staticmethod
+    def scan_declaration_end(xml_text: str, start: int) -> int:
+        """
+        扫描DOCTYPE等声明的结束边界，兼容内部子集方括号与引号内的>。
+
+        :param xml_text: 原始XML文本
+        :param start: 声明起始下标（指向<）
+        :return: 声明结束>之后一位的下标；未闭合时返回文本末尾
+        """
+        quote: Optional[str] = None
+        depth = 0
+        index = start + 2
+        length = len(xml_text)
+        while index < length:
+            char = xml_text[index]
+            if quote is not None:
+                if char == quote:
+                    quote = None
+            elif char in ('"', "'"):
+                quote = char
+            elif char == "[":
+                depth += 1
+            elif char == "]":
+                depth -= 1
+            elif char == ">" and depth == 0:
+                return index + 1
+            index += 1
+        return length
