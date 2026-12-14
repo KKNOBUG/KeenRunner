@@ -191,7 +191,10 @@ class AutoTestDetailVarBase(BaseModel):
         loop_conditions_value: Optional[ConditionsBase] = v.get("loop_conditions")
         if loop_conditions_value:
             try:
-                v["loop_conditions"] = loop_conditions_value.model_dump()
+                if isinstance(loop_conditions_value, dict):
+                    v["loop_conditions"] = loop_conditions_value
+                elif isinstance(loop_conditions_value, dict):
+                    v["loop_conditions"] = loop_conditions_value.model_dump()
             except Exception as e:
                 v["loop_conditions"] = None
                 executive_logger.append(f"参数[loop_conditions]标准化失败, 无法写入, 已置空, 错误描述: {e}")
