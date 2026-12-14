@@ -454,7 +454,7 @@ class AutoTestProjectCrud(ScaffoldCrud[AutoTestProjectModel, AutoTestProjectCrea
         :param page: 页码
         :param page_size: 每页条数
         :param scope: 数据权限上下文，传入时仅返回可见范围内的应用
-        :return: ([{project_id, project_name, project_mark}], total)；project_id为应用主键id，project_mark取project_code
+        :return: ([{project_id, project_name, project_mark, project_code}], total)；
         """
         query = self.model.filter(state=0)
         owner_q = scope.read_q("created_user") if scope is not None else None
@@ -462,14 +462,14 @@ class AutoTestProjectCrud(ScaffoldCrud[AutoTestProjectModel, AutoTestProjectCrea
             query = query.filter(owner_q)
         total = await query.count()
         rows = await query.offset((page - 1) * page_size).limit(page_size).values(
-            "id", "project_name", "project_code"
+            "id", "project_name", "project_mark", "project_code"
         )
         data = [
             {
-                # project_mark 实际回填 project_code：前端历史字段沿用 mark 命名，与库内用户填写的 project_mark 不是同一含义，不要混用
                 "project_id": row["id"],
                 "project_name": row["project_name"],
-                "project_mark": row["project_code"],
+                "project_mark": row["project_mark"],
+                "project_code": row["project_code"],
             }
             for row in rows
         ]

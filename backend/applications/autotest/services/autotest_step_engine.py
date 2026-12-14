@@ -25,7 +25,6 @@ import orjson
 from aiomysql import Pool
 
 if TYPE_CHECKING:
-    # 仅类型检查期导入：dependencies 会反向依赖 autotest_step_crud，而后者导入本模块，运行期导入将形成循环依赖
     from backend.applications.autotest.dependencies import AutoTestServices
 
 from backend.applications.autotest.services.autotest_runtime.protocol_http import (
@@ -86,21 +85,13 @@ from backend.services import get_current_username
 class StepExecutionError(Exception):
     """步骤执行期业务异常：用于中断当前步骤并把可读错误信息带回统一收口点。"""
 
-    # 各执行器在 _execute 内抛出，由 BaseStepExecutor.execute 捕获后写入 StepExecutionResult，
-    # 因此该异常不会穿透到用例执行入口，也不会中断同级其它步骤
-
 
 @dataclass
 class StepExecutionResult:
-    """单步执行结果；容器步骤可通过children挂载子步骤结果树。"""
+    """
+    单步执行结果；容器步骤可通过children挂载子步骤结果树。
+    """
 
-    # 执行器只负责填充快照字段，落库由 BaseStepExecutor._save_step_detail 读取本对象后组装明细。
-    # 基础字段：case_id用例ID, step_id步骤ID, step_no步骤序号, step_code步骤标识（日志与统计去重）,
-    # step_name步骤名称, step_type步骤类型, elapsed耗时（秒）, dataset_name参数化数据集名称；
-    # 语义字段：success任一子步骤失败即置False（条件分支未命中仍为True）；message补充说明（如分支描述）；
-    # error失败信息；quote_case_id被引用用例ID（引用步骤的子步骤继承）；request/response请求/响应快照；
-    # dataset_snapshot数据驱动替换用的数据集快照；extract_variables/assert_validators提取/断言结果；
-    # children子步骤执行结果列表
     case_id: Optional[int]
     step_id: Optional[int]
     step_no: Optional[int]
@@ -119,6 +110,7 @@ class StepExecutionResult:
     extract_variables: List[Dict[str, Any]] = field(default_factory=list)
     assert_validators: List[Dict[str, Any]] = field(default_factory=list)
     children: List["StepExecutionResult"] = field(default_factory=list)
+    stop_case_execution: bool = False
 
 
 # 执行配置引用解析失败类型：empty=引用键不完整（未选择/旧结构），missing=该环境未创建对应逻辑配置
@@ -128,13 +120,9 @@ EXECUTE_CONFIG_ERROR_MISSING: str = "missing"
 
 @dataclass
 class ResolvedStepExecuteConfig:
-    """步骤执行配置引用的解析结果快照。"""
-
-    # 引用键为（环境绑定ID env_id + 节点类型 config_type + 逻辑标识 config_mode），由
-    # StepExecutionContext.preload_execute_configs 在用例执行前一次性批量解析；
-    # 执行器只读快照不逐步骤触库，一次执行内名称与地址视为冻结（执行一致性）；
-    # 主机/端口/数据库名称统一来自解析结果，步骤内 database_name 仅为旧数据兜底
-
+    """
+    步骤执行配置引用的解析结果快照。
+    """
     env_id: Optional[int] = None
     project_id: Optional[int] = None
     env_name: Optional[str] = None
@@ -149,7 +137,9 @@ class ResolvedStepExecuteConfig:
 
     @property
     def display_name(self) -> str:
-        """缺失文案中的配置名称：快照无名称时以逻辑标识前8位定位。"""
+        """
+        缺失文案中的配置名称：快照无名称时以逻辑标识前8位定位。
+        """
         if self.config_name:
             return self.config_name
         if self.config_mode:
@@ -167,9 +157,9 @@ class ResolvedStepExecuteConfig:
 
 
 class HttpClientProtocol(Protocol):
-    """HTTP客户端协议：只约束 request 方法签名，便于注入 httpx.AsyncClient 或测试替身。"""
-
-    # 引擎仅依赖此协议，不感知客户端的具体实现与连接管理方式
+    """
+    HTTP客户端协议：只约束 request 方法签名，便于注入 httpx.AsyncClient 或测试替身。
+    """
 
     async def request(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
         """
@@ -184,15 +174,9 @@ class HttpClientProtocol(Protocol):
 
 
 class StepExecutionContext:
-    """步骤执行上下文：单次用例执行期间共享的运行时状态与能力集合。"""
-
-    # 职责：
-    # - 持有用例/报告标识、执行配置映射、数据源场景名与引用链标记，供各执行器读取；
-    # - 维护两级变量池（defined_variables 步骤局部 / session_variables 会话累积）并提供占位符解析；
-    # - 按 step_code 归集执行日志，收集待落库明细（pending_details）；
-    # - 管理 HTTP 客户端生命周期（AsyncExitStack）。
-    # 上下文同时充当运行时工具层的 finished_variables：工具层通过本类的 update_variables 把提取结果
-    # 即时写回会话池，因此 update_variables 的签名与写回语义属于对外契约，不可随意调整
+    """
+    步骤执行上下文：单次用例执行期间共享的运行时状态与能力集合。
+    """
 
     def __init__(
             self,
@@ -264,8 +248,6 @@ class StepExecutionContext:
 
         :return: 上下文管理器实例本身, 用于异步with语句
         """
-        # 若未指定外部HTTP客户端, 将创建一个默认的httpx.AsyncClient实例，并通过AsyncExitStack
-        # 管理其生命周期, 确保在上下文退出时自动关闭客户端连接
         try:
             if self._http_client is None:
                 # trust_env=False：忽略系统代理/环境变量，保证压测与执行流量按步骤配置直连目标
@@ -319,8 +301,6 @@ class StepExecutionContext:
         :param cfg_value: 执行配置映射值
         :return: (env_id, config_type, config_mode)，缺失项为 None
         """
-        # 兼容 StepsExecuteConfigBase 与任务路径透传的原始 dict；结构非法时容忍并提取
-        # 可识别部分，由 preload_execute_configs 标记为引用缺失，执行期再报错（不阻断用例启动）
         if cfg_value is None:
             return None, None, None
         if isinstance(cfg_value, StepsExecuteConfigBase):
@@ -330,7 +310,6 @@ class StepExecutionContext:
                 parsed = StepsExecuteConfigBase.model_validate(cfg_value)
                 env_id, config_type, config_mode = parsed.env_id, parsed.config_type, parsed.config_mode
             except Exception:
-                # 旧结构（env_name/config_name）或空标识：尽力提取可识别字段用于报错定位
                 raw_env_id = cfg_value.get("env_id")
                 try:
                     env_id = int(str(raw_env_id).strip()) if raw_env_id not in (None, "") else None
@@ -355,11 +334,6 @@ class StepExecutionContext:
         """
         批量预加载执行配置引用，把env_id与config_mode解析为名称与地址快照。
         """
-        # 固定最多 2 次查询（与步骤数无关）：
-        # 1) 环境配置表按 config_mode 批量取启用行；不按 env_bind_id 过滤，使"该环境未创建该配置"时
-        #    仍能回显跨环境共享的名称（缺失文案定位）；
-        # 2) 环境绑定表按 env_id 批量取环境名称、节点类型与所属应用。
-        # 解析失败不抛业务异常，写入 ResolvedStepExecuteConfig.missing_error 由步骤执行期报错
         self.execute_config_index = {}
         self.env_bind_index = {}
 
@@ -434,7 +408,7 @@ class StepExecutionContext:
                 config_mode=config_mode,
             )
             if env_id is None or config_type is None or not config_mode:
-                # 未选择配置或旧结构（名称版）数据：执行期提示重新选择
+                # 未选择配置
                 resolved.missing_error = EXECUTE_CONFIG_ERROR_EMPTY
             elif bind_meta is None:
                 # 环境绑定不存在或已删除
@@ -475,8 +449,6 @@ class StepExecutionContext:
         :param step_code: 日志归属的步骤标识，未传则使用当前步骤
         :return: 解析后的值；None原样返回，空容器/0/False保留原语义
         """
-        # 上下文适配：统一绑定 logger_object、is_core_engine 与 finished_variables=self，
-        # 执行器无需在每个调用点重复传参
         if variables is None:
             return None
         return AutoTestToolService.resolve_placeholders(
@@ -494,8 +466,6 @@ class StepExecutionContext:
         :param step_code: 日志归属的步骤标识
         :return: None
         """
-        # 每项解析后立即写回会话池，后项的${ref}据此读到前项已求值结果；整段解析会让引用读到
-        # 解析前的旧值或原始占位符，导致被引用变量的函数占位符被再次执行而与本变量取值不一致
         for item in variables or []:
             resolved_value: Any = self.resolve_placeholders(item.value, step_code=step_code)
             self.update_variables([item.model_copy(update={"value": resolved_value})], scope="session_variables")
@@ -507,8 +477,6 @@ class StepExecutionContext:
         :param initial_variables: 原始初始变量池(未解析)，None按空池处理
         :return: 解析后的会话变量池，与self.session_variables指向同一列表(执行期就地追加对调用方可见)
         """
-        # 执行中途进入被引用用例时复用此入口，使被引用用例与宿主用例做相同的变量池初始化；
-        # 先清空再逐项构建，使变量互引只在本池内求值（不回看宿主池），维持引用域半隔离语义
         self.session_variables = []
         self.resolve_session_variables_in_order(initial_variables)
         return self.session_variables
@@ -521,7 +489,6 @@ class StepExecutionContext:
         :param step_code: 日志归属的步骤标识，未传则使用当前步骤
         :return: 解析后的XML字符串；xml_text为空时原样返回
         """
-        # 上下文适配：统一绑定 logger_object、is_core_engine 与 finished_variables=self
         if not xml_text:
             return xml_text
         return AutoTestToolService.resolve_xml_placeholders(
@@ -628,9 +595,6 @@ class StepExecutionContext:
         :raises StepExecutionError: 变量名为空或不是字符串
         :raises KeyError: 两级变量池均未定义该变量
         """
-        # defined_variables为本步骤局部变量池，每次execute()重建；session_variables为跨步骤累积的
-        # 会话变量池；注意此处defined优先，提取/断言查找表（build_session_lookup）则是session
-        # 覆盖defined，两者口径不同
         if not name or not isinstance(name, str):
             raise StepExecutionError(f"【获取变量】变量名无效: \n\t变量名必须是非空字符串, 当前值: {name}")
 
@@ -786,10 +750,6 @@ class StepExecutionContext:
         :return: 代码中定义的 result 或单函数返回值；支持 Dict[str, Any] 或 List[Dict[Any, Any]]；无结果时返回空字典
         :raises StepExecutionError: 代码超长、安全校验不通过、执行异常或返回类型不被接受
         """
-        # 执行顺序：记录原始代码快照 → 长度校验 → 占位符解析 → 单行代码规范化 → AST安全校验 → exec；
-        # import/from仅允许UserCodeSandbox.ALLOWED_IMPORT_ROOTS中的根模块，禁止下划线开头/帧自省属性访问；
-        # 可用内建见UserCodeSandbox.SAFE_BUILTINS，另可使用namespace变量；
-        # 返回值中的mapping key会递归转为str（tuple转为list），避免非字符串key导致序列化失败
         if step_result is not None:
             step_result.request = {
                 "request_code": code,
@@ -812,7 +772,6 @@ class StepExecutionContext:
         except StepExecutionError as e:
             self.log(str(e))
             raise
-        # 单命名空间执行：沙箱builtins与namespace并入同一exec上下文字典（隔离与注入规则见工厂docstring）
         exec_context: Dict[str, Any] = UserCodeSandbox.new_exec_context(namespace)
 
         try:
@@ -884,7 +843,6 @@ class StepExecutionContext:
         if result is None:
             self.log(f"【代码请求(Python)】执行完成, 但无结果: {result!r}")
             return {}
-        # dict原样通过；list要求元素均为dict（供变量池与明细按行统一消费）
         if isinstance(result, dict):
             pass
         elif isinstance(result, list):
@@ -919,7 +877,7 @@ class StepExecutionContext:
         except TypeError:
             result_serializer = repr(result)
         self.log(f"【代码请求(Python)】执行完成, 返回结果: \n{result_serializer}")
-        # 对于f-string支持度不够，如下示例（暂未解决）：
+        # 对于f-string支持度不够，如下示例（暂未解决, 待后续有需求提出再解决）：
         #     id_card = '${generate_ident_card_number()}'
         #     birthday = f'${{generate_ident_card_birthday(ident_card_number=${id_card})}}'
         return result
@@ -949,10 +907,6 @@ class StepExecutionContext:
         :return: None
         :raises StepExecutionError: 命中任一安全限制
         """
-        # import/from仅允许UserCodeSandbox.ALLOWED_IMPORT_ROOTS中的根模块（与受限导入钩子一致）；
-        # 禁止下划线开头属性（namedtuple只读工具方法除外）及FORBIDDEN_ATTRS帧自省属性
-        # （阻断().__class__与gi_frame等对象自省逃逸沙箱路径）；
-        # 仅允许普通def函数，禁止class/async def；语法错误不在本方法报错，留给exec统一提示
         allowed_cn = "、".join(sorted(UserCodeSandbox.ALLOWED_IMPORT_ROOTS))
         try:
             tree = ast.parse(source)
@@ -1018,7 +972,6 @@ class StepExecutionContext:
         if not code:
             return code
 
-        # 如果代码包含换行符, 说明已经格式化好了
         if "\n" in code:
             return code
 
@@ -1026,12 +979,11 @@ class StepExecutionContext:
         if "def " in code and ":" in code:
             # 分离函数定义和函数体
             colon_pos = code.find(":")
-            func_def = code[:colon_pos + 1].strip()  # "def generate_var():"
-            body = code[colon_pos + 1:].strip()  # "import random return {...}"
-            # 提取import/from语句（必须在return之前）
+            func_def = code[:colon_pos + 1].strip()
+            body = code[colon_pos + 1:].strip()
+            # 提取所有import/from语句
             import_lines = []
             remaining_body = body
-            # 查找所有import/from语句
             while True:
                 import_pos = remaining_body.find("import ")
                 from_pos = remaining_body.find("from ")
@@ -1045,7 +997,7 @@ class StepExecutionContext:
                     pos = import_pos
                     keyword = "import "
 
-                # 找到import语句的结束位置（下一个关键字或行尾）
+                # 找到import语句的结束位置
                 remaining_after_keyword = remaining_body[pos + len(keyword):]
                 next_keywords = ["return ", "if ", "for ", "while ", "with ", "import ", "from "]
                 end_pos = len(remaining_after_keyword)
@@ -1056,7 +1008,6 @@ class StepExecutionContext:
                 # 提取完整的import语句
                 import_stmt = remaining_body[pos:pos + len(keyword) + end_pos].strip()
                 import_lines.append(import_stmt)
-                # 继续处理剩余部分
                 remaining_body = remaining_body[pos + len(keyword) + end_pos:].strip()
 
             # 组合格式化后的代码
@@ -1206,13 +1157,6 @@ class StepExecutionContext:
 class BaseStepExecutor:
     """步骤执行器基类：一个实例只对应一个步骤节点，持有 step 与 context。"""
 
-    # 统一执行骨架（子类只需实现 _execute）：
-    # 1. execute() 处理步骤跳过、步骤局部变量注入、日志归属保存与恢复；
-    # 2. 调用 _execute() 执行具体协议逻辑，异常在此收敛为 result.success=False；
-    # 3. finally 合并提取结果到会话池、计算耗时、按需收集明细。
-    # 契约：除内置变量/局部变量准备阶段失败会原样上抛外，execute() 不向上抛异常，所有执行期失败都记录在
-    # StepExecutionResult 中，调用方据返回值做统计；子类 _execute 失败时应抛出 StepExecutionError 由 execute() 收口
-
     # 是否在执行前解析本步骤defined_variables并注入变量池；引用壳执行器关闭（自身无目标环境，无法提供内置变量）
     resolve_own_defined_variables: bool = True
 
@@ -1283,8 +1227,6 @@ class BaseStepExecutor:
         :param result: 本步执行结果，用于回填dataset_snapshot/dataset_name
         :return: _acquire_dataset_payload结构（head/body/assert_head/assert_body）；无数据驱动或未命中时为None
         """
-        # HTTP/TCP 共用：普通步骤按 case_id + step_code + dataset_name 查库；引用链内层步骤直接消费引用壳
-        # 预载的 quote_dataset_snapshot，避免重复查库，同时避开引用链的加载短路
         dataset_name: Optional[str] = getattr(self.context, "dataset_name", None)
         executing_quote_case_id: Optional[int] = getattr(self.context, "executing_quote_case_id", None)
         if executing_quote_case_id:
@@ -1309,7 +1251,6 @@ class BaseStepExecutor:
         :return: 条件成立返回True
         :raises StepExecutionError: 条件字段缺失、占位符解析失败或比较符非法
         """
-        # Loop 条件循环与 Condition 条件分支共用，避免两套实现出现只解析左侧、不解析右侧的漂移
         condition_expr = condition.condition_expr
         condition_compare = condition.condition_compare
         condition_value = condition.condition_value
@@ -1378,8 +1319,6 @@ class BaseStepExecutor:
         :param expected_config_type: 期望的配置类型（单个或可迭代多种）
         :return: 解析快照；未配置或类型不匹配时返回 None
         """
-        # 指定 expected_config_type 时类型不匹配视为未命中，避免 HTTP 误用 database 配置；
-        # 本方法不抛异常，供采集内置变量等可选路径使用，必需校验见 require_execute_config
         cfg_key: Optional[str] = self.execute_config_key(database_operates_index)
         if cfg_key is None:
             return None
@@ -1491,8 +1430,6 @@ class BaseStepExecutor:
         :return: None
         :raises StepExecutionError: 存在提取/断言失败项，或管线执行异常
         """
-        # 查找表优先级：session 覆盖同名 defined，session_lookup_extra 最后覆盖，与 get_variable 的
-        # defined 优先口径不同；管线以 raise_on_failure=False 运行，失败项仍会写入结果明细，最后统一聚合抛错
         session_lookup = AutoTestToolService.build_session_lookup(
             self.context.defined_variables,
             self.context.session_variables,
@@ -1519,10 +1456,8 @@ class BaseStepExecutor:
                 step_struct=step_struct,
                 raise_on_failure=False,
             )
-            # 无论成功与否，先将结果追加到 result，确保落库不丢失
             result.extract_variables.extend(extract_results)
             result.assert_validators.extend(assert_results)
-            # 检查是否存在失败项，有则抛出 StepExecutionError
             extract_failed = [r for r in extract_results if not r.get("success", True)]
             assert_failed = [r for r in assert_results if not r.get("success", True)]
             if extract_failed or assert_failed:
@@ -1553,9 +1488,6 @@ class BaseStepExecutor:
 
         :return: 本步骤执行结果；跳过时返回None
         """
-        # 除内置变量/局部变量准备阶段失败原样上抛外（尚未进入 _execute 无结果可返回），其余失败均写入
-        # result.success/error 并返回同一对象，调用方据返回值统一统计
-        # 跳过/注释：当作没有该步骤（父跳过时不会进入子步，故无需祖先标记）
         if bool(getattr(self.step, "step_is_skipped", False)):
             LOGGER.info(
                 f"【步骤跳过】case_id={self.case_id}, step_no={self.step_no}, "
@@ -1566,7 +1498,6 @@ class BaseStepExecutor:
         start: float = time.perf_counter()
         step_start_time: datetime = datetime.now()
         step_st_time_str: str = step_start_time.strftime("%Y-%m-%d %H:%M:%S.%f")
-        # 本步当前循环轮次（循环执行器写入）；顶层步骤为None，明细 loop_cycles 落NULL
         num_cycles: Optional[int] = self.context.step_cycle_index.get(self.step_code)
         if self.step_code:
             self.context.step_cycle_index.setdefault(self.step_code, num_cycles)
@@ -1650,7 +1581,6 @@ class BaseStepExecutor:
                 try:
                     await self._save_step_detail(result, step_st_time_str, num_cycles)
                 except Exception as e:
-                    # 明细收集失败不中断后续步骤；标记本步失败并记录可排障上下文
                     detail_fail_prefix: str = "[明细收集失败]"
                     detail_fail_message: str = (
                         f"{detail_fail_prefix}\n\t"
@@ -1689,13 +1619,11 @@ class BaseStepExecutor:
         :param num_cycles: 循环第几轮（非循环步骤为None，明细落NULL）
         :return: None
         """
-        # 仅当 context.report_code 存在时被 execute() 调用；pending_details 为None时本方法不写入任何内容
         step_end_time: datetime = datetime.now()
         step_ed_time_str: str = step_end_time.strftime("%Y-%m-%d %H:%M:%S.%f")
         step_elapsed: str = f"{result.elapsed:.2f}" if result.elapsed is not None else "0.00"
         step_logs: List[str] = self.context.logs.get(self.step_code, [])
         step_exec_logger: Optional[str] = "\n".join(step_logs) if step_logs else None
-        # 响应快照：各类执行器字段不统一，按需取；无body但存文本时反序列化补齐body
         response_body = None
         response_text = None
         response_header = None
@@ -1720,7 +1648,6 @@ class BaseStepExecutor:
         dataset_snapshot: Optional[Dict[str, Any]] = result.dataset_snapshot
         have_data_driven: bool = dataset_snapshot is not None
         actual_request: Dict[str, Any] = result.request or {}
-        # 当step_id、step_code为None时说明是临时步骤(没有保存入库)，所以替换为step_timestamp、temporary-step-debugging标识
         step_timestamp: int = int(str(datetime.now().timestamp()).replace(".", ""))
         detail_create = AutoTestDetailCreate(
             case_id=self.context.case_id,
@@ -1760,8 +1687,6 @@ class BaseStepExecutor:
             wait=self.step.wait,
             loop_mode=self.step.loop_mode,
             loop_timeout=self.step.loop_timeout,
-            # 次数循环：只取执行态解析后的整数（步骤定义可能是占位符字符串，不可直接写入明细Int字段）；
-            # 非次数循环没有该字段，保持NULL，不存在「回落步骤定义」的分支
             loop_maximums=(
                 actual_request.get("loop_maximums")
                 if "loop_maximums" in actual_request
@@ -1810,7 +1735,6 @@ class BaseStepExecutor:
         :param actual_request: 本步骤 result.request 字典
         :return: Dict(condition_expr/condition_compare/condition_value) 或 None
         """
-        # 优先取执行态 result.request.loop_conditions；缺省回落步骤定义 self.step.loop_conditions
         from_request = actual_request.get("loop_conditions")
         if isinstance(from_request, dict) and from_request:
             return from_request
@@ -1833,7 +1757,6 @@ class BaseStepExecutor:
         from_request = actual_request.get("branch_items")
         if not isinstance(from_request, list) or not from_request:
             return None
-        # 执行器已写入「仅命中项」；此处再收敛字段，避免误带 branch_children
         snapshot: List[Dict[str, Any]] = []
         for item in from_request:
             if not isinstance(item, dict):
@@ -1854,13 +1777,13 @@ class BaseStepExecutor:
         """
         raise NotImplementedError
 
-    async def _execute_children(self) -> List[StepExecutionResult]:
+    async def _execute_children(self, stop_on_failure: bool = False) -> List[StepExecutionResult]:
         """
         根据 step_no 顺序执行所有子步骤，children 与 quote_steps 合并参与排序。
 
+        :param stop_on_failure: 子步失败后是否立即终止剩余子步（循环结构[停止整个用例执行]策略使用）
         :return: 子步骤结果列表；step_is_skipped的子步返回None会被跳过；异常子步转为失败结果项
         """
-        # 子步骤执行器创建失败或执行期抛出非预期异常时不会中断同级其它子步，而是转为一条失败结果项
         results: List[StepExecutionResult] = []
         for child in self.children:
             try:
@@ -1868,6 +1791,10 @@ class BaseStepExecutor:
                 child_result = await executor.execute()
                 if child_result is not None:
                     results.append(child_result)
+                    if child_result.stop_case_execution:
+                        break
+                    if stop_on_failure and not child_result.success:
+                        break
             except Exception as e:
                 case_id: Optional[int] = child.case_id
                 step_id: Optional[int] = child.step_id
@@ -1889,17 +1816,13 @@ class BaseStepExecutor:
                     error=error_message,
                 )
                 results.append(failed_result)
+                if stop_on_failure:
+                    break
         return results
 
 
 class LoopStepExecutor(BaseStepExecutor):
     """循环结构执行器：按 loop_mode 分派次数/列表/字典/条件循环，逐轮写入循环变量并执行子步骤树。"""
-
-    # 循环变量名直接取步骤配置（loop_index/loop_key/loop_value），前端输入框默认预填同名字样；
-    # schema 只做格式校验（strip 后为空归一为None，禁止空白符与 '${'/'}'），执行期不做默认名回落，
-    # 因此这三个字段为空时，本轮写入变量池会失败并导致本步失败。
-    # 子步骤失败按 loop_on_error 处理：继续下一轮 CONTINUE / 中断本层循环 BREAK / 结束本步 STOP。
-    # STOP 的异常文案写作“停止整个用例执行”，但该异常会被 execute() 收口为本步失败，同级与父层步骤仍继续执行
 
     # 条件循环最大循环时间上限(秒)：schema 入库上限 + 执行期对存量超限数据的兜底裁剪
     CONDITION_LOOP_MAX_TIMEOUT: int = 300
@@ -1920,30 +1843,32 @@ class LoopStepExecutor(BaseStepExecutor):
         执行单轮子步骤：标记本轮轮次、写入本轮循环变量、执行子步骤树并按错误策略处理失败。
 
         :param result: 用于挂载子步骤结果的StepExecutionResult
-        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=抛出异常结束本步
+        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=停止本步并标记停止整个用例执行
         :param loop_no: 当前轮次
         :param loop_mode: 循环模式（仅用于日志文案）
         :param loop_message: 本轮执行日志文案
         :param include_variables: 本轮写入会话变量的循环变量列表
-        :raises StepExecutionError: 子步骤失败且策略为 STOP 时抛出，由外层 execute() 收口为本步失败（不中断同级/父层步骤）
-        :return: True=继续下一轮；False=按[中断循环]策略结束本层循环；STOP 策略不返回（直接抛出）
+        :return: True=继续下一轮；False=按[中断循环]或[停止整个用例执行]策略结束本层循环
         """
-        # 四种循环模式的单轮行为完全一致，仅循环变量注入与日志文案不同，故收敛至此统一处理
         if self.step_code:
             self.context.step_cycle_index[self.step_code] = loop_no
 
         self.context.log(message=loop_message, step_code=self.step_code)
         self.context.update_variables(include_variables, scope="session_variables")
         for child in self.children:
-            # 子步明细据自己的 step_code 取轮次，故需同步写入直接子步的键（无 step_code 时退化为 step_id）
+            # 子步明细根据自己的 step_code 取轮次（无 step_code 时退化为 step_id）
             child_code = child.step_code or (str(child.step_id) if child.step_id is not None else "")
             if child_code:
                 self.context.step_cycle_index[child_code] = loop_no
 
         try:
-            child_results = await self._execute_children()
+            # 停止整个用例执行策略下本轮子步失败即终止，不再执行本轮剩余子步
+            child_results = await self._execute_children(
+                stop_on_failure=(on_error == AutoTestLoopErrorStrategy.STOP)
+            )
         except StepExecutionError:
             if on_error == AutoTestLoopErrorStrategy.STOP:
+                result.stop_case_execution = True
                 raise
             return on_error == AutoTestLoopErrorStrategy.CONTINUE
         except Exception as e:
@@ -1951,19 +1876,36 @@ class LoopStepExecutor(BaseStepExecutor):
             self.context.log(error_message, step_code=self.step_code)
             result.success = False
             if on_error == AutoTestLoopErrorStrategy.STOP:
-                raise StepExecutionError(error_message) from e
+                result.error = error_message
+                result.stop_case_execution = True
+                return False
             return on_error == AutoTestLoopErrorStrategy.CONTINUE
 
         for child in child_results:
             result.children.append(child)
+            # 内层步骤已要求停止整个用例执行时，无视本层策略直接向上传播
+            if child.stop_case_execution:
+                result.success = False
+                result.stop_case_execution = True
+                if not result.error:
+                    result.error = (
+                        f"【循环结构】{loop_mode}, "
+                        f"内层步骤要求停止整个用例执行\n\t"
+                        f"错误描述: {child.error!r}"
+                    )
+                self.context.log(message=result.error, step_code=self.step_code)
+                return False
             if not child.success:
                 result.success = False
                 if on_error == AutoTestLoopErrorStrategy.STOP:
-                    raise StepExecutionError(
+                    result.stop_case_execution = True
+                    result.error = (
                         f"【循环结构】{loop_mode}, "
                         f"子步骤执行失败(错误处理策略: 停止整个用例执行)\n\t"
                         f"错误描述: {child.error!r}"
                     )
+                    self.context.log(message=result.error, step_code=self.step_code)
+                    return False
                 if on_error == AutoTestLoopErrorStrategy.BREAK:
                     self.context.log(
                         message=f"【循环结构】{loop_mode}, "
@@ -1988,9 +1930,6 @@ class LoopStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: 循环模式/错误策略缺失或非法，或循环执行期出现其它异常
         :return: None
         """
-        # 校验顺序固定为 loop_mode → loop_on_error，任一为空或非法都不会进入轮次执行；
-        # 各模式 StepExecutionError 原样上抛，其余异常经 format_step_error_message 格式化并写入
-        # result.error 与执行日志后再转抛，统一由 execute() 收口置失败
         try:
             loop_mode: str = self.step.loop_mode
             if not loop_mode:
@@ -2032,8 +1971,6 @@ class LoopStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: 参数为空/布尔值、占位符解析异常、取值类型非法或不在1-100区间
         :return: 解析后的最大循环次数（1-100）
         """
-        # 可接受的最终取值：int、整数值 float、纯数字字符串（允许带正负号，负数随后由区间校验拒绝）；
-        # 布尔值、非整数浮点、非数字字符串与其它类型一律报错
         loop_maximums_raw: str = self.step.loop_maximums
         if loop_maximums_raw is None or (isinstance(loop_maximums_raw, str) and not str(loop_maximums_raw).strip()):
             raise StepExecutionError("【循环结构】次数循环: 参数[loop_maximums]不允许为空")
@@ -2093,12 +2030,10 @@ class LoopStepExecutor(BaseStepExecutor):
         次数循环模式：按解析后的 loop_maximums 执行固定次数，可选 loop_interval 间隔。
 
         :param result: 用于挂载子步骤结果的StepExecutionResult
-        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=抛出异常结束本步
+        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=停止本步并标记停止整个用例执行
         :raises StepExecutionError: loop_maximums 缺失或解析值非法（见 _resolve_loop_maximums）
         :return: None
         """
-        # 每轮写入循环索引变量并执行子步骤树，失败按错误策略处理；明细快照只记录解析后的 loop_maximums，
-        # loop_interval 仅用于轮次之间等待，最后一轮不再等待；BREAK/STOP 提前结束时直接返回不补记循环结束日志
         loop_maximums: int = self._resolve_loop_maximums()
         result.request = {"loop_maximums": loop_maximums}
 
@@ -2127,12 +2062,10 @@ class LoopStepExecutor(BaseStepExecutor):
         列表循环模式：对变量或 JSON 数组等可迭代对象逐项执行子步骤，每轮写入循环索引与循环数据变量。
 
         :param result: 用于挂载子步骤结果的StepExecutionResult
-        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=抛出异常结束本步
+        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=停止本步并标记停止整个用例执行
         :raises StepExecutionError: loop_iterable 缺失、解析失败或解析结果不是可迭代对象
         :return: None
         """
-        # 本模式不写明细快照，loop_iterable 只出现在执行日志中；字符串/字节串与不可迭代对象直接报错，
-        # 空列表按跳过循环处理且不算失败；loop_interval 仅用于轮次之间等待，最后一轮不再等待
         loop_iterable = self.step.loop_iterable
         if not loop_iterable:
             raise StepExecutionError("【循环结构】列表循环, 参数[loop_iterable]不允许为空")
@@ -2186,12 +2119,10 @@ class LoopStepExecutor(BaseStepExecutor):
         字典循环模式：对字典逐键值对执行子步骤，每轮写入循环索引、循环键名与循环数据变量。
 
         :param result: 用于挂载子步骤结果的StepExecutionResult
-        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=抛出异常结束本步
+        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=停止本步并标记停止整个用例执行
         :raises StepExecutionError: loop_iterable 缺失、解析失败或解析结果不是字典
         :return: None
         """
-        # 本模式不写明细快照；解析结果不是 dict 即报错，空字典按跳过循环处理且不算失败；
-        # loop_interval 仅用于轮次之间等待，最后一轮不再等待
         loop_iterable = self.step.loop_iterable
         if not loop_iterable:
             raise StepExecutionError("【循环结构】字典循环, 参数[loop_iterable]不允许为空")
@@ -2202,9 +2133,7 @@ class LoopStepExecutor(BaseStepExecutor):
         loop_interval: float = self.step.loop_interval
 
         try:
-            # 解析字典对象来源
             dict_obj = self.parse_iterable_source(loop_iterable)
-            # 验证是否为字典
             if not isinstance(dict_obj, dict):
                 raise StepExecutionError(f"【循环结构】字典循环: 参数[loop_iterable]值类型不被允许, 当前类型: {type(dict_obj).__name__}")
 
@@ -2251,14 +2180,10 @@ class LoopStepExecutor(BaseStepExecutor):
         条件循环模式：按 while 语义每轮先评估 loop_conditions，条件满足才执行子步骤树。
 
         :param result: 用于挂载子步骤结果的StepExecutionResult
-        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=抛出异常结束本步
+        :param on_error: 子步骤失败时的处理策略：CONTINUE=继续下一轮，BREAK=中断本层循环，STOP=停止本步并标记停止整个用例执行
         :raises StepExecutionError: loop_conditions 缺失，或条件满足轮数达到防死循环上限
         :return: None
         """
-        # 条件一开始就不满足则一轮都不执行；超时（上限300秒，执行期兜底clamp存量超限数据）、条件评估异常、
-        # 子步骤按错误策略中断时退出；最多100轮防死循环。loop_conditions 结构与 ConditionsBase 一致，
-        # 经 evaluate_condition 评估，返回 True 继续、False 结束。明细快照只记录 loop_conditions；
-        # 超时在每轮开始前检查，条件评估异常只记日志并置失败后退出、不再抛出，命中护栏上限则抛错结束本步
         condition_config = self.step.loop_conditions
         if not condition_config:
             raise StepExecutionError("【循环结构】条件循环, 参数[loop_conditions]不允许为空")
@@ -2266,7 +2191,6 @@ class LoopStepExecutor(BaseStepExecutor):
         loop_timeout: float = self.step.loop_timeout
         loop_interval: float = self.step.loop_interval
         loop_index: str = self.step.loop_index
-        # 执行期上限兜底：拦截存量数据中超出300秒的配置，超限记日志并按上限执行
         if loop_timeout and loop_timeout > self.CONDITION_LOOP_MAX_TIMEOUT:
             self.context.log(
                 message=f"【循环结构】条件循环, 超时配置{loop_timeout}s超出上限{self.CONDITION_LOOP_MAX_TIMEOUT}s, 已按上限执行",
@@ -2282,7 +2206,6 @@ class LoopStepExecutor(BaseStepExecutor):
             result.request = {"loop_conditions": None}
         self.context.log(message=f"【循环结构】条件循环开始: \n\t循环超时配置: {loop_timeout}s", step_code=self.step_code)
 
-        # loop_no：实际执行子步骤树的轮数（与循环索引变量、防死循环计数一致）
         loop_no = 0
         start_time = time.time()
         while True:
@@ -2342,7 +2265,6 @@ class LoopStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: 占位符解析或变量取值失败
         :return: 可迭代对象（如 list、dict）；非 JSON 字符串时原样返回
         """
-        # 类型校验由调用方负责：列表循环拒绝字符串/字节串，字典循环要求 dict
         try:
             # 先整体替换占位符；未定义变量会保留 ${var} 原样，故下面仍需按纯占位符形式补查变量池
             resolved_source = self.context.resolve_placeholders(variables=source, step_code=self.step_code)
@@ -2351,11 +2273,9 @@ class LoopStepExecutor(BaseStepExecutor):
                 variable_name = resolved_source[2:-1]
                 obj = self.context.get_variable(variable_name)
             elif isinstance(resolved_source, str):
-                # 尝试解析JSON字符串
                 try:
                     obj = orjson.loads(resolved_source)
                 except (orjson.JSONDecodeError, ValueError):
-                    # 如果不是JSON，作为普通字符串处理
                     obj = resolved_source
             else:
                 obj = resolved_source
@@ -2369,11 +2289,6 @@ class LoopStepExecutor(BaseStepExecutor):
 class ConditionStepExecutor(BaseStepExecutor):
     """条件分支执行器：按 branch_items 顺序评估 if/elif/else，命中第一个分支即执行其下子步骤，子步骤按 step_no 升序。"""
 
-    # else 分支不评估条件、恒为命中，因此排在 else 之后的兄弟分支永远不会被执行（顺序由前端保证）。
-    # 所有分支均未命中时本步 success 仍为 True，message 标记为跳过执行；子步骤失败只体现为
-    # children 中的失败项，不改变本步 success 也不向上抛；仅当分支配置非法（branch_items 为空、
-    # if/elif 缺 branch_conditions）时本步才失败
-
     async def _execute_branch_children(self, branch_children: List[AutoTestStepTreeUpdateItem]) -> List[StepExecutionResult]:
         """
         执行命中分支的子步骤：按 step_no 升序逐个构建执行器并执行。
@@ -2381,8 +2296,6 @@ class ConditionStepExecutor(BaseStepExecutor):
         :param branch_children: 命中分支的子步骤定义列表
         :return: 子步骤执行结果列表；被跳过的子步骤（execute 返回 None）不进入列表
         """
-        # 单个子步抛出的异常在此就地转为失败结果（错误信息经 format_step_error_message 记录到父步日志），
-        # 不会中断同分支内的后续子步骤，也不会把异常传给调用方
         results: List[StepExecutionResult] = []
         for child in sorted(branch_children, key=lambda item: (item.step_no or 0)):
             try:
@@ -2390,6 +2303,8 @@ class ConditionStepExecutor(BaseStepExecutor):
                 child_result = await executor.execute()
                 if child_result is not None:
                     results.append(child_result)
+                    if child_result.stop_case_execution:
+                        break
             except Exception as e:
                 error_message: str = AutoTestToolService.format_step_error_message(step=child, exception=e, is_child_step=True)
                 self.context.log(error_message, step_code=self.step_code)
@@ -2414,7 +2329,6 @@ class ConditionStepExecutor(BaseStepExecutor):
         :param result: 用于挂载子步骤结果、命中信息与成败状态的执行结果对象
         :return: None
         """
-        # 执行快照：branch_match 为命中分支下标（从0起），branch_items 只含命中的那条；全部未命中两者保持 None
         try:
             branch_items = self.step.branch_items
             if not branch_items:
@@ -2448,6 +2362,9 @@ class ConditionStepExecutor(BaseStepExecutor):
                         child_results = await self._execute_branch_children(branch_children)
                         for child in child_results:
                             result.children.append(child)
+                            # 分支内步骤要求停止整个用例执行时，标记上传至用例根循环
+                            if child.stop_case_execution:
+                                result.stop_case_execution = True
                     except Exception as e:
                         result.success = False
                         error_message: str = f"【条件分支】执行分支[{branch.branch_type}]子步骤失败: {e}"
@@ -2467,9 +2384,6 @@ class ConditionStepExecutor(BaseStepExecutor):
 class PythonStepExecutor(BaseStepExecutor):
     """Python 代码步骤执行器：在受限沙箱中执行 code，将返回的 dict/list 转为提取项与响应快照，再执行本步断言。"""
 
-    # 代码返回 None 或空 dict/空 list 时不写 extract_variables 与 response（视作无返回值）；
-    # 断言只支持变量池数据源，查找顺序为 defined → session → 本步返回值
-
     @staticmethod
     def _pack_python_executive_result(
             executive_result: Union[Dict[str, Any], List[Dict[Any, Any]]],
@@ -2480,8 +2394,6 @@ class PythonStepExecutor(BaseStepExecutor):
         :param executive_result: run_python_code 的返回值（dict 或 list）
         :return: (提取项列表, 供断言查找表使用的变量池增量)
         """
-        # Dict：每个键生成一条提取项，变量池增量即该 dict 本身；List：整体作为名为 result 的单条
-        # 提取项，变量池增量为 result 键挂整个列表
         if isinstance(executive_result, list):
             extract_item = {
                 "name": "result",
@@ -2517,8 +2429,6 @@ class PythonStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: code 缺失、沙箱执行失败、返回值打包失败或存在断言失败项
         :return: None
         """
-        # 计时窗口只覆盖 run_python_code 本身（response_elapsed 不含提取打包与断言耗时）；
-        # 原始代码快照由 run_python_code 写入 result.request
         try:
             code = self.step.code
             if not code:
@@ -2581,8 +2491,6 @@ class PythonStepExecutor(BaseStepExecutor):
 class WaitStepExecutor(BaseStepExecutor):
     """等待步骤执行器：按 step.wait 秒数挂起当前步骤。"""
 
-    # wait 为 None 时直接报错（不是不等待）；有效区间 0-300 秒，超出由 StepExecutionContext.sleep 拒绝
-
     async def _execute(self, result: StepExecutionResult) -> None:
         """
         根据 step.wait 指定的秒数挂起当前步骤。
@@ -2609,9 +2517,6 @@ class WaitStepExecutor(BaseStepExecutor):
 class AssertStepExecutor(BaseStepExecutor):
     """断言步骤执行器：按 assert_validators 执行断言，规则/比较符/管线与 HTTP 步骤断言对齐。"""
 
-    # 独立断言步骤无请求/响应报文时，数据源通常为变量池；比较符复用 AutoTestAssertionOperation，
-    # 经 StepAssertValidatorItem.operation 校验
-
     async def _execute(self, result: StepExecutionResult) -> None:
         """
         执行步骤上的断言规则，失败项通过apply_extract_and_assert转为StepExecutionError。
@@ -2620,8 +2525,6 @@ class AssertStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: assert_validators 为空、子项类型非法或存在断言失败项
         :return: None
         """
-        # 本步不涉及提取；逐项断言结果由管线写入 result.assert_validators，但 result.response 只在全部
-        # 通过后生成，失败时该汇总快照缺省为空
         try:
             assert_validators = self.step.assert_validators
             if not assert_validators:
@@ -2661,9 +2564,6 @@ class AssertStepExecutor(BaseStepExecutor):
 class ExtractStepExecutor(BaseStepExecutor):
     """提取步骤执行器：按 extract_variables 执行变量提取，规则/来源/管线与 TCP/HTTP 步骤提取对齐。"""
 
-    # 独立提取步骤无请求/响应报文时，数据源通常为变量池；提取成功项经管线写回会话变量池，
-    # 供后续步骤以 ${name} 占位符引用
-
     async def _execute(self, result: StepExecutionResult) -> None:
         """
         执行步骤上的变量提取规则，失败项通过apply_extract_and_assert转为StepExecutionError。
@@ -2672,8 +2572,6 @@ class ExtractStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: extract_variables 为空、子项类型非法或存在提取失败项
         :return: None
         """
-        # 本步不做断言；提取结果由管线写入 result.extract_variables，但 result.response 只在全部成功后
-        # 生成，失败时该汇总快照缺省为空
         try:
             extract_variables = self.step.extract_variables
             if not extract_variables:
@@ -2687,7 +2585,6 @@ class ExtractStepExecutor(BaseStepExecutor):
                     )
 
             executive_st_time: datetime = datetime.now()
-            # 与 TCP/HTTP 共用提取/断言管线；提取成功项经 finished_variables 自动写回会话变量池
             self.apply_extract_and_assert(
                 result,
                 step_label="提取",
@@ -2737,10 +2634,6 @@ class UserVariablesStepExecutor(BaseStepExecutor):
 class BaseQuoteCaseStepExecutor(BaseStepExecutor):
     """引用类步骤执行器基类：以壳步骤形式加载被引用用例的根步骤树，按 step_no 顺序执行并挂到 result.children。"""
 
-    # 子类通过覆盖类属性声明策略（各属性的行内注释见下）。被引用用例 state=1（软删）不会被加载；
-    # 加载失败本步失败，用例无根步骤则只记日志并视为成功。内层根步骤失败仅把本步 success 置 False
-    # 并保留 children 明细，不向上抛异常
-
     # 日志/错误信息前缀
     quote_step_label: str = "引用公共步骤"
     # 允许引用的用例类型集合，加载被引用用例时按此变量过滤
@@ -2764,9 +2657,6 @@ class BaseQuoteCaseStepExecutor(BaseStepExecutor):
         :param quote_step: 被引用用例的待执行根步骤模型
         :return: 合并追加字段后的步骤模型；开关关闭/类型不匹配/无可合并字段时原样返回
         """
-        # 仅开关开启且步骤类型为 HTTP/TCP 时合并；合并顺序为原数据在前、追加在后；defined_variables
-        # 先剔除与追加项同名的原变量避免重复 key，变量查找取最后一个同名项，因此追加项天然覆盖原值；
-        # 同名提取/断言则按执行先后自然覆盖；返回 model_copy 副本不修改被引用用例树上的原对象
         if not self.allowed_merge_and_override_fields:
             return quote_step
         if quote_step.step_type not in (AutoTestStepType.HTTP, AutoTestStepType.TCP):
@@ -2824,9 +2714,10 @@ class BaseQuoteCaseStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: quote_case_id 缺失、被引用用例不存在/类型不符/查询异常或步骤树加载失败
         :return: None
         """
-        # 执行顺序：校验引用ID → 标记引用链 → 查被引用用例 → 取根步骤树 → 构建引用初始变量池 →
-        # 可选预载引用步骤自身数据源快照 → 根步骤按 step_no 升序补齐运行时字段后逐个执行 →
-        # finally 恢复引用链标记与数据源快照、回灌变量池（具体策略见各行注释）
+        # 执行顺序：
+        #   校验引用ID → 标记引用链 → 查被引用用例 → 取根步骤树 → 构建引用初始变量池
+        #       → 可选预载引用步骤自身数据源快照 → 根步骤按 step_no 升序补齐运行时字段后逐个执行
+        #           → finally 恢复引用链标记与数据源快照、回灌变量池
         allowed_types_desc: str = "、".join(t.value for t in self.allowed_quote_case_types)
         previous_quote_case_id: Optional[int] = getattr(self.context, "executing_quote_case_id", None)
         previous_parent_step_id: Optional[int] = getattr(self.context, "executing_parent_step_id", None)
@@ -2881,11 +2772,9 @@ class BaseQuoteCaseStepExecutor(BaseStepExecutor):
                 ) from e
 
             # 进入被引用用例：先按宿主用例同款口径构建其初始变量池(用例级session_variables为基底、树内用户变量覆盖)。
-            # 这是BaseQuoteCaseStepExecutor的默认初始化动作，只取决于被引用用例自身；与宿主的关系仅体现在下方池作用域策略。
             quote_initial_pool: List[StepVariablesBase] = self._build_quote_session_pool(quote_case_instance, quote_roots)
             if self.use_isolated_session_pool:
                 # 半隔离(公共脚本)：宿主池暂存引用，被引用用例在自身解析后的独立池上执行，结束后整体回灌宿主。
-                # initialize_session_variables返回的列表与context.session_variables同一对象，执行期就地追加对finally回灌可见。
                 host_pool = self.context.session_variables
                 quote_pool = self.context.initialize_session_variables(quote_initial_pool)
                 self.context.log(
@@ -2895,8 +2784,6 @@ class BaseQuoteCaseStepExecutor(BaseStepExecutor):
             else:
                 # 共享(公共接口)：被引用用例初始池逐项解析后按"输出主导"并入宿主池，同名覆盖宿主，
                 # 与半隔离收口的回灌方向统一（引用池覆盖宿主同名）；被引用用例步骤直接在宿主池上执行，产出即时回灌宿主。
-                # 必须就地update_variables而非整段替换：嵌套引用时外层半隔离池局部变量与context.session_variables
-                # 须保持同一列表对象，替换会使外层finally回灌读到执行前的旧池而丢失内层产出。
                 self.context.resolve_session_variables_in_order(quote_initial_pool)
                 self.context.log(
                     f"【{self.quote_step_label}】输出主导并入被引用用例(id={quote_case_id})初始变量池"
@@ -2947,6 +2834,10 @@ class BaseQuoteCaseStepExecutor(BaseStepExecutor):
                     result.children.append(child_result)
                     if not child_result.success:
                         result.success = False
+                    # 引用用例内步骤要求停止整个用例执行时，标记上传并终止引用链剩余步骤
+                    if child_result.stop_case_execution:
+                        result.stop_case_execution = True
+                        break
                 except StepExecutionError:
                     raise
                 except Exception as e:
@@ -3006,10 +2897,6 @@ class BaseQuoteCaseStepExecutor(BaseStepExecutor):
 class QuotePublicApiStepExecutor(BaseQuoteCaseStepExecutor):
     """引用公共接口执行器：仅允许引用 case_type=PUBLIC_API 的公共用例。"""
 
-    # 引用步骤自身追加的局部变量/提取/断言会合并进内层 HTTP/TCP 请求步骤（原数据在前、追加在后）；
-    # 并开启引用步骤自身挂数据源：按宿主 case_id 加引用步骤 step_code 预载快照注入引用链，供内层请求步骤
-    # 数据驱动。未开启会话池隔离，被引用用例的初始变量与执行产出按输出主导并入宿主池
-
     quote_step_label = "引用公共接口"
     allowed_quote_case_types = (AutoTestCaseType.PUBLIC_API,)
     allowed_merge_and_override_fields = True
@@ -3019,9 +2906,6 @@ class QuotePublicApiStepExecutor(BaseQuoteCaseStepExecutor):
 class QuotePublicScriptStepExecutor(BaseQuoteCaseStepExecutor):
     """引用公共脚本执行器：仅允许引用 case_type=PUBLIC_SCRIPT 的公共用例。"""
 
-    # 不合并引用步骤的追加字段、不加载引用步骤自身数据源（保持被引用内容原样只读复用）；
-    # 开启会话变量池半隔离：引用域独享被引用用例聚合出的变量池，执行结束后整个引用池回灌宿主池
-
     quote_step_label = "引用公共脚本"
     allowed_quote_case_types = (AutoTestCaseType.PUBLIC_SCRIPT,)
     use_isolated_session_pool = True
@@ -3029,22 +2913,6 @@ class QuotePublicScriptStepExecutor(BaseQuoteCaseStepExecutor):
 
 class TcpStepExecutor(BaseStepExecutor):
     """TCP 步骤执行器：复用 HTTP 步骤的数据驱动替换、占位符解析、请求发送、变量提取与断言链路。"""
-
-    # 约定字段（沿用步骤基础字段，避免新增 schema 破坏兼容）：
-    # - 目标主机/端口一律来自执行配置（APP 节点）解析快照 config_host/config_port，步骤自身
-    #   request_url/request_port 不参与寻址；主机与调试同口径剥离http(s)://前缀，任一为空即失败，
-    #   端口须为纯数字（不做区间校验）。
-    # - request_project_id 用于提取/断言的引用解析，必填；执行配置引用经上下文预加载解析后，
-    #   请求快照写入解析名称 request_config_name 与逻辑标识 request_config_mode。
-    # - 载荷选择见 select_tcp_payload：JSON 取 request_body，RAW/XML 取 request_text，
-    #   其它或未配置时 request_text 优先、仅当其为空才回落 request_body。
-    # - XML 请求（request_args_type=XML 或以 '<' 开头）走 resolve_xml_placeholders，其余走 resolve_placeholders。
-    # - TCP 帧配置由 resolve_tcp_frame_config 统一推导，帧字段相互独立不互斥，优先级：进制数非不使用即长度前缀；
-    #   否则配置了请求或响应结束符即结束符；均未配置即 RAW。
-    # - 读取超时取 tcp_response_timeout（未配置时缺省30秒），连接超时取上下文 connect（与HTTP建连同源，当前15秒）；
-    #   单次响应读取上限 TCP_MAX_RESPONSE_BYTES（10MB）。
-    # - tcp_connect_type=LONG 尚未实现，会按短连接降级执行；SEND_ONLY 只发不收，响应文本为空且 response_bytes=0；
-    #   读取口径对齐JMeter通讯级：0字节响应（读超时/对端关闭）按连接建立+发送完成判定访达成功，收到字节仍正常解析/断言
 
     def collect_builtin_variables(self) -> List[StepVariablesBase]:
         """
@@ -3074,17 +2942,12 @@ class TcpStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: 执行配置缺失、主机/端口缺失或非法、request_project_id 缺失、连接与响应解析失败、或提取/断言存在失败项
         :return: None
         """
-        # 流程：执行配置覆盖 host/port → 数据驱动替换（XML 与 JSON 两条路径）→ 占位符解析 →
-        # select_tcp_payload 选载荷 → 推导帧配置与超时 → 写 result.request 快照 → 单次发送并本地解析
-        # 响应后记账 result.response → 复用提取/断言管线（请求侧取值由 resolve_tcp_request_extract_sources
-        # 归一口径）。请求只发送一次，解析响应失败不会重发
         try:
             current_step_config: ResolvedStepExecuteConfig = self.require_execute_config(
                 label="TCP请求",
                 expected_config_type=AutoTestConfigNodeType.APP,
             )
             env_name: Optional[str] = current_step_config.env_name
-            # 主机可能按HTTP习惯带协议前缀保存，与调试同口径剥离后再寻址
             request_url: str = strip_host_scheme(current_step_config.config_host) or ""
             request_port: Optional[str] = (current_step_config.config_port or "").strip() or None
             if not request_url or not request_port:
@@ -3092,9 +2955,7 @@ class TcpStepExecutor(BaseStepExecutor):
             if not request_port.isdecimal():
                 raise StepExecutionError(f"【TCP请求】请求端口[{request_port!r}]不是有效的数字")
 
-            # 参数化驱动：与HTTP步骤同一加载口径（引用链内层直接消费引用壳预载的快照）
             step_struct = await self.load_step_dataset(result)
-
             request_project_id: Optional[int] = self.step.request_project_id
             if not request_project_id:
                 raise StepExecutionError("【TCP请求】参数[request_project_id]不能为空")
@@ -3126,7 +2987,6 @@ class TcpStepExecutor(BaseStepExecutor):
                             except (orjson.JSONDecodeError, ValueError, TypeError):
                                 body_for_replace = request_body
                     out = AutoTestToolService.replace_json_datagram(
-                        # TCP无请求头：HEAD分区不参与正文替换，避免误改同名body字段
                         head_map=None,
                         body_map=step_struct.get("body") or {},
                         request_headers=None,
@@ -3241,13 +3101,11 @@ class TcpStepExecutor(BaseStepExecutor):
                     connect_timeout=connect_td,
                     read_timeout=read_td,
                 )
-                # 只请求一次：获取原始字节后本地解析，避免解析失败时重发TCP请求
                 resp_bytes = await utils.bytes_resp()
                 # 仅对端未响应任何字节时提示；合法空帧（0长度正文/仅结束符）response_received为True不提示
                 if not frame_config.send_only and not utils.response_received:
                     self.context.log(
-                        "【TCP请求】发送请求报文成功, 但未收到响应报文: 请检查环境配置是否正确(帧口径/响应超时); "
-                        "若对端为通讯级(只发不答)协议则属正常",
+                        message="【TCP请求】发送请求报文成功, 但未收到响应报文（若对端为通讯级[只发不答]协议则属正常）",
                         step_code=self.step_code,
                     )
                 parsed = parse_tcp_response(
@@ -3289,10 +3147,6 @@ class TcpStepExecutor(BaseStepExecutor):
 class DataBaseStepExecutor(BaseStepExecutor):
     """数据库请求步骤执行器：按 database_operates 顺序执行多条 SQL，先解析占位符，结果写入本步提取项与变量池。"""
 
-    # 每条操作自动产出两个提取变量：variable_name（SQL 结果集）与 variable_name_count（行数）；
-    # database_searched=True 时某条 SQL 返回非空结果集即终止后续 SQL（查到即止）。
-    # 单条操作失败只置本步失败并记录错误，不中断后续操作；StepExecutionError（配置/参数非法）则立即上抛
-
     async def _execute(self, result: StepExecutionResult) -> None:
         """
         顺序执行 database_operates 中的 SQL，合并自动提取项并执行步骤自定义的提取/断言。
@@ -3301,9 +3155,6 @@ class DataBaseStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: database_operates 缺失/非法、执行配置缺失、必填参数为空、extract_variables 类型非法，或提取/断言存在失败项
         :return: None
         """
-        # 执行顺序：逐条按 config_mode 解析执行配置 → 占位符解析 → project_id 缺失时按 project_name 回查 →
-        # 取连接池执行 SQL → 记录自动提取项与请求/响应快照 → 非空结果集触发查到即止 → 循环结束后统一写
-        # result.request/result.response → 以自动提取结果作为最高优先级查找项，复用提取/断言管线
         try:
             merge_operates_env_name: Optional[str] = None
             display_config_name: Optional[str] = None
@@ -3321,7 +3172,6 @@ class DataBaseStepExecutor(BaseStepExecutor):
             pool_manager: DBConnPoolFromConfig = get_app_database_pool()
             database_searched: bool = bool(self.step.database_searched)
             executive_st_time: datetime = datetime.now()
-            # 逐条执行并同步累积请求/响应快照（每项含 variable_name、sql_data、sql_count 等），供报告与「提取/断言」根据存储变量名匹配
             for db_idx, db_operate in enumerate(database_operates):
                 operate_no: str = f"第{db_idx + 1}条数据库配置"
                 if not isinstance(db_operate, DataBaseOperates):
@@ -3511,7 +3361,6 @@ class DataBaseStepExecutor(BaseStepExecutor):
                 "request_args_type": AutoTestReqArgsType.RAW,
                 "request_env_name": merge_operates_env_name,
                 "request_config_name": display_config_name,
-                # 顶层仅在全部操作引用同一逻辑配置时写 mode，跨配置场景由 operates 明细各自展示名称
                 "request_config_mode": next(iter(config_modes)) if len(config_modes) == 1 else None,
             }
             result.response = {
@@ -3548,10 +3397,6 @@ class DataBaseStepExecutor(BaseStepExecutor):
 class RedisStepExecutor(BaseStepExecutor):
     """Redis 请求步骤执行器：按 redis_operates 顺序执行多条命令，先解析占位符，结果写入本步提取项与变量池。"""
 
-    # 每条操作自动产出两个提取变量：variable_name（命令返回值列表）与 variable_name_count（数量）；
-    # redis_searched=True 时某条命令返回有效结果即终止后续命令（查到即止，有效判定见 has_effective_redis_result）。
-    # 单条操作失败只置本步失败并记录错误，不中断后续操作；StepExecutionError（配置/参数非法）则立即上抛
-
     @staticmethod
     def has_effective_redis_result(command_results: Optional[List[Any]]) -> bool:
         """
@@ -3560,7 +3405,6 @@ class RedisStepExecutor(BaseStepExecutor):
         :param command_results: 命令返回值列表
         :return: 存在有效结果则为True
         """
-        # None、空 list/tuple/dict、空白字符串均视为无效；命中任意一项有效值即返回 True
         if not command_results:
             return False
         for result in command_results:
@@ -3581,10 +3425,6 @@ class RedisStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: redis_operates 缺失/非法、执行配置缺失、必填参数为空、extract_variables 类型非法，或提取/断言存在失败项
         :return: None
         """
-        # 执行顺序与数据库步骤一致：逐条按 config_mode 解析执行配置 → 占位符解析（variable_name 解析后
-        # 重算 _count 名）→ project_id 回查 → 取客户端执行命令 → 记录自动提取项与请求/响应快照 →
-        # 有效结果触发查到即止 → 循环结束后统一写 result.request/result.response → 以自动提取结果作为
-        # 最高优先级查找项复用提取/断言管线
         try:
             merge_operates_env_name: Optional[str] = None
             display_config_name: Optional[str] = None
@@ -3645,7 +3485,7 @@ class RedisStepExecutor(BaseStepExecutor):
                 operate_project_name: str = redis_operate.project_name
                 operate_variable_name: str = redis_operate.variable_name
                 operate_database_name: str = (
-                    current_op_execute_cfg.database_name or redis_operate.database_name or ""
+                        current_op_execute_cfg.database_name or redis_operate.database_name or ""
                 ).strip()
                 operate_desc: Optional[str] = redis_operate.desc
                 operate_result_count: str = f"{operate_variable_name}_count"
@@ -3813,7 +3653,6 @@ class RedisStepExecutor(BaseStepExecutor):
                 "request_args_type": AutoTestReqArgsType.RAW,
                 "request_config_name": display_config_name,
                 "request_env_name": merge_operates_env_name,
-                # 顶层仅在全部操作引用同一逻辑配置时写 mode，跨配置场景由 operates 明细各自展示名称
                 "request_config_mode": next(iter(config_modes)) if len(config_modes) == 1 else None,
             }
             result.response = {
@@ -3850,18 +3689,12 @@ class RedisStepExecutor(BaseStepExecutor):
 class HttpStepExecutor(BaseStepExecutor):
     """HTTP 步骤执行器：组装 URL 与报文，先数据驱动替换、再变量占位符解析，发起请求后执行提取与断言。"""
 
-    # URL 补全：request_url 为相对地址时必须命中执行配置（APP），按解析快照的 host/port 拼成绝对 URL；
-    # 绝对地址不依赖环境配置（配置仅用于回显与内置变量，缺失/失效不阻断）；最终地址不是 http(s) 开头时直接失败。
-    # 参数化驱动：context.dataset_name 加 case_id/step_code 查数据源取数，替换请求头与正文字段
-
     def collect_builtin_variables(self) -> List[StepVariablesBase]:
         """
         采集HTTP步骤的内置环境变量：SERVER 与 TARGET 前缀系列变量。
 
         :return: 内置变量列表
         """
-        # TARGET_HOST/TARGET_PORT 取自执行配置解析快照（APP），TARGET_PATH 取步骤 request_url 原值（未拼装）；
-        # 未命中执行配置时 TARGET 前缀变量不注入，并记录内置数据获取失败日志
         current_step_config: Optional[ResolvedStepExecuteConfig] = self.get_execute_config(
             expected_config_type=AutoTestConfigNodeType.APP,
         )
@@ -3885,15 +3718,11 @@ class HttpStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: request_method 缺失、URL/执行环境非法、报文组装失败、请求异常，或提取/断言存在失败项
         :return: None
         """
-        # 分两段执行：第一段校验请求方法与执行环境、补全 URL、预载数据驱动数据；第二段按
-        # 列表转字典、数据驱动替换、占位符解析、assemble_http_body_payloads 选载荷的顺序组装报文，
-        # 发送前先落 result.request 快照，收到响应后再落 response 快照并复用提取/断言管线
         try:
             request_url: str = (self.step.request_url or "").strip()
             request_method: HTTPMethod = self.step.request_method
             if request_method is None:
                 raise StepExecutionError("【HTTP请求】请求方式[request_method]不能为空")
-            # 绝对地址不依赖环境配置：配置仅用于回显与内置变量，引用缺失/失效不阻断执行
             absolute_url: bool = is_absolute_http_url(request_url)
             if absolute_url:
                 current_step_config: Optional[ResolvedStepExecuteConfig] = self.get_execute_config(
@@ -4145,9 +3974,6 @@ class HttpStepExecutor(BaseStepExecutor):
 class DatagramDiffStepExecutor(BaseStepExecutor):
     """报文比对步骤执行器：解析 datagram_field_compare 的左右报文引用，调用 compare_messages 逐组比对。"""
 
-    # 项级 datagram_field_ordered 决定是否校验顺序（0=忽略顺序，1=控制顺序，缺省为0），语义与 compare_messages 一致；
-    # 任一组不一致即本步失败，但所有组都会执行完，逐组明细写入 result.response 供报告展示
-
     @staticmethod
     def _to_message_text(value: Any) -> str:
         """
@@ -4157,7 +3983,6 @@ class DatagramDiffStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: bytes 无法按 UTF-8 解码
         :return: 用于比对的文本
         """
-        # None 转空串；bytes 按 UTF-8 解码（失败即报错）；dict/list 序列化为 JSON 字符串；其余走 str()
         if value is None:
             return ""
         if isinstance(value, str):
@@ -4221,7 +4046,6 @@ class DatagramDiffStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: 配置缺失/非数组、项不是对象、缺少 left_text/right_text 或顺序开关非法
         :return: 归一后的比对组列表（left_text/right_text/datagram_field_ordered）
         """
-        # 每项需包含 left_text/right_text，支持 DatagramFieldCompareItem 模型或 dict 两种形态
         items = getattr(self.step, "datagram_field_compare", None)
         if not items:
             raise StepExecutionError("【报文比对】缺少必要配置: datagram_field_compare")
@@ -4261,8 +4085,6 @@ class DatagramDiffStepExecutor(BaseStepExecutor):
         :raises StepExecutionError: 配置非法、报文引用解析失败或存在不一致的比对组
         :return: None
         """
-        # 快照约定：result.request 记录配置原值（未解析的引用文本）；result.response 固定写状态码与
-        # 逐组比对明细（含 is_equal、order_consistent、rows），失败时同样落库供报告定位差异
         try:
             comparisons_raw = self._load_comparisons()
             self.context.log(
@@ -4332,8 +4154,6 @@ class DatagramDiffStepExecutor(BaseStepExecutor):
 class DefaultStepExecutor(BaseStepExecutor):
     """默认步骤执行器：仅顺序执行子步骤，作为未映射步骤类型的回退，容器类步骤也走这里。"""
 
-    # 不写入请求/响应快照，只汇总 children 的成败；子步异常已在 _execute_children 内转为失败结果
-
     async def _execute(self, result: StepExecutionResult) -> None:
         """
         顺序执行子步骤并将结果写入本步children，任一子步失败则本步失败。
@@ -4346,6 +4166,9 @@ class DefaultStepExecutor(BaseStepExecutor):
             child_results = await self._execute_children()
             for child in child_results:
                 result.children.append(child)
+                # 子步要求停止整个用例执行时，标记继续上传
+                if child.stop_case_execution:
+                    result.stop_case_execution = True
                 if not child.success:
                     result.success = False
         except Exception as e:
@@ -4357,8 +4180,6 @@ class DefaultStepExecutor(BaseStepExecutor):
 
 class StepExecutorFactory:
     """步骤执行器工厂：按 step_type 从 EXECUTOR_MAP 取实现，未映射的合法类型回落到 DefaultStepExecutor。"""
-
-    # 仅当 step_type 缺失或无法转为 AutoTestStepType、或执行器实例化失败时抛 StepExecutionError
 
     # 步骤类型 → 执行器实现；不在此表中的步骤类型（容器类等）统一由 DefaultStepExecutor 处理
     EXECUTOR_MAP: Dict[AutoTestStepType, Callable[[AutoTestStepTreeUpdateItem, StepExecutionContext], BaseStepExecutor]] = {
@@ -4409,8 +4230,6 @@ class StepExecutorFactory:
 
 class AutoTestStepExecutionEngine:
     """用例执行入口：生成报告标识、进入执行上下文、按 step_no 顺序执行根步骤，并汇总统计、日志与待落库数据。"""
-
-    # 本类不直接写库：报告与明细以 AutoTestReportCreate / AutoTestDetailCreate 形式返回，由调用方在单事务内落库
 
     def __init__(
             self, *,
@@ -4465,7 +4284,7 @@ class AutoTestStepExecutionEngine:
         :param dataset_name: 参数化时本次执行的数据集名称，写入每条步骤明细；步骤内据此查表取数
         :return: 七元组 (results, logs, report_code, statistics, session_variables, defer_create_report, pending_create_details)；results为根步骤执行结果列表（不含已跳过步骤），logs按 step_code 分组，report_code未保存时为 None，statistics含 total_steps/success_steps/failed_steps/passed_ratio，session_variables为执行后变量列表，最后两项在 _save_report 为 True 时为待落库的报告创建体与明细列表，由调用方在单事务内依次落库
         """
-        # 运行、调试及Worker共用此入口；缺省和空配置统一为空字典，后续可安全遍历
+        # 运行、调试及Worker共用此入口；缺省和空配置统一为空字典，后续可安全遍历；
         steps_execute_config = steps_execute_config or {}
         report_code: Optional[str] = None
         case_id: int = case.get("case_id")
@@ -4487,7 +4306,7 @@ class AutoTestStepExecutionEngine:
                 initial_variables=initial_variables,
                 pending_details=pending_details_arg,
         ) as context:
-            # 执行配置引用键一次性解析为名称/地址快照（最多2次查询），解析失败在步骤级报错
+            # 执行配置引用键一次性解析为名称/地址快照（最多2次查询），解析失败在步骤级报错；
             await context.preload_execute_configs()
             ordered_root_steps: List[AutoTestStepTreeUpdateItem] = sorted(
                 [prepare_step_tree_item_for_execution(s) for s in steps],
@@ -4505,6 +4324,9 @@ class AutoTestStepExecutionEngine:
                     root_step_code: str = step.step_code
                     if root_step_code is not None:
                         self.aggregate_root_step_logs(context, result, root_step_code)
+                # 循环结构选择停止整个用例执行时，终止本用例剩余根步骤（未执行步骤不写明细、不计统计）
+                if result.stop_case_execution:
+                    break
 
             # 统计（根据 step_code 去重合并，同一 step_code 任一次失败即整体失败）；引用壳步骤执行的是被引用用例的内部步骤
             # (children 已逐项计数)，因此壳步骤有 children 时跳过自身，避免壳与被引用步骤重复计数
@@ -4594,9 +4416,6 @@ class AutoTestStepExecutionEngine:
         :param root_step_code: 根步骤的step_code，用于写回context.logs
         :return: None
         """
-        # 汇总顺序为 step_code 字符串字典序（不是 step_no），与执行顺序可能不一致；根步骤自身已有
-        # 日志时保持在最前，子步日志追加在后
-        # 递归收集 step_code（函数名沿用历史命名，实际返回的是 step_code 而非 step_no）
         def collect_child_step_nos(result: StepExecutionResult) -> List[str]:
             """
             递归收集该结果及其子结果的step_code列表。
