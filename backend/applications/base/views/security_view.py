@@ -14,14 +14,14 @@ from backend.configure import LOGGER
 from backend.core.responses import FailureResponse, SuccessResponse
 from backend.services.transport_crypto import get_public_key_pem
 
-# 仅认证端点：公钥供所有登录用户加密环境配置密码，不做 RBAC 鉴权，也不能被角色绑定
-security_self = APIRouter()
+# 公开端点：传输加密公钥，登录前与登录后都需要获取；公钥本身不敏感，不做认证与 RBAC
+security_public = APIRouter()
 
 
-@security_self.post("/get_public_key", summary="查询传输加密公钥", description="返回环境配置密码传输加密使用的RSA公钥")
+@security_public.post("/get_public_key", summary="查询传输加密公钥", description="返回登录与环境配置密码传输加密使用的RSA公钥")
 async def get_public_key():
     """
-    查询传输加密公钥（PEM），前端用于加密环境配置密码。
+    查询传输加密公钥（PEM），前端用于加密登录密码与环境配置密码。
 
     :return: 统一响应，成功时 data 为 {public_key_pem}
     """

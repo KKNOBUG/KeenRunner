@@ -5,14 +5,6 @@
 @Project : KeenRunner
 @Module  : transport_crypto.py
 @DateTime: 2026/11/25 10:00
-
-环境配置密码传输加密工具（RSA-2048 + PKCS1 v1.5）。
-
-契约：config_password 以密文传输并原样落库，保存/查询链路零加解密；
-保存期只做密文格式校验拒明文（assert_cipher_format），
-执行期建连接池时解密还原明文（decrypt_password），
-公钥经 /base/security/get_public_key 提供前端加密，刷库脚本用 encrypt_password。
-私钥来自 .env 的 SECURITY_RSA_PRIVATE_KEY，与 AUTH_SECRET_KEY 完全隔离。
 """
 import base64
 import binascii
@@ -65,7 +57,7 @@ def encrypt_password(plain: str) -> str:
 
 def decrypt_password(cipher: str) -> str:
     """
-    执行期解密密码密文，供数据库/Redis连接池建连使用。
+    解密密码密文，供数据库/Redis连接池建连与登录口令校验使用。
 
     :param cipher: base64密文
     :return: 密码明文
@@ -81,19 +73,38 @@ def decrypt_password(cipher: str) -> str:
         raise ValueError("密码密文解密失败, 请检查加密密钥与密文是否匹配") from e
 
 
-def assert_cipher_format(value: str) -> None:
+def _is_cipher_text(value: str) -> bool:
+    """判断取值是否为RSA-2048密文的base64形态（344字符且解码256字节）。"""
+    try:
+        raw = base64.b64decode(value, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    return len(value) == _CIPHER_TEXT_LENGTH and len(raw) == _CIPHER_BYTES
+
+
+def decrypt_login_password(cipher: str) -> str:
+    """
+    解密登录密码传输密文。
+
+    :param cipher: 前端用传输公钥加密的base64密文
+    :return: 登录密码明文
+    :raises ValueError: 非RSA-2048密文形态或解密失败
+    """
+    if not _is_cipher_text(cipher):
+        raise ValueError("参数[password]必须为RSA加密密文, 不接受明文传递")
+    return decrypt_password(cipher)
+
+
+def assert_cipher_format(value: str, field_name: str = "config_password") -> None:
     """
     保存期密文格式校验（拒明文）：仅接受RSA-2048密文的base64形态。
 
     :param value: 入参密码值（非空时调用）
+    :param field_name: 报错文案中展示的字段名
     :raises ParameterException: 非base64或长度不符合密文特征
     """
-    try:
-        raw = base64.b64decode(value, validate=True)
-    except (binascii.Error, ValueError):
-        raw = None
-    if raw is None or len(value) != _CIPHER_TEXT_LENGTH or len(raw) != _CIPHER_BYTES:
-        error_message: str = "参数[config_password]必须为RSA加密密文, 不接受明文传递"
+    if not _is_cipher_text(value):
+        error_message: str = f"参数[{field_name}]必须为RSA加密密文, 不接受明文传递"
         LOGGER.error(error_message)
         raise ParameterException(message=error_message)
 

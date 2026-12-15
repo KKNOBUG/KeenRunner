@@ -13,10 +13,10 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class CredentialsSchema(BaseModel):
-    """登录凭证入参。"""
+    """登录凭证入参（密码以RSA密文传输，校验时解密为明文）。"""
 
     username: str = Field(..., min_length=1, max_length=32, description="用户账号[电子邮箱或手机号码]")
-    password: str = Field(..., min_length=1, max_length=32, description="用户密码[a-zZ-Z0-9_-.*@!]")
+    password: str = Field(..., min_length=1, max_length=344, description="用户密码[RSA-2048加密密文]")
 
     @field_validator("username", mode="before")
     @classmethod
@@ -27,6 +27,19 @@ class CredentialsSchema(BaseModel):
             if not value:
                 raise ValueError("参数[username]不允许为空")
         return value
+
+    @field_validator("password", mode="after")
+    @classmethod
+    def _decrypt_password(cls, value: str) -> str:
+        """把传输密文还原为登录明文，明文直传按参数错误拒绝。"""
+        # 惰性导入：backend.services 包初始化会反向导入本模块，顶层导入会形成循环依赖
+        from backend.services.transport_crypto import decrypt_login_password
+        plain_password: str = decrypt_login_password(value)
+        if not plain_password:
+            raise ValueError("参数[password]不允许为空")
+        if len(plain_password) > 32:
+            raise ValueError("参数[password]长度不能超过32位")
+        return plain_password
 
 
 class JWTOut(BaseModel):

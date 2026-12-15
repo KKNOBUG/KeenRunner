@@ -195,7 +195,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
             error_message: str = "用户名或密码错误"
             LOGGER.error(
                 f"{error_message}, "
-                f"关键字段: [user_id={user.id}, username={credentials.username}, password={credentials.password}]"
+                f"关键字段: [user_id={user.id}, username={credentials.username}]"
             )
             raise NoAuthenticateException(message=error_message)
         if user.state == 1:

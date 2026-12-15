@@ -178,7 +178,7 @@ views/autotest_data_source_view.py (/autotest/data_source/*)
 
 **环境配置密码密文契约（config_password）**：
 - 传输与存储均为 RSA-2048 + PKCS1 v1.5 密文（base64 后固定 344 字符）：前端 jsencrypt 只加密密码字符串本身（非信封，无时间戳/nonce）；**密文即存储态**——保存期仅格式校验（`assert_cipher_format`：base64 可解 + 344 字符 + 解码 256 字节）拒明文后原样入库，查询原样回传（`serialize_config` 不做加解密），仅执行期建 DB/Redis 连接池时解密（`common/database/database_connection_pool.py`、`common/cache/redis_connection_pool.py` 函数内惰性导入 `backend/services/transport_crypto.py`，避免 common 层循环依赖）。
-- 密钥：私钥 `.env` 的 `SECURITY_RSA_PRIVATE_KEY`（PEM 单行 base64，与 `AUTH_SECRET_KEY` 完全隔离）；公钥由私钥推导，接口 `POST /base/security/get_public_key`（`security_self` 仅认证契约，不进 RBAC、不可被角色绑定；路径动词 get 保证推导为 READ 不落审计）；前端公钥懒加载 + Promise 内存缓存（`frontend/src/utils/crypto/index.js`，直连 `@/utils/http` 避免循环导入），解密失败报错时清缓存重拉。
+- 密钥：私钥 `.env` 的 `SECURITY_RSA_PRIVATE_KEY`（PEM 单行 base64，与 `AUTH_SECRET_KEY` 完全隔离）；公钥由私钥推导，接口 `POST /base/security/get_public_key`（`security_public` 公开契约，登录前即可获取，在认证中间件白名单内，不进 RBAC、不可被角色绑定；路径动词 get 保证推导为 READ 不落审计）；前端公钥懒加载 + Promise 内存缓存（`frontend/src/utils/crypto/index.js`，直连 `@/utils/http` 避免循环导入），解密失败报错时清缓存重拉。
 - 列宽 `config_password` VARCHAR(512)（迁移 34）；前端新输入明文限 64 字符且 UTF-8 ≤245 字节（RSA 单块上限）；密码框无小眼睛，maxlength=64（框内不再程序回填整段密文）。
 - 更新语义：DB 更新未传/None=不修改（已从 `explicit_restored_null_fields` 移除），空串拒绝（DB 密码不允许清空）；File/Redis 免密走 `is_no_password=true` + 空串；Redis schema 的 `is_no_password` 自 Base 继承。
 - 前端单态交互（`EnvConfigModal.vue`）：`form.config_password` 唯一数据源，真实密文仅存 `originalCipher` 快照；未修改时密码框展示固定 8 圆点哨兵（`PASSWORD_MASK`，避免整段密文圆点过长），空/哨兵=未修改；聚焦清空/失焦还原；编辑未改密码不传该字段，复制场景密文透传零重输；新输入保存时才加密。
@@ -258,9 +258,14 @@ views (/http_debugging, /tcp_debugging, /redis_debugging)
 
 ### 3.4 user / department / toolbox
 
-- `user/`：用户模型 + CRUD + 视图；单删与批量删除均为**软删除**（`state=1` 并递增 `token_version` 吊销 Token）；`/user/update` 仅在显式传 `role_ids` 时重建角色绑定，局部更新（如调岗）不清空既有授权。登录与当前用户自身接口收在 `user_view.py`：公开 `POST /user/login`、`POST /user/transfer_login`；仅认证 `POST /user/get_userinfo`、`POST /user/menu/list`、`POST /user/get_user_routers`、`POST /user/update_password`（不做 RBAC 鉴权，也不能被角色绑定）；`POST /user/logout` 为公开幂等登出，由中间件可选认证，有效 Token 吊销全部会话，失效或无 Token 不修改用户数据并返回成功。
+- `user/`：用户模型 + CRUD + 视图；单删与批量删除均为**软删除**（`state=1` 并递增 `token_version` 吊销 Token）；`/user/update` 仅在显式传 `role_ids` 时重建角色绑定，局部更新（如调岗）不清空既有授权。登录与当前用户自身接口收在 `user_view.py`：公开 `POST /user/login`、`POST /user/transfer_login`（password 必须为 RSA 密文，见下方登录密码密文契约）；仅认证 `POST /user/get_userinfo`、`POST /user/menu/list`、`POST /user/get_user_routers`、`POST /user/update_password`（不做 RBAC 鉴权，也不能被角色绑定）；`POST /user/logout` 为公开幂等登出，由中间件可选认证，有效 Token 吊销全部会话，失效或无 Token 不修改用户数据并返回成功。
 - `department/`：部门模型 + CRUD + 视图；单删为**物理删除**，批量删除为**软删除**（`state=1`）；两条路径都拒绝存在启用子部门或在用用户的部门，删除时在事务内清理闭包表 `krun_dept_nest`
 - `toolbox/`：代码生成等辅助工具（`views/generate_view.py`）
+
+**登录密码密文契约（password）**：
+- `POST /user/login` 与 `POST /user/transfer_login` 共用的 `CredentialsSchema` 中，`password` 为 RSA-2048 + PKCS1 v1.5 密文（base64 固定 344 字符），前端登录页经 `encryptPassword`（`frontend/src/utils/crypto/index.js`）用同一传输公钥加密后提交，请求体不再出现明文。
+- 后端入口强制密文：schema 校验密文形态（`decrypt_login_password`，非密文报「参数[password]必须为RSA加密密文」）并解密为明文供 `UserCrud.authenticate` 做口令哈希比对；明文只存在于请求内内存，不落库、不写日志、不写审计（审计按字段名脱敏，仅存密文片段）。`transfer_login` 自动注册分支复用同一解密结果，避免把密文当明文入库。
+- 发布约束：登录为强校验拒明文，前后端需同批发布；仅更新一侧会短暂登录失败。`POST /user/update_password`（旧/新密码）与 `/user/reset_password`（服务端生成）暂不在本契约内。
 
 ---
 
@@ -290,7 +295,7 @@ views (/http_debugging, /tcp_debugging, /redis_debugging)
 ### 4.3 中间件（core/middlewares/）
 
 - `app_middleware.py`：应用级日志与审计；仅 `AUDITED_ACTIONS`/`unknown` 落库，查询透传；取用户复用认证缓存，不再重复查库。
-- `auth_middleware.py`：非白名单请求统一先认证，**不做 RBAC**（RBAC 在路由依赖 `DependPermission`）；Token 认证失败返回真实 HTTP 401，响应体仍保留统一业务码与明细，其余异常记录 `LOGGER.error` 后返回 500（不能用 401，否则前端会误登出）；白名单仅登录、根路径、docs、static 与 TCP 测试服务器管理（`* /autotest/tcp_test/*`），`POST /user/logout` 单独使用可选认证白名单，失效凭证仅幂等放行登出，不能访问其他业务接口。
+- `auth_middleware.py`：非白名单请求统一先认证，**不做 RBAC**（RBAC 在路由依赖 `DependPermission`）；Token 认证失败返回真实 HTTP 401，响应体仍保留统一业务码与明细，其余异常记录 `LOGGER.error` 后返回 500（不能用 401，否则前端会误登出）；白名单仅登录、传输加密公钥（`POST /base/security/get_public_key`，登录前即需获取）、根路径、docs、static 与 TCP 测试服务器管理（`* /autotest/tcp_test/*`），`POST /user/logout` 单独使用可选认证白名单，失效凭证仅幂等放行登出，不能访问其他业务接口。
 - `request_context_middleware.py`：请求上下文（用户/租户注入）
 - 认证结果请求级缓存：`AuthControl.is_authed` 命中 `request.state.current_user` 时只重建 `CTX_USER_ID`/`CTX_USERNAME` 不查库；Starlette `BaseHTTPMiddleware` 与端点共享同一 `scope["state"]`，中间件 → 路由依赖 → 审计三处调用只查一次用户表。
 - 令牌校验：`is_authed` 只接受登录签发的 JWT，`jwt.decode` 以 `options={"require": ["exp","user_id","token_version"]}` 强制校验，缺任一声明或签名/过期/版本不符一律 401；不存在开发阶段临时令牌旁路。

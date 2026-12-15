@@ -17,11 +17,14 @@ from backend.configure import LOGGER, PROJECT_CONFIG
 from backend.core.responses import InternalErrorResponse, UnauthorizedResponse
 from backend.services import AuthControl
 
-# 公开入口白名单：登录、根路径、文档、静态资源与 TCP 测试服务器管理；
+# 公开入口白名单：登录、传输加密公钥、根路径、文档、静态资源与 TCP 测试服务器管理；
 PUBLIC_WHITELIST: tuple[str, ...] = (
     # login
     "POST /user/login",
     "POST /user/transfer_login",
+
+    # transport crypto public key（登录前即需获取）
+    "POST /base/security/get_public_key",
 
     # root
     "GET /",

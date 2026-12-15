@@ -14,7 +14,8 @@
       "message_input_username_password": "Please enter username and password",
       "message_verifying": "Verifying...",
       "message_login_success": "Login successful",
-      "message_password_too_long": "Password must not exceed 32 characters"
+      "message_password_too_long": "Password must not exceed 32 characters",
+      "message_encrypt_failed": "Password encryption failed, please refresh the page and try again"
     },
     "workbench": {
       "label_workbench": "Workbench",

@@ -122,6 +122,8 @@ vi /xxx2/project2/backend/.env        # 按下方清单与第一份错开
 
 环境管理 DB/Redis/File 配置的 `config_password` 采用 RSA-2048 + PKCS1 v1.5 密文传输与存储（密文即存储态，保存/查询零加解密，仅执行期建连接池时解密），契约详见 AGENTS.md 3.1。
 
+登录接口 `POST /user/login` 与 `POST /user/transfer_login` 的 `password` 复用同一公钥与私钥：前端加密后提交，后端入口解密后做口令哈希校验，明文不落库、不写日志；登录为强校验拒明文，前端与后端需同批发布。
+
 ```shell
 # 1. 生成密钥对（每台部署机器独立生成，私钥不入 git）
 openssl genrsa -out private.pem 2048

@@ -54,6 +54,7 @@
 
 <script setup>
 import {lStorage, setToken} from '@/utils'
+import {clearPublicKeyCache, encryptPassword} from '@/utils/crypto'
 import bgImg from '@/assets/images/login_bg.webp'
 import api from '@/api'
 import {addDynamicRoutes} from '@/router'
@@ -98,7 +99,16 @@ async function handleLogin() {
   try {
     loading.value = true
     $message.loading(t('views.login.message_login_success'))
-    const res = await api.login({username, password: password.toString()})
+    // 登录密码与后端口令哈希校验同理，传输前用传输公钥加密，避免请求体出现明文
+    let encryptedPassword
+    try {
+      encryptedPassword = await encryptPassword(password)
+    } catch (e) {
+      console.error('密码加密异常：', e)
+      $message.error(t('views.login.message_encrypt_failed'))
+      return
+    }
+    const res = await api.login({username, password: encryptedPassword})
     $message.success(t('views.login.message_login_success'))
     lStorage.set('loginInfo', {username})
 
@@ -113,8 +123,11 @@ async function handleLogin() {
     useTagsStore().resetTags()
     await router.push('/')
   } catch (e) {
+    // 后端报密文解密失败时清公钥缓存，下次登录重新拉取（应对密钥轮换）
+    if (String(e?.message || '').includes('密文')) clearPublicKeyCache()
     console.error('登录异常：', e.error)
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 }
 </script>

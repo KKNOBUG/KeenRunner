@@ -14,7 +14,8 @@
       "message_input_username_password": "请输入用户名和密码",
       "message_verifying": "正在验证...",
       "message_login_success": "登录成功",
-      "message_password_too_long": "密码长度不能超过32位"
+      "message_password_too_long": "密码长度不能超过32位",
+      "message_encrypt_failed": "密码加密失败，请刷新页面后重试"
     },
     "workbench": {
       "label_workbench": "工作台",
