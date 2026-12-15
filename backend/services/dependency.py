@@ -71,7 +71,7 @@ class AuthControl:
                 raise HTTPException(status_code=401, detail="请求服务鉴权失败, 用户状态异常, 请联系管理员后重试")
             if int(decode_data["token_version"]) != user.token_version:
                 raise HTTPException(status_code=401, detail="请求服务鉴权过期, 访问令牌过期, 请联系管理员后重试")
-            if UserType.is_third_party(user.user_type):
+            if UserType.is_whitelist_user(user.user_type):
                 # 白名单用户以元数据中的过期时间为准，JWT exp 仅承载远期占位
                 accept_user: Optional[AcceptUser] = await AcceptUser.filter(user_id=user.id).first()
                 if not accept_user or user.is_superuser:
@@ -199,14 +199,14 @@ async def load_request_roles(request: Request, user: User) -> List[Role]:
 
 async def get_login_user(current_user: User = Depends(AuthControl.is_authed)) -> User:
     """仅允许普通系统用户访问的接口守卫，白名单用户一律拒绝。"""
-    if UserType.is_third_party(current_user.user_type):
+    if UserType.is_whitelist_user(current_user.user_type):
         raise HTTPException(status_code=403, detail="白名单用户不支持该操作")
     return current_user
 
 
 async def get_superuser(request: Request, current_user: User = Depends(AuthControl.is_authed)) -> User:
     """仅超管或管理员角色可调用的管理员专属接口守卫。"""
-    if UserType.is_third_party(current_user.user_type):
+    if UserType.is_whitelist_user(current_user.user_type):
         raise HTTPException(status_code=403, detail="白名单用户不支持该操作")
     if current_user.is_superuser:
         return current_user

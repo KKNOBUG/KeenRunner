@@ -13,7 +13,7 @@ from backend.applications.base.services.scaffold import (
     ScaffoldModel,
     TimestampMixin,
 )
-from backend.enums import ThirdPartyTokenExpirePolicy
+from backend.enums import WhiteListTokenExpirePolicy
 
 
 class AcceptUser(ScaffoldModel, MaintainMixin, TimestampMixin):
@@ -22,8 +22,8 @@ class AcceptUser(ScaffoldModel, MaintainMixin, TimestampMixin):
     user_id = fields.BigIntField(unique=True, index=True, description="关联系统用户ID")
     token = fields.TextField(null=True, description="当前访问令牌")
     expire_policy = fields.CharEnumField(
-        ThirdPartyTokenExpirePolicy,
-        default=ThirdPartyTokenExpirePolicy.PERMANENT,
+        WhiteListTokenExpirePolicy,
+        default=WhiteListTokenExpirePolicy.TWELVE_MONTHS,
         max_length=16,
         description="令牌有效期策略",
     )

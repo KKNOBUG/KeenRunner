@@ -473,7 +473,7 @@ async def logout(
     current_user: Optional[User] = getattr(request.state, "current_user", None)
     if current_user is None:
         return SuccessResponse(message="登录已过期，请重新登录", data={}, total=0)
-    if UserType.is_third_party(current_user.user_type):
+    if UserType.is_whitelist_user(current_user.user_type):
         return ForbiddenResponse(message="白名单用户不支持该操作")
     try:
         instance = await user_crud.logout(user_id=int(current_user.id))

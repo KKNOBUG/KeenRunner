@@ -187,7 +187,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
                 f"关键字段: [username={credentials.username}]"
             )
             raise NotFoundException(message=error_message)
-        if UserType.is_third_party(user.user_type):
+        if UserType.is_whitelist_user(user.user_type):
             LOGGER.warning(f"白名单用户[username={credentials.username}]拒绝密码登录")
             raise NoAuthenticateException(message="用户名或密码错误")
         verified = verify_password(credentials.password, user.password)
@@ -222,7 +222,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         :param user_in: 新增用户入参
         :return: 新建的用户实例
         """
-        if UserType.is_third_party(user_in.user_type):
+        if UserType.is_whitelist_user(user_in.user_type):
             raise ParameterException(message="白名单用户请使用专用接口创建")
         username = user_in.username
         if await self.model.filter(username=username).exists():
@@ -298,7 +298,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         :return: 更新后的用户实例
         """
         user_id: int = user_in.user_id
-        if "user_type" in user_in.model_fields_set and UserType.is_third_party(user_in.user_type):
+        if "user_type" in user_in.model_fields_set and UserType.is_whitelist_user(user_in.user_type):
             raise ParameterException(message="白名单用户请使用专用接口维护")
         if await self.model.filter(
                 id=user_id,
@@ -477,7 +477,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
             error_message: str = f"查询用户信息失败, 记录[id={user_id}]不存在"
             LOGGER.error(error_message)
             raise NotFoundException(message=error_message)
-        if UserType.is_third_party(instance.user_type):
+        if UserType.is_whitelist_user(instance.user_type):
             error_message: str = "白名单用户不支持重置密码, 请使用访问令牌重置"
             LOGGER.warning(f"{error_message}, 关键字段: [user_id={user_id}]")
             raise NoPermissionException(message=error_message)

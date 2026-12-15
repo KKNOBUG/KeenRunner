@@ -11,7 +11,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from backend.applications.user.schemas.user_schema import UserCreate
-from backend.enums import ThirdPartyTokenExpirePolicy
+from backend.enums import WhiteListTokenExpirePolicy
 from backend.services import DEFAULT_RESET_PASSWORD
 
 
@@ -21,7 +21,7 @@ class AcceptUserCreate(UserCreate):
     password: str = Field(default=DEFAULT_RESET_PASSWORD, min_length=1, max_length=32, description="用户密码(明文，最长32位)")
     user_type: int = Field(default=9, ge=0, le=9, description="用户类型(白名单用户为9)")
     description: Optional[str] = Field(default=None, max_length=255, description="用途说明")
-    expire_policy: ThirdPartyTokenExpirePolicy = Field(default=ThirdPartyTokenExpirePolicy.PERMANENT, description="令牌有效期策略")
+    expire_policy: WhiteListTokenExpirePolicy = Field(default=WhiteListTokenExpirePolicy.PERMANENT, description="令牌有效期策略")
 
     @field_validator("description", mode="before")
     @classmethod
@@ -49,7 +49,7 @@ class AcceptUserUpdate(BaseModel):
     description: Optional[str] = Field(default=None, max_length=255, description="用途说明")
     role_ids: Optional[List[int]] = Field(default=None, description="角色ID列表")
     dept_id: Optional[int] = Field(default=None, ge=1, description="所属部门ID(可选)")
-    expire_policy: Optional[ThirdPartyTokenExpirePolicy] = Field(default=None, description="令牌有效期策略")
+    expire_policy: Optional[WhiteListTokenExpirePolicy] = Field(default=None, description="令牌有效期策略")
     state: Optional[int] = Field(default=None, ge=0, le=1, description="状态(0:启用, 1:禁用)")
 
     @field_validator("alias", mode="before")
@@ -83,14 +83,14 @@ class AcceptUserSelect(BaseModel):
     username: Optional[str] = Field(default=None, max_length=16, description="白名单用户账号")
     alias: Optional[str] = Field(default=None, max_length=32, description="白名单用户名称")
     state: Optional[int] = Field(default=0, ge=0, le=1, description="状态(0:启用, 1:禁用)")
-    expire_policy: Optional[ThirdPartyTokenExpirePolicy] = Field(default=None, description="令牌有效期策略")
+    expire_policy: Optional[WhiteListTokenExpirePolicy] = Field(default=None, description="令牌有效期策略")
 
 
 class AcceptUserTokenReset(BaseModel):
     """重置白名单用户访问令牌入参。"""
 
     accept_user_id: int = Field(..., ge=1, description="白名单用户ID")
-    expire_policy: Optional[ThirdPartyTokenExpirePolicy] = Field(default=None, description="令牌有效期策略")
+    expire_policy: Optional[WhiteListTokenExpirePolicy] = Field(default=None, description="令牌有效期策略")
 
 
 class AcceptUserTokenRevoke(BaseModel):

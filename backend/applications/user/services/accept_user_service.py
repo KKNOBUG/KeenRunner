@@ -7,8 +7,8 @@
 @DateTime: 2026/12/14
 """
 import traceback
-from datetime import datetime, timezone
-from typing import Dict, List, Optional, Tuple
+from datetime import datetime, timedelta, timezone
+from typing import Dict, List, Optional, Tuple, Union
 
 from dateutil.relativedelta import relativedelta
 from tortoise.exceptions import IntegrityError
@@ -33,16 +33,21 @@ from backend.core.exceptions import (
     NotFoundException,
     ParameterException,
 )
-from backend.enums import BuiltinRoleCode, ThirdPartyTokenExpirePolicy, UserType
+from backend.enums import BuiltinRoleCode, WhiteListTokenExpirePolicy, UserType
 from backend.services import create_access_token, get_password_hash
 
 PERMANENT_TOKEN_EXPIRE_AT: datetime = datetime(9999, 12, 31, 23, 59, 59, tzinfo=timezone.utc)
 
-# 有效期策略对应的自然月数；永久有效不在映射内
-TOKEN_EXPIRE_MONTHS: Dict[ThirdPartyTokenExpirePolicy, int] = {
-    ThirdPartyTokenExpirePolicy.THREE_MONTHS: 3,
-    ThirdPartyTokenExpirePolicy.SIX_MONTHS: 6,
-    ThirdPartyTokenExpirePolicy.TWELVE_MONTHS: 12,
+# 有效期策略对应的时间偏移；永久有效不在映射内
+TOKEN_EXPIRE_OFFSETS: Dict[WhiteListTokenExpirePolicy, Union[timedelta, relativedelta]] = {
+    WhiteListTokenExpirePolicy.TEN_MINUTES: timedelta(minutes=10),
+    WhiteListTokenExpirePolicy.ONE_HOUR: timedelta(hours=1),
+    WhiteListTokenExpirePolicy.ONE_DAY: timedelta(days=1),
+    WhiteListTokenExpirePolicy.ONE_WEEK: timedelta(weeks=1),
+    WhiteListTokenExpirePolicy.ONE_MONTH: relativedelta(months=1),
+    WhiteListTokenExpirePolicy.THREE_MONTHS: relativedelta(months=3),
+    WhiteListTokenExpirePolicy.SIX_MONTHS: relativedelta(months=6),
+    WhiteListTokenExpirePolicy.TWELVE_MONTHS: relativedelta(months=12),
 }
 
 # 列表排序仅允许用户表字段
@@ -114,7 +119,7 @@ class AcceptUserService:
     async def reset_token(
             cls,
             accept_user_id: int,
-            expire_policy: Optional[ThirdPartyTokenExpirePolicy] = None,
+            expire_policy: Optional[WhiteListTokenExpirePolicy] = None,
     ) -> Tuple[AcceptUser, User, str]:
         """
         重置白名单用户的访问令牌并吊销旧令牌。
@@ -137,7 +142,7 @@ class AcceptUserService:
         if user.state == 1:
             raise ParameterException(message="重置失败, 白名单用户已禁用，请先启用后再重置")
 
-        policy: ThirdPartyTokenExpirePolicy = expire_policy or accept_user.expire_policy
+        policy: WhiteListTokenExpirePolicy = expire_policy or accept_user.expire_policy
         async with in_transaction():
             user.token_version += 1
             await user.save(update_fields=["token_version"])
@@ -410,17 +415,17 @@ class AcceptUserService:
             raise ParameterException(message=f"未找到[id={dept_id}]的启用部门记录，请稍后重试")
 
     @classmethod
-    def _resolve_expire_time(cls, policy: ThirdPartyTokenExpirePolicy) -> Optional[datetime]:
+    def _resolve_expire_time(cls, policy: WhiteListTokenExpirePolicy) -> Optional[datetime]:
         """
         按有效期策略计算过期时间。
 
         :param policy: 有效期策略
         :return: 过期时间，永久有效返回None
         """
-        months: Optional[int] = TOKEN_EXPIRE_MONTHS.get(policy)
-        if months is None:
+        offset: Optional[Union[timedelta, relativedelta]] = TOKEN_EXPIRE_OFFSETS.get(policy)
+        if offset is None:
             return None
-        return datetime.now() + relativedelta(months=months)
+        return datetime.now() + offset
 
     @classmethod
     def _issue_token(cls, user: User) -> str:
@@ -467,7 +472,7 @@ class AcceptUserService:
         data["expire_policy"] = (
             accept_user.expire_policy.value
             if accept_user and accept_user.expire_policy
-            else ThirdPartyTokenExpirePolicy.PERMANENT.value
+            else WhiteListTokenExpirePolicy.PERMANENT.value
         )
         data["expire_time"] = (
             accept_user.expire_time.strftime(GLOBAL_CONFIG.DATETIME_FORMAT2)
