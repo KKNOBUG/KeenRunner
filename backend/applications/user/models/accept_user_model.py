@@ -17,7 +17,7 @@ from backend.enums import ThirdPartyTokenExpirePolicy
 
 
 class AcceptUser(ScaffoldModel, MaintainMixin, TimestampMixin):
-    """第三方接入账号元数据模型。"""
+    """白名单用户账号元数据模型。"""
 
     user_id = fields.BigIntField(unique=True, index=True, description="关联系统用户ID")
     token = fields.TextField(null=True, description="当前访问令牌")

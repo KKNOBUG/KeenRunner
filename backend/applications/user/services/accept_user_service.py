@@ -53,12 +53,12 @@ ALLOWED_ORDER_FIELDS: frozenset = frozenset({
 
 
 class AcceptUserService:
-    """第三方系统账号服务。"""
+    """白名单用户服务。"""
 
     @classmethod
     async def create_accept_user(cls, data: AcceptUserCreate) -> Tuple[AcceptUser, User, str]:
         """
-        创建第三方系统账号并签发长期访问令牌。
+        创建白名单用户并签发长期访问令牌。
 
         :param data: 新增入参
         :return: 元数据、关联用户与明文访问令牌
@@ -67,7 +67,7 @@ class AcceptUserService:
         """
         username: str = str(data.username).strip().upper()
         if await User.filter(username=username).exists():
-            error_message: str = f"新增失败, 第三方系统账号[{username}]已存在"
+            error_message: str = f"新增失败, 白名单用户[{username}]已存在"
             LOGGER.error(error_message)
             raise DataAlreadyExistsException(message=error_message)
 
@@ -96,18 +96,18 @@ class AcceptUserService:
                     token=token,
                 )
         except IntegrityError as e:
-            error_message: str = f"新增失败, 第三方系统账号[{username}]已存在"
+            error_message: str = f"新增失败, 白名单用户[{username}]已存在"
             LOGGER.error(f"{error_message}\n{traceback.format_exc()}")
             raise DataAlreadyExistsException(message=error_message) from e
         except Exception as e:
-            error_message: str = "暂时无法新增第三方系统账号，请稍后重试"
+            error_message: str = "暂时无法新增白名单用户，请稍后重试"
             LOGGER.error(
                 f"{error_message}, "
                 f"关键字段: [username={username}]\n{traceback.format_exc()}"
             )
             raise DataBaseStorageException(message=error_message) from e
 
-        LOGGER.info(f"第三方系统账号[{username}]创建成功, user_id={user.id}")
+        LOGGER.info(f"白名单用户[{username}]创建成功, user_id={user.id}")
         return accept_user, user, token
 
     @classmethod
@@ -117,9 +117,9 @@ class AcceptUserService:
             expire_policy: Optional[ThirdPartyTokenExpirePolicy] = None,
     ) -> Tuple[AcceptUser, User, str]:
         """
-        重置第三方系统账号的访问令牌并吊销旧令牌。
+        重置白名单用户的访问令牌并吊销旧令牌。
 
-        :param accept_user_id: 第三方系统账号ID
+        :param accept_user_id: 白名单用户ID
         :param expire_policy: 新的有效期策略，不传沿用原策略
         :return: 元数据、关联用户与新明文访问令牌
         :raises NotFoundException: 账号不存在
@@ -127,15 +127,15 @@ class AcceptUserService:
         """
         accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=accept_user_id).first()
         if not accept_user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
         user: Optional[User] = await User.filter(
             id=accept_user.user_id,
             user_type=UserType.THIRD_PARTY.value,
         ).first()
         if not user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
         if user.state == 1:
-            raise ParameterException(message="重置失败, 第三方系统账号已禁用，请先启用后再重置")
+            raise ParameterException(message="重置失败, 白名单用户已禁用，请先启用后再重置")
 
         policy: ThirdPartyTokenExpirePolicy = expire_policy or accept_user.expire_policy
         async with in_transaction():
@@ -147,27 +147,27 @@ class AcceptUserService:
             accept_user.token = token
             await accept_user.save(update_fields=["expire_policy", "expire_time", "token"])
 
-        LOGGER.info(f"第三方系统账号[id={accept_user.id}]访问令牌重置成功, user_id={user.id}")
+        LOGGER.info(f"白名单用户[id={accept_user.id}]访问令牌重置成功, user_id={user.id}")
         return accept_user, user, token
 
     @classmethod
     async def revoke_token(cls, accept_user_id: int) -> Tuple[AcceptUser, User]:
         """
-        一键注销第三方系统账号的当前访问令牌。
+        一键注销白名单用户的当前访问令牌。
 
-        :param accept_user_id: 第三方系统账号ID
+        :param accept_user_id: 白名单用户ID
         :return: 元数据与关联用户
         :raises NotFoundException: 账号不存在
         """
         accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=accept_user_id).first()
         if not accept_user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
         user: Optional[User] = await User.filter(
             id=accept_user.user_id,
             user_type=UserType.THIRD_PARTY.value,
         ).first()
         if not user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
 
         async with in_transaction():
             user.token_version += 1
@@ -175,13 +175,13 @@ class AcceptUserService:
             accept_user.token = None
             await accept_user.save(update_fields=["token"])
 
-        LOGGER.info(f"第三方系统账号[id={accept_user.id}]访问令牌注销成功, user_id={user.id}")
+        LOGGER.info(f"白名单用户[id={accept_user.id}]访问令牌注销成功, user_id={user.id}")
         return accept_user, user
 
     @classmethod
     async def update_accept_user(cls, data: AcceptUserUpdate) -> Tuple[AcceptUser, User]:
         """
-        更新第三方系统账号的非敏感字段。
+        更新白名单用户的非敏感字段。
 
         :param data: 更新入参
         :return: 元数据与关联用户
@@ -190,13 +190,13 @@ class AcceptUserService:
         """
         accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=data.accept_user_id).first()
         if not accept_user:
-            raise NotFoundException(message=f"未找到[id={data.accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={data.accept_user_id}]的白名单用户记录，请稍后重试")
         user: Optional[User] = await User.filter(
             id=accept_user.user_id,
             user_type=UserType.THIRD_PARTY.value,
         ).first()
         if not user:
-            raise NotFoundException(message=f"未找到[id={data.accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={data.accept_user_id}]的白名单用户记录，请稍后重试")
 
         fields_set = data.model_fields_set
         roles: Optional[List[Role]] = None
@@ -210,7 +210,7 @@ class AcceptUserService:
             user_fields: List[str] = []
             if "alias" in fields_set:
                 if not data.alias:
-                    raise ParameterException(message="更新失败, 第三方系统名称不允许为空")
+                    raise ParameterException(message="更新失败, 白名单用户名称不允许为空")
                 user.alias = data.alias
                 user_fields.append("alias")
             if "dept_id" in fields_set:
@@ -247,21 +247,21 @@ class AcceptUserService:
     @classmethod
     async def delete_accept_user(cls, accept_user_id: int) -> Tuple[AcceptUser, User]:
         """
-        软删除第三方系统账号并吊销其全部访问令牌。
+        软删除白名单用户并吊销其全部访问令牌。
 
-        :param accept_user_id: 第三方系统账号ID
+        :param accept_user_id: 白名单用户ID
         :return: 元数据与关联用户
         :raises NotFoundException: 账号不存在
         """
         accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=accept_user_id).first()
         if not accept_user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
         user: Optional[User] = await User.filter(
             id=accept_user.user_id,
             user_type=UserType.THIRD_PARTY.value,
         ).first()
         if not user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
 
         async with in_transaction():
             user.state = 1
@@ -270,16 +270,16 @@ class AcceptUserService:
             accept_user.token = None
             await accept_user.save(update_fields=["token"])
 
-        LOGGER.info(f"第三方系统账号[id={accept_user.id}]删除成功, user_id={user.id}")
+        LOGGER.info(f"白名单用户[id={accept_user.id}]删除成功, user_id={user.id}")
         return accept_user, user
 
     @classmethod
     async def delete_accept_users(cls, accept_user_ids: List[int]) -> List[int]:
         """
-        批量软删除第三方系统账号并吊销其全部访问令牌。
+        批量软删除白名单用户并吊销其全部访问令牌。
 
-        :param accept_user_ids: 第三方系统账号ID列表
-        :return: 实际删除的第三方系统账号ID列表
+        :param accept_user_ids: 白名单用户ID列表
+        :return: 实际删除的白名单用户ID列表
         """
         unique_ids: List[int] = list(dict.fromkeys(accept_user_ids or []))
         if not unique_ids:
@@ -297,13 +297,13 @@ class AcceptUserService:
             await AcceptUser.filter(id__in=unique_ids).update(token=None)
 
         deleted_ids: List[int] = [instance.id for instance in accept_users]
-        LOGGER.info(f"第三方系统账号批量删除成功, 关键字段: [accept_user_ids={deleted_ids}]")
+        LOGGER.info(f"白名单用户批量删除成功, 关键字段: [accept_user_ids={deleted_ids}]")
         return deleted_ids
 
     @classmethod
     async def search_accept_users(cls, data: AcceptUserSelect) -> Tuple[int, List[Dict]]:
         """
-        分页查询第三方系统账号。
+        分页查询白名单用户。
 
         :param data: 查询入参
         :return: 总数与账号字典列表
@@ -343,22 +343,22 @@ class AcceptUserService:
     @classmethod
     async def get_accept_user(cls, accept_user_id: int) -> Dict:
         """
-        查询单个第三方系统账号详情。
+        查询单个白名单用户详情。
 
-        :param accept_user_id: 第三方系统账号ID
+        :param accept_user_id: 白名单用户ID
         :return: 账号字典
         :raises NotFoundException: 账号不存在
         """
         accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=accept_user_id).first()
         if not accept_user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
 
         user: Optional[User] = await User.filter(
             id=accept_user.user_id,
             user_type=UserType.THIRD_PARTY.value,
         ).prefetch_related("roles").first()
         if not user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的第三方系统账号记录，请稍后重试")
+            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
 
         return await cls.serialize(
             accept_user,
@@ -370,7 +370,7 @@ class AcceptUserService:
     @classmethod
     async def _load_roles(cls, role_ids: List[int], use_default: bool = False) -> List[Role]:
         """
-        校验并加载第三方账号可绑定的角色。
+        校验并加载白名单用户可绑定的角色。
 
         :param role_ids: 角色ID列表
         :param use_default: 角色为空时是否默认绑定普通用户角色
@@ -380,7 +380,7 @@ class AcceptUserService:
         unique_ids: List[int] = list(dict.fromkeys(role_ids or []))
         if not unique_ids:
             if not use_default:
-                raise ParameterException(message="第三方系统账号至少需要绑定一个角色")
+                raise ParameterException(message="白名单用户至少需要绑定一个角色")
             # 默认USER角色！！！
             default_role: Optional[Role] = await Role.filter(code=BuiltinRoleCode.USER.value).first()
             if not default_role:
@@ -392,7 +392,7 @@ class AcceptUserService:
         if missing_ids:
             raise ParameterException(message=f"角色信息不存在, 非法角色ID: {missing_ids}")
         if any(role.code == BuiltinRoleCode.ADMIN.value for role in roles):
-            raise ParameterException(message="第三方系统账号不允许绑定管理员角色")
+            raise ParameterException(message="白名单用户不允许绑定管理员角色")
         return roles
 
     @classmethod
@@ -425,9 +425,9 @@ class AcceptUserService:
     @classmethod
     def _issue_token(cls, user: User) -> str:
         """
-        为第三方系统账号签发长期访问令牌。
+        为白名单用户签发长期访问令牌。
 
-        :param user: 已落库的第三方系统用户
+        :param user: 已落库的白名单用户
         :return: 明文访问令牌
         """
         return create_access_token(
@@ -450,7 +450,7 @@ class AcceptUserService:
             include_token: bool = False,
     ) -> Dict:
         """
-        组装第三方系统账号返回结构。
+        组装白名单用户返回结构。
 
         :param accept_user: 元数据，缺失时按空值输出
         :param user: 关联系统用户

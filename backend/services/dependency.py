@@ -70,30 +70,16 @@ class AuthControl:
             if not user:
                 raise HTTPException(status_code=401, detail="请求服务鉴权失败, 用户状态异常, 请联系管理员后重试")
             if int(decode_data["token_version"]) != user.token_version:
-                raise HTTPException(status_code=401, detail="请求服务鉴权过期, 请重新登录获取有效 Token 后进行访问")
+                raise HTTPException(status_code=401, detail="请求服务鉴权过期, 访问令牌过期, 请联系管理员后重试")
             if UserType.is_third_party(user.user_type):
-                # 第三方系统账号以元数据中的过期时间为准，JWT exp 仅承载远期占位
+                # 白名单用户以元数据中的过期时间为准，JWT exp 仅承载远期占位
                 accept_user: Optional[AcceptUser] = await AcceptUser.filter(user_id=user.id).first()
-                if not accept_user:
-                    raise HTTPException(
-                        status_code=401,
-                        detail="请求服务鉴权失败, 第三方系统账号状态异常, 请联系管理员后重试",
-                    )
+                if not accept_user or user.is_superuser:
+                    raise HTTPException(status_code=401, detail="请求服务鉴权失败, 白名单用户状态异常, 请联系管理员后重试")
                 if not accept_user.token or not hmac.compare_digest(accept_user.token, token):
-                    raise HTTPException(
-                        status_code=401,
-                        detail="请求服务鉴权失败, 第三方系统访问令牌已失效, 请联系管理员后重试",
-                    )
+                    raise HTTPException(status_code=401, detail="请求服务鉴权失败, 白名单用户访问令牌无效, 请联系管理员后重试")
                 if _is_expired(accept_user.expire_time):
-                    raise HTTPException(
-                        status_code=401,
-                        detail="请求服务鉴权过期, 第三方系统访问令牌已过期, 请联系管理员后重试",
-                    )
-                if user.is_superuser:
-                    raise HTTPException(
-                        status_code=401,
-                        detail="请求服务鉴权失败, 第三方系统账号状态异常, 请联系管理员后重试",
-                    )
+                    raise HTTPException(status_code=401, detail="请求服务鉴权过期, 白名单用户访问令牌过期, 请联系管理员后重试")
             request.state.current_user = user
             CTX_USER_ID.set(int(user.id))
             CTX_USERNAME.set((user.username or "").strip())
@@ -101,9 +87,9 @@ class AuthControl:
         except HTTPException:
             raise
         except jwt.ExpiredSignatureError:
-            raise HTTPException(status_code=401, detail="请求服务鉴权过期, 请重新登录获取有效 Token 后进行访问")
+            raise HTTPException(status_code=401, detail="请求服务鉴权过期, 访问令牌过期, 请联系管理员后重试")
         except jwt.InvalidTokenError:
-            raise HTTPException(status_code=401, detail="请求服务鉴权失败, 请携带有效 Token 进行访问")
+            raise HTTPException(status_code=401, detail="请求服务鉴权失败, 访问令牌无效, 请联系管理员后重试")
         except Exception as e:
             LOGGER.error(f"请求服务鉴权异常, 请稍后重试: {e!r}")
             raise HTTPException(status_code=500, detail="请求服务鉴权异常, 请稍后重试")
@@ -212,16 +198,16 @@ async def load_request_roles(request: Request, user: User) -> List[Role]:
 
 
 async def get_login_user(current_user: User = Depends(AuthControl.is_authed)) -> User:
-    """仅允许普通系统用户访问的接口守卫，第三方系统账号一律拒绝。"""
+    """仅允许普通系统用户访问的接口守卫，白名单用户一律拒绝。"""
     if UserType.is_third_party(current_user.user_type):
-        raise HTTPException(status_code=403, detail="第三方系统账号不支持该操作")
+        raise HTTPException(status_code=403, detail="白名单用户不支持该操作")
     return current_user
 
 
 async def get_superuser(request: Request, current_user: User = Depends(AuthControl.is_authed)) -> User:
     """仅超管或管理员角色可调用的管理员专属接口守卫。"""
     if UserType.is_third_party(current_user.user_type):
-        raise HTTPException(status_code=403, detail="第三方系统账号不支持该操作")
+        raise HTTPException(status_code=403, detail="白名单用户不支持该操作")
     if current_user.is_superuser:
         return current_user
     roles: List[Role] = await load_request_roles(request=request, user=current_user)

@@ -9,7 +9,7 @@
 import asyncio
 import traceback
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 import httpx
 
@@ -25,7 +25,7 @@ class SyncProjectsResult:
 
     success: bool
     message: str
-    data: Optional[Dict[str, Any]] = None
+    data: Optional[Union[str, List, Dict[str, Any]]] = None
     total: int = 0
 
 

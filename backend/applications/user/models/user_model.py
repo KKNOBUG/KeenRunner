@@ -31,7 +31,7 @@ class User(ScaffoldModel, MaintainMixin, TimestampMixin, StateModel):
     token_version = fields.IntField(default=0, description="Token版本号，用于吊销用户所有Token")
     address = fields.CharField(max_length=255, null=True, description="用户住址")
     gender = fields.SmallIntField(default=0, description="用户性别: 0未知；1-男；2-女；")
-    user_type = fields.SmallIntField(default=0, description="用户类型：0-普通用户；9-第三方用户；")
+    user_type = fields.SmallIntField(default=0, description="用户类型：0-普通用户；9-白名单用户；")
     emergency_name = fields.CharField(max_length=32, null=True, description="紧急联系人")
     emergency_phone = fields.CharField(max_length=20, null=True, description="紧急联系电话")
     roles = fields.ManyToManyField(

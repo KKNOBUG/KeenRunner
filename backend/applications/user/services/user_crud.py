@@ -71,16 +71,16 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
     @staticmethod
     def normal_user_q(q: Optional[Q] = None) -> Q:
         """
-        构造普通用户查询条件，排除第三方系统账号。
+        构造普通用户查询条件，排除白名单用户。
 
         :param q: 额外查询条件
-        :return: 追加第三方排除条件后的查询对象
+        :return: 追加白名单用户排除条件后的查询对象
         """
         return (q or Q()) & Q(user_type__not=UserType.THIRD_PARTY.value)
 
     async def get_or_none(self, id: int, **kwargs) -> Optional[User]:
         """
-        按主键查询普通用户，第三方系统账号不参与普通用户查询。
+        按主键查询普通用户，白名单用户不参与普通用户查询。
 
         :param id: 用户ID
         :param kwargs: 额外过滤条件
@@ -94,7 +94,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
 
     async def get_or_error(self, id: int, **kwargs) -> User:
         """
-        按主键查询普通用户，不存在或为第三方系统账号时抛出记录不存在。
+        按主键查询普通用户，不存在或为白名单用户时抛出记录不存在。
 
         :param id: 用户ID
         :param kwargs: 额外过滤条件
@@ -188,7 +188,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
             )
             raise NotFoundException(message=error_message)
         if UserType.is_third_party(user.user_type):
-            LOGGER.warning(f"第三方系统账号[username={credentials.username}]拒绝密码登录")
+            LOGGER.warning(f"白名单用户[username={credentials.username}]拒绝密码登录")
             raise NoAuthenticateException(message="用户名或密码错误")
         verified = verify_password(credentials.password, user.password)
         if not verified:
@@ -223,7 +223,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         :return: 新建的用户实例
         """
         if UserType.is_third_party(user_in.user_type):
-            raise ParameterException(message="第三方系统账号请使用专用接口创建")
+            raise ParameterException(message="白名单用户请使用专用接口创建")
         username = user_in.username
         if await self.model.filter(username=username).exists():
             error_message: str = f"新增用户信息失败, 记录[username={username}]已存在"
@@ -299,12 +299,12 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         """
         user_id: int = user_in.user_id
         if "user_type" in user_in.model_fields_set and UserType.is_third_party(user_in.user_type):
-            raise ParameterException(message="第三方系统账号请使用专用接口维护")
+            raise ParameterException(message="白名单用户请使用专用接口维护")
         if await self.model.filter(
                 id=user_id,
                 user_type=UserType.THIRD_PARTY.value,
         ).exists():
-            error_message: str = "第三方系统账号请使用专用接口维护"
+            error_message: str = "白名单用户请使用专用接口维护"
             LOGGER.warning(f"{error_message}, 关键字段: [user_id={user_id}]")
             raise ParameterException(message=error_message)
         if "password" in user_in.model_fields_set:
@@ -470,7 +470,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
 
         :param user_id: 用户ID
         :return: 不含密码的用户字典
-        :raises NoPermissionException: 目标用户为超级用户或第三方系统账号
+        :raises NoPermissionException: 目标用户为超级用户或白名单用户
         """
         instance = await self.model.filter(id=user_id).first()
         if not instance:
@@ -478,7 +478,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
             LOGGER.error(error_message)
             raise NotFoundException(message=error_message)
         if UserType.is_third_party(instance.user_type):
-            error_message: str = "第三方系统账号不支持重置密码, 请使用访问令牌重置"
+            error_message: str = "白名单用户不支持重置密码, 请使用访问令牌重置"
             LOGGER.warning(f"{error_message}, 关键字段: [user_id={user_id}]")
             raise NoPermissionException(message=error_message)
         if instance.is_superuser:

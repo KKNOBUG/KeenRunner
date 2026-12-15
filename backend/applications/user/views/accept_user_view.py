@@ -39,7 +39,7 @@ from backend.core.responses import (
     SuccessResponse,
 )
 
-# 权限端点：第三方系统账号管理，仅超管或管理员角色可调用
+# 权限端点：白名单用户管理，仅超管或管理员角色可调用
 accept_user_secure = APIRouter()
 
 
@@ -47,7 +47,7 @@ def _build_token_out(accept_user: AcceptUser, user: User, token: str) -> dict:
     """
     组装令牌签发响应。
 
-    :param accept_user: 第三方系统账号元数据
+    :param accept_user: 白名单用户元数据
     :param user: 关联系统用户
     :param token: 明文访问令牌
     :return: 令牌签发响应字典
@@ -68,14 +68,14 @@ def _build_token_out(accept_user: AcceptUser, user: User, token: str) -> dict:
     ).model_dump()
 
 
-@accept_user_secure.post("/accept/create", summary="新增第三方系统账号", description="注册第三方系统账号并签发长期访问令牌")
+@accept_user_secure.post("/accept/create", summary="新增白名单用户", description="注册白名单用户并签发长期访问令牌")
 async def create_accept_user(
-        accept_in: AcceptUserCreate = Body(..., description="第三方系统账号信息"),
+        accept_in: AcceptUserCreate = Body(..., description="白名单用户信息"),
 ):
     """
-    注册第三方系统账号并一次性返回访问令牌。
+    注册白名单用户并一次性返回访问令牌。
 
-    :param accept_in: 第三方系统账号入参
+    :param accept_in: 白名单用户入参
     :return: 统一响应，data 含账号信息与明文访问令牌
     """
     try:
@@ -90,7 +90,7 @@ async def create_accept_user(
     except DataBaseStorageException as e:
         return DataBaseStorageResponse(message=str(e.message))
     except Exception:
-        error_message: str = "暂时无法新增第三方系统账号，请稍后重试"
+        error_message: str = "暂时无法新增白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [username={accept_in.username}]\n"
@@ -99,12 +99,12 @@ async def create_accept_user(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/search", summary="查询第三方系统账号列表", description="根据条件分页查询第三方系统账号列表")
+@accept_user_secure.post("/accept/search", summary="查询白名单用户列表", description="根据条件分页查询白名单用户列表")
 async def search_accept_users(
         accept_in: AcceptUserSelect = Body(..., description="查询条件"),
 ):
     """
-    分页查询第三方系统账号。
+    分页查询白名单用户。
 
     :param accept_in: 查询入参
     :return: 统一响应，data 为账号列表，total 为总条数
@@ -117,7 +117,7 @@ async def search_accept_users(
     except NoPermissionException:
         raise
     except Exception:
-        error_message: str = "暂时无法查询第三方系统账号，请稍后重试"
+        error_message: str = "暂时无法查询白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [page={accept_in.page}, page_size={accept_in.page_size}]\n"
@@ -126,14 +126,14 @@ async def search_accept_users(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/get", summary="查询第三方系统账号", description="根据ID查询第三方系统账号详情")
+@accept_user_secure.post("/accept/get", summary="查询白名单用户", description="根据ID查询白名单用户详情")
 async def get_accept_user(
-        accept_user_id: int = Query(..., description="第三方系统账号ID"),
+        accept_user_id: int = Query(..., description="白名单用户ID"),
 ):
     """
-    查询单个第三方系统账号详情。
+    查询单个白名单用户详情。
 
-    :param accept_user_id: 第三方系统账号ID
+    :param accept_user_id: 白名单用户ID
     :return: 统一响应，data 为账号详情
     """
     try:
@@ -144,7 +144,7 @@ async def get_accept_user(
     except NoPermissionException:
         raise
     except Exception:
-        error_message: str = "暂时无法查询第三方系统账号，请稍后重试"
+        error_message: str = "暂时无法查询白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [accept_user_id={accept_user_id}]\n"
@@ -153,12 +153,12 @@ async def get_accept_user(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/update", summary="更新第三方系统账号", description="更新第三方系统账号的非敏感字段")
+@accept_user_secure.post("/accept/update", summary="更新白名单用户", description="更新白名单用户的非敏感字段")
 async def update_accept_user(
-        accept_in: AcceptUserUpdate = Body(..., description="第三方系统账号信息"),
+        accept_in: AcceptUserUpdate = Body(..., description="白名单用户信息"),
 ):
     """
-    更新第三方系统账号的非敏感字段。
+    更新白名单用户的非敏感字段。
 
     :param accept_in: 更新入参
     :return: 统一响应，data 为更新后的账号信息
@@ -174,7 +174,7 @@ async def update_accept_user(
     except NoPermissionException:
         raise
     except Exception:
-        error_message: str = "暂时无法更新第三方系统账号，请稍后重试"
+        error_message: str = "暂时无法更新白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [accept_user_id={accept_in.accept_user_id}]\n"
@@ -183,12 +183,12 @@ async def update_accept_user(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/token_reset", summary="重置第三方系统访问令牌", description="重置第三方系统账号的访问令牌并吊销旧令牌")
+@accept_user_secure.post("/accept/token_reset", summary="重置白名单用户访问令牌", description="重置白名单用户的访问令牌并吊销旧令牌")
 async def reset_accept_user_token(
-        accept_in: AcceptUserTokenReset = Body(..., description="第三方系统账号令牌重置信息"),
+        accept_in: AcceptUserTokenReset = Body(..., description="白名单用户令牌重置信息"),
 ):
     """
-    重置第三方系统账号的访问令牌。
+    重置白名单用户的访问令牌。
 
     :param accept_in: 令牌重置入参
     :return: 统一响应，data 含新明文访问令牌
@@ -206,7 +206,7 @@ async def reset_accept_user_token(
     except NoPermissionException:
         raise
     except Exception:
-        error_message: str = "暂时无法重置第三方系统访问令牌，请稍后重试"
+        error_message: str = "暂时无法重置白名单用户访问令牌，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [accept_user_id={accept_in.accept_user_id}]\n"
@@ -215,12 +215,12 @@ async def reset_accept_user_token(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/token_revoke", summary="注销第三方系统访问令牌", description="一键注销第三方系统账号当前保存的访问令牌")
+@accept_user_secure.post("/accept/token_revoke", summary="注销白名单用户访问令牌", description="一键注销白名单用户当前保存的访问令牌")
 async def revoke_accept_user_token(
-        accept_in: AcceptUserTokenRevoke = Body(..., description="第三方系统账号令牌注销信息"),
+        accept_in: AcceptUserTokenRevoke = Body(..., description="白名单用户令牌注销信息"),
 ):
     """
-    一键注销第三方系统账号当前访问令牌。
+    一键注销白名单用户当前访问令牌。
 
     :param accept_in: 令牌注销入参
     :return: 统一响应，data 为注销后的账号信息
@@ -234,7 +234,7 @@ async def revoke_accept_user_token(
     except NoPermissionException:
         raise
     except Exception:
-        error_message: str = "暂时无法注销第三方系统访问令牌，请稍后重试"
+        error_message: str = "暂时无法注销白名单用户访问令牌，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [accept_user_id={accept_in.accept_user_id}]\n"
@@ -243,14 +243,14 @@ async def revoke_accept_user_token(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/delete", summary="删除第三方系统账号", description="根据ID软删除第三方系统账号并吊销访问令牌")
+@accept_user_secure.post("/accept/delete", summary="删除白名单用户", description="根据ID软删除白名单用户并吊销访问令牌")
 async def delete_accept_user(
-        accept_user_id: int = Query(..., description="第三方系统账号ID"),
+        accept_user_id: int = Query(..., description="白名单用户ID"),
 ):
     """
-    软删除单个第三方系统账号。
+    软删除单个白名单用户。
 
-    :param accept_user_id: 第三方系统账号ID
+    :param accept_user_id: 白名单用户ID
     :return: 统一响应，data 为删除后的账号信息
     """
     try:
@@ -262,7 +262,7 @@ async def delete_accept_user(
     except NoPermissionException:
         raise
     except Exception:
-        error_message: str = "暂时无法删除第三方系统账号，请稍后重试"
+        error_message: str = "暂时无法删除白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [accept_user_id={accept_user_id}]\n"
@@ -271,12 +271,12 @@ async def delete_accept_user(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/deletes", summary="批量删除第三方系统账号", description="根据ID列表批量软删除第三方系统账号并吊销访问令牌")
+@accept_user_secure.post("/accept/deletes", summary="批量删除白名单用户", description="根据ID列表批量软删除白名单用户并吊销访问令牌")
 async def delete_accept_users(
-        accept_in: AcceptUserBatchDelete = Body(..., description="第三方系统账号ID列表"),
+        accept_in: AcceptUserBatchDelete = Body(..., description="白名单用户ID列表"),
 ):
     """
-    批量软删除第三方系统账号。
+    批量软删除白名单用户。
 
     :param accept_in: 批量删除入参
     :return: 统一响应，data 中 deleted 为实际删除的账号ID列表
@@ -291,7 +291,7 @@ async def delete_accept_users(
     except NoPermissionException:
         raise
     except Exception:
-        error_message: str = "暂时无法批量删除第三方系统账号，请稍后重试"
+        error_message: str = "暂时无法批量删除白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [accept_user_ids={accept_in.accept_user_ids}]\n"

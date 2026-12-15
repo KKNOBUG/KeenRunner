@@ -15,15 +15,15 @@ class UserType(IntegerEnum):
     """用户类型。"""
 
     NORMAL = (0, "普通用户")
-    THIRD_PARTY = (9, "第三方系统账号")
+    THIRD_PARTY = (9, "白名单用户")
 
     @classmethod
     def is_third_party(cls, user_type: Optional[int]) -> bool:
         """
-        判断用户类型是否为第三方系统账号。
+        判断用户类型是否为白名单用户。
 
         :param user_type: 用户类型字段原始值
-        :return: 第三方系统账号返回True，其余返回False
+        :return: 白名单用户返回True，其余返回False
         """
         try:
             return int(user_type) == cls.THIRD_PARTY.value
@@ -32,7 +32,7 @@ class UserType(IntegerEnum):
 
 
 class ThirdPartyTokenExpirePolicy(StringEnum):
-    """第三方系统访问令牌有效期策略。"""
+    """白名单用户访问令牌有效期策略。"""
 
     THREE_MONTHS = ("three_months", "3个月")
     SIX_MONTHS = ("six_months", "6个月")

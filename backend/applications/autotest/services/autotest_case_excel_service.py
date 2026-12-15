@@ -53,13 +53,6 @@ __all__ = ["CaseExcelService"]
 class CaseExcelService:
     """公共接口 Excel 业务服务：报文矩阵/脚本模板的导出导入与数据源sheet样式。"""
 
-    # 职责分组：
-    # - 通用样式与文件工具：列宽自适应、数据区样式、导出文件名、用例批量装载
-    # - 通道A 报文矩阵导出：HEAD/BODY JSONPath 矩阵、一个用例对应一个Sheet页、目录页内跳转
-    # - 数据源sheet样式：分区标记黄底、前导'转 quotePrefix（供数据源/性能模块视图复用）
-    # - 通道B 脚本导出：行序列化与往返安全检测、按协议组合选模板并分sheet写入
-    # - 通道C 脚本导入：首sheet布局识别、行解析校验、批量匹配后单事务落库
-
     # ==================== 常量：协议标识与导出样式 ====================
     TCP_PROTOCOL: str = "TCP"
     HTTP_PROTOCOL: str = "HTTP"
@@ -310,8 +303,6 @@ class CaseExcelService:
         """
         按 parent_step_id 自根向下收集用例自有步骤。
         """
-        # 与步骤树对齐：只统计从根可达的步骤，父步骤缺失的悬空子步骤不计入；
-        # 该服务只消费公共接口的"唯一请求步骤"，无需构建完整树
         roots = [step for step in steps if getattr(step, "parent_step_id", None) is None]
         children: Dict[Any, List[AutoTestStepModel]] = defaultdict(list)
         for step in steps:
@@ -781,7 +772,6 @@ class CaseExcelService:
                     raise RuntimeError(f"脚本模板[{sheet_name}]缺少列{'/'.join(missing)}, 请联系管理员")
                 export_columns = tuple(physical_header)
             else:
-                # 开关关闭仅导出必需列：物理表头长于必需列则删尾(完整模板)，等长则无需删(第三方已删三列的模板)
                 export_columns = required
                 if len(physical_header) > len(required):
                     sheet.delete_cols(len(required) + 1, len(physical_header) - len(required))
@@ -817,7 +807,6 @@ class CaseExcelService:
         required = cls._required_columns(columns)
         optional = set(cls.OPTIONAL_SHEET_COLUMNS)
         tail = header[len(required):]
-        # 合法口径与导入侧一致：必需列按预定义顺序完整在前，可选尾列允许任意子集乃至全部缺省
         if header[: len(required)] != list(required) or len(set(tail)) != len(tail) or not set(tail) <= optional:
             LOGGER.error(f"脚本模板[{sheet_name}]表头与预定义表头不一致: 模板={header}, 预定义={list(columns)}")
             raise RuntimeError(f"脚本模板[{sheet_name}]表头与预定义表头不一致, 请联系管理员")
@@ -871,8 +860,6 @@ class CaseExcelService:
         header = [cls._cell_text(cell.value) for cell in sheet[1][:max_known]]
         while header and not header[-1]:
             header.pop()
-        # 必需列须按预定义顺序完整存在；可选三列允许任意子集、任意顺序出现（缺省视为未提供），
-        # 识别成功返回列名→索引映射，逐行按名取值，避免可选列缺省导致的位置错位
         optional = set(cls.OPTIONAL_SHEET_COLUMNS)
         for protocol, (_, columns) in cls.SCRIPT_SHEET_LAYOUTS.items():
             required = cls._required_columns(columns)
@@ -892,8 +879,6 @@ class CaseExcelService:
         :return: (可落库的TCP帧字段字典, 错误列表)
         """
         errors: List[str] = []
-        # 校验口径与执行引擎 resolve_tcp_frame_config 对齐：报文进制≠不使用时长度位与报文总长度必填；
-        # 报文进制取值与 AutoTestTcpRadix 枚举一致（不使用/10进制/16进制），不再做别名映射
         radix_raw = cells["报文进制"]
         radix = radix_raw or None
         if not radix:
@@ -999,7 +984,6 @@ class CaseExcelService:
         """
         case_name, project_name, protocol, errors = cls._validate_row_identity(cells, sheet_protocol)
 
-        # 错误按"身份列 → 协议专属列 → 请求体 → 报文列"顺序收集，与模板列顺序一致，便于用户逐列修正
         if sheet_protocol == cls.HTTP_PROTOCOL:
             method, request_url, header_text, http_errors = cls._validate_http_columns(cells)
             errors.extend(http_errors)
@@ -1065,18 +1049,17 @@ class CaseExcelService:
         try:
             workbook = load_workbook(io.BytesIO(content), data_only=True)
         except (InvalidFileException, BadZipFile, KeyError, OSError, ValueError) as e:
-            # 第三方解析器对损坏/伪装文件的异常类型不统一，统一转为可读的校验结果，避免接口500
             LOGGER.error(f"解析接口模板工作簿失败: {e}\n{traceback.format_exc()}")
             return [], [{"row": 1, "reason": "模板文件无法解析, 请下载最新接口模板后重试"}]
         if not workbook.sheetnames:
             return [], [{"row": 1, "reason": "模板文件缺少工作表"}]
-        # 仅读取首个sheet（模板填写说明页明确约定）
+
         sheet = workbook[workbook.sheetnames[0]]
         layout = cls._detect_script_sheet_layout(sheet)
         if layout is None:
             return [], [{"row": 1, "reason": "脚本模板表头与预定义表头不一致"}]
-        sheet_protocol, column_index = layout
 
+        sheet_protocol, column_index = layout
         rows: List[Dict[str, Any]] = []
         invalid: List[Dict[str, Any]] = []
         for row_no, excel_row in enumerate(
@@ -1114,8 +1097,6 @@ class CaseExcelService:
         :param item: 解析并匹配完成的行字典
         :return: 步骤创建/更新载荷
         """
-        # HTTP行TCP帧五字段均为None：覆盖更新时顺带清空存量TCP帧配置，避免协议切换后残留脏配置；
-        # 连接方式/编码/HEX开关/响应超时不在模板内，不触碰以保留库内原值
         return {
             "step_name": item["step_name"],
             "step_desc": item["case_desc"] or "",
@@ -1180,7 +1161,6 @@ class CaseExcelService:
         ).all()
         project_ids: Dict[str, int] = {}
         for project in projects:
-            # 名称在库内非唯一，同名多行时取查询结果首条，与逐条查询口径一致
             project_ids.setdefault(project.project_name, project.id)
         return project_ids
 
@@ -1262,7 +1242,6 @@ class CaseExcelService:
         for config in configs:
             if not config["config_mode"]:
                 continue
-            # 名称匹配忽略大小写（与配置创建判重口径一致）；历史数据出现多个标识时由行级校验按歧义拒绝
             key: Tuple[int, str] = (int(config["project_id"]), str(config["config_name"] or "").lower())
             grouped[key].add(str(config["config_mode"]))
         return grouped
@@ -1323,7 +1302,6 @@ class CaseExcelService:
                     elif matched_cases:
                         existing_case = matched_cases[0]
                         root_steps = root_steps_by_case.get(existing_case.id, [])
-                        # 软删接口恢复覆盖时需连同软删步骤一起定位，否则根步骤计数失真
                         if existing_case.state != 1:
                             root_steps = [step for step in root_steps if step.state != 1]
                         if len(root_steps) != 1:
@@ -1372,7 +1350,6 @@ class CaseExcelService:
                     created += 1
                 else:
                     existing_case = item["existing_case"]
-                    # 覆盖更新显式置空 case_tags 并回写 state=0：模板不含标签列，导入以表格为唯一事实源，软删接口与步骤一并复活
                     await services.case_curd.update(
                         id=existing_case.id,
                         obj_in={
@@ -1403,7 +1380,6 @@ class CaseExcelService:
         pending_rows = [row for row in rows if row["row_no"] not in duplicate_row_nos]
         prepared, match_invalid = await cls._match_import_rows(pending_rows, services, owner_user)
         invalid.extend(match_invalid)
-        # 全有或全无：任一行匹配不合规即整批取消落库，返回不合规明细供用户修正后重试
         if invalid:
             return {}, invalid
 
