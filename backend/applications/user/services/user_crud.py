@@ -37,11 +37,8 @@ from backend.core.exceptions import (
     ParameterException,
     ResInvalidException,
 )
-from backend.enums import BuiltinRoleCode
-from backend.services import verify_password, get_password_hash
-
-# 管理员重置密码后的统一初始密码，用户登录后应自行修改
-DEFAULT_RESET_PASSWORD: str = "KFuser01@!"
+from backend.enums import BuiltinRoleCode, UserType
+from backend.services import DEFAULT_RESET_PASSWORD, get_password_hash, verify_password
 
 # 第三方迁移登录的演示账号，按账号规则直接放行，不请求第三方平台
 THIRD_PARTY_DEMO_ACCOUNTS: Tuple[str, ...] = (
@@ -70,6 +67,44 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
 
     def __init__(self):
         super().__init__(model=User)
+
+    @staticmethod
+    def normal_user_q(q: Optional[Q] = None) -> Q:
+        """
+        构造普通用户查询条件，排除第三方系统账号。
+
+        :param q: 额外查询条件
+        :return: 追加第三方排除条件后的查询对象
+        """
+        return (q or Q()) & Q(user_type__not=UserType.THIRD_PARTY.value)
+
+    async def get_or_none(self, id: int, **kwargs) -> Optional[User]:
+        """
+        按主键查询普通用户，第三方系统账号不参与普通用户查询。
+
+        :param id: 用户ID
+        :param kwargs: 额外过滤条件
+        :return: 用户实例或None
+        """
+        return await super().get_or_none(
+            id=id,
+            user_type__not=UserType.THIRD_PARTY.value,
+            **kwargs,
+        )
+
+    async def get_or_error(self, id: int, **kwargs) -> User:
+        """
+        按主键查询普通用户，不存在或为第三方系统账号时抛出记录不存在。
+
+        :param id: 用户ID
+        :param kwargs: 额外过滤条件
+        :return: 用户实例
+        """
+        return await super().get_or_error(
+            id=id,
+            user_type__not=UserType.THIRD_PARTY.value,
+            **kwargs,
+        )
 
     async def get_by_id(self, user_id: int, on_error: bool = True, **kwargs) -> Optional[User]:
         """
@@ -104,7 +139,10 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
             error_message: str = "查询用户信息失败, 参数[username]不允许为空"
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
-        instance = await self.model.filter(username=username, **kwargs).first()
+        instance = await self.model.filter(
+            self.normal_user_q(Q(username=username)),
+            **kwargs,
+        ).first()
         if not instance and on_error:
             error_message: str = f"查询用户信息失败, 记录[username={username}]不存在"
             LOGGER.error(error_message)
@@ -124,7 +162,10 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
             error_message: str = "查询用户信息失败, 参数[alias]不允许为空"
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
-        instance = await self.model.filter(alias=alias, **kwargs).first()
+        instance = await self.model.filter(
+            self.normal_user_q(Q(alias=alias)),
+            **kwargs,
+        ).first()
         if not instance and on_error:
             error_message: str = f"查询用户信息失败, 记录[alias={alias}]不存在"
             LOGGER.error(error_message)
@@ -146,6 +187,9 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
                 f"关键字段: [username={credentials.username}]"
             )
             raise NotFoundException(message=error_message)
+        if UserType.is_third_party(user.user_type):
+            LOGGER.warning(f"第三方系统账号[username={credentials.username}]拒绝密码登录")
+            raise NoAuthenticateException(message="用户名或密码错误")
         verified = verify_password(credentials.password, user.password)
         if not verified:
             error_message: str = "用户名或密码错误"
@@ -178,6 +222,8 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         :param user_in: 新增用户入参
         :return: 新建的用户实例
         """
+        if UserType.is_third_party(user_in.user_type):
+            raise ParameterException(message="第三方系统账号请使用专用接口创建")
         username = user_in.username
         if await self.model.filter(username=username).exists():
             error_message: str = f"新增用户信息失败, 记录[username={username}]已存在"
@@ -226,7 +272,10 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         if not user_ids:
             return []
         existing_ids: set = set(
-            await self.model.filter(id__in=user_ids).values_list("id", flat=True)
+            await self.model.filter(
+                id__in=user_ids,
+                user_type__not=UserType.THIRD_PARTY.value,
+            ).values_list("id", flat=True)
         )
         deleted_ids: List[int] = [user_id for user_id in user_ids if user_id in existing_ids]
         if not deleted_ids:
@@ -249,7 +298,15 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         :return: 更新后的用户实例
         """
         user_id: int = user_in.user_id
-        # 改密必须走专用接口：Pydantic 默认丢弃未知字段会让调用方误以为改成功，这里显式拒绝
+        if "user_type" in user_in.model_fields_set and UserType.is_third_party(user_in.user_type):
+            raise ParameterException(message="第三方系统账号请使用专用接口维护")
+        if await self.model.filter(
+                id=user_id,
+                user_type=UserType.THIRD_PARTY.value,
+        ).exists():
+            error_message: str = "第三方系统账号请使用专用接口维护"
+            LOGGER.warning(f"{error_message}, 关键字段: [user_id={user_id}]")
+            raise ParameterException(message=error_message)
         if "password" in user_in.model_fields_set:
             error_message: str = "不支持通过更新用户信息接口修改密码, 请使用修改密码接口"
             LOGGER.error(
@@ -326,6 +383,8 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         :return: 组合后的查询条件
         """
         q = Q()
+        if filters.get("user_type") is None:
+            q &= Q(user_type__not=UserType.THIRD_PARTY.value)
         for field, value in filters.items():
             if field == "state" or value is None or value == "":
                 continue
@@ -411,9 +470,17 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
 
         :param user_id: 用户ID
         :return: 不含密码的用户字典
-        :raises NoPermissionException: 目标用户为超级用户
+        :raises NoPermissionException: 目标用户为超级用户或第三方系统账号
         """
-        instance = await self.get_or_error(id=user_id)
+        instance = await self.model.filter(id=user_id).first()
+        if not instance:
+            error_message: str = f"查询用户信息失败, 记录[id={user_id}]不存在"
+            LOGGER.error(error_message)
+            raise NotFoundException(message=error_message)
+        if UserType.is_third_party(instance.user_type):
+            error_message: str = "第三方系统账号不支持重置密码, 请使用访问令牌重置"
+            LOGGER.warning(f"{error_message}, 关键字段: [user_id={user_id}]")
+            raise NoPermissionException(message=error_message)
         if instance.is_superuser:
             error_message: str = "不允许重置超级用户密码"
             LOGGER.error(error_message)

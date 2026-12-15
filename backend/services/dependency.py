@@ -6,7 +6,9 @@
 @Module  : dependency.py
 @DateTime: 2025/2/19 13:03
 """
+import hmac
 import re
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import List, Optional, Tuple, Dict
 
@@ -16,13 +18,30 @@ from tortoise.expressions import Q
 
 from backend.applications.base.models.role_model import Role
 from backend.applications.base.models.router_model import Router
+from backend.applications.user.models.accept_user_model import AcceptUser
 from backend.applications.user.models.user_model import User
 from backend.configure import LOGGER, PROJECT_CONFIG
-from backend.enums import BuiltinRoleCode
+from backend.enums import BuiltinRoleCode, UserType
 from backend.services import CTX_USER_ID, CTX_USERNAME
 
 # 认证必需声明：缺任一关键即视为非法令牌，避免无过期时间的长效凭证绕过
 REQUIRED_CLAIMS: tuple = ("exp", "user_id", "token_version")
+
+
+def _is_expired(expire_time: Optional[datetime]) -> bool:
+    """
+    判断数据库中的过期时间是否已到。
+
+    Tortoise 在 use_tz 打开时返回带时区时间，关闭时返回本地 naive 时间，两种形态分别与对应的当前时间比较，避免 naive/aware 直接比较抛异常。
+
+    :param expire_time: 过期时间，空值表示永久有效
+    :return: 已过期返回True
+    """
+    if expire_time is None:
+        return False
+    if expire_time.tzinfo is None:
+        return expire_time <= datetime.now()
+    return expire_time <= datetime.now(timezone.utc)
 
 
 class AuthControl:
@@ -52,6 +71,29 @@ class AuthControl:
                 raise HTTPException(status_code=401, detail="请求服务鉴权失败, 用户状态异常, 请联系管理员后重试")
             if int(decode_data["token_version"]) != user.token_version:
                 raise HTTPException(status_code=401, detail="请求服务鉴权过期, 请重新登录获取有效 Token 后进行访问")
+            if UserType.is_third_party(user.user_type):
+                # 第三方系统账号以元数据中的过期时间为准，JWT exp 仅承载远期占位
+                accept_user: Optional[AcceptUser] = await AcceptUser.filter(user_id=user.id).first()
+                if not accept_user:
+                    raise HTTPException(
+                        status_code=401,
+                        detail="请求服务鉴权失败, 第三方系统账号状态异常, 请联系管理员后重试",
+                    )
+                if not accept_user.token or not hmac.compare_digest(accept_user.token, token):
+                    raise HTTPException(
+                        status_code=401,
+                        detail="请求服务鉴权失败, 第三方系统访问令牌已失效, 请联系管理员后重试",
+                    )
+                if _is_expired(accept_user.expire_time):
+                    raise HTTPException(
+                        status_code=401,
+                        detail="请求服务鉴权过期, 第三方系统访问令牌已过期, 请联系管理员后重试",
+                    )
+                if user.is_superuser:
+                    raise HTTPException(
+                        status_code=401,
+                        detail="请求服务鉴权失败, 第三方系统账号状态异常, 请联系管理员后重试",
+                    )
             request.state.current_user = user
             CTX_USER_ID.set(int(user.id))
             CTX_USERNAME.set((user.username or "").strip())
@@ -169,8 +211,17 @@ async def load_request_roles(request: Request, user: User) -> List[Role]:
     return roles
 
 
+async def get_login_user(current_user: User = Depends(AuthControl.is_authed)) -> User:
+    """仅允许普通系统用户访问的接口守卫，第三方系统账号一律拒绝。"""
+    if UserType.is_third_party(current_user.user_type):
+        raise HTTPException(status_code=403, detail="第三方系统账号不支持该操作")
+    return current_user
+
+
 async def get_superuser(request: Request, current_user: User = Depends(AuthControl.is_authed)) -> User:
     """仅超管或管理员角色可调用的管理员专属接口守卫。"""
+    if UserType.is_third_party(current_user.user_type):
+        raise HTTPException(status_code=403, detail="第三方系统账号不支持该操作")
     if current_user.is_superuser:
         return current_user
     roles: List[Role] = await load_request_roles(request=request, user=current_user)
@@ -180,5 +231,6 @@ async def get_superuser(request: Request, current_user: User = Depends(AuthContr
 
 
 DependAuth = Depends(AuthControl.is_authed)
+DependLoginUser = Depends(get_login_user)
 DependPermission = Depends(PermissionControl.has_permission)
 DependSuperUser = Depends(get_superuser)

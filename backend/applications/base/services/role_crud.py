@@ -25,7 +25,7 @@ from backend.core.exceptions import DataAlreadyExistsException, ParameterExcepti
 from backend.enums import BuiltinRoleCode, DataScopeEnum, ResourceTag
 from backend.services.resource_policy import scope_covers
 
-# 角色对外序列化口径: 主键统一为 role_id(前端列表/表单/权限抽屉均按该字段取值)
+# 角色对外序列化口径: 主键统一为role_id；
 ROLE_REPLACE_FIELDS: Dict[str, str] = {"id": "role_id"}
 
 
@@ -443,12 +443,13 @@ class RoleCrud(ScaffoldCrud[Role, RoleCreate, RoleUpdate]):
         """
         if not targets:
             return
-        # krun_user_role 外键为级联删除，删角色会静默清空用户权限，批量删除同样需前置拦截
+
         role_map: Dict[int, Role] = {instance.id: instance for instance in targets}
         bound_role_ids: Set[int] = set()
         users = await User.filter(roles__id__in=list(role_map), state=0).prefetch_related("roles")
         for user in users:
             bound_role_ids.update(role.id for role in user.roles if role.id in role_map)
+
         if bound_role_ids:
             codes: List[str] = sorted(role_map[rid].code for rid in bound_role_ids)
             error_message: str = f"删除角色信息失败, 角色[code={codes}]已被用户绑定, 请先解除绑定后再删除"
@@ -469,8 +470,7 @@ class RoleCrud(ScaffoldCrud[Role, RoleCreate, RoleUpdate]):
             error_message: str = "删除角色信息失败, 管理员角色不允许删除"
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
-        # krun_user_role 的外键为级联删除，物理删除角色会顺带清掉绑定行并让在线用户
-        # 静默失去权限，因此必须前置拦截；软删用户的绑定不算引用，随角色删除一并清理
+
         user_count: int = await User.filter(roles__id=instance.id, state=0).count()
         if user_count > 0:
             error_message: str = (
@@ -478,6 +478,7 @@ class RoleCrud(ScaffoldCrud[Role, RoleCreate, RoleUpdate]):
             )
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
+
         await instance.delete()
         return instance
 

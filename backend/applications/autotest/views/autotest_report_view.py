@@ -23,7 +23,6 @@ from backend.applications.autotest.schemas.autotest_report_schema import (
     AutoTestReportScriptReportSelect,
     AutoTestReportBatchDelete,
 )
-from backend.applications.user.models.user_model import User
 from backend.configure import LOGGER
 from backend.core.exceptions import (
     NotFoundException,
@@ -43,18 +42,16 @@ from backend.services import DataScope, DependTagScope, DependSuperUser
 autotest_report = APIRouter()
 
 
-@autotest_report.post("/create", summary="新增报告", description="新增报告信息")
+@autotest_report.post("/create", summary="新增报告", description="新增报告信息", dependencies=[DependSuperUser])
 async def create_report(
         report_in: AutoTestReportCreate = Body(..., description="报告信息"),
         services: AutoTestServices = DependAutoTestServices,
-        _current_user: User = DependSuperUser,
 ):
     """
     新增报告：仅任务执行引擎或管理员可直调。
 
     :param report_in: 报告入参
     :param services: 自动化测试CRUD依赖聚合
-    :param _current_user: 当前用户，由DependSuperUser限定为管理员或任务执行引擎
     :return: 统一HTTP响应
     """
     try:
@@ -147,12 +144,11 @@ async def delete_reports(
         return FailureResponse(message=f"批量删除失败，异常描述: {str(e)}")
 
 
-@autotest_report.post("/update", summary="更新报告", description="根据id或code更新报告信息")
+@autotest_report.post("/update", summary="更新报告", description="根据id或code更新报告信息", dependencies=[DependSuperUser])
 async def update_report(
         report_in: AutoTestReportUpdate = Body(..., description="报告信息"),
         services: AutoTestServices = DependAutoTestServices,
         scope: DataScope = DependTagScope,
-        _current_user: User = DependSuperUser,
 ):
     """
     根据id或code更新报告：仅任务执行引擎或管理员可直调。
@@ -160,7 +156,6 @@ async def update_report(
     :param report_in: 报告入参
     :param services: 自动化测试CRUD依赖聚合
     :param scope: 数据权限上下文
-    :param _current_user: 当前用户，由DependSuperUser限定为管理员或任务执行引擎
     :return: 统一HTTP响应
     """
     try:
@@ -407,8 +402,11 @@ async def search_report_batch_scripts(
         return FailureResponse(message=f"查询失败，异常描述: {str(e)}")
 
 
-@autotest_report.post("/search_script_round_reports", summary="查询轮次执行明细",
-                      description="按批次与用例分页查询执行报告；round_no可选：传入时按轮次过滤，缺省时返回全部轮次明细")
+@autotest_report.post(
+    path="/search_script_round_reports",
+    summary="查询轮次执行明细",
+    description="按批次与用例分页查询执行报告；round_no可选：传入时按轮次过滤，缺省时返回全部轮次明细"
+)
 async def search_script_round_reports(
         report_in: AutoTestReportScriptReportSelect = Body(..., description="轮次明细查询条件"),
         services: AutoTestServices = DependAutoTestServices,

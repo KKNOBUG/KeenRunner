@@ -9,7 +9,7 @@
 import traceback
 from typing import Optional
 
-from fastapi import APIRouter, Body, Query, Depends
+from fastapi import APIRouter, Body, Query
 from tortoise.expressions import Q
 
 from backend.applications.autotest.dependencies import AutoTestServices, DependAutoTestServices
@@ -20,7 +20,6 @@ from backend.applications.autotest.schemas.autotest_detail_schema import (
     AutoTestDetailTreeSelect,
     AutoTestDetailBatchDelete,
 )
-from backend.applications.user.models.user_model import User
 from backend.configure import LOGGER
 from backend.core.exceptions import (
     NotFoundException,
@@ -40,18 +39,17 @@ from backend.services import DataScope, DependTagScope, DependSuperUser
 autotest_detail = APIRouter()
 
 
-@autotest_detail.post("/create", summary="新增明细", description="新增明细信息")
+# dependencies 是 FastAPI 的“路由级依赖”入口，核心用途是：在进入视图函数之前执行一组依赖，用于鉴权、权限校验、限流、资源存在性校验等副作用；依赖的返回值会被丢弃。
+@autotest_detail.post("/create", summary="新增明细", description="新增明细信息", dependencies=[DependSuperUser])
 async def create_step_detail(
         detail_in: AutoTestDetailCreate = Body(..., description="明细信息"),
         services: AutoTestServices = DependAutoTestServices,
-        _current_user: User = DependSuperUser,
 ):
     """
     新增明细：仅任务执行引擎或管理员可直调。
 
     :param detail_in: 明细入参
     :param services: 自动化测试CRUD依赖聚合
-    :param _current_user: 当前用户，由DependSuperUser限定为管理员或任务执行引擎
     :return: 统一HTTP响应
     """
     try:
@@ -151,12 +149,11 @@ async def delete_step_details(
         return FailureResponse(message=f"批量删除失败，异常描述: {e}")
 
 
-@autotest_detail.post("/update", summary="更新明细", description="根据id或code更新明细信息")
+@autotest_detail.post("/update", summary="更新明细", description="根据id或code更新明细信息", dependencies=[DependSuperUser])
 async def update_step_detail(
         detail_in: AutoTestDetailUpdate = Body(..., description="明细信息"),
         services: AutoTestServices = DependAutoTestServices,
         scope: DataScope = DependTagScope,
-        _current_user: User = DependSuperUser,
 ):
     """
     根据id或code更新明细信息：仅任务执行引擎或管理员可直调。
@@ -255,6 +252,7 @@ async def search_step_details(
 
     :param detail_in: 明细入参
     :param services: 自动化测试CRUD依赖聚合
+    :param scope: 数据权限上下文
     :return: 统一HTTP响应
     """
     try:
@@ -316,6 +314,7 @@ async def search_step_detail_tree(
 
     :param detail_in: 明细树入参
     :param services: 自动化测试CRUD依赖聚合
+    :param scope: 数据权限上下文
     :return: 统一HTTP响应(data为嵌套children树, children恒存在且无子时为空列表; total为明细总行数)
     """
     try:
