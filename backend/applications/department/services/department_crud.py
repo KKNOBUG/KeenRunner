@@ -23,8 +23,7 @@ from backend.applications.department.schemas.department_schema import (
     DepartmentUpdate,
 )
 from backend.applications.user.models.user_model import User
-from backend.configure import LOGGER
-from backend.configure.global_config import GlobalConfig
+from backend.configure import GLOBAL_CONFIG, LOGGER
 from backend.core.exceptions import DataAlreadyExistsException, NotFoundException, ParameterException
 
 # 部门对外序列化口径: 主键统一为dept_id；
@@ -279,8 +278,8 @@ class DepartmentCrud(ScaffoldCrud[Department, DepartmentCreate, DepartmentUpdate
                     "order": dept.order,
                     "parent_id": dept.parent_id,
                     "state": dept.state,
-                    "created_time": GlobalConfig.format_datetime(dept.created_time, formatter=GlobalConfig.DATETIME_FORMAT2),
-                    "updated_time": GlobalConfig.format_datetime(dept.updated_time, formatter=GlobalConfig.DATETIME_FORMAT2),
+                    "created_time": GLOBAL_CONFIG.format_datetime(dept.created_time, formatter=GLOBAL_CONFIG.DATETIME_FORMAT2),
+                    "updated_time": GLOBAL_CONFIG.format_datetime(dept.updated_time, formatter=GLOBAL_CONFIG.DATETIME_FORMAT2),
                     "created_user": dept.created_user,
                     "updated_user": dept.updated_user,
                     "children": build_tree(dept.id),  # 递归构建子部门

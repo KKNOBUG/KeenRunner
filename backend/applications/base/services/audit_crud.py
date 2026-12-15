@@ -16,8 +16,7 @@ from tortoise.functions import Count
 from backend.applications.base.models.audit_model import Audit
 from backend.applications.base.schemas.audit_schema import AuditCreate
 from backend.applications.base.services.scaffold import ScaffoldCrud
-from backend.configure import LOGGER
-from backend.configure.global_config import GlobalConfig
+from backend.configure import GLOBAL_CONFIG, LOGGER
 from backend.core.exceptions import ParameterException, NotFoundException
 from backend.enums import ResourceTag
 
@@ -118,7 +117,7 @@ class AuditCrud(ScaffoldCrud[Audit, AuditCreate, Any]):
             q &= Q(created_time__lte=end_time)
         elif apply_default_time_window:
             # 未传时间范围时默认只查最近N天，缩小扫描范围以命中created_time索引；需要全量历史时显式传入时间范围
-            default_start = (datetime.now() - timedelta(days=7)).strftime(GlobalConfig.DATETIME_FORMAT2)
+            default_start = (datetime.now() - timedelta(days=7)).strftime(GLOBAL_CONFIG.DATETIME_FORMAT2)
             q &= Q(created_time__gte=default_start)
 
         return q
