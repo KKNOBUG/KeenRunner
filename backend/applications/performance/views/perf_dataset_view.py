@@ -31,10 +31,13 @@ from backend.applications.performance.schemas.perf_dataset_schema import (
 )
 from backend.configure import LOGGER
 from backend.core.exceptions import (
-    NotFoundException,
     DataAlreadyExistsException,
-    ParameterException,
     DataBaseStorageException,
+    FileExtensionException,
+    FileTooManyException,
+    NotFoundException,
+    ParameterException,
+    UploadFileException,
 )
 from backend.core.responses import (
     SuccessResponse,
@@ -290,6 +293,8 @@ async def upload_perf_dataset(
         return NotFoundResponse(message=str(e.message))
     except ParameterException as e:
         return ParameterResponse(message=str(e.message))
+    except (UploadFileException, FileExtensionException, FileTooManyException) as e:
+        return BadReqResponse(message=str(e.message))
     except Exception as e:
         LOGGER.error(f"上传解析压测数据集文件失败，异常描述: {e}\n{traceback.format_exc()}")
         return BadReqResponse(message="暂时无法解析压测数据集文件，请稍后重试")

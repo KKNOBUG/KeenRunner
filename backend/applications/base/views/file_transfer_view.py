@@ -17,10 +17,20 @@ from starlette.responses import StreamingResponse
 
 from backend.common import FileUtils
 from backend.configure import LOGGER, PROJECT_CONFIG
+from backend.core.exceptions import (
+    FileExtensionException,
+    FileTooManyException,
+    NotFoundException,
+    ParameterException,
+    UploadFileException,
+)
 from backend.core.responses import (
+    FileExtensionResponse,
+    FileTooManyResponse,
     SuccessResponse,
     FailureResponse,
-    NotFoundResponse
+    NotFoundResponse,
+    ParameterResponse,
 )
 from backend.enums import FileSizeEum
 from backend.services.file_transfer import FileTransfer
@@ -71,6 +81,12 @@ async def upload_file(
             )
             return FailureResponse(message=error_message)
         return SuccessResponse(message="上传成功", data=detail)
+    except UploadFileException as e:
+        return FailureResponse(message=str(e.message))
+    except FileExtensionException as e:
+        return FileExtensionResponse(message=str(e.message))
+    except FileTooManyException as e:
+        return FileTooManyResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法上传文件，请稍后重试"
         LOGGER.error(
@@ -175,6 +191,10 @@ async def move_file(
     try:
         state: bool = FileUtils.move_directory(src_file_path, dst_file_path)
         return SuccessResponse(message="文件移动成功", data={"src_path": src_file_path, "dst_path": dst_file_path, "state": state})
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
     except Exception:
         error_message: str = "移动文件失败，请确认源文件是否存在、目标路径是否可用后重试"
         LOGGER.error(

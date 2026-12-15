@@ -247,6 +247,10 @@ async def get_user(
             if department_instance:
                 data["dept"] = await department_instance.to_dict(replace_fields={"id": "dept_id"})
         return SuccessResponse(message="查询成功", data=data, total=1)
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法查询用户信息，请稍后重试"
         LOGGER.error(
@@ -275,6 +279,8 @@ async def get_user_by_username(
             return NotFoundResponse(message=f"未找到[username={username}]的用户记录，请稍后重试")
         data: dict = await instance.to_dict(exclude_fields=["password"], replace_fields={"id": "user_id"})
         return SuccessResponse(message="查询成功", data=data, total=1)
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法查询用户信息，请稍后重试"
         LOGGER.error(
@@ -337,6 +343,8 @@ async def search_users(
             }
         )
         return SuccessResponse(message="查询成功", data=data, total=total)
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法查询用户信息，请稍后重试"
         LOGGER.error(
@@ -381,6 +389,8 @@ async def list_users(
             }
         )
         return SuccessResponse(message="查询成功", data=data, total=total)
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法查询用户信息，请稍后重试"
         LOGGER.error(
@@ -420,6 +430,8 @@ async def update_user_password(
             replace_fields={"id": "user_id"}
         )
         return SuccessResponse(message="更新成功", data=data, total=1)
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法更新用户密码，请稍后重试"
         LOGGER.error(
@@ -445,6 +457,8 @@ async def reset_password(
     try:
         data = await user_crud.reset_password(user_id)
         return SuccessResponse(message="重置成功", data=data, total=1)
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
     except NoPermissionException:
         raise
     except Exception:
@@ -483,6 +497,8 @@ async def logout(
         )
         LOGGER.info(f"用户[{current_user.username}]登出成功")
         return SuccessResponse(message="登出成功", data=data, total=1)
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法注销访问令牌，请稍后重试"
         LOGGER.error(
@@ -611,6 +627,8 @@ async def transfer_login(
             return FailureResponse(message="登录失败，请稍后重试")
         LOGGER.info(f"用户[{credentials.username}]登录成功")
         return SuccessResponse(message="登录成功", data=_build_login_payload(user))
+    except DataAlreadyExistsException:
+        return FailureResponse(message="登录失败, 用户已存在")
     except Exception:
         # 原始异常与口令信息只进日志，对外统一为可重试提示
         error_message: str = "登录失败，请稍后重试"
@@ -704,6 +722,8 @@ async def upload_avatar(
     avatar_path: str = f"/static/avatar/{user_id}/{filename}"
     try:
         await user_crud.update_avatar(user_id=user_id, avatar=avatar_path)
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法更新用户头像，请稍后重试"
         LOGGER.error(

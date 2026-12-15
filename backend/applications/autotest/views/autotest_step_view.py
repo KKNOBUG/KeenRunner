@@ -1026,6 +1026,8 @@ async def execute_step_tree(
                 return BadReqResponse(message=str(e.message))
             except NoPermissionException:  # 读范围校验失败需向上抛出，交由全局处理器返回403
                 raise
+            except DataBaseStorageException as e:
+                return DataBaseStorageResponse(message=str(e.message))
             except Exception as e:
                 error_message: str = (
                     f"执行步骤过程中发生异常，事务已回滚: "
@@ -1140,6 +1142,8 @@ async def execute_step_tree(
         return ParameterResponse(message=str(e.message))
     except NoPermissionException:  # 读范围校验失败需向上抛出，交由全局处理器返回403
         raise
+    except DataBaseStorageException as e:
+        return DataBaseStorageResponse(message=str(e.message))
     except Exception as e:
         LOGGER.error(f"执行或调试步骤树失败，异常描述: {e}\n{traceback.format_exc()}")
         return FailureResponse(message=f"执行或调试步骤树失败，异常描述: {e}")

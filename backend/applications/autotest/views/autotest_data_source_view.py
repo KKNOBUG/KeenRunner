@@ -17,7 +17,7 @@ from urllib.parse import quote
 
 import aiofiles.os as aos
 import pandas as pd
-from fastapi import APIRouter, UploadFile, File, Form, Body, Query, Depends
+from fastapi import APIRouter, UploadFile, File, Form, Body, Query
 from pydantic import ValidationError
 from starlette.responses import StreamingResponse
 from tortoise.expressions import Q
@@ -607,6 +607,8 @@ async def update_data_source_fields(
             await services.data_source_curd.update(id=instance.id, obj_in=updates)
         LOGGER.info(f"数据源[id={instance.id}]字段同步完成")
         return SuccessResponse(message="字段同步成功", data={"data_source_id": instance.id}, total=1)
+    except DataBaseStorageException as e:
+        return DataBaseStorageResponse(message=str(e.message))
     except NotFoundException as e:
         return NotFoundResponse(message=str(e.message))
     except ParameterException as e:
