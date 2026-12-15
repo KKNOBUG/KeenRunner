@@ -18,6 +18,7 @@ from tortoise.transactions import in_transaction
 from backend.applications.base.models.role_model import Role
 from backend.applications.base.schemas.token_schema import JWTPayload
 from backend.applications.department.models.dept_model import Department
+from backend.applications.department.services.department_crud import DepartmentCrud
 from backend.applications.user.models.accept_user_model import AcceptUser
 from backend.applications.user.models.user_model import User
 from backend.applications.user.schemas.accept_user_schema import (
@@ -77,16 +78,13 @@ class AcceptUserService:
             raise DataAlreadyExistsException(message=error_message)
 
         roles: List[Role] = await cls._load_roles(data.role_ids, use_default=True)
-        await cls._assert_dept(data.dept_id)
-
         expire_time: Optional[datetime] = cls._resolve_expire_time(data.expire_policy)
         user_data: Dict = data.model_dump(exclude={"description", "expire_policy", "role_ids"})
         user_data["username"] = username
         user_data["password"] = get_password_hash(password=data.password)
         user_data["user_type"] = UserType.THIRD_PARTY.value
         user_data["is_superuser"] = False
-        # 默认USER角色！！！
-        user_data["dept_id"] = data.dept_id
+        user_data["dept_id"] = await cls._resolve_dept(data.dept_id)
 
         try:
             async with in_transaction():
@@ -386,11 +384,12 @@ class AcceptUserService:
         if not unique_ids:
             if not use_default:
                 raise ParameterException(message="白名单用户至少需要绑定一个角色")
-            # 默认USER角色！！！
+            # 如果role_ids为空默认绑定USER角色
             default_role: Optional[Role] = await Role.filter(code=BuiltinRoleCode.USER.value).first()
             if not default_role:
                 raise ParameterException(message="未找到普通用户角色，请先初始化系统角色")
             return [default_role]
+        # 如果传了role_ids则去重后查询
         roles: List[Role] = await Role.filter(id__in=unique_ids)
         found_ids = {role.id for role in roles}
         missing_ids = [role_id for role_id in unique_ids if role_id not in found_ids]
@@ -399,6 +398,27 @@ class AcceptUserService:
         if any(role.code == BuiltinRoleCode.ADMIN.value for role in roles):
             raise ParameterException(message="白名单用户不允许绑定管理员角色")
         return roles
+
+    @classmethod
+    async def _resolve_dept(cls, dept_id: Optional[int]) -> int:
+        """
+        解析白名单用户所属部门，未指定时使用默认测试部门。
+
+        :param dept_id: 入参部门ID，空值表示使用默认部门
+        :return: 最终绑定的部门ID
+        :raises ParameterException: 指定部门不存在或已禁用
+        :raises NotFoundException: 默认部门不存在
+        """
+        if dept_id is not None:
+            await cls._assert_dept(dept_id)
+            return dept_id
+
+        default_dept: Optional[Department] = await DepartmentCrud().get_by_code(
+            code="AUTOTEST_DEPT",
+            name="技术测试团队",
+            on_error=True,
+        )
+        return default_dept.id
 
     @classmethod
     async def _assert_dept(cls, dept_id: Optional[int]) -> None:
