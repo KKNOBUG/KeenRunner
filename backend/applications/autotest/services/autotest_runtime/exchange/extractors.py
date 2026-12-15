@@ -9,14 +9,18 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Callable, Dict, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from xml.etree import ElementTree
 
+import orjson
 from jsonpath_ng import parse as jsonpath_parse
 
 from backend.applications.autotest.services.autotest_runtime.context import ExchangeContext
 from backend.applications.autotest.services.autotest_runtime.util_kv import KvUtils
 from backend.common.xpath_utils import XPathUtils
+
+# 二段式JSONPath分隔符：第一段定位外层字段，第二段在该字段内部的JSON继续定位
+JSON_STAGE_SEPARATOR: str = "@JSON@"
 
 
 class Extractors:
@@ -236,16 +240,117 @@ class Extractors:
         return "".join(parts)
 
     @classmethod
+    def _find_json_path_values(cls, *, data: Any, expr: str) -> List[Any]:
+        """
+        按JSONPath查找全部匹配值，非ASCII键名解析失败时改写后重试。
+
+        :param data: 待查找的JSON对象(dict/list)
+        :param expr: 以$开头的JSONPath表达式
+        :return: 命中值列表，未命中为空列表
+        :raises ValueError: 表达式解析失败
+        """
+        # jsonpath-ng词法器仅接受ASCII字母/下划线，中文等非ASCII键名（如 $.部门名称）
+        # 在词法阶段即被拒绝；改写为['键名']后重试，仍失败按原错误抛出
+        try:
+            json_path_expr = jsonpath_parse(expr)
+        except Exception as first_error:
+            try:
+                json_path_expr = jsonpath_parse(cls._quote_non_ascii_identifiers(expr))
+            except Exception:
+                raise ValueError(f"【JSONPath表达式】执行失败, {first_error}") from first_error
+        return [match.value for match in json_path_expr.find(data)]
+
+    @classmethod
+    def _split_json_stage_expr(cls, expr: str) -> Tuple[str, Optional[str]]:
+        """
+        拆分二段式JSONPath表达式，字符串字面量内的分隔符不参与拆分。
+
+        :param expr: 原始JSONPath表达式，可含outer@JSON@inner两段形式
+        :return: (第一段表达式, 第二段表达式)；单段表达式第二段为None
+        :raises ValueError: 分隔符多于一个、两侧表达式为空
+        """
+        # 引号状态机逐字符扫描，避免过滤器中的字符串字面量（如 [?(@.name=='a@JSON@b')]）被误拆
+        segments: List[str] = []
+        quote: str = ""
+        escaped: bool = False
+        start: int = 0
+        index: int = 0
+        while index < len(expr):
+            char = expr[index]
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif quote:
+                if char == quote:
+                    quote = ""
+            elif char in ("'", '"'):
+                quote = char
+            elif expr.startswith(JSON_STAGE_SEPARATOR, index):
+                segments.append(expr[start:index])
+                index += len(JSON_STAGE_SEPARATOR)
+                start = index
+                continue
+            index += 1
+        segments.append(expr[start:])
+        if len(segments) == 1:
+            return expr, None
+        if len(segments) > 2:
+            raise ValueError(
+                f"【JSONPath表达式】二段式写法仅支持一个{JSON_STAGE_SEPARATOR}分隔符, "
+                f"当前出现{len(segments) - 1}个"
+            )
+        outer_expr: str = segments[0].strip()
+        inner_expr: str = segments[1].strip()
+        if not outer_expr or not inner_expr:
+            raise ValueError(f"【JSONPath表达式】二段式写法{JSON_STAGE_SEPARATOR}两侧表达式不允许为空")
+        # 第二段允许省略$.前缀（与数据源报文替换口径一致），缺失时补齐
+        if not inner_expr.startswith("$"):
+            inner_expr = "$." + inner_expr
+        return outer_expr, inner_expr
+
+    @staticmethod
+    def _resolve_json_stage_data(value: Any, *, outer_expr: str) -> Union[dict, list]:
+        """
+        将第一段取值转换为第二段JSONPath的查找数据。
+
+        :param value: 第一段JSONPath取到的值
+        :param outer_expr: 第一段表达式，仅用于错误文案
+        :return: 解析后的dict或list
+        :raises ValueError: 取值不是JSON字符串、JSON解析失败或类型不支持
+        """
+        # 外层字段常以字符串承载转义JSON，解析后交给第二段；本身是对象/数组时直接作为第二段数据
+        if isinstance(value, str):
+            text = value.strip()
+            if not text.startswith(("{", "[")):
+                raise ValueError(
+                    f"【JSONPath表达式】第一段[{outer_expr}]的取值不是JSON字符串, 无法执行第二段"
+                )
+            try:
+                return orjson.loads(text)
+            except orjson.JSONDecodeError as e:
+                raise ValueError(
+                    f"【JSONPath表达式】第一段[{outer_expr}]的取值不是有效JSON, 错误描述: {e}"
+                ) from e
+        if isinstance(value, (dict, list)):
+            return value
+        raise ValueError(
+            f"【JSONPath表达式】第一段[{outer_expr}]的取值类型为{type(value).__name__}, "
+            f"二段式提取仅支持JSON字符串、对象或数组"
+        )
+
+    @classmethod
     def _resolve_json_path(cls, data: Any, expr: str) -> Any:
         """
-        使用JSONPath表达式从data中取值，支持标准JSONPath。
+        使用JSONPath表达式从data中取值，支持标准单段与outer@JSON@inner二段式写法。
 
         :param data: 待取值的对象(dict/list或嵌套结构)
-        :param expr: 非空字符串，合法JSONPath表达式(如$.a.b、$.data[0].id、$.items[*].id)
+        :param expr: 非空字符串，单段如$.a.b、$.data[0].id；二段式如$.payload@JSON@$.name
         :return: 单匹配时返回该值，多匹配时返回值的列表
+        :raises ValueError: 表达式非法、分段不完整、任一段未匹配或第一段取值无法参与第二段查找
         """
-        # 表达式必须以$开头；单匹配返回该值，多匹配返回值的列表；中文等非ASCII键名
-        # 会被改写为['键名']后重试解析
+        # 单段：单匹配返回该值，多匹配返回值的列表；二段式：第一段必须唯一命中，
+        # 取值为JSON字符串时解析后交给第二段，为对象/数组时直接作为第二段数据源
         expr = str(expr).strip()
         if not expr:
             raise ValueError(f"【JSONPath表达式】必须是非空字符串")
@@ -254,20 +359,29 @@ class Extractors:
         if data is None:
             raise ValueError(f"【JSONPath表达式】数据源不允许为空")
 
-        try:
-            json_path_expr = jsonpath_parse(expr)
-        except Exception as first_error:
-            # 中文等非ASCII键名被jsonpath-ng词法器拒绝时，改写为['键名']后重试；仍失败按原错误抛出
-            try:
-                json_path_expr = jsonpath_parse(cls._quote_non_ascii_identifiers(expr))
-            except Exception:
-                raise ValueError(f"【JSONPath表达式】执行失败, {first_error}") from first_error
+        outer_expr, inner_expr = cls._split_json_stage_expr(expr)
+        if inner_expr is None:
+            values = cls._find_json_path_values(data=data, expr=expr)
+            if not values:
+                raise ValueError(f"【JSONPath表达式】匹配失败, 请检查数据源是否包含表达式")
+            return values[0] if len(values) == 1 else values
 
-        json_path_matches = json_path_expr.find(data)
-        if not json_path_matches:
-            raise ValueError(f"【JSONPath表达式】匹配失败, 请检查数据源是否包含表达式")
-
-        values = [match.value for match in json_path_matches]
+        outer_values = cls._find_json_path_values(data=data, expr=outer_expr)
+        if not outer_values:
+            raise ValueError(
+                f"【JSONPath表达式】第一段[{outer_expr}]匹配失败, 请检查数据源是否包含该字段"
+            )
+        if len(outer_values) > 1:
+            raise ValueError(
+                f"【JSONPath表达式】第一段[{outer_expr}]命中{len(outer_values)}个值, "
+                f"二段式写法要求第一段唯一命中"
+            )
+        inner_data = cls._resolve_json_stage_data(value=outer_values[0], outer_expr=outer_expr)
+        values = cls._find_json_path_values(data=inner_data, expr=inner_expr)
+        if not values:
+            raise ValueError(
+                f"【JSONPath表达式】第二段[{inner_expr}]匹配失败, 请检查第一段字段内是否包含该路径"
+            )
         return values[0] if len(values) == 1 else values
 
     @classmethod

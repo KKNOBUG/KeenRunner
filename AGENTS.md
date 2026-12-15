@@ -137,7 +137,7 @@ views/autotest_task_view.py (/autotest/task/run)
 - `sandbox.py`：Python 受限执行沙箱
 - `results.py` / `util_kv.py`：结果与键值工具
 - `datagram/`：报文替换（json/xml）、差异对比、值适配
-- `exchange/`：提取/断言管线（extractors、assert_compare、pipeline）
+- `exchange/`：提取/断言管线（extractors、assert_compare、pipeline）；JSON侧（请求/响应/Headers/Cookies/Form-Data/变量池）提取与断言支持 `outer@JSON@inner` 二段式（第一段须唯一命中，取值为JSON字符串或对象/数组，第二段可省略`$.`），与数据源报文替换同口径，压测引擎副本 `request_executor.resolve_json_path` 尚未接入
 - `placeholders/`：占位符解析（arithmetic、functions、resolver）
 - `validation/`：执行器字段/步骤树/变量流校验
 
