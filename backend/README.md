@@ -358,7 +358,7 @@ celery -A celery_scheduler.celery_worker beat --loglevel=info --scheduler=redbea
 | 行为 | 动词 |
 |------|------|
 | 新增 | `create`、`add`、`copy`、`duplicate`、`generate`、`register` |
-| 更新 | `update`、`save`、`move`、`pin`、`bind`、`unbind`、`transfer`、`authorized`、`reset`、`assign`、`enable`、`disable` |
+| 更新 | `update`、`save`、`move`、`pin`、`bind`、`unbind`、`transfer`、`authorized`、`reset`、`renew`、`assign`、`enable`、`disable` |
 | 删除 | `delete`、`deletes`（批量）、`remove`、`clear`、`logout`、`revoke` |
 | 上传 | `upload`、`import`、`parse` |
 | 下载 | `download`、`export` |

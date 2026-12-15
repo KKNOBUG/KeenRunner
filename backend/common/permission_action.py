@@ -51,6 +51,7 @@ VERB_ACTIONS: Dict[str, str] = {
     "transfer": ACTION_UPDATE,
     "authorized": ACTION_UPDATE,
     "reset": ACTION_UPDATE,
+    "renew": ACTION_UPDATE,
     "assign": ACTION_UPDATE,
     "enable": ACTION_UPDATE,
     "disable": ACTION_UPDATE,

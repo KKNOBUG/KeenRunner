@@ -7,6 +7,7 @@
 @DateTime: 2026/12/14
 """
 import traceback
+from typing import Optional
 
 from fastapi import APIRouter, Body, Query
 
@@ -17,7 +18,7 @@ from backend.applications.user.schemas.accept_user_schema import (
     AcceptUserCreate,
     AcceptUserSelect,
     AcceptUserTokenOut,
-    AcceptUserTokenReset,
+    AcceptUserTokenRenew,
     AcceptUserTokenRevoke,
     AcceptUserUpdate,
 )
@@ -25,14 +26,12 @@ from backend.applications.user.services.accept_user_service import AcceptUserSer
 from backend.configure import GLOBAL_CONFIG, LOGGER
 from backend.core.exceptions import (
     DataAlreadyExistsException,
-    DataBaseStorageException,
     NoPermissionException,
     NotFoundException,
     ParameterException,
 )
 from backend.core.responses import (
     DataAlreadyExistsResponse,
-    DataBaseStorageResponse,
     FailureResponse,
     NotFoundResponse,
     ParameterResponse,
@@ -53,7 +52,6 @@ def _build_token_out(accept_user: AcceptUser, user: User, token: str) -> dict:
     :return: 令牌签发响应字典
     """
     return AcceptUserTokenOut(
-        accept_user_id=accept_user.id,
         user_id=user.id,
         username=user.username,
         alias=user.alias,
@@ -87,8 +85,6 @@ async def create_accept_user(
         return ParameterResponse(message=str(e.message))
     except NoPermissionException:
         raise
-    except DataBaseStorageException as e:
-        return DataBaseStorageResponse(message=str(e.message))
     except Exception:
         error_message: str = "暂时无法新增白名单用户，请稍后重试"
         LOGGER.error(
@@ -126,28 +122,32 @@ async def search_accept_users(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/get", summary="查询白名单用户", description="根据ID查询白名单用户详情")
+@accept_user_secure.post("/accept/get", summary="查询白名单用户", description="根据用户ID或账号查询白名单用户详情")
 async def get_accept_user(
-        accept_user_id: int = Query(..., description="白名单用户ID"),
+        user_id: Optional[int] = Query(default=None, description="系统用户ID"),
+        username: Optional[str] = Query(default=None, description="白名单用户账号"),
 ):
     """
     查询单个白名单用户详情。
 
-    :param accept_user_id: 白名单用户ID
+    :param user_id: 系统用户ID
+    :param username: 白名单用户账号
     :return: 统一响应，data 为账号详情
     """
     try:
-        data = await AcceptUserService.get_accept_user(accept_user_id=accept_user_id)
+        data = await AcceptUserService.get_accept_user(user_id=user_id, username=username)
         return SuccessResponse(message="查询成功", data=data, total=1)
     except NotFoundException as e:
         return NotFoundResponse(message=str(e.message))
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
     except NoPermissionException:
         raise
     except Exception:
         error_message: str = "暂时无法查询白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
-            f"关键字段: [accept_user_id={accept_user_id}]\n"
+            f"关键字段: [user_id={user_id}, username={username}]\n"
             f"异常回溯: {traceback.format_exc()}"
         )
         return FailureResponse(message=error_message)
@@ -177,28 +177,25 @@ async def update_accept_user(
         error_message: str = "暂时无法更新白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
-            f"关键字段: [accept_user_id={accept_in.accept_user_id}]\n"
+            f"关键字段: [user_id={accept_in.user_id}, username={accept_in.username}]\n"
             f"异常回溯: {traceback.format_exc()}"
         )
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/token_reset", summary="重置白名单用户访问令牌", description="重置白名单用户的访问令牌并吊销旧令牌")
-async def reset_accept_user_token(
-        accept_in: AcceptUserTokenReset = Body(..., description="白名单用户令牌重置信息"),
+@accept_user_secure.post("/accept/token_renew", summary="续签白名单用户访问令牌有效期", description="续签白名单用户访问令牌有效期")
+async def renew_accept_user_token(
+        accept_in: AcceptUserTokenRenew = Body(..., description="白名单用户令牌续签信息"),
 ):
     """
-    重置白名单用户的访问令牌。
+    续签白名单用户的访问令牌有效期。
 
-    :param accept_in: 令牌重置入参
-    :return: 统一响应，data 含新明文访问令牌
+    :param accept_in: 令牌续签入参，user_id 或 username 至少提供一个
+    :return: 统一响应，data 含续签后的有效期与当前访问令牌
     """
     try:
-        accept_user, user, token = await AcceptUserService.reset_token(
-            accept_user_id=accept_in.accept_user_id,
-            expire_policy=accept_in.expire_policy,
-        )
-        return SuccessResponse(message="重置成功", data=_build_token_out(accept_user, user, token), total=1)
+        accept_user, user, token = await AcceptUserService.renew_token(accept_in)
+        return SuccessResponse(message="续签成功", data=_build_token_out(accept_user, user, token), total=1)
     except NotFoundException as e:
         return NotFoundResponse(message=str(e.message))
     except ParameterException as e:
@@ -206,10 +203,10 @@ async def reset_accept_user_token(
     except NoPermissionException:
         raise
     except Exception:
-        error_message: str = "暂时无法重置白名单用户访问令牌，请稍后重试"
+        error_message: str = "暂时无法续签白名单用户访问令牌，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
-            f"关键字段: [accept_user_id={accept_in.accept_user_id}]\n"
+            f"关键字段: [user_id={accept_in.user_id}, username={accept_in.username}]\n"
             f"异常回溯: {traceback.format_exc()}"
         )
         return FailureResponse(message=error_message)
@@ -226,7 +223,7 @@ async def revoke_accept_user_token(
     :return: 统一响应，data 为注销后的账号信息
     """
     try:
-        accept_user, user = await AcceptUserService.revoke_token(accept_user_id=accept_in.accept_user_id)
+        accept_user, user = await AcceptUserService.revoke_token(accept_in)
         data = await AcceptUserService.serialize(accept_user, user)
         return SuccessResponse(message="注销成功", data=data, total=1)
     except NotFoundException as e:
@@ -237,64 +234,70 @@ async def revoke_accept_user_token(
         error_message: str = "暂时无法注销白名单用户访问令牌，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
-            f"关键字段: [accept_user_id={accept_in.accept_user_id}]\n"
+            f"关键字段: [user_id={accept_in.user_id}, username={accept_in.username}]\n"
             f"异常回溯: {traceback.format_exc()}"
         )
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/delete", summary="删除白名单用户", description="根据ID软删除白名单用户并吊销访问令牌")
+@accept_user_secure.post("/accept/delete", summary="删除白名单用户", description="根据用户ID或账号软删除白名单用户并吊销访问令牌")
 async def delete_accept_user(
-        accept_user_id: int = Query(..., description="白名单用户ID"),
+        user_id: Optional[int] = Query(default=None, description="系统用户ID"),
+        username: Optional[str] = Query(default=None, description="白名单用户账号"),
 ):
     """
     软删除单个白名单用户。
 
-    :param accept_user_id: 白名单用户ID
+    :param user_id: 系统用户ID
+    :param username: 白名单用户账号
     :return: 统一响应，data 为删除后的账号信息
     """
     try:
-        accept_user, user = await AcceptUserService.delete_accept_user(accept_user_id=accept_user_id)
+        accept_user, user = await AcceptUserService.delete_accept_user(user_id=user_id, username=username)
         data = await AcceptUserService.serialize(accept_user, user)
         return SuccessResponse(message="删除成功", data=data, total=1)
     except NotFoundException as e:
         return NotFoundResponse(message=str(e.message))
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
     except NoPermissionException:
         raise
     except Exception:
         error_message: str = "暂时无法删除白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
-            f"关键字段: [accept_user_id={accept_user_id}]\n"
+            f"关键字段: [user_id={user_id}, username={username}]\n"
             f"异常回溯: {traceback.format_exc()}"
         )
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/deletes", summary="批量删除白名单用户", description="根据ID列表批量软删除白名单用户并吊销访问令牌")
+@accept_user_secure.post("/accept/deletes", summary="批量删除白名单用户", description="根据用户ID或账号列表批量软删除白名单用户并吊销访问令牌")
 async def delete_accept_users(
-        accept_in: AcceptUserBatchDelete = Body(..., description="白名单用户ID列表"),
+        accept_in: AcceptUserBatchDelete = Body(..., description="白名单用户删除条件"),
 ):
     """
     批量软删除白名单用户。
 
-    :param accept_in: 批量删除入参
-    :return: 统一响应，data 中 deleted 为实际删除的账号ID列表
+    :param accept_in: 批量删除入参，user_ids 或 usernames 至少提供一个
+    :return: 统一响应，data 中 deleted 为实际删除的系统用户ID列表
     """
     try:
-        deleted_ids = await AcceptUserService.delete_accept_users(accept_in.accept_user_ids or [])
+        deleted_ids = await AcceptUserService.delete_accept_users(accept_in)
         return SuccessResponse(
             message="批量删除成功",
             data={"deleted": deleted_ids},
             total=len(deleted_ids),
         )
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
     except NoPermissionException:
         raise
     except Exception:
         error_message: str = "暂时无法批量删除白名单用户，请稍后重试"
         LOGGER.error(
             f"{error_message}, "
-            f"关键字段: [accept_user_ids={accept_in.accept_user_ids}]\n"
+            f"关键字段: [user_ids={accept_in.user_ids}, usernames={accept_in.usernames}]\n"
             f"异常回溯: {traceback.format_exc()}"
         )
         return FailureResponse(message=error_message)

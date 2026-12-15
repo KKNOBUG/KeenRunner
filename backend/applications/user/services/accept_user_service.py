@@ -12,25 +12,28 @@ from typing import Dict, List, Optional, Tuple, Union
 
 from dateutil.relativedelta import relativedelta
 from tortoise.exceptions import IntegrityError
-from tortoise.expressions import F
+from tortoise.expressions import F, Q, Subquery
 from tortoise.transactions import in_transaction
 
 from backend.applications.base.models.role_model import Role
 from backend.applications.base.schemas.token_schema import JWTPayload
+from backend.applications.base.services.scaffold import ScaffoldCrud
 from backend.applications.department.models.dept_model import Department
 from backend.applications.department.services.department_crud import DepartmentCrud
 from backend.applications.user.models.accept_user_model import AcceptUser
 from backend.applications.user.models.user_model import User
 from backend.applications.user.schemas.accept_user_schema import (
+    AcceptUserBatchDelete,
     AcceptUserCreate,
     AcceptUserSelect,
+    AcceptUserTokenRenew,
+    AcceptUserTokenRevoke,
     AcceptUserUpdate,
 )
 from backend.applications.user.services.user_crud import UserCrud
 from backend.configure import GLOBAL_CONFIG, LOGGER
 from backend.core.exceptions import (
     DataAlreadyExistsException,
-    DataBaseStorageException,
     NotFoundException,
     ParameterException,
 )
@@ -102,82 +105,107 @@ class AcceptUserService:
             error_message: str = f"新增失败, 白名单用户[{username}]已存在"
             LOGGER.error(f"{error_message}\n{traceback.format_exc()}")
             raise DataAlreadyExistsException(message=error_message) from e
-        except Exception as e:
-            error_message: str = "暂时无法新增白名单用户，请稍后重试"
-            LOGGER.error(
-                f"{error_message}, "
-                f"关键字段: [username={username}]\n{traceback.format_exc()}"
-            )
-            raise DataBaseStorageException(message=error_message) from e
 
         LOGGER.info(f"白名单用户[{username}]创建成功, user_id={user.id}")
         return accept_user, user, token
 
     @classmethod
-    async def reset_token(
-            cls,
-            accept_user_id: int,
-            expire_policy: Optional[WhiteListTokenExpirePolicy] = None,
-    ) -> Tuple[AcceptUser, User, str]:
+    async def _resolve_user(cls, user_id: Optional[int], username: Optional[str]) -> User:
         """
-        重置白名单用户的访问令牌并吊销旧令牌。
+        按系统用户ID或白名单账号定位白名单用户。
 
-        :param accept_user_id: 白名单用户ID
-        :param expire_policy: 新的有效期策略，不传沿用原策略
-        :return: 元数据、关联用户与新明文访问令牌
-        :raises NotFoundException: 账号不存在
-        :raises ParameterException: 账号已禁用
+        :param user_id: 系统用户ID
+        :param username: 白名单用户账号
+        :return: 白名单用户实例
+        :raises NotFoundException: 用户不存在或不是白名单用户
         """
-        accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=accept_user_id).first()
-        if not accept_user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
-        user: Optional[User] = await User.filter(
-            id=accept_user.user_id,
-            user_type=UserType.THIRD_PARTY.value,
-        ).first()
+        if user_id is None and not (username or "").strip():
+            raise ParameterException(message="参数[user_id, username]至少提供一个")
+        query = User.filter(user_type=UserType.THIRD_PARTY.value)
+        if user_id is not None:
+            query = query.filter(id=user_id)
+        if username:
+            query = query.filter(username=str(username).strip().upper())
+        user: Optional[User] = await query.first()
         if not user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
-        if user.state == 1:
-            raise ParameterException(message="重置失败, 白名单用户已禁用，请先启用后再重置")
-
-        policy: WhiteListTokenExpirePolicy = expire_policy or accept_user.expire_policy
-        async with in_transaction():
-            user.token_version += 1
-            await user.save(update_fields=["token_version"])
-            accept_user.expire_policy = policy
-            accept_user.expire_time = cls._resolve_expire_time(policy)
-            token: str = cls._issue_token(user)
-            accept_user.token = token
-            await accept_user.save(update_fields=["expire_policy", "expire_time", "token"])
-
-        LOGGER.info(f"白名单用户[id={accept_user.id}]访问令牌重置成功, user_id={user.id}")
-        return accept_user, user, token
+            raise NotFoundException(message="未找到对应的白名单用户记录，请稍后重试")
+        return user
 
     @classmethod
-    async def revoke_token(cls, accept_user_id: int) -> Tuple[AcceptUser, User]:
+    async def _load_target(
+            cls,
+            user_id: Optional[int] = None,
+            username: Optional[str] = None,
+    ) -> Tuple[User, AcceptUser]:
         """
-        一键注销白名单用户的当前访问令牌。
+        定位白名单用户及其令牌元数据。
 
-        :param accept_user_id: 白名单用户ID
-        :return: 元数据与关联用户
-        :raises NotFoundException: 账号不存在
+        :param user_id: 系统用户ID
+        :param username: 白名单用户账号
+        :return: 用户实例与元数据实例
+        :raises NotFoundException: 用户或元数据不存在
         """
-        accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=accept_user_id).first()
+        user: User = await cls._resolve_user(user_id, username)
+        accept_user: Optional[AcceptUser] = await AcceptUser.filter(user_id=user.id).first()
         if not accept_user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
-        user: Optional[User] = await User.filter(
-            id=accept_user.user_id,
-            user_type=UserType.THIRD_PARTY.value,
-        ).first()
-        if not user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
+            raise NotFoundException(message="未找到对应的白名单用户记录，请稍后重试")
+        return user, accept_user
 
+    @classmethod
+    async def _offline(cls, user: User, accept_user: AcceptUser, disable: bool) -> None:
+        """
+        吊销访问令牌并按需软删除账号。
+
+        :param user: 白名单用户实例
+        :param accept_user: 令牌元数据实例
+        :param disable: 是否同时软删除账号
+        :return: None
+        """
+        user_fields: List[str] = ["token_version"]
+        user.token_version += 1
+        if disable:
+            user.state = 1
+            user_fields.append("state")
         async with in_transaction():
-            user.token_version += 1
-            await user.save(update_fields=["token_version"])
+            await user.save(update_fields=user_fields)
             accept_user.token = None
             await accept_user.save(update_fields=["token"])
 
+    @classmethod
+    async def renew_token(cls, data: AcceptUserTokenRenew) -> Tuple[AcceptUser, User, str]:
+        """
+        续签白名单用户的访问令牌有效期，不改动原令牌。
+
+        :param data: 续签入参，user_id 或 username 至少提供一个
+        :return: 元数据、关联用户与当前访问令牌
+        :raises NotFoundException: 账号不存在
+        :raises ParameterException: 账号已禁用或当前无有效访问令牌
+        """
+        user, accept_user = await cls._load_target(data.user_id, data.username)
+        if user.state == 1:
+            raise ParameterException(message="续签失败, 白名单用户已禁用，请先启用后再续签")
+        if not accept_user.token:
+            raise ParameterException(message="续签失败, 当前无有效访问令牌")
+
+        policy: WhiteListTokenExpirePolicy = data.expire_policy or accept_user.expire_policy
+        accept_user.expire_policy = policy
+        accept_user.expire_time = cls._resolve_expire_time(policy)
+        await accept_user.save(update_fields=["expire_policy", "expire_time"])
+
+        LOGGER.info(f"白名单用户[id={accept_user.id}]访问令牌续签成功, user_id={user.id}")
+        return accept_user, user, accept_user.token
+
+    @classmethod
+    async def revoke_token(cls, data: AcceptUserTokenRevoke) -> Tuple[AcceptUser, User]:
+        """
+        一键注销白名单用户的当前访问令牌。
+
+        :param data: 注销入参，user_id 或 username 至少提供一个
+        :return: 元数据与关联用户
+        :raises NotFoundException: 账号不存在
+        """
+        user, accept_user = await cls._load_target(data.user_id, data.username)
+        await cls._offline(user, accept_user, disable=False)
         LOGGER.info(f"白名单用户[id={accept_user.id}]访问令牌注销成功, user_id={user.id}")
         return accept_user, user
 
@@ -191,16 +219,7 @@ class AcceptUserService:
         :raises NotFoundException: 账号不存在
         :raises ParameterException: 角色、部门或字段非法
         """
-        accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=data.accept_user_id).first()
-        if not accept_user:
-            raise NotFoundException(message=f"未找到[id={data.accept_user_id}]的白名单用户记录，请稍后重试")
-        user: Optional[User] = await User.filter(
-            id=accept_user.user_id,
-            user_type=UserType.THIRD_PARTY.value,
-        ).first()
-        if not user:
-            raise NotFoundException(message=f"未找到[id={data.accept_user_id}]的白名单用户记录，请稍后重试")
-
+        user, accept_user = await cls._load_target(data.user_id, data.username)
         fields_set = data.model_fields_set
         roles: Optional[List[Role]] = None
         if "role_ids" in fields_set:
@@ -238,70 +257,64 @@ class AcceptUserService:
             if "description" in fields_set:
                 accept_user.description = data.description
                 meta_fields.append("description")
-            if "expire_policy" in fields_set and data.expire_policy is not None:
-                accept_user.expire_policy = data.expire_policy
-                accept_user.expire_time = cls._resolve_expire_time(data.expire_policy)
-                meta_fields.extend(["expire_policy", "expire_time"])
             if meta_fields:
                 await accept_user.save(update_fields=meta_fields)
 
         return accept_user, user
 
     @classmethod
-    async def delete_accept_user(cls, accept_user_id: int) -> Tuple[AcceptUser, User]:
+    async def delete_accept_user(
+            cls,
+            user_id: Optional[int] = None,
+            username: Optional[str] = None,
+    ) -> Tuple[AcceptUser, User]:
         """
         软删除白名单用户并吊销其全部访问令牌。
 
-        :param accept_user_id: 白名单用户ID
+        :param user_id: 系统用户ID
+        :param username: 白名单用户账号
         :return: 元数据与关联用户
         :raises NotFoundException: 账号不存在
         """
-        accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=accept_user_id).first()
-        if not accept_user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
-        user: Optional[User] = await User.filter(
-            id=accept_user.user_id,
-            user_type=UserType.THIRD_PARTY.value,
-        ).first()
-        if not user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
-
-        async with in_transaction():
-            user.state = 1
-            user.token_version += 1
-            await user.save(update_fields=["state", "token_version"])
-            accept_user.token = None
-            await accept_user.save(update_fields=["token"])
-
+        user, accept_user = await cls._load_target(user_id, username)
+        await cls._offline(user, accept_user, disable=True)
         LOGGER.info(f"白名单用户[id={accept_user.id}]删除成功, user_id={user.id}")
         return accept_user, user
 
     @classmethod
-    async def delete_accept_users(cls, accept_user_ids: List[int]) -> List[int]:
+    async def delete_accept_users(cls, data: AcceptUserBatchDelete) -> List[int]:
         """
         批量软删除白名单用户并吊销其全部访问令牌。
 
-        :param accept_user_ids: 白名单用户ID列表
-        :return: 实际删除的白名单用户ID列表
+        :param data: 批量删除入参，user_ids 或 usernames 至少提供一个
+        :return: 实际删除的系统用户ID列表
         """
-        unique_ids: List[int] = list(dict.fromkeys(accept_user_ids or []))
-        if not unique_ids:
-            return []
-        accept_users: List[AcceptUser] = await AcceptUser.filter(id__in=unique_ids).all()
-        user_ids: List[int] = [instance.user_id for instance in accept_users]
-        if not user_ids:
+        user_ids: List[int] = list(dict.fromkeys(data.user_ids or []))
+        usernames: List[str] = list(dict.fromkeys(
+            str(name).strip().upper() for name in (data.usernames or []) if str(name).strip()
+        ))
+        if not user_ids and not usernames:
+            raise ParameterException(message="参数[user_ids, usernames]至少提供一个")
+
+        identity_q = Q()
+        if user_ids:
+            identity_q |= Q(id__in=user_ids)
+        if usernames:
+            identity_q |= Q(username__in=usernames)
+        users: List[User] = await User.filter(
+            identity_q,
+            user_type=UserType.THIRD_PARTY.value,
+        ).all()
+        target_ids: List[int] = [user.id for user in users]
+        if not target_ids:
             return []
 
         async with in_transaction():
-            await User.filter(
-                id__in=user_ids,
-                user_type=UserType.THIRD_PARTY.value,
-            ).update(state=1, token_version=F("token_version") + 1)
-            await AcceptUser.filter(id__in=unique_ids).update(token=None)
+            await User.filter(id__in=target_ids).update(state=1, token_version=F("token_version") + 1)
+            await AcceptUser.filter(user_id__in=target_ids).update(token=None)
 
-        deleted_ids: List[int] = [instance.id for instance in accept_users]
-        LOGGER.info(f"白名单用户批量删除成功, 关键字段: [accept_user_ids={deleted_ids}]")
-        return deleted_ids
+        LOGGER.info(f"白名单用户批量删除成功, 关键字段: [user_ids={target_ids}]")
+        return target_ids
 
     @classmethod
     async def search_accept_users(cls, data: AcceptUserSelect) -> Tuple[int, List[Dict]]:
@@ -319,10 +332,10 @@ class AcceptUserService:
         if data.state is not None:
             query = query.filter(state=data.state)
         if data.expire_policy is not None:
-            user_ids: List[int] = await AcceptUser.filter(
+            expire_user_ids = AcceptUser.filter(
                 expire_policy=data.expire_policy.value
-            ).values_list("user_id", flat=True)
-            query = query.filter(id__in=list(user_ids))
+            ).values("user_id")
+            query = query.filter(id__in=Subquery(expire_user_ids))
 
         total: int = await query.count()
         order: List[str] = cls._normalize_order(data.order)
@@ -333,6 +346,9 @@ class AcceptUserService:
             instance.user_id: instance
             for instance in await AcceptUser.filter(user_id__in=[user.id for user in users])
         }
+        orphan_ids: List[int] = [user.id for user in users if user.id not in accept_user_map]
+        if orphan_ids:
+            LOGGER.warning(f"白名单用户缺少令牌元数据, 关键字段: [user_ids={orphan_ids}]")
         result: List[Dict] = [
             await cls.serialize(
                 accept_user_map.get(user.id),
@@ -344,31 +360,21 @@ class AcceptUserService:
         return total, result
 
     @classmethod
-    async def get_accept_user(cls, accept_user_id: int) -> Dict:
+    async def get_accept_user(
+            cls,
+            user_id: Optional[int] = None,
+            username: Optional[str] = None,
+    ) -> Dict:
         """
         查询单个白名单用户详情。
 
-        :param accept_user_id: 白名单用户ID
+        :param user_id: 系统用户ID
+        :param username: 白名单用户账号
         :return: 账号字典
         :raises NotFoundException: 账号不存在
         """
-        accept_user: Optional[AcceptUser] = await AcceptUser.filter(id=accept_user_id).first()
-        if not accept_user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
-
-        user: Optional[User] = await User.filter(
-            id=accept_user.user_id,
-            user_type=UserType.THIRD_PARTY.value,
-        ).prefetch_related("roles").first()
-        if not user:
-            raise NotFoundException(message=f"未找到[id={accept_user_id}]的白名单用户记录，请稍后重试")
-
-        return await cls.serialize(
-            accept_user,
-            user,
-            roles=list(user.roles.related_objects),
-            include_token=True,
-        )
+        user, accept_user = await cls._load_target(user_id, username)
+        return await cls.serialize(accept_user, user, include_token=True)
 
     @classmethod
     async def _load_roles(cls, role_ids: List[int], use_default: bool = False) -> List[Role]:
@@ -441,10 +447,13 @@ class AcceptUserService:
 
         :param policy: 有效期策略
         :return: 过期时间，永久有效返回None
+        :raises ParameterException: 策略未配置时间偏移
         """
+        if policy is WhiteListTokenExpirePolicy.PERMANENT:
+            return None
         offset: Optional[Union[timedelta, relativedelta]] = TOKEN_EXPIRE_OFFSETS.get(policy)
         if offset is None:
-            return None
+            raise ParameterException(message=f"未配置有效期策略[{policy.value}]的时间偏移")
         return datetime.now() + offset
 
     @classmethod
@@ -487,12 +496,11 @@ class AcceptUserService:
             exclude_fields=["password"],
             replace_fields={"id": "user_id"},
         )
-        data["accept_user_id"] = accept_user.id if accept_user else None
         data["description"] = accept_user.description if accept_user else None
         data["expire_policy"] = (
             accept_user.expire_policy.value
             if accept_user and accept_user.expire_policy
-            else WhiteListTokenExpirePolicy.PERMANENT.value
+            else None
         )
         data["expire_time"] = (
             accept_user.expire_time.strftime(GLOBAL_CONFIG.DATETIME_FORMAT2)
@@ -517,8 +525,9 @@ class AcceptUserService:
         :param order: 原始排序字段列表
         :return: 可用于排序的字段列表
         """
-        cleaned: List[str] = UserCrud.normalize_order_fields(order)
+        cleaned: List[str] = ScaffoldCrud.normalize_order_fields(order)
         for item in cleaned:
-            if item.lstrip("-") not in ALLOWED_ORDER_FIELDS:
+            field: str = item[1:] if item.startswith("-") else item
+            if field not in ALLOWED_ORDER_FIELDS:
                 raise ParameterException(message=f"排序字段[{item}]不合法，请检查排序参数的写法")
         return cleaned or ["id"]
