@@ -172,28 +172,33 @@ class AcceptUserService:
             await accept_user.save(update_fields=["token"])
 
     @classmethod
-    async def renew_token(cls, data: AcceptUserTokenRenew) -> Tuple[AcceptUser, User, str]:
+    async def renew_token(cls, data: AcceptUserTokenRenew) -> Tuple[AcceptUser, User, str, bool]:
         """
-        续签白名单用户的访问令牌有效期，不改动原令牌。
+        续签白名单用户的访问令牌有效期，当前无令牌时补发新令牌。
 
         :param data: 续签入参，user_id 或 username 至少提供一个
-        :return: 元数据、关联用户与当前访问令牌
+        :return: 元数据、关联用户、当前访问令牌与是否补发
         :raises NotFoundException: 账号不存在
-        :raises ParameterException: 账号已禁用或当前无有效访问令牌
+        :raises ParameterException: 账号已禁用
         """
         user, accept_user = await cls._load_target(data.user_id, data.username)
         if user.state == 1:
             raise ParameterException(message="续签失败, 白名单用户已禁用，请先启用后再续签")
-        if not accept_user.token:
-            raise ParameterException(message="续签失败, 当前无有效访问令牌")
 
         policy: WhiteListTokenExpirePolicy = data.expire_policy or accept_user.expire_policy
+        reissued: bool = not accept_user.token
+        token: str = cls._issue_token(user) if reissued else accept_user.token
         accept_user.expire_policy = policy
         accept_user.expire_time = cls._resolve_expire_time(policy)
-        await accept_user.save(update_fields=["expire_policy", "expire_time"])
+        fields: List[str] = ["expire_policy", "expire_time"]
+        if reissued:
+            accept_user.token = token
+            fields.append("token")
+        await accept_user.save(update_fields=fields)
 
-        LOGGER.info(f"白名单用户[id={accept_user.id}]访问令牌续签成功, user_id={user.id}")
-        return accept_user, user, accept_user.token
+        action: str = "补发" if reissued else "续签"
+        LOGGER.info(f"白名单用户[id={accept_user.id}]访问令牌{action}成功, user_id={user.id}")
+        return accept_user, user, token, reissued
 
     @classmethod
     async def revoke_token(cls, data: AcceptUserTokenRevoke) -> Tuple[AcceptUser, User]:

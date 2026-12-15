@@ -183,19 +183,20 @@ async def update_accept_user(
         return FailureResponse(message=error_message)
 
 
-@accept_user_secure.post("/accept/token_renew", summary="续签白名单用户访问令牌有效期", description="续签白名单用户访问令牌有效期")
+@accept_user_secure.post("/accept/token_renew", summary="续签白名单用户访问令牌", description="延长有效期；无令牌时补发新令牌")
 async def renew_accept_user_token(
         accept_in: AcceptUserTokenRenew = Body(..., description="白名单用户令牌续签信息"),
 ):
     """
-    续签白名单用户的访问令牌有效期。
+    续签白名单用户的访问令牌，当前无令牌时补发新令牌。
 
     :param accept_in: 令牌续签入参，user_id 或 username 至少提供一个
     :return: 统一响应，data 含续签后的有效期与当前访问令牌
     """
     try:
-        accept_user, user, token = await AcceptUserService.renew_token(accept_in)
-        return SuccessResponse(message="续签成功", data=_build_token_out(accept_user, user, token), total=1)
+        accept_user, user, token, reissued = await AcceptUserService.renew_token(accept_in)
+        message: str = "补发成功" if reissued else "续签成功"
+        return SuccessResponse(message=message, data=_build_token_out(accept_user, user, token), total=1)
     except NotFoundException as e:
         return NotFoundResponse(message=str(e.message))
     except ParameterException as e:
