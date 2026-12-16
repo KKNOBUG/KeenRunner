@@ -83,7 +83,7 @@ pnpm dev              # 等价于 vite，默认 http://localhost:5173，启动�
 ```
 
 - 开发服务监听 `0.0.0.0:${VITE_PORT}`，同网段设备可访问；首次打开会先渲染 `index.html` 的内联 loading，再由 Vue 挂载替换。
-- 前端自身不含任何账号体系，登录依赖后端 API；后端未启动时代理请求会失败，页面停留在登录页并提示请求错误。
+- 前端不保存账号数据、也不校验令牌，登录态完全由后端接口决定；后端未启动时代理请求会失败，页面停留在登录页并提示请求错误。
 - 想验证代理是否生效：登录成功后浏览器的请求地址是 `/api/...`（前端前缀），Network 里响应来自 `BACKEND_URL`，两者的路径差一段 `/api`（见 5.2）。
 
 ### 1.4 常用脚本
@@ -119,7 +119,7 @@ pnpm dev              # 等价于 vite，默认 http://localhost:5173，启动�
 | 浏览器 | 支持 ES2020 的现代浏览器 | 构建 `target: es2020`；使用 `ResizeObserver`、`TextEncoder` 等基础能力，部分样式用了 `corner-shape`（不支持时退回普通圆角），旧内核浏览器不在支持范围 |
 | Node.js | 未锁定（无 `engines` / `.nvmrc`） | 需满足 Vite 4 的运行要求；CI 与本地保持一致即可 |
 | 包管理 | pnpm（`pnpm-lock.yaml`） | 与 npm 择一，不要混用；`node_modules` 不纳入 git |
-| 后端 API | 独立部署的 HTTP 服务 | 开发期由 Vite 代理 `/api`，生产期由网关转发 `/api/v1` |
+| 后端 API | 独立部署的 HTTP 服务 | 开发期由 Vite 代理 `/api`；生产期接口前缀为 `/api/v1`，由部署侧转发到后端 |
 | 构建产物宿主 | 任意静态服务器 / 网关 | 必须托管 `dist/` 全部内容（含 `dist/luckysheet/`），并配置 history 回退（见 6.2） |
 
 ### 2.2 依赖
@@ -156,8 +156,8 @@ pnpm dev              # 等价于 vite，默认 http://localhost:5173，启动�
 
 - **纯 JavaScript 工程**：源码只用 `.js` / `.vue`；`src/components/monaco/nls/index.ts` 是未接入构建的 Monaco 本地化插件源码，**不要据此引入 TypeScript**，也不要新增 `.ts` / `tsconfig`。
 - **路径别名**：`@` → `src`，`~` → `frontend` 根（用于 `~/i18n`、`~/settings`、`~/build/constant`）。
-- **自动注入**：Vue / vue-router 的组合式 API 由 `unplugin-auto-import` 注入，Naive UI 组件由 `NaiveUiResolver` 自动注册，无需逐个 import；显式 import 只用于工具函数、类型常量与自定义组件。
-- **接口集中**：所有接口声明在 `src/api/index.js`，页面不得散写 URL；新增接口先在此登记。
+- **自动注入**：Vue / vue-router 的组合式 API 由 `unplugin-auto-import` 注入；Naive UI 组件可由 `NaiveUiResolver` 自动注册，也允许按现有习惯显式 `import { NButton } from 'naive-ui'`（两种写法并存，跟随所在文件的风格）。
+- **接口集中**：业务接口声明在 `src/api/index.js`，页面不得散写 URL；唯一例外是传输公钥在 `utils/crypto` 里直连 `request`（避免 api → utils → crypto → api 的循环导入），不要在别处再开例外。
 - **请求唯一**：`src/utils/http` 只暴露一个 `request` 实例；下载/流式接口用裸 `axios` + `token` 头（见 10.4）。
 - **时间格式**：统一 `YYYY-MM-DD HH:mm:ss`，用 `formatDateTime` 输出；不要各页自行拼格式。
 - **文案口径**：业务界面为中文；`vue-i18n` 只覆盖登录、工作台、个人信息、错误页等框架页，菜单标题由后端接口下发，不走 i18n。
@@ -190,7 +190,7 @@ frontend/
 └─ src/
    ├─ main.js                                  - 应用装配入口（见 4.2）
    ├─ App.vue                                  - AppProvider + router-view
-   ├─ api/index.js                             - 全部接口声明
+   ├─ api/index.js                             - 业务接口声明
    ├─ assets/                                  - 图片、SVG 图标、iconify 图标清单
    ├─ components/
    │  ├─ page/                                 - AppPage / CommonPage / KeyValueTable（页面骨架）
@@ -238,30 +238,30 @@ frontend/
 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
-│ 浏览器（SPA：index.html + dist/assets + dist/luckysheet）            │
+│ 浏览器（SPA：index.html + dist/assets + dist/luckysheet）          │
 │                                                                    │
-│  vue-router：basicRoutes + 菜单动态路由（/user/menu/list 下发）       │
-│  Pinia：app / permission / user / tags / autotest / stepEditor      │
-│  布局：侧边菜单 → 页签栏 → AppMain（KeepAlive 内容区）                │
+│  vue-router：basicRoutes + 菜单动态路由（/user/menu/list 下发）    │
+│  Pinia：app / permission / user / tags / autotest / stepEditor     │
+│  布局：侧边菜单 → 页签栏 → AppMain（KeepAlive 内容区）             │
 │                                                                    │
-│  views（页面） + components（通用件） + composables（逻辑）           │
+│  views（页面） + components（通用件） + composables（逻辑）        │
 └──────────────────────────────┬─────────────────────────────────────┘
                                │ api.xxx()（src/api/index.js）
 ┌──────────────────────────────▼─────────────────────────────────────┐
-│ utils/http：单 axios 实例（baseURL = VITE_BASE_API，超时 60s）        │
-│ 请求拦截：补 token 请求头；noNeedToken 例外                          │
-│ 响应拦截：000000 + success 判定；错误统一 $message；401 清会话        │
+│ utils/http：单 axios 实例（baseURL = VITE_BASE_API，超时 60s）     │
+│ 请求拦截：补 token 请求头；noNeedToken 例外                        │
+│ 响应拦截：000000+success 判定；错误统一 $message；HTTP 401 清会话  │
 └──────────────────────────────┬─────────────────────────────────────┘
                                │ 开发：Vite 代理 /api（去掉前缀）
-                               │ 生产：网关转发 /api/v1
+                               │ 生产：部署侧转发 /api/v1
 ┌──────────────────────────────▼─────────────────────────────────────┐
-│ 后端 HTTP API                                                       │
-│  业务接口 · 文件流（xlsx/blob）· 异步任务标识（celery_task_id）        │
+│ 后端 HTTP API                                                      │
+│  业务接口 · 文件流（xlsx/blob）· 异步任务标识（celery_task_id）    │
 └──────────────────────────────┬─────────────────────────────────────┘
                                │ 页面轮询 / 到异步中心、执行记录查询
 ┌──────────────────────────────▼─────────────────────────────────────┐
-│ 浏览器本地：localStorage（token/页签/主题/跨页签事件）                 │
-│ Pinia 内存态：步骤树缓存、编辑实例脏注册表、接口权限键                  │
+│ 浏览器本地：localStorage（token/页签/主题/跨页签事件）             │
+│ Pinia 内存态：步骤树缓存、编辑实例脏注册表、接口权限键             │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -297,7 +297,7 @@ index.html（内联 loading）
 
 一次接口调用依次经过：页面事件 → `api.xxx()` → `request` → 请求拦截器（token）→ 代理/网关 → 后端 → 响应拦截器（成功判定/错误提示/401）→ 调用方。
 
-- **页面只负责成功分支**：失败提示由拦截器统一弹出，`catch` 里只 `console.error` 或空捕获（见 10.2）。
+- **失败提示默认由拦截器统一弹出**：`catch` 里正常只需 `console.error` 或释放 loading（见 10.2）；存量部分页面（如报告、执行记录）会在 `catch` 里再弹一次，属历史写法，新增代码不要复制。
 - **登录态失效统一出口**：HTTP 401（或错误响应体里的 `400401`）在拦截器里 `clearSession` 并跳登录，页面不得再各写一套；业务成功态返回的 `400401` 只按业务失败提示，不清会话（见 10.3）。
 - **下载是例外**：裸 `axios` 不经过默认拦截器，鉴权失效由 `handleDownloadError` 收口（见 10.4）。
 
@@ -305,10 +305,10 @@ index.html（内联 loading）
 
 | 形态 | 入口 | 组成 | 说明 |
 |------|------|------|------|
-| 开发 | `pnpm dev` → `http://localhost:5173` | Vite dev server + 代理 | `/api` 去掉前缀转发到 `BACKEND_URL`；`/KeenRunner`、`/static` 额外代理，供文档 iframe 与头像 |
-| 生产 | 静态服务器/网关 → `index.html` | `dist/` 静态资源 | 接口前缀 `/api/v1`；必须保留 `dist/luckysheet/` 与 history 回退 |
+| 开发 | `pnpm dev` → `http://localhost:5173` | Vite dev server + 代理 | `/api` 去掉前缀转发到 `BACKEND_URL`；另有 `/KeenRunner`、`/static` 兜底代理（当前文档 iframe 与头像都用 `BACKEND_URL` 绝对地址，不依赖它们） |
+| 生产 | 静态服务器 → `index.html` | `dist/` 静态资源 | 接口前缀 `/api/v1`（部署侧转发）；必须保留 `dist/luckysheet/` 与 history 回退 |
 
-开发与生产的差异集中在三处：接口前缀（`/api` vs `/api/v1`）、代理/网关（Vite 重写 vs 网关转发）、压缩（dev 不压缩，prod 生成 `.gz`）。
+开发与生产的差异集中在三处：接口前缀（`/api` vs `/api/v1`）、请求转发（Vite 重写 vs 部署侧转发）、压缩（dev 不压缩，prod 生成 `.gz`）。
 
 ## 5. 环境配置与开发代理
 
@@ -336,7 +336,7 @@ index.html（内联 loading）
 | `VITE_BACKEND_ORIGIN` | `views/interface/swagger`、`views/interface/redoc` | 文档 iframe 的后端源；未设置时回落 `BACKEND_URL` |
 | `VITE_CNAME` | `build/script/build-cname.js` | 生成 `dist/CNAME`，需手动运行脚本（未接入 npm scripts） |
 
-- 所有 `VITE_*` 都会被打进产物，**不要写入密钥、账号、内部地址等敏感值**。
+- `VITE_*` 前缀才会暴露给前端代码（构建时按引用内联），等同于公开信息，**不要写入密钥、账号、内部地址等敏感值**。
 - 修改 `.env*` 后需重启 dev server；生产产物需重新 `pnpm build`。
 
 ### 5.2 开发代理
@@ -346,19 +346,19 @@ index.html（内联 loading）
 | 匹配前缀 | 目标 | 重写 | 用途 |
 |----------|------|------|------|
 | `/api` | `BACKEND_URL` | 去掉 `^/api` | 业务接口：`/api/autotest/case/search` → `BACKEND_URL/autotest/case/search` |
-| `/KeenRunner` | `BACKEND_URL` | 无 | 文档页（Swagger/ReDoc/OpenAPI） |
-| `/static` | `BACKEND_URL` | 无 | 静态资源（头像、Python 帮助文档等） |
+| `/KeenRunner` | `BACKEND_URL` | 无 | 兜底：仅当文档 iframe 改用同域相对路径时才需要，当前代码用绝对地址 |
+| `/static` | `BACKEND_URL` | 无 | 兜底：同上；头像与 Python 帮助文档目前走 `BACKEND_URL` 绝对地址 |
 
 - `build/constant.js` 的 `PROXY_CONFIG` 另有一段被注释的 `/api/v1` 直通配置，用于“不重写前缀”的场景；启用前先确认后端是否存在同名前缀。
-- 代理是**开发期能力**，生产不生效；不要把“本地能通”当成网关已放行。
+- 代理是**开发期能力**，生产不生效；不要把“本地能通”当成部署侧转发已配好。
 
 ### 5.3 `build/constant.js` 的硬编码（已知例外）
 
 ```js
-export const BACKEND_URL = 'http://172.20.10.2:8518'
+export const BACKEND_URL = 'http://<后端主机>:<端口>'   // 仓库当前填的是一个联调地址，按本地环境修改
 ```
 
-该常量是仓库唯一允许直连后端的硬编码地址，被三处消费：
+该常量是仓库唯一指向后端的硬编码地址（其余硬编码 URL 是外部站点或输入示例），被三处消费：
 
 1. 开发代理目标（5.2）；
 2. 头像地址：`userStore.avatar = BACKEND_URL + userInfo.avatar`，未设置头像时回落 `BACKEND_URL + '/static/avatar/default/20250101010101.png'`；
@@ -405,9 +405,9 @@ dist/
 - **整目录托管**：`dist/luckysheet/` 不能裁剪，否则数据源矩阵、压测数据集面板全部白屏（Luckysheet 运行期按 `BASE_URL/luckysheet/*` 动态加载脚本与 CSS）。
 - **history 回退**：默认 `createWebHistory`，刷新非根路径必须回退到 `index.html`；若部署环境无法配置回退，改用 hash 路由（`VITE_USE_HASH=true`）。
 - **子路径部署**：`VITE_PUBLIC_PATH` 与实际访问前缀一致，否则资源与 Luckysheet 路径同时失配。
-- **接口前缀**：生产固定 `/api/v1`，由网关转发到后端；开发是 `/api` 且由 Vite 重写，两者语义不同。
+- **接口前缀**：仓库的生产配置固定 `/api/v1`，由部署侧转发到后端；开发是 `/api` 且由 Vite 重写，两者语义不同。
 - **gzip**：`.gz` 需要服务器 `gzip_static` 或等价配置才会生效；未配置时保持原文件服务即可，不影响功能。
-- `stats.html` 是构建分析产物（仓库根目录生成），**不要提交**；构建后按需删除。
+- `stats.html` 是构建分析产物（仓库根目录生成），**不要提交**（当前未被 `.gitignore` 覆盖）；构建后手动删除。
 
 ### 6.3 构建自检
 
@@ -462,7 +462,7 @@ login / 启动 → permissionStore.generateRoutes()
 
 ### 7.3 菜单与侧边栏
 
-- `permissionStore.menus` = `basicRoutes + accessRoutes` 中带 `name` 且未 `isHidden` 的顶层项，按 `meta.order` 排序。
+- `permissionStore.menus` = `basicRoutes + accessRoutes` 中带 `name` 且未 `isHidden` 的顶层项；`SideMenu` 渲染时再按 `meta.order` 排序。
 - `SideMenu` 递归渲染：单子菜单会“提升”为父级展示，路径用 `resolvePath` 拼接，以 `/` 开头的子路径视为绝对路径。
 - 菜单项 `key` 用路由名，`activeKey` 取 `route.meta.activeMenu || route.name`；点击当前路径的菜单会触发 `appStore.reloadPage()`（重新挂载，而不是无效跳转）。
 - 图标：`meta.customIcon` 走本地 SVG 雪碧图（`icon-custom-*`），`meta.icon` 走 iconify；新增图标优先复用 iconify 集合，本地 SVG 放 `src/assets/svg/`。
@@ -486,7 +486,7 @@ login / 启动 → permissionStore.generateRoutes()
 - 页签 path 存 **fullPath**：普通页面按 `path` 变化入签（query 变化不重复开签），用例编辑页按 fullPath 入签（同 path 不同 `_tid` 是不同实例）。
 - 关闭激活页签时先导航到相邻页签，导航被守卫拦截则保留页签（避免“页面还在但页签没了”）。
 - 关闭含未保存修改的用例编辑页签时统一弹一次确认（脏状态查注册表，休眠实例不触达组件内部）。
-- 右键菜单支持关闭当前/其他/左侧/右侧；`contextMenu` 由 `ContextMenu.vue` 渲染。
+- 右键菜单支持「重新加载」与关闭当前/其他/左侧/右侧，由 `ContextMenu.vue` 渲染；「重新加载」对用例编辑页轮换 `_tid`，对普通缓存页则重置 `aliveKeys`。
 - `updateTagPath` / `updateTagTitle` 用于用例编辑页保存后迁移页签 path、回写用例名。
 
 ### 7.6 KeepAlive 与实例键
@@ -494,7 +494,7 @@ login / 启动 → permissionStore.generateRoutes()
 `layout/components/AppMain.vue`：
 
 - `include` 收集所有 `meta.keepAlive` 路由的 `meta.componentName || name`，**匹配的是组件名**。
-- 实例 `key`：缓存页用 `route.path`，非缓存页用 `route.fullPath`；用例编辑页为 `/autotest/steps:${editorKey}`；`appStore.aliveKeys[path]` 有值时前置该值，实现“右键重新加载”强制重建。
+- 实例 `key`：缓存页用 `route.path`，非缓存页用 `route.fullPath`；用例编辑页为 `/autotest/steps:${editorKey}`；`appStore.aliveKeys[path]` 有值时前置该值。右键「重新加载」对普通缓存页走 `aliveKeys`，对用例编辑页则换新 `_tid`（同时清缓存并标记强制刷新），不要混淆这两条路径。
 - 因此：**页面的 `defineOptions({ name })`、菜单的页面 `name`、`meta.componentName` 三者必须一致**；用例编辑页不要改成用 `route.path` 作为缓存键（会退化成所有用例共用实例）。
 
 ### 7.7 新增页面清单
@@ -528,7 +528,7 @@ login / 启动 → permissionStore.generateRoutes()
 
 ### 8.3 本地存储
 
-统一封装在 `src/utils/storage`：值为 `{ value, time, expire }` 的 JSON，key 会转大写，支持过期时间；`lStorage` 用 localStorage，`sStorage` 用 sessionStorage（当前主要使用 `lStorage`）。
+统一封装在 `src/utils/storage`：值为 `{ value, time, expire }` 的 JSON，key 会转大写，支持过期时间；`lStorage` 用 localStorage（实际都在用它）；`sStorage`（sessionStorage）已导出但当前无调用。
 
 | Key（实际存储） | 写入方 | 用途 |
 |-----------------|--------|------|
@@ -537,7 +537,7 @@ login / 启动 → permissionStore.generateRoutes()
 | `TAGS` | 页签 store | 已打开页签列表（刷新恢复） |
 | `ACTIVETAG` | 页签 store | 上次激活页签 |
 | `LOCALE` | 语言切换 | i18n 语言（默认 `cn`） |
-| `__THEME_COLOR__` | `AppProvider` | 主题主色（直写 localStorage，供启动前使用） |
+| `__THEME_COLOR__` | `AppProvider` | 主题主色（直写 localStorage，由启动前的 `public/resource/loading.js` 读取） |
 | `krun_case_saved_event` | 用例编辑页保存后 | 跨页签通知（见 8.4），值含 `case_id` 与时间戳 |
 
 - 认证相关键只在 `utils/auth/token.js` 读写，不要在页面里直接 `localStorage.getItem('access_token')`。
@@ -567,7 +567,7 @@ login / 启动 → permissionStore.generateRoutes()
 
 ### 9.2 Provider 与全局方法
 
-`components/common/AppProvider.vue` 的嵌套顺序固定：`NConfigProvider`（locale/theme/overrides）→ `NLoadingBarProvider` → `NDialogProvider` → `NNotificationProvider` → `NMessageProvider`。
+`components/common/AppProvider.vue` 的嵌套顺序固定：`n-config-provider`（locale/theme/overrides）→ `n-loading-bar-provider` → `n-dialog-provider` → `n-notification-provider` → `n-message-provider`（模板里用 kebab-case，等价于对应的 `N*Provider` 组件）。
 
 - 全局方法挂在 `window`：`$message`、`$dialog`、`$notification`、`$loadingBar`；`$message` 被包装为单例 loading（新的 loading 会替换旧的，非 loading 类型 2 秒后自动销毁）。
 - 业务代码优先用 `window.$message?.xxx?.()`（可选链），因为工具函数可能在不含 Provider 的上下文被调用。
@@ -576,7 +576,7 @@ login / 启动 → permissionStore.generateRoutes()
 ### 9.3 UnoCSS
 
 - 预设：`presetUno` + `presetAttributify`；`unocss.config.js` 的 `content.pipeline.exclude` 排除 `node_modules`、`build`、`dist`、`public` 等目录。
-- 快捷类：`wh-full`、`f-c-c`、`flex-col`、`absolute-lt/lb/rt/rb/center`、`text-ellipsis`。
+- 快捷类：`wh-full`、`f-c-c`、`flex-col`、`absolute-lt`、`absolute-lb`、`absolute-rt`、`absolute-rb`、`absolute-center`、`text-ellipsis`。
 - 规则：`bc-<hex>`（边框色，十六进制不带 `#`）、`card-shadow`（卡片投影）。
 - 主题色直接映射 CSS 变量：`color-primary` → `var(--primary-color)`，深色适配自动生效。
 - 写法要求：模板里用原子类表达布局/间距，业务样式（尤其组件内部结构）仍写 scoped SCSS；不要在原子类里堆复杂选择器或媒体查询。
@@ -597,13 +597,13 @@ login / 启动 → permissionStore.generateRoutes()
 - 弹窗统一 `NModal preset="card"`；视觉规范（多处已统一）：根节点 `:global(.xxx.n-card)` 圆角 **26px** + `corner-shape: squircle` + `overflow: hidden`；弹窗内卡片圆角 **16px**，栏头圆角由父级裁切。
 - 不要叠 `clip-path` 造圆角，也不要给内层再设 26px。
 - 高度收口：内容区常配 `max-height: calc(100vh - 180px); overflow-y: auto`，避免超高弹窗把底部按钮顶出视口。
-- 抽屉统一 `NDrawer` + `NDrawerContent`，报告/对比类右侧抽屉宽度常见 40%，步骤详情用左侧更宽的抽屉；同一页面左右抽屉并存时注意层级与关闭顺序。
+- 抽屉统一 `NDrawer` + `NDrawerContent`，宽度按内容复杂度选：报告列表抽屉 40%、步骤详情抽屉左侧 60%、对比详情抽屉右侧固定 980px；同一页面左右抽屉并存时注意层级与关闭顺序。
 
 ### 9.6 国际化
 
 - `i18n/index.js`：`legacy: false`、`globalInjection: true`，默认 `cn`、回退 `cn`；语言选择写 `LOCALE`。
 - `i18n/messages/cn.json` 只覆盖 `header`、`views.login`、`views.workbench`、`views.profile`、`views.errors`、`common` 等框架页；**业务页面写中文原文**，不要新造 i18n key 却不补 `en.json`。
-- 菜单标题、页面标题、按钮文案来自接口或代码常量，不走 i18n；不要把 `$t` 用在业务文案上。
+- `$t` 只用于框架页（登录/工作台/个人信息/错误页）；业务页面的标题、按钮、提示直接写中文原文，不要新造 i18n key。
 
 ### 9.7 时间与空值展示
 
@@ -654,7 +654,7 @@ export const request = createAxios({ baseURL: import.meta.env.VITE_BASE_API })
 
 约定：
 
-- 失败提示由拦截器统一 `$message.error(message, { keepAliveOnHover: true })` 弹出；页面 `catch` 只 `console.error` 或空捕获，**不要重复弹提示**。
+- 失败提示由拦截器统一 `$message.error(message, { keepAliveOnHover: true })` 弹出；页面 `catch` 一般只 `console.error`、释放 loading 与清空列表即可。存量有页面在 `catch` 里自行再弹一次，会造成双弹，**新增代码不要重复提示**。
 - 需要自定义文案时，让后端返回 `message`，而不是在前端覆盖错误码语义。
 - 页面内校验失败（未提交请求）用 `window.$message.warning`，与接口失败的 `error` 区分。
 
@@ -675,7 +675,7 @@ export const request = createAxios({ baseURL: import.meta.env.VITE_BASE_API })
 const res = await api.batchStepDatasetDownload({ case_id })   // 形如 axios.get(`${BASE}/...`, {...})
 await downloadBlobResponse(res, '数据源汇总.xlsx')            // 成功：触发浏览器下载
 // 失败：
-await handleDownloadError(e, '下载失败')                      // 401 清会话；其余弹 message
+await handleDownloadError(e, '下载失败')                      // 401/400401 清会话；其余弹 message
 ```
 
 - 后端成功返回 xlsx 文件流、失败返回 JSON 错误体；`downloadBlobResponse` 按 `content-type` 分流，JSON 时读出 `message` 并抛出。
@@ -692,7 +692,7 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
 
 ### 10.6 接口声明约定
 
-- 全部接口在 `src/api/index.js`，按模块分区（登录/用户/角色/菜单/路由/部门/审计/autotest/数据源/性能）；新增接口写在对应分区，并保留一行注释说明入参形态（Query / Body / FormData）。
+- 业务接口在 `src/api/index.js`，按模块分区（登录/用户/角色/菜单/路由/部门/审计/autotest/数据源/性能）；新增接口写在对应分区，并保留一行注释说明入参形态（Query / Body / FormData）。公钥接口与下载接口是两处已知例外（前者在 `utils/crypto` 直连，后者用裸 axios，见 10.4）。
 - 命名跟随既有风格：`getXxx`/`searchXxx`（查询）、`createXxx`/`updateXxx`（写）、`deleteXxx`/`deleteXxxBatch`（删）、`runXxx`/`stopXxx`（执行）、`downloadXxx`/`exportXxx`（流）。
 - 返回值约定：普通接口 `data` 为对象或数组，列表接口另带 `total`；下载接口是 axios 原始响应（`responseType: 'blob'`，浏览器下 `res.data` 为 Blob）。
 - 不要在页面里拼 URL、拼 query 字符串或复制 token 读取逻辑；`api/index.js` 已处理 `case_id`/`case_code` 二选一与编码等细节。
@@ -754,8 +754,9 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
         │
         ├─ 数据源面板（StepDataSourcePanel + Luckysheet）
         └─ 执行配置（ExecConfigModal + ExecConfigPanelBody）
-        ▼
-报告（views/autotest/report）→ 批次/脚本/轮次抽屉 → 明细抽屉（ReportDetailDrawer）
+              │ 执行 / 调试
+              ▼
+报告（views/autotest/report）→ 同批次列表抽屉 → 明细抽屉（ReportDetailDrawer）
 执行明细（views/autotest/detail）
 ```
 
@@ -764,7 +765,7 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
 `views/autotest/testcase/index.vue`：
 
 - 查询体只提交后端支持的字段（`CASE_SEARCH_BODY_KEYS`）；`case_type` 是 UI 单选，提交时映射为 `case_types`。
-- 用例类型：`用户脚本`（可打标签、可挂数据源）、`公共脚本`、`公共接口`（有且仅有一个 HTTP/TCP 请求步骤）；公共族不挂数据源。
+- 用例类型：`用户脚本`、`公共脚本`、`公共接口`（有且仅有一个 HTTP/TCP 请求步骤）。标签矩阵：用户脚本必选、公共脚本可选、公共接口禁止（标签控件直接禁用）；公共族均不挂数据源。
 - 行操作：执行（平铺按钮）、删除（平铺 + 行级 `can_delete`）、更多下拉里的编辑（打开/激活编辑页签）、复制（`copyCaseStepTree` → 带 `case_info` 打开新实例，数据源三元组被清空）、历史。
 - 批量操作：批量删除（`deleteApiTestcaseBatch`，先 `pickDeletableIds` 过滤）。
 - 公共接口族：报文导出/脚本导出/脚本导入/转脚本四个异步入口，返回 `celery_task_id` 后到异步中心查看；模板下载为 blob。
@@ -774,10 +775,10 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
 
 | 控制器 | 本地类型 | 关键交互 |
 |--------|----------|----------|
-| `http_controller` | `http` | 方法/URL/参数/头/体（none·json·xml·form-data·urlencoded·raw）、环境应用与配置逻辑标识、增删改键值、数据源面板、调试 |
+| `http_controller` | `http` | 方法/URL/参数/头/体（none / params / json / xml / raw / form-data / x-www-form-urlencoded）、环境应用与配置逻辑标识、增删改键值、数据源面板、调试 |
 | `tcp_controller` | `tcp` | 报文类型（xml/json/raw）、帧配置（进制数/长度位/结束符/读超时）、编码、HEX、数据源面板、调试 |
 | `database_controller` | `database` | 多操作项（SQL、`config_mode`、`variable_name`）、查到即止、提取/断言、调试；操作项编辑走 `useOperatesListEditor` |
-| `redis_controller` | `redis` | 多命令项（命令、库号、免密、`config_mode`）、查到即止、提取/断言、调试；与 database 共享操作项逻辑 |
+| `redis_controller` | `redis` | 多命令项（`expr` 命令、`variable_name`、`database_name` 库号、`config_mode`）、查到即止、提取/断言、调试；与 database 共享操作项逻辑 |
 | `run_code_controller` | `code` | Monaco Python 编辑、代码调试、断言 |
 | `condition_controller` | `if` | 分支列表（if/elif/else）、条件表达式/比较符/对比值、分支描述 |
 | `loop_controller` | `loop` | 次数/列表/字典/条件四种模式、异常策略、间隔、循环变量名、超时（条件循环 ≤300s） |
@@ -794,8 +795,8 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
 
 | 页面/组件 | 接口 | 说明 |
 |-----------|------|------|
-| `views/autotest/report` | `/autotest/report/search`、`/search_batch_reports`、删除（单/批） | 一行 = 一次执行；`has_multiple_dataset` 决定是否展开批次抽屉；不含任务调度产生的报告 |
-| `components/autotest/ReportDetailDrawer` | `/autotest/detail/search_tree`、`/autotest/detail/get` | 左抽屉步骤树（可仅看失败），右抽屉步骤详情（基本信息/请求/响应/断言/提取/日志） |
+| `views/autotest/report` | `/autotest/report/search`、`/search_batch_reports`、删除（单/批） | 一行 = 一次执行（批次代表行）；`has_multiple_dataset` 决定是否展开批次抽屉；任务维度的历史在任务列表的历史弹窗里看 |
+| `components/autotest/ReportDetailDrawer` | `/autotest/detail/search_tree`、`/autotest/detail/get` | 右侧 40% 抽屉是明细列表（步骤树，可勾“仅看失败”）；点行后左侧 60% 抽屉展示步骤详情（基本信息含日志、请求信息、响应信息、数据提取、断言结果） |
 | `views/task/list/components/TaskHistoryModal` | `/report/search_task_batches`、`/search_batch_scripts`、`/search_script_round_reports` | 任务历史三段式：批次 → 脚本 → 轮次报告，逐层服务端分页 |
 | `views/autotest/detail` | `/autotest/detail/search`、批量删除 | 明细列表，查询 `case_id` 为字符串输入需转数值 |
 
@@ -809,22 +810,22 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
 | 压测接口列表（`performance/api`） | `searchPerfApiList`、`copyPerfApi`、`deletePerfApi` | 新增/编辑跳独立子页 `/performance/api/edit`，草稿经 `sessionStorage` 传递；行内调试抽屉 |
 | 压测接口编辑（`api/edit`） | `getPerfApi`、`create/updatePerfApi`、`debugPerfApi`、`getEnvConfigNameList`、`queryAssignConfigEnvs`、`listPerfDatasetsForApi` | 接口 = 请求 + 提取 + 断言；数据源矩阵与模板下载；调试与施压同口径 |
 | 压测场景列表（`scene`） | `searchPerfSceneList`、`copyPerfScene`、`runAllPerfScenePresets` | 行操作：编辑/删除/预检/跑全部/复制 |
-| 场景编辑（`scene/edit`） | `getPerfScene`、`savePerfSceneWizard`、`batchDuplicatePerfPreset` | **唯一保存入口是 `saveWizard`**（场景 + 负载预设一体化）；执行/停止在负载预设上 |
+| 场景编辑（`scene/edit`） | `getPerfScene`、`savePerfSceneWizard`（`/perf/scene/save_wizard`）、`batchDuplicatePerfPreset` | **唯一保存入口是 `savePerfSceneWizard`**（场景 + 负载预设一体化）；执行/停止在负载预设上 |
 | 压测报告（`report`） | `getPerfReportList`、`pinPerfSceneBaseline`、`exportPerfReport` | 报告是不可变快照；基线钉选限定同场景 completed 报告 |
-| 报告详情（`report/detail`） | `getPerfReport`、`getPerfReportMetrics`、`getPerfReportArtifacts`、`downloadPerfReportArtifact` | 指标曲线来自 VictoriaMetrics 代理，无数据按空处理；产物清单 404 静默 |
+| 报告详情（`report/detail`） | `getPerfReport`、`getPerfReportMetrics`、`getPerfReportArtifacts`、`downloadPerfReportArtifact` | 指标曲线由接口代理时序查询，无数据按空处理（空图而非报错）；产物清单 404 静默 |
 | 数据作业（`job`） | `searchPerfJobList`、`runPerfJob`、`getPerfJobStatus`、`deletePerfJob` | 无更新契约（配置变更删除重建）；执行中轮询状态，行内禁用执行/删除 |
 | 多记录对比（`comparison`） | `searchPerfComparisonList`、`createPerfComparison`、`getPerfComparison` | 创建即计算结论快照，无编辑语义；详情抽屉复核引用报告现存性 |
 
 - 指标元数据、分区轴与图表 option 在 `composables/usePerfMetrics.js`，轮询工具 `usePolling` 也在其中；不要在页面里另写一套 ECharts 轴配置。
 - 压测提取/断言与功能侧是两套实现（`utils/perfExtractAssert.js` vs `utils/autotestExtractAssert.js`），映射关系已封装，改契约需双端同批。
-- 环境引用在场景侧用「名称」入参，由后端换算；前端不要自行拼 `config_mode`。
+- 场景的负载预设引用环境时只传名称（`env_name` / `env_config_name`），前端不做 `env_id` / `config_mode` 换算。
 
 ### 11.3 task — 任务与执行
 
 | 页面 | 说明 |
 |------|------|
 | 任务列表（`task/list`） | 查询/新增（三步向导）/编辑/复制/删除；立即执行、启停调度；定时配置列用标签流展示；执行记录弹窗 |
-| 任务历史（`TaskHistoryModal`） | 批次 → 脚本 → 轮次报告三层抽屉 |
+| 任务历史（`TaskHistoryModal`） | 批次列表（弹窗）→ 脚本抽屉 → 轮次报告抽屉，逐层服务端分页 |
 | 执行记录（`task/record`） | 固定 `task_type_in: ['多个用例执行']`；终态记录可删除并清理产物；附件下载 |
 | 异步中心（`task/async_center`） | 固定 `task_type_in` 为非执行类任务类型；展示任务类型、状态、产物下载 |
 
@@ -845,10 +846,10 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
 |------|------|
 | 应用（`program/project`） | 应用（项目）增删改查、批量删除；停用/阶段筛选；供其他页面下拉选项 |
 | 环境（`program/environment`） | 主子表：环境绑定（应用 × 环境 × 节点类型 app/file/database/redis）→ 展开配置子表；按节点类型分别新增/编辑配置；DB 支持连通性测试 |
-| 标签（`program/tags`） | 应用 × 大类（`tag_mode`）× 名称（`tag_name`）；仅供用户脚本打标 |
+| 标签（`program/tags`） | 应用 × 大类（`tag_mode`）× 名称（`tag_name`）；用户脚本必选、公共脚本可选、公共接口禁用 |
 
 - 环境配置的密码：编辑时用 8 圆点哨兵展示，不改就不提交；新增/修改时才 `encryptPassword`（明文 ≤245 字节）；`is_no_password` 是免密开关，FILE/REDIS 默认免密。
-- 配置的「逻辑标识」（`config_mode`）下拉选项统一用 `buildConfigModeOptions`：空集或失效引用会补一条红色「配置已失效，请重新选择」，不要把 43 位 mode 直接展示给用户。
+- 配置的「逻辑标识」（`config_mode`）下拉选项统一用 `buildConfigModeOptions`：空集或失效引用会补一条红色「配置已失效，请重新选择」，不要把长串 mode 原样展示给用户。
 - 节点类型与权限路径映射在 `views/program/environment/envType.js`，新增类型需要同时补常量与权限键。
 
 ### 11.5 system — 平台治理
@@ -898,10 +899,10 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
 
 | 页面 | 主要接口 |
 |------|----------|
-| 用例列表 | `/autotest/case/search`、`/create`、`/update`、`/delete`、`/deletes`、`/copy_tree`、4 个 `*_async`、`/import_template_download` |
+| 用例列表 | `/autotest/case/search`、`/create`、`/update`、`/delete`、`/deletes`、4 个 `*_async`、`/import_template_download`；复制走 `/autotest/step/copy_tree` |
 | 用例编辑 | `/autotest/step/tree`、`/update_or_create_tree`、`/batch_copy_tree`、`/build_batch_tree`（引用内层）、`/autotest/tool/get`、`/tool/builtin_variables` |
 | 数据源 | `/autotest/data_source/**`（get/build/save_or_update/update_fields/单步与多步上传下载/模板/解绑/场景名） |
-| 执行/调试 | `/autotest/step/execute_or_debugging`、`/http_debugging`、`/tcp_debugging`、`/python_code_debugging`、`/redis_debugging` |
+| 执行/调试 | `/autotest/step/execute_or_debugging`、`/http_debugging`、`/tcp_debugging`、`/python_code_debugging`、`/redis_debugging`；多用例调试树 `/autotest/step/build_splice_tree`；配置弹窗另用 `/autotest/env/list`、`/autotest/env/query`、`/autotest/data_source/query_dataset_names` |
 | 报告/明细 | `/autotest/report/**`、`/autotest/detail/**` |
 | 任务 | `/autotest/task/**`（search/create/update/delete/run/start/stop/copy/get_schedule_preview/record/*） |
 | 应用/环境/标签 | `/autotest/project/**`、`/autotest/env/**`、`/autotest/config/**`、`/autotest/tag/**` |
@@ -915,7 +916,7 @@ await handleDownloadError(e, '下载失败')                      // 401 清会�
 
 ### 12.1 打开与实例模型
 
-- 所有入口统一走 `openCaseEditor({ caseId, caseCode, caseInfo })`：
+- 站内打开用例编辑器统一走 `openCaseEditor({ caseId, caseCode, caseInfo })`（任务抽屉的锚点新页签走 `resolveCaseEditorHref`，不经过这里）：
   - 同用例（`case_id` 优先，其次 `case_code`）已开页签 → 激活既有页签；
   - 纯新增 → 优先复用“未保存且从未编辑”的空白草稿页签，全部被编辑过才新开；
   - 复制进入（带 `case_info`）→ 每次新开、不参与草稿复用；
@@ -942,11 +943,11 @@ loadSteps()
 
 ### 12.3 树编辑规则
 
-- 前端可编辑的 13 类步骤中，可挂子节点的只有 `loop`（循环结构）与 `if`（条件分支）；其余类型 `allowChildren: false`，前端不提供插入入口，后端也会拒绝。
+- 前端可编辑的 13 类步骤中，可挂子节点的只有 `loop`（循环结构）与 `if`（条件分支）；其余类型 `allowChildren: false`，前端不提供插入入口，源数据模式的白名单校验也只放行这两类。
 - 后端步骤枚举中的「报文比对」在前端**没有编辑器**：它只出现在执行明细的筛选选项里。`backendTypeToLocal` 的默认分支会把未知类型兜底成 `code`（代码请求），因此源数据 JSON 或历史数据里出现未支持类型时必须显式拦截/提示，不能依赖兜底。
-- `step_no` 由前端 DFS 前序分配（`assignStepNumbers`），保存时整树重排；后端只保证同用例唯一。
+- `step_no` 由前端 DFS 前序分配（`assignStepNumbers`），保存时整树重排；唯一性由保存接口校验，前端不假设跨用例编号连续。
 - 条件分支子步骤必须按 `branch_index` 稳定排序后再遍历，否则 `success_detail` 回写会错位（多层嵌套尤其明显）。
-- 拖拽（`useStepDragDrop`）、复制/粘贴、跳过（注释）状态都只改内存树，保存时统一序列化；跳过状态继承祖先，子节点保留自身开关但不生效。
+- 拖拽（`useStepDragDrop`）、树内复制（`handleCopyStep` 生成副本并清空 `step_id`/`step_code` 与数据源绑定）、跳过（注释）状态都只改内存树，保存时统一序列化；跳过状态继承祖先，子节点保留自身开关但不生效。
 - 步骤展示名：条件分支固定显示“条件分支”（忽略历史落库的 IF/ELIF/ELSE 后缀）；引用步骤显示被引用用例名。
 
 ### 12.4 保存前校验
@@ -958,7 +959,7 @@ loadSteps()
 | 0 | 树模式 | 源数据 JSON 模式下禁止直接保存 |
 | 1 | 非空步骤 | 至少一个步骤 |
 | 2 | 表单防抖落盘 | 等约 320ms，避免读到过期的提取/断言配置 |
-| 3 | 用例信息 | 名称、所属应用、类型、标签等必填（`validateCaseForm`） |
+| 3 | 用例信息 | 所属应用、用例名称、用例属性、用例类型必填；用户脚本还必须有标签（`validateCaseForm`） |
 | 4 | 步骤名称 | 空名称/仅空白，按类型给出提示 |
 | 5 | 公共接口字段兜底 | 公共接口单步时，把用例的应用/名称/描述同步到该步骤（不阻断） |
 | 6 | HTTP/TCP 必填 | URL/方法/报文类型/帧配置等 |
@@ -999,7 +1000,7 @@ handleSaveAll()
 ### 12.6 数据源面板
 
 - 仅「已落库（有 `step_code`）的 HTTP/TCP 步骤」与“用户脚本宿主下的引用公共接口壳”可挂数据源；公共族禁用。面板可用性由 `canUseDataSource` 统一控制，未落库的新步骤面板置灰，这也是新步骤保存时数据源会 `skipped` 的原因。
-- 矩阵用 Luckysheet 渲染，方向由「矩阵方向」切换：垂直模式（`axis = 1`）场景为列、字段为行；水平模式（`axis = 0`）场景为行、字段为列。固定键行 `HEAD`、`BODY`、`ASSERT_HEAD`、`ASSERT_BODY` 置灰只读。
+- 矩阵用 Luckysheet 渲染，方向由「矩阵方向」切换：垂直模式（`axis = 1`）场景为列、字段为行；水平模式（`axis = 0`）场景为行、字段为列。固定键 `HEAD`、`BODY`、`ASSERT_HEAD`、`ASSERT_BODY` 所在的行/列按当前方向置灰只读（行首或列头命中即保护）。
 - 切换步骤时面板卸载会**静默保存**（发后即忘），由 `trackDataSourceSave` 登记，页面保存前用 `awaitPendingDataSourceSaves()` 统一汇合。
 - 面板自身暴露 `save`、`getPendingSceneNames`；HTTP/TCP 控制器对外暴露 `saveDataSource`、`getPendingDataSourceSceneNames` 供页面调用。上传/下载/模板走 `useDataSourceBatch`（要求用例已保存，否则提示先保存）。
 - 数据源字段同步（`update_fields`）与矩阵构建（`build`）由服务端完成，前端只提交定位参数。
@@ -1010,9 +1011,10 @@ handleSaveAll()
 
 | 入口 | 数据来源 | 提交流程 |
 |------|----------|----------|
-| `openRun(ctx)` | 已保存步骤树（用例列表「执行」、任务向导复用） | 校验配置 → `doExecuteFromSavedTree`：`{ case_id, execute_type, steps_execute_config?, selected_dataset_names? }` |
+| `openRun(ctx)` | 已保存步骤树（用例列表「执行」等入口） | 校验配置 → `doExecuteFromSavedTree`：`{ case_id, execute_type, steps_execute_config?, selected_dataset_names? }` |
 | `openDebug(ctx)` | 当前编辑中的树 | 校验配置 → `buildDebugExecutePayload(map, datasetPart)`：`{ case_id, execute_type: '调试执行', steps, initial_variables, steps_execute_config?, selected_dataset_names? }` |
 
+- 任务向导用 `embedded` 模式复用同一面板与校验：以 `case-ids` 指定脚本、`saved-configs` 回显、提交前调用 `validateConfigPayload`，不调用 `openRun`。
 - 配置聚合行来自步骤树（含引用步骤内层）的 HTTP/TCP（`apiRows`）、数据库（`dbRows`）、Redis（`redisRows`）；`fileRows` 目前恒为空（预留桶，FILE 配置不参与执行配置聚合）。全局环境可空（回落行级已存值），单环境模式下没有任何行级环境时才要求选择全局环境。
 - 提交的 `steps_execute_config` 只含引用键：`{ [step_key 或 step_key_@@op_index]: { env_id, config_type, config_mode } }`。
 - 数据源执行：勾选场景后提交 `selected_dataset_names`；未勾选则不提交。
@@ -1022,15 +1024,16 @@ handleSaveAll()
 
 - **引用**：`ScriptSelectDrawer` 多选后一次插入 M 个引用壳，再 `POST /autotest/step/build_batch_tree` 批量拉取内层步骤，按入参顺序归位；**禁止逐壳请求**。
 - 引用壳的内层步骤优先用树响应内嵌的 `quote_steps` 零请求填充；调试前刷新一次内层（`refreshAllQuoteSteps`）。
-- 引用内部步骤是只读展示；「引用公共接口」壳自身可追加局部变量/提取/断言与数据源，保存在壳步骤上，执行时与原数据合并。
+- 引用内部步骤默认只读（`readonly` 由 `isQuoteInner` 决定）；唯一例外是「引用公共接口」内层的 HTTP/TCP：其 Request/提取/断言/数据源面板以 overlay 方式可编辑，改动落在宿主引用步骤上，被引用用例本身不变。
 - 切换到公共族时：暂存并移除引用步骤、清空数据源绑定；切回用户脚本时恢复（`stash/restore` 成对使用，不要只调一半）。
 - **复制指定脚本**：多选后 `POST /autotest/step/batch_copy_tree` 返回 `[{case, steps}]`，整批全有或全无，随后按副本构建新步骤（数据源指针清空）。
 
 ### 12.9 源数据 JSON 模式
 
-- `treeMode` 为假时展示 `StepSourceJsonPanel`，内容由内存树序列化而来；「应用」前做结构校验（类型白名单、子节点规则、必填字段）。
+- `treeMode` 为假时展示 `StepSourceJsonPanel`，内容由内存树序列化而来；「应用」前做结构校验：`step_type` 必须在 13 类白名单内、子节点只允许挂在循环/条件分支、`step_name` 必填、`step_no ≥ 1` 必填且**不自动补齐**、`step_id` 与 `step_code` 必须成对出现或成对省略、引用类步骤必须有 `quote_case_id`。
 - 应用成功后重建前端树、回填用例信息、刷新引用内层；新建用例场景会剥离标识字段（`stripIdentityFieldsForNewCase`）。
-- 「应用」前的等价比较会忽略空白与键序（`isJsonTextEqual` / `stableStringify`）；而编辑器的脏检测比较的是同一构造流程产出的序列化文本，因此只要编辑未改变 payload 就不会误判。源数据模式下**不可保存/调试**，必须先应用并切回树模式。
+- 判断“JSON 是否相对步骤树有改动”时用的是忽略空白与键序的等价比较（`isJsonTextEqual` / `stableStringify`），所以格式化不动语义不会被当成改动；编辑器的脏检测则比较同一构造流程产出的序列化文本，只要编辑未改变 payload 就不会误判。
+- 从源数据模式切回树模式时，若有改动会弹窗让选「应用并切回」或「不应用，直接切回」（丢弃 JSON 改动）。源数据模式下**不可保存/调试**，必须先应用并切回树模式。
 
 ### 12.10 脏检测、页签与刷新保护
 
@@ -1044,7 +1047,7 @@ handleSaveAll()
 
 ### 13.1 认证
 
-- 令牌存 localStorage（`ACCESS_TOKEN`），随请求头 `token` 发送；JWT 有效性与权限判定都在后端。
+- 令牌存 localStorage（`ACCESS_TOKEN`），随请求头 `token` 发送；令牌有效性与权限判定都在后端。
 - 登录密码用 RSA 公钥加密后提交；公钥懒加载并 Promise 缓存（`ensurePublicKey`），加密失败会清缓存以便重试。
 - 密码长度：登录页限 32 字符；传输层单块明文上限 245 字节（UTF-8），超出前端直接报错。
 - 退出登录：调用 `logout()`，`finally` 必定本地清理；令牌已失效时不得再调接口（见 10.3）。
@@ -1052,7 +1055,7 @@ handleSaveAll()
 
 ### 13.2 路由与菜单权限
 
-- 菜单由后端下发，没下发的页面**没有路由**，访问任意路径会落到 `NOT_FOUND_ROUTE` → `/404`；因此“页面看不到”不一定是权限问题，也可能是菜单未配置或 `component` 路径写错。
+- 菜单由后端下发，没下发的页面**没有路由**，访问未匹配的路径会落到 `NOT_FOUND_ROUTE` → `/404`；因此“页面看不到”不一定是权限问题，也可能是菜单未配置或 `component` 路径写错。
 - 守卫只校验本地 token 是否存在（7.4），不解析角色；角色差异完全体现在菜单与接口权限键上。
 - 隐藏路由（`isHidden`）不进侧边栏但仍可编程跳转；不要用它做权限隔离。
 
@@ -1072,7 +1075,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 
 约定：
 
-- 权限键必须与页面实际调用的接口一一对应；接口改名/换方法时同步权限键，否则按钮会“永远隐藏”或“永远可见但 403”。
+- 按钮的权限键要对应它**真正调用的那个接口**（不是页面涉及的全部接口）；接口改名/换方法时同步权限键，否则按钮会“永远隐藏”或“永远可见但 403”。
 - `v-permission` 依赖指令在 `mounted/beforeUpdate` 判定，动态权限变化后需要重新渲染（通常重新登录或刷新路由即可）。
 - 前端隐藏按钮只是体验优化，**不能替代后端校验**；反之后端 403 也不应被前端当成“该隐藏”。
 
@@ -1086,7 +1089,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 
 ### 13.5 角色配置页
 
-- 菜单权限树、接口权限树分别保存；接口树按资源族分组，叶子展示“方法 + 摘要 + 路径”，支持按摘要/路径搜索。
+- 菜单权限树、接口权限树分别保存；接口树按**路径前缀**分组（组标题取接口 `tags`），叶子展示“方法 + 摘要 + 路径”，支持按摘要/路径搜索。
 - 数据范围三项（读/写/删）为角色默认值；标签范围行按资源族覆盖，空值表示“按角色默认”。可写/可删宽于可读会被后端拒绝，前端不重复实现该规则。
 - 管理员角色（内置）固定全量权限，页面只展示说明、不提供保存；超管在前端所有权限判断中直通。
 
@@ -1118,7 +1121,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 | `CommonPage` | 在 AppPage 上加顶部操作区（`#header`/`#action`）与内容区 | `showFooter`、`showHeader`（无 slot 时不渲染） |
 | `QueryBar` | 查询条件容器 + 操作按钮；`actionMode` 支持 `inline` / `split` / `dropdown` | `addReset/addSearch/addCreate/addDelete`、`extraActions` |
 | `QueryBarItem` | 查询项标签 + 控件对齐 | `label`、`label-width` |
-| `CrudTable` | 远程/本地分页表格，内置 QueryBar、加载失败提示、勾选、分页元数据 | `columns`、`getData`、`rowKey`、`remote`、`isPagination`、`autoLoad`、`queryBarProps` |
+| `CrudTable` | 远程/本地分页表格，内置查询区（有 `#queryBar` 插槽时）、加载失败提示、勾选、分页元数据 | `columns`、`getData`、`rowKey`、`remote`、`isPagination`、`autoLoad`、`queryBarProps` |
 | `CrudModal` | 表单弹窗（`preset="card"` + 底部保存/取消） | `visible`、`title`、`loading`、`width`、`maskClosable`（默认 `false`） |
 | `KeyValueEditor` | 键值/表单对编辑器，支持批量粘贴、锁定行、form-data 类型列 | `items`（必填）、`bodyType`、`isForBody`、`disabled`、`availableVariableList`、`builtinVariableList`、`assistFunctions` |
 
@@ -1134,14 +1137,14 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 1. `queryItems` 只放后端支持的筛选字段，UI 专用字段在提交前转换（如 `case_type` → `case_types`）；
 2. `queryBarProps` 用 `computed` 包一层，按接口权限决定 `addCreate/addDelete`；
 3. 行操作列拆“常用动作平铺 + 更多下拉”，下拉项与平铺项不要重复；
-4. 删除一律 `useCRUD` 的 `handleDelete` 或页面自有方法内先 `pickDeletableIds`；
+4. 单行删除走 `useCRUD` 的 `handleDelete`（按钮已按 `can_delete` 显隐）；批量删除先 `pickDeletableIds` 再发请求；
 5. 时间列统一 `formatDateTime`；空值 `-`；布尔状态用 `n-tag` 表达而非原始 `true/false`。
 
 ### 14.3 表单弹窗
 
 - 新增/编辑复用 `CrudModal`；标题走 `useCRUD` 的 `modalTitle`（“新增/编辑/查看 + 名称”）。
 - `maskClosable` 默认 `false`，防止误点遮罩丢失输入；确需允许时显式传 `true`。
-- 表单校验用 `n-form` 的 `rules`，保存按钮 loading 绑定 `modalLoading`；保存成功后 `emit('success')` 让父级刷新。
+- 表单校验用 `n-form` 的 `rules`，保存按钮 loading 绑定 `modalLoading`；保存成功后靠组件事件通知父级刷新（现有多数弹窗用 `saved`，任务向导用 `success`，跟随所在页面的既有命名）。
 - 大表单（任务向导、环境配置、压测接口编辑）用独立组件承载，页面只做开关与回调。
 
 ### 14.4 键值编辑与密码
@@ -1187,7 +1190,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 
 ### 15.1 代码风格与结构
 
-- 组件一律 `<script setup>`，复杂逻辑抽 `composables/useXxx.js`；页面只做装配与事件编排。
+- 新组件一律 `<script setup>`，复杂逻辑抽 `composables/useXxx.js`；页面只做装配与事件编排。存量只有 `components/page/KeyValueTable.vue` 与 `views/toolbox/generate/index.vue` 仍是 Options API，不要模仿。
 - `defineOptions({ name })` 必须与菜单名一致（KeepAlive 依赖）；新增页面别忘。
 - 页面内分区注释（模板/状态/方法/样式）保持现有风格；不要新增装饰性分隔或长篇设计说明。
 - 命名见名知意：`handleXxx`（事件）、`fetchXxx/loadXxx`（取数）、`buildXxx`（构造 payload）、`resolveXxx`（解析/换算）、`useXxx`（组合式）。
@@ -1224,14 +1227,14 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 
 | 改动 | 必须同步的位置 |
 |------|----------------|
-| 新增/改名接口 | `src/api/index.js` 声明与注释 → 调用方 → 接口权限键（`apiPermissionKey` / 角色授权）→ 若换路径还需后端路由刷新 |
+| 新增/改名接口 | `src/api/index.js` 声明与注释 → 调用方 → 接口权限键（`apiPermissionKey` / 角色授权）；路径变化后还要到「路由管理」点「刷新 API」并复核角色授权 |
 | 新增页面 | `views/<模块>/<页面>/index.vue` → 菜单记录（`component`/`path`/`name`/`keepalive`）→ `defineOptions` 名称 → 必要的接口与权限键 |
-| 新增步骤类型 | 前端 7 处：`stepTreeMap.js`（映射与 `stepDefinitions`）→ `useStepTreeSerialization.js`（本地↔后端字段）→ `stepSourceJson.js`（合法类型/子节点规则）→ `stepIcons.js`（图标与着色类）→ `steps/index.vue`（`stepDefinitions`/`editorMap`）→ 新增控制器组件与面板 → `useStepTreeValidation.js`（必填校验）；后端枚举与执行器需同批支持 |
+| 新增步骤类型 | 前端 7 处：`stepTreeMap.js`（映射与 `stepDefinitions`）→ `useStepTreeSerialization.js`（本地↔后端字段）→ `stepSourceJson.js`（合法类型/子节点规则）→ `stepIcons.js`（图标与着色类）→ `steps/index.vue`（`stepDefinitions`/`editorMap`）→ 新增控制器组件与面板 → `useStepTreeValidation.js`（必填校验）；服务端枚举与执行器需同批支持（跨端协同，单改前端会断链） |
 | 修改提取/断言 | `utils/autotestExtractAssert.js`（来源枚举）→ `constants/autotestAssertionOperation.js`（比较符）→ 对应面板组件 → 压测侧 `utils/perfExtractAssert.js`（两套实现必须同批） |
 | 修改环境/配置引用 | 步骤控制器与 `useOperatesListEditor` → `ExecConfigModal`（配置聚合与提交流）→ 任务 `TaskFormModal`（`cases_execute_config`）→ 环境配置弹窗（`config_mode` 下拉与密码加密） |
 | 修改密码/加密 | `utils/crypto`（长度与公钥缓存）→ 登录页 → 环境配置弹窗（哨兵、免密开关） |
 | 修改分页/查询契约 | `CrudTable` 的 `getData` 返回值 → 各页面 `queryItems` 字段 → 权限键与菜单 |
-| 修改部署前缀 | `VITE_BASE_API` / `VITE_PUBLIC_PATH` → 网关规则 → Luckysheet 资源路径验证 |
+| 修改部署前缀 | `VITE_BASE_API` / `VITE_PUBLIC_PATH` → 部署侧转发规则 → Luckysheet 资源路径验证 |
 
 ### 15.5 交付自检清单
 
@@ -1244,9 +1247,9 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 
 **改动中**
 
-1. 接口只在 `api/index.js` 声明，页面不拼 URL；
+1. 接口只在 `api/index.js` 声明（公钥、下载两处已知例外），页面不拼 URL；
 2. 错误提示交给拦截器，页面 `catch` 不重复弹窗；
-3. 删除一律走 `can_delete` 与 `useBatchDeleteGuard`；
+3. 单行删除按 `can_delete` 显隐入口，批量删除走 `useBatchDeleteGuard` 过滤；
 4. 弹窗/卡片遵守 26px / 16px 圆角与主题变量；
 5. 新增页面 `defineOptions({ name })` 与菜单名一致；
 6. 用例编辑器改动先确认数据源先后顺序与脏检测基准，不要破坏保存链路（12.5）。
