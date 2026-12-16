@@ -2,8 +2,6 @@
 
 KeenRunner 的接口服务与异步任务端：FastAPI（Starlette + Pydantic 2）对外提供 HTTP API，Tortoise-ORM 持久化到 MySQL，Celery + RedBeat 承载耗时任务与定时调度，性能测试以独立 Locust 子进程施压。配套前端在仓库 `frontend/`（Vue 3 + Vite），本目录不含前端代码。
 
-> 编码规范、模块边界、数据模型与项目红线以仓库根目录 [AGENTS.md](../AGENTS.md) 为准；本文与代码不一致时以代码为事实源，并同步修正本文。
->
 > **阅读路径**：第 1 章先跑起来 → 第 2–4 章建立整体认知 → 第 5–10 章配置、部署与运维 → 第 11–13 章业务实现与接口契约 → 第 14 章常见误区与红线。
 
 ---
@@ -13,16 +11,16 @@ KeenRunner 的接口服务与异步任务端：FastAPI（Starlette + Pydantic 2�
 ### 1.1 安装依赖
 
 ```shell
+# 按 pyproject.toml + uv.lock 创建 backend/.venv
 cd backend
-uv sync                                   # 按 pyproject.toml + uv.lock 创建 backend/.venv
+uv sync                                   
 
-# 或使用 pip（二者择一，不要混用）
+# 或使用 pip 创建 backend/.venv（二者择一，不要混用）
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-- `requirements.txt` 是 `pip list --format=freeze` 生成的全量冻结，比 `pyproject.toml` 多出 Celery / Locust 的传递依赖；部署脚本默认使用 `backend/.venv`。
-- 新增/升级依赖必须先按 AGENTS.md 第 10 章说明用途与替代方案并取得确认。
+- `requirements.txt` 是 `pip list --format=freeze` 生成的全量冻结，比 `pyproject.toml` 多出 Celery / Locust 的传递依赖；
 
 ### 1.2 准备配置
 
@@ -32,9 +30,10 @@ cp .env.example .env
 vi .env
 ```
 
-至少核对：`SERVER_PORT`、`SERVER_DEBUG`、`AUTH_SECRET_KEY`、`SECURITY_RSA_PRIVATE_KEY`、`DATABASE_*`、`REDIS_*`、`CELERY_*_DB`。数据库需提前建空库（表结构由启动时 aerich 迁移创建）：
+至少核对：`SERVER_PORT`、`SERVER_DEBUG`、`AUTH_SECRET_KEY`、`SECURITY_RSA_PRIVATE_KEY`、`DATABASE_*`、`REDIS_*`、`CELERY_*_DB`。
 
 ```sql
+-- 数据库需提前建空库（表结构由启动时 aerich 迁移创建）
 CREATE DATABASE krun DEFAULT CHARACTER SET utf8mb4;
 ```
 
@@ -462,7 +461,7 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 ```
 
 - Worker 以 `--pool=solo --detach` 启动，`-Q` 默认覆盖三个队列，`--hostname=worker_{port}@%h`。
-- `--pool=solo` 为单进程串行执行，并发数参数不会提高实际并发度；若改用 prefork，必须验证 `worker_process_init` 中 Tortoise / 事件循环 / 日志 sink 的重置逻辑（见 AGENTS.md 6.1）。
+- `--pool=solo` 为单进程串行执行，并发数参数不会提高实际并发度；若改用 prefork，必须验证 `worker_process_init` 中 Tortoise / 事件循环 / 日志 sink 的重置逻辑。
 - 产物：`celery_worker_{port}.pid`、`celery_beat_{port}.pid`、`output/logs/celery_logs/Worker-{port}.log`、`Beat-{port}.log`。
 
 ### 6.3 同机多实例
@@ -600,8 +599,8 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 | 模块 | 职责 | 本文覆盖 |
 |------|------|----------|
 | `autotest` | 用例、步骤、数据源、环境配置、任务调度、报告、明细、调试、TCP 测试、报文比对 | **本章详细展开** |
-| `performance` | 压测接口/场景/负载预设/报告/数据集/作业，Locust 子进程施压 | 略（未开发完整，边界见 AGENTS.md 3.2） |
-| `base` | 菜单、角色、路由、审计、文件、权限规则、模型脚手架 | 略（基础设施，规则见 AGENTS.md 第 4 章） |
+| `performance` | 压测接口/场景/负载预设/报告/数据集/作业，Locust 子进程施压 | 略（未开发完整） |
+| `base` | 菜单、角色、路由、审计、文件、权限规则、模型脚手架 | 略（基础设施） |
 | `user` | 登录/迁移登录、令牌、自身信息、白名单用户 | 略 |
 | `department` | 部门树与闭包表 | 略 |
 | `toolbox` | 虚拟数据生成、文本解析、辅助工具 | 略 |
