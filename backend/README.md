@@ -4,8 +4,13 @@ KeenRunner 的接口服务与异步任务端：FastAPI（Starlette + Pydantic 2�
 
 ## 目录
 
+**第一部分 · 新手入门**
+
 - [1. 快速开始](#1-快速开始)
 - [2. 技术栈与基线](#2-技术栈与基线)
+
+**第二部分 · 开发必知**
+
 - [3. 系统架构](#3-系统架构)
 - [4. 目录结构](#4-目录结构)
 - [5. 环境配置](#5-环境配置)
@@ -14,12 +19,20 @@ KeenRunner 的接口服务与异步任务端：FastAPI（Starlette + Pydantic 2�
 - [8. 种子数据](#8-种子数据)
 - [9. Celery 与异步任务](#9-celery-与异步任务)
 - [10. 日志](#10-日志)
+
+**第三部分 · 维护规范**
+
 - [11. 业务模块](#11-业务模块)
-- [12. 接口约定](#12-接口约定)
-- [13. 密码与传输加密](#13-密码与传输加密)
-- [14. 常见误区与红线](#14-常见误区与红线)
+- [12. 统一响应与异常](#12-统一响应与异常)
+- [13. 中间件与白名单](#13-中间件与白名单)
+- [14. 接口约定与路由 tags](#14-接口约定与路由-tags)
+- [15. 权限控制](#15-权限控制)
 
 ---
+
+## 第一部分 · 新手入门
+
+> 包含：快速开始、技术栈与基线。目标：完成依赖安装、配置准备与服务启动，明确工程基线。
 
 ## 1. 快速开始
 
@@ -87,7 +100,8 @@ gunicorn -c backend/gunicorn.conf.py backend.backend_main:app
 bash backend/fastapi_deploy.sh start
 ```
 
-生产不要用 `--reload`，也不要用 `python backend/backend_main.py` 直启（它内部同样是 `uvicorn.run`，只适合本地单进程调试）；进程管理、日志接管与多 worker 共写都由 `gunicorn.conf.py` 负责（脚本见第 6 章）。
+- 生产不要用 `--reload`，也不要用 `python backend/backend_main.py` 直启（它内部同样是 `uvicorn.run`，只适合本地单进程调试）；
+- 进程管理、日志接管与多 worker 共写都由 `gunicorn.conf.py` 负责（脚本见第 6 章）。
 
 #### 1.3.3 `gunicorn.conf.py` 的关键行为
 
@@ -155,8 +169,6 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 - 生产期由网关转发 `/api/v1` 到本服务，路由本身**没有**统一 `/api` 前缀；文档入口是否对外暴露由网关策略决定。
 - 直接验证服务是否起来，用 `curl http://127.0.0.1:8518/` 比打文档页更快。
 
----
-
 ## 2. 技术栈与基线
 
 ### 2.1 运行环境
@@ -206,6 +218,10 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 
 ---
 
+## 第二部分 · 开发必知
+
+> 包含：系统架构、目录结构、环境配置、部署脚本、数据库迁移、种子数据、Celery 异步任务、日志收集。目标：理解系统如何运行、如何部署，以及开发期必须遵守的约定。
+
 ## 3. 系统架构
 
 ### 3.1 分层与运行视图
@@ -251,21 +267,13 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 - **Locust 子进程**只由压测任务拉起，禁止 import 主包；功能引擎与压测引擎是两套报文替换/提取实现。
 - 静态资源与文档由应用自身挂载（`/static/*`、`/KeenRunner/docs`）；生产经网关时需一并放行，或按安全策略关闭对外文档。
 
-### 3.2 请求处理链
+### 3.2 请求主链路
 
-执行顺序由外到内固定，改动顺序会改变认证/审计语义：
+一次请求依次经过：GZip → 请求上下文 → 审计 → 认证 → CORS → 路由依赖（RBAC → 数据权限）→ 视图 → 服务/CRUD。
 
-| 顺序 | 组件 | 职责 |
-|------|------|------|
-| 1 | `GZipMiddleware` | 响应压缩 |
-| 2 | `request_context_middleware` | 解析/生成 `X-Trace-ID` 与 SpanID，响应头回传；日志自动携带 |
-| 3 | `logging_middleware` | 只对需审计的动作、未识别动作与 403 拒绝落 `krun_audit`，查询透传；字段脱敏、下载与大响应只记占位符 |
-| 4 | `auth_middleware` | 白名单放行；其余校验 `token`，失败返回 HTTP 401（非 401 认证异常返回 200 + `500500`） |
-| 5 | `CORSMiddleware` | 跨域策略（`PROJECT_CONFIG.CORS_*`） |
-| 6 | 路由依赖 | `DependPermission`（RBAC）→ `DependTagScope`（行级数据权限）→ 视图 |
-| 7 | 视图 → 服务 → CRUD/模型 | 业务编排、事务、持久化；跨模块走对方 CRUD/Service |
-
-返回统一经 `core/responses` 包装、异常经 `core/exceptions` 映射；业务失败默认 HTTP 200，只有认证中间件令牌失败与显式 HTTP 异常使用非 200。
+- 中间件职责、白名单与审计规则见第 13 章；
+- 权限判定、角色分配与行级数据范围见第 15 章；
+- 响应包装与异常映射见第 12 章。
 
 ### 3.3 部署视图
 
@@ -275,8 +283,6 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 | 生产 | 网关 → `SERVER_HOST:SERVER_PORT` | Gunicorn master + 4 worker；Celery Worker/Beat 由 `celery_deploy.sh` 托管 | PID、日志、队列名按端口隔离；同机多实例需错开库名与 Celery 库号 |
 
 启动脚本、日志路径与队列名见第 1、6、9、10 章。
-
----
 
 ## 4. 目录结构
 
@@ -356,8 +362,6 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 - `services/*_crud.py` 负责单表持久化、`*_service.py` 负责跨表编排与事务；`views` 只做参数接收与响应，不写业务规则。
 - `output/` 是运行产物目录（日志、下载、上传等不入 git），`output/template/*.xlsx` 是随仓库交付的模板资产。
 - `migrations/models/*.py` 由运行环境生成、被 `.gitignore` 忽略，磁盘编号不连续属正常现象。
-
----
 
 ## 5. 环境配置
 
@@ -444,8 +448,6 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 - 应用标题/版本、文档路径（`/KeenRunner/docs` 等）、CORS、上传大小与后缀、分页默认值等是代码内默认，不通过 `.env` 配置；确需变更按代码修改流程处理。
 - `.env.example` 未列出 `AUTH_JWT_*`、`DATABASE_AUTO_MIGRATION`、`LOGGER_ROTATION_BACKUP_COUNT`、`LOGGER_FILE_NAME_PREFIX`、`PERF_*`（除指标地址外），不写即按上表默认值生效，需要调整时自行补充。
 
----
-
 ## 6. 部署脚本
 
 两个脚本都从 `.env` 读取 `SERVER_PORT`，自动 `cd` 到脚本所在目录、导出 `PYTHONPATH`（仓库根），并在未激活虚拟环境时自动激活 `backend/.venv`。
@@ -493,8 +495,6 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 
 之后在各自目录执行 `bash fastapi_deploy.sh start` 与 `bash celery_deploy.sh start`，命令完全一致。
 
----
-
 ## 7. 数据库与迁移
 
 ### 7.1 启动时的实际动作
@@ -506,7 +506,7 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 3. `aerich init()`；
 4. 满足迁移条件时 `migrate(name="auto_migrate", no_input=True)`，再 `upgrade(run_in_transaction=True)`。
 
-`no_input=True` 保证无人值守启动不会因 aerich 的交互确认卡住；同类型删列+增列的自动判定按 rename 处理，**改模型字段前先按第 14 章的红线流程确认**。
+`no_input=True` 保证无人值守启动不会因 aerich 的交互确认卡住；同类型删列+增列的自动判定按 rename 处理，**改模型字段前必须先声明字段、索引、存量数据与回滚方案，确认后再迁移**。
 
 ### 7.2 迁移何时执行
 
@@ -521,8 +521,6 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 - `migrations/models/*.py` 被 `.gitignore` 忽略，**不纳入 git**；当前磁盘文件编号 0–37 且缺 4、5，编号不连续属正常现象，不能用它推断线上版本。
 - 线上迁移状态以数据库 `aerich` 表记录为准；它与磁盘迁移文件对不上时，停掉应用后执行 `scripts/repair_aerich_alignment.py` 对齐，不要手工改 aerich 表。
 - `scripts/repair_legacy_config_data.py` 用于历史数据纠正（`config_name` → `config_mode`、任务/步骤引用键化等），只改数据不改表结构。
-
----
 
 ## 8. 种子数据
 
@@ -553,8 +551,6 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 - 前提：库表已由 aerich 创建，且应用至少启动过一次（负责人账号由启动种子创建）；
 - 环境配置（UAT1–UAT3 × APP/DB/FILE）的地址与凭据是占位值，执行后需按真实环境修正；
 - 该 SQL 为手工维护资产，仓库中**不存在**自动生成脚本；种子口径调整后直接改文件并保持分类顺序。
-
----
 
 ## 9. Celery 与异步任务
 
@@ -590,8 +586,6 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 
 执行记录 `krun_autotest_record` 由 `task_prerun` / `on_success` / `on_failure` 信号维护：创建时回填 `celery_id`、节点名、trace_id、触发方式、报告类型与执行快照，终态写 `celery_status`、耗时、`task_summary` 与 `task_error`；扫描任务不写记录。
 
----
-
 ## 10. 日志
 
 | 服务 | 位置 | 轮转与保留 |
@@ -606,6 +600,10 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 - Celery 只写自己的 Worker/Beat 日志，应用日志文件不混入 Celery 输出。
 
 ---
+
+## 第三部分 · 维护规范
+
+> 包含：业务模块（autotest 为核心）、统一响应、统一异常、中间件、白名单、路由 tags、接口约定、权限控制（用户认证、数据行权限）。目标：统一维护口径，确保新增与维护代码和既有体系一致。
 
 ## 11. 业务模块
 
@@ -791,9 +789,9 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 - **跨模块**：性能压测不接行级数据权限，当前也没有压测定时调度；功能与压测的报文替换/提取/断言是两套实现，契约变更必须双端同批同步。
 - **遗留字段**：数据源 `cache_key` 只落库不读 Redis；步骤与压测接口的旧名称列已删除，不要再引用 `request_config_name`。
 
----
+## 12. 统一响应与异常
 
-## 12. 接口约定
+常规 JSON 接口返回同一响应结构，下载类接口直接返回文件流（异常时仍返回统一错误结构）；异常统一由全局处理器转成该结构，视图层只负责按类型映射。
 
 ### 12.1 统一响应
 
@@ -810,16 +808,112 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 | 无权限 | `400403` | 200 |
 | 资源不存在 | `400404` | 200 |
 
-视图异常必须按 `NoPermissionException → NotFoundException → ParameterException → DataAlreadyExistsException → DataBaseStorageException → Exception` 的顺序映射到 `core/responses` 的响应类；全局处理器只兜底，会丢失子类业务码。前端以 `message` 展示错误，401/403 另由拦截器处理登录态。
+- 响应类在 `core/responses`：`SuccessResponse`、`FailureResponse`、`ParameterResponse`、`NotFoundResponse`、`DataBaseStorageResponse`、`DataAlreadyExistsResponse`、`ForbiddenResponse`、`UnauthorizedResponse`、`InternalErrorResponse` 等。
+- 业务失败码粒度较粗：参数、存储、已存在都可能返回 `400400`；`400404`、`400403`、`400401` 分别对应不存在、无权限、认证失败。
+- 业务异常默认 HTTP 200；只有认证中间件的令牌校验失败使用 401，登录失败仍是 200 + `400401`。
+- 前端以 `message` 展示错误；401/403 另由拦截器处理登录态。
 
-### 12.2 认证与白名单
+### 12.2 统一异常
 
-- 令牌放在请求头 **`token`**（不是 `Authorization: Bearer`）；
-- 公开白名单（`auth_middleware.PUBLIC_WHITELIST`）：`POST /user/login`、`POST /user/transfer_login`、`POST /base/security/get_public_key`、`GET /`、`/KeenRunner/docs`、`/KeenRunner/redoc`、`/KeenRunner/openapi_url`、`/static/*`、`/autotest/tcp_test/*`；
-- `POST /user/logout` 走可选认证（允许失效令牌完成本地退出）；
-- 认证在中间件完成，RBAC 由路由依赖 `DependPermission` 完成；管理员专属接口再叠加 `DependSuperUser`。
+业务异常统一继承 `core/exceptions.BaseExceptions`，常用子类：`ParameterException`、`NotFoundException`、`DataAlreadyExistsException`、`DataBaseStorageException`、`NoPermissionException`、`NoAuthenticateException`、`NotImplementedException`，以及文件、序列化、超时类异常。
 
-### 12.3 路径与行为
+视图标准捕获顺序（`NoPermissionException` 必须最先重抛）：
+
+```python
+try:
+    ...
+except NoPermissionException:
+    raise
+except NotFoundException as e:
+    return NotFoundResponse(message=str(e.message))
+except ParameterException as e:
+    return ParameterResponse(message=str(e.message))
+except DataAlreadyExistsException as e:
+    return DataAlreadyExistsResponse(message=str(e.message))
+except DataBaseStorageException as e:
+    return DataBaseStorageResponse(message=str(e.message))
+except Exception as e:
+    LOGGER.error(...)
+    return FailureResponse(message="暂时无法完成操作，请稍后重试")
+```
+
+全局处理器兜底规则：
+
+| 触发 | 处理方式 | 返回 |
+|------|----------|------|
+| `RequestValidationError` / `ResponseValidationError` | 汇总字段路径与提示 | `ParameterResponse`（`400400`） |
+| `HTTPException` | 401/403/404/405/408/429/500/502/504 逐项映射；403 写 `request.state.audit_denied` | 对应的 `Unauthorized` / `Forbidden` / `NotFound` 等 |
+| `NoPermissionException` | 写 `audit_denied`，由审计中间件留痕 | `ForbiddenResponse`（`400403`） |
+| `DoesNotExist` | 只记 WARNING，不输出模型名与查询条件 | `NotFoundResponse`（`400404`） |
+| 视图未捕获的 `BaseExceptions` | 只记 WARNING | `FailureResponse`（`999999`，**子类业务码会丢失**） |
+| 其他未预期异常（`ValueError`、`OSError`、ORM 异常等） | ERROR + 完整堆栈 | `FailureResponse`（`999999`），不暴露异常原文 |
+
+- 预期业务异常必须在视图捕获并映射，不能依赖全局处理器保留错误码。
+- 用户文案与日志分离：响应不出现表名、SQL、异常类名、堆栈、密码、令牌；完整堆栈只进日志。
+- 文案约定：未预期兜底用“暂时无法{动作}{对象}，请稍后重试”；可归因失败用“{动作}失败，{原因}”；查无数据用“未找到[{字段}={值}]的{对象}记录，请稍后重试”。
+
+## 13. 中间件与白名单
+
+中间件顺序固定，调整顺序会改变认证与审计语义。
+
+### 13.1 执行顺序
+
+| 顺序 | 中间件 | 职责 |
+|------|--------|------|
+| 1 | `GZipMiddleware` | 响应压缩（大于 1KB 时） |
+| 2 | `request_context_middleware` | 解析/生成 `X-Trace-ID`、分配 SpanID，响应头回传；日志自动带 trace/span |
+| 3 | `logging_middleware` | 审计落库与脱敏；只处理写类动作、未识别动作与 403 拒绝 |
+| 4 | `auth_middleware` | 白名单放行；其余校验 `token`，失败返回 401 |
+| 5 | `CORSMiddleware` | 跨域策略（`PROJECT_CONFIG.CORS_*`） |
+| 6 | 路由依赖 | `DependPermission`（RBAC）→ `DependTagScope`（行级数据权限）→ 视图 |
+| 7 | 视图 → 服务 → CRUD/模型 | 业务编排、事务、持久化 |
+
+### 13.2 请求上下文
+
+- 客户端可传 `X-Trace-ID`，未传时由服务端处理；响应头回传 `X-Trace-ID` 与 `X-Span-ID`，父 Span 使用 `X-Parent-Span-ID`。
+- 日志自动注入 `trace_id`/`span_id`；Celery 任务通过消息头延续同一条追踪链。
+
+### 13.3 审计
+
+- 只对 `AUDITED_ACTIONS`（新增、更新、删除、上传、下载、执行）、`unknown` 与 403 拒绝落 `krun_audit`；普通查询直接透传。
+- `unknown` 采用 fail-closed：行为无法判定时也记录，避免漏审。
+- 403 拒绝即使命中排除路由也要留痕；排除项：`/static/*`、`/`、`/base/audit/list`、`/base/audit/search`、docs/redoc/openapi。
+- 请求体为 JSON 时递归脱敏后落库；非 JSON 原文不落审计；下载、HTML、图片、长文本只记占位符（如 `<FILE DOWNLOAD>`）。
+- 审计记录包含资源族（`request_tags`）、summary、方法、路径、客户端、请求头、参数与响应摘要。
+
+### 13.4 认证与白名单
+
+令牌放在请求头 `token`（不是 `Authorization: Bearer`）。公开白名单（`auth_middleware.PUBLIC_WHITELIST`）：
+
+| 方法 | 路径 | 用途 |
+|------|------|------|
+| `POST` | `/user/login` | 登录 |
+| `POST` | `/user/transfer_login` | 迁移登录 |
+| `POST` | `/base/security/get_public_key` | 获取传输加密公钥 |
+| `GET` | `/` | 根路由/存活探测 |
+| `GET` | `/KeenRunner/docs` | Swagger UI |
+| `GET` | `/KeenRunner/redoc` | ReDoc |
+| `GET` | `/KeenRunner/openapi_url` | OpenAPI JSON |
+| `*` | `/static/*` | 静态资源 |
+| `*` | `/autotest/tcp_test/*` | TCP 测试服务器 |
+
+- 可选认证（`OPTIONAL_AUTH_WHITELIST`）：`POST /user/logout`，允许失效令牌完成本地退出。
+- 白名单之外先认证：无令牌、令牌无效或过期返回 HTTP 401；非 401 的认证异常返回 HTTP 200 + `500500`，避免前端误判为登出。
+- 认证结果缓存在 `request.state.current_user`，同一请求的中间件、依赖、审计只查一次用户表。
+
+### 13.5 CORS
+
+- 由 `PROJECT_CONFIG.CORS_*` 控制：默认允许 `*` 来源、方法与请求头，允许携带凭证，预检缓存 600 秒；生产按实际域名收紧。
+
+### 13.6 约定
+
+- 新增公开接口必须同步白名单，否则会被 401 拦截；只需登录态、不参与 RBAC 的接口用 `DependAuth`，不要加白名单。
+- 公开与仅认证路由不会写入 `krun_router`，也不参与角色授权（详见第 15 章）。
+- 白名单按「方法 + 路径」精确匹配或前缀匹配，路径结尾 `/` 会先归一。
+
+## 14. 接口约定与路由 tags
+
+### 14.1 路径与行为
 
 接口行为由**路径末段动词**决定（`common/permission_action.derive_action`），不看 `summary`：
 
@@ -841,7 +935,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 新增动词必须同时改 `common/permission_action.py` 的 `VERB_ACTIONS` 与上表。
 
-### 12.4 模块前缀
+### 14.2 模块前缀
 
 | 前缀 | 挂载方式 | 说明 |
 |------|----------|------|
@@ -855,16 +949,17 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 `/autotest/tcp_test/*` 与公开白名单同时生效：无需令牌、审计按 `user_id=0` 记录，仅用于 TCP 测试服务器管理。
 
-### 12.5 资源族与权限模式
+### 14.3 路由 tags 的作用
 
-**契约绑定（启动时一次性完成）**：`permission_contract.bind_route_contracts` 遍历每个 `APIRoute`，绑定四个属性；下游（路由刷新、权限判定、审计、数据范围）只读绑定结果，不再解析 tags 或路径。
+路由 `tags` 必须写 `ResourceTag.X.desc`（如 `自动化测试:用例`），它是**资源族的唯一来源**，禁止手写中文字面量。`include_router(..., tags=[ResourceTag.X.desc])` 后，启动契约按 `desc` 精确匹配（含半角冒号），取第一个命中的 tag。
 
-| 绑定属性 | 取值来源 | 用途 |
-|----------|----------|------|
-| `resource` | `ResourceTag.of_tags(route.tags)`，按 `desc` 精确匹配；未命中为 `None` | 资源族判定、内置角色分配、行级数据权限、审计归类（未登记归 `legacy`） |
-| `action` | `derive_action(method, path)`（12.3 的动词表） | 审计、角色规则（`ops` 不向非管理员内置角色放行） |
-| `auth_mode` | 依赖树：含 `PermissionControl.has_permission` → `permission`；含 `AuthControl.is_authed` → `self`；都无 → `public` | 决定是否入库 `krun_router`、是否参与 RBAC |
-| `available_only_admin` | 依赖树出现 `get_superuser`（`DependSuperUser`） | 标记管理员专属，不自动绑定非管理员角色，刷新时回收残留 |
+| 作用面 | 说明 |
+|--------|------|
+| 权限契约 | 绑定 `route.resource`；未命中为 `None`，启动日志输出 `[权限契约]` ERROR |
+| 角色自动绑定 | 内置角色按资源族分配路由；未登记资源族的路由只绑定给管理员 |
+| 审计归类 | 写入 `krun_audit.request_tags`，未登记归 `legacy` |
+| 行级数据权限 | 只有 `scope_aware=true` 的资源族进入标签范围配置与 `DataScope` 过滤 |
+| 前端授权面 | 资源族决定标签范围的可选项；前端若有本地资源族常量或文案表，需同步维护 |
 
 **资源族注册表（`enums/resource_enum.py` 的 `ResourceTag`）**：
 
@@ -901,26 +996,13 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 | `perf.compare` | 性能测试:对比 | 性能测试 | 否 |
 | `perf.diagnosis` | 性能测试:诊断 | 性能测试 | 否 |
 
-新增资源族只需在 `ResourceTag` 登记一次（code、desc、domain、`scope_aware`），路由注册、权限判定、审计展示、标签范围配置与前端选项即全量生效。
+### 14.4 列表与分页
 
-**认证模式与路由入库**：
+- `GET /xxx/list`、`GET /xxx/get` 用 Query；`POST /xxx/search` 用 Body；
+- 分页字段 `page`（默认 1）、`page_size`（默认 10；主列表一般为 `10–99999`，明细/子列表按各自 schema 收紧，如 `1–100`、`1–200`）、`order`（字段数组，`-` 表示倒序）；
+- 响应 `total` 为总条数，`data` 为当前页列表或对象；行级删除权限由后端在列表项注入 `can_delete`。
 
-| `auth_mode` | 路由依赖 | 写 `krun_router` | 典型场景 |
-|-------------|----------|------------------|----------|
-| `public` | 无认证/权限依赖 | 否 | 登录、公钥、根路由、文档、TCP 测试 |
-| `self` | `DependAuth`（可叠加 `DependLoginUser`） | 否 | 当前用户自身操作：改密、登出、菜单、权限键 |
-| `permission` | `DependPermission` | 是 | 业务接口，参与角色绑定与审计 |
-| `permission` + 超管 | `DependPermission` + `DependSuperUser` | 是（`available_only_admin=true`） | 白名单用户管理、角色授权、路由刷新、报告/明细写接口等 |
-
-**内置角色路由分配规则（`applications/base/services/permission_rule.py`）**：
-
-- 管理员（`Administrators`）：全部放行，运行期不做 RBAC 拦截，`ops` 路由、管理员专属路由与未登记资源族的路由也都绑定给它；
-- 普通用户（`Users`）：业务域（应用/自动化/任务/工具/性能）全开，系统域仅 `read`；不获得 `ops` 路由、管理员专属路由与未登记资源族的路由；
-- 访客用户（`Guests`）：同上，业务域全开（删除由行级数据权限按归属收口），系统域仅 `read`；
-- `available_only_admin` 路由不绑定非管理员角色，刷新时从非管理员角色上回收残留（`drop_available_only_admin_bindings`）；补绑整体只追加不回收，回收仅限这一例外；
-- 角色菜单是管理员人工配置，路由刷新不会覆盖。
-
-**示例：新增接口时路径动词或 tags 未命中**
+### 14.5 示例：新增接口
 
 需求：给压测报告增加“按场景汇总查询”接口。第一版这样写（新视图挂在 `prefix="/report"` 下，tags 误写成中文标签）：
 
@@ -1005,18 +1087,57 @@ tags -> ResourceTag.PERF_REPORT
 - **`unknown` 不是安全兜底**：资源族正常登记时它不会阻断访问，只会让审计缺失、权限语义失真；它也不能替代修正路径。
 - **写操作必须命中写动词**：只有 `create`/`update`/`delete`/`upload`/`download`/`execute` 会进审计（`AUDITED_ACTIONS`），查询类不进。
 
+### 14.6 扩展与自检
+
 如果确实没有可复用的资源族或动词：
 
-- **新增资源族**：在 `enums/resource_enum.py` 登记，如 `REPORT_SUMMARY = ("perf.report_summary", "性能测试:报告汇总", ResourceDomain.PERFORMANCE, True)`。`desc` 必须与路由 `tags` 完全一致（含半角冒号）；`scope_aware=True` 时还要按 12.6 接入 `DataScope` 与归属过滤，否则只做接口级权限。之后同样执行 `POST /base/router/refresh`；若前端有本地资源族常量或文案表，需同批补齐。
-- **新增动词**：在 `common/permission_action.py` 的 `VERB_ACTIONS` 登记，一个动词只能归属一种行为；同时更新 12.3 的动词表并自测 `derive_action`。能复用现有动词就不要新增。
+- **新增资源族**：在 `enums/resource_enum.py` 登记，如 `REPORT_SUMMARY = ("perf.report_summary", "性能测试:报告汇总", ResourceDomain.PERFORMANCE, True)`。`desc` 必须与路由 `tags` 完全一致（含半角冒号）；`scope_aware=True` 时还要按 15.5 接入 `DataScope` 与归属过滤，否则只做接口级权限。之后同样执行 `POST /base/router/refresh`；若前端有本地资源族常量或文案表，需同批补齐。
+- **新增动词**：在 `common/permission_action.py` 的 `VERB_ACTIONS` 登记，一个动词只能归属一种行为；同时更新 14.1 的动词表并自测 `derive_action`。能复用现有动词就不要新增。
 
-**自检**：
+**自检**：启动日志出现 `[权限契约]` / `[权限规则]` ERROR，即表示路径末段缺动词或 tags 未命中资源族，按 14.1、14.3 修正；角色补绑与授权检查见 15.6。
 
-- 启动日志出现 `[权限契约]` / `[权限规则]` ERROR 即路径末段缺动词、tags 未命中资源族或依赖声明不合规，按 12.3 与本节规则修正；
-- 新增/改名接口后执行 `POST /base/router/refresh`，确认日志无新增 ERROR，且角色补绑符合预期；
-- 公开或仅认证路由**不会**写入 `krun_router`，因此不会出现在角色授权列表里。
+## 15. 权限控制
 
-### 12.6 行级数据权限（与接口权限正交）
+权限分两层：**接口权限**（RBAC，能不能调这个接口）与**数据行权限**（DataScope，能看/改/删哪些行），两者正交。
+
+### 15.1 用户认证
+
+- 令牌放在请求头 `token`；JWT 默认 `HS256`，有效期 120 分钟，必须包含 `exp`、`user_id`、`token_version` 三个声明。
+- 逐项校验：用户存在且未软删、`token_version` 与库内一致、白名单用户令牌与过期时间有效；任一不通过返回 HTTP 401。
+- 认证成功把用户写入 `request.state.current_user` 与请求上下文，同一请求只查一次用户表。
+- 登录与迁移登录是公开接口，登出走可选认证；管理员专属接口在 `DependPermission` 外叠加 `DependSuperUser`。
+
+### 15.2 路由权限契约
+
+**契约绑定（启动时一次性完成）**：`permission_contract.bind_route_contracts` 遍历每个 `APIRoute`，绑定四个属性；下游（路由刷新、权限判定、审计、数据范围）只读绑定结果，不再解析 tags 或路径。
+
+| 绑定属性 | 取值来源 | 用途 |
+|----------|----------|------|
+| `resource` | `ResourceTag.of_tags(route.tags)`，按 `desc` 精确匹配；未命中为 `None` | 资源族判定、内置角色分配、行级数据权限、审计归类（未登记归 `legacy`） |
+| `action` | `derive_action(method, path)`（14.1 的动词表） | 审计、角色规则（`ops` 不向非管理员内置角色放行） |
+| `auth_mode` | 依赖树：含 `PermissionControl.has_permission` → `permission`；含 `AuthControl.is_authed` → `self`；都无 → `public` | 决定是否入库 `krun_router`、是否参与 RBAC |
+| `available_only_admin` | 依赖树出现 `get_superuser`（`DependSuperUser`） | 标记管理员专属，不自动绑定非管理员角色，刷新时回收残留 |
+
+### 15.3 认证模式与路由入库
+
+| `auth_mode` | 路由依赖 | 写 `krun_router` | 典型场景 |
+|-------------|----------|------------------|----------|
+| `public` | 无认证/权限依赖 | 否 | 登录、公钥、根路由、文档、TCP 测试 |
+| `self` | `DependAuth`（可叠加 `DependLoginUser`） | 否 | 当前用户自身操作：改密、登出、菜单、权限键 |
+| `permission` | `DependPermission` | 是 | 业务接口，参与角色绑定与审计 |
+| `permission` + 超管 | `DependPermission` + `DependSuperUser` | 是（`available_only_admin=true`） | 白名单用户管理、角色授权、路由刷新、报告/明细写接口等 |
+
+### 15.4 内置角色路由分配规则
+
+规则实现在 `applications/base/services/permission_rule.py`：
+
+- 管理员（`Administrators`）：全部放行，运行期不做 RBAC 拦截，`ops` 路由、管理员专属路由与未登记资源族的路由也都绑定给它；
+- 普通用户（`Users`）：业务域（应用/自动化/任务/工具/性能）全开，系统域仅 `read`；不获得 `ops` 路由、管理员专属路由与未登记资源族的路由；
+- 访客用户（`Guests`）：同上，业务域全开（删除由行级数据权限按归属收口），系统域仅 `read`；
+- `available_only_admin` 路由不绑定非管理员角色，刷新时从非管理员角色上回收残留（`drop_available_only_admin_bindings`）；补绑整体只追加不回收，回收仅限这一例外；
+- 角色菜单是管理员人工配置，路由刷新不会覆盖。
+
+### 15.5 数据行权限
 
 接口权限回答“能不能调这个接口”，行级数据权限回答“能看/改/删哪些行”，只对 `scope_aware=True` 的资源族生效：
 
@@ -1027,49 +1148,18 @@ tags -> ResourceTag.PERF_REPORT
 - 步骤/数据源没有独立归属，范围统一跟随所属用例（`scope.for_tag(autotest.case)` + `assert_case_writable`），禁止用 `STEP`/`DATASET` 标签判定；
 - 列表接口对本页数据 `load_owners` 后注入 `can_delete`，前端行删/批删以此为准，不自行推断部门范围。
 
-**新增受控资源照此接入**：登记 `ResourceTag`（需要行级则 `scope_aware=True`）→ 路由 `tags=[ResourceTag.X.desc]` → 视图注入 `DependTagScope`，列表 `q &= scope.read_q(owner_field)` → 单条先 `load_owners` 再 `can_read/can_write/can_delete` → service 写方法必传 `scope`（内部可信路径用 `DataScope.system()`）→ 验证 `ALL/DEPT_AND_CHILD/DEPT/SELF` × 读/写/删 × 本人/同部门/跨部门/无部门 矩阵。
+新增受控资源的接入顺序：
 
-### 12.7 列表与分页
+1. 登记 `ResourceTag`，需要行级则 `scope_aware=True`；
+2. 路由写 `tags=[ResourceTag.X.desc]`；
+3. 视图注入 `DependTagScope`，列表查询加 `q &= scope.read_q(owner_field)`；
+4. 单条先 `load_owners`，再判定 `can_read` / `can_write` / `can_delete`；
+5. service 写方法必传 `scope`，内部可信路径用 `DataScope.system()`；
+6. 按 `ALL/DEPT_AND_CHILD/DEPT/SELF` × 读/写/删 × 本人/同部门/跨部门/无部门 矩阵验证。
 
-- `GET /xxx/list`、`GET /xxx/get` 用 Query；`POST /xxx/search` 用 Body；
-- 分页字段 `page`（默认 1）、`page_size`（默认 10；主列表一般为 `10–99999`，明细/子列表按各自 schema 收紧，如 `1–100`、`1–200`）、`order`（字段数组，`-` 表示倒序）；
-- 响应 `total` 为总条数，`data` 为当前页列表或对象；行级删除权限由后端在列表项注入 `can_delete`。
+### 15.6 自检
 
----
-
-## 13. 密码与传输加密
-
-- 算法：RSA-2048 + PKCS1 v1.5，base64 后固定 344 字符；私钥只来自 `.env` 的 `SECURITY_RSA_PRIVATE_KEY`，公钥由私钥推导，通过 `POST /base/security/get_public_key` 下发前端。
-- 登录：前端用公钥加密 `password` 提交，后端在 schema 层解密后做口令哈希校验，明文不落库、不写日志。
-- 环境配置密码：**密文即存储态**，保存期只校验格式后原样入库，查询原样回传，仅在执行期建 DB/Redis 连接池时解密；列宽 `VARCHAR(512)`。
-- 密钥轮换会让旧密文无法解密，必须同步重刷存量；`SECURITY_RSA_PRIVATE_KEY` 与 `AUTH_SECRET_KEY` 相互独立。
-
-生成密钥对：
-
-```shell
-# 每台部署机器独立生成，私钥不入 git
-openssl genrsa -out private.pem 2048
-base64 -w0 private.pem                  # Linux：单行 base64
-base64 -i private.pem | tr -d '\n'      # macOS
-# 将输出填入 .env 的 SECURITY_RSA_PRIVATE_KEY
-```
-
-存量明文刷库（仓库根目录，先执行扩列迁移，脚本启动会校验列宽 ≥ 512）：
-
-```shell
-backend/.venv/bin/python -m backend.scripts.encrypt_env_config_passwords          # dry-run，只打印计划
-backend/.venv/bin/python -m backend.scripts.encrypt_env_config_passwords --apply  # 单事务写库，写前备份到 output/
-```
-
-幂等：已是密文的行跳过，可重跑；超过 245 字节的明文无法单块加密，会按行跳过并列入清单。发布顺序硬约束：后端上线（含迁移）→ 低峰刷库 → 前端上线。
-
----
-
-## 14. 常见误区与红线
-
-- **改表结构是红线**：新增字段/索引/表必须先声明影响（字段、类型、索引、存量数据、回滚方案）并取得确认，再改模型与执行迁移；启动期的自动 DDL 会直接打到目标库。
-- **前后端契约同批改**：路径、字段、枚举、状态码、权限键变更必须双端同步；新增页面同步菜单，新增/改名接口后执行 `POST /base/router/refresh`。
-- **部署只有两个脚本**：`fastapi_deploy.sh` 管 FastAPI、`celery_deploy.sh` 管 Celery，互不代管；仓库没有 `full_deploy.sh`。
-- **不要使用遗留示例**：`configure/database_config.py`、`common/database/database_async_pool.py` 是未被主链路引用的硬编码示例；`enums/program_env_enum.py` 是重复枚举。
-- **占位页面不代表后端能力**：`performance/schedule`、`performance/machine`、`autotest/ui`、`system/database`、`system/redis`、`toolbox/databaseSearch`、`ai_manage` 均未接入；压测当前没有定时调度。
-- **运维脚本先 dry-run**：`scripts/` 下的写类脚本默认不落库，需显式 `--apply`/`--execute`（`repair_aerich_alignment.py` 为交互式菜单）；写库前确认备份，并避免在应用运行期间修 aerich 登记。
+- 启动日志无 `[权限契约]` / `[权限规则]` ERROR。
+- 新增/改名接口后执行 `POST /base/router/refresh`，确认日志无新增 ERROR，角色补绑符合预期。
+- 公开或仅认证路由不写 `krun_router`，不会出现在角色授权列表。
+- 权限调整后按 15.5 的矩阵回归读/写/删三类操作。
