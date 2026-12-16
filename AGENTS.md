@@ -12,21 +12,38 @@
 | 维度 | 后端 |
 |------|------|
 | 语言 | Python ≥ 3.12 |
-| Web | FastAPI + Starlette；gunicorn + uvicorn worker |
-| ORM | Tortoise-ORM 0.25.x；aerich 迁移 |
-| 校验 | Pydantic v2 |
-| 队列 | Celery 5.x + redbeat |
-| 数据库 | MySQL（utf8mb4、`Asia/Shanghai`、`use_tz=False`） |
-| 缓存 | Redis |
-| 日志 | loguru + concurrent-log-handler |
-| 序列化 | orjson |
-| 依赖管理 | uv（`pyproject.toml` + `uv.lock`），同步维护 `requirements.txt` |
+| Web | FastAPI 0.115 + Starlette 0.40；gunicorn 26 + uvicorn 0.33 worker |
+| ORM/迁移 | Tortoise-ORM 0.25.1（MySQL 驱动 asyncmy，回落 aiomysql）+ aerich 0.9 |
+| 校验/配置 | Pydantic 2.10 + pydantic-settings（`.env → PROJECT_CONFIG`） |
+| 队列 | Celery 5.4 + celery-redbeat 2.4 |
+| 持久库 | MySQL（utf8mb4、`Asia/Shanghai`、`use_tz=False`） |
+| 执行库 | MySQL/TDSQL（aiomysql 池）+ Oracle（oracledb；thick 模式需 Instant Client） |
+| 缓存 | Redis 5（`redis.asyncio` 异步池） |
+| HTTP | httpx（功能自动化/调试/第三方同步/VM 查询）、requests（Locust 子进程） |
+| 加密 | cryptography（RSA-2048/PKCS1v1.5）、pyjwt（HS256）、passlib + argon2-cffi |
+| 数据 | openpyxl + pandas + numpy（数据源矩阵、导入导出、压测资产） |
+| 造数/报文 | faker + xpinyin；jsonpath-ng/jsonpath；lxml（仅 TCP 报文格式化） |
+| 日志/序列化 | loguru + concurrent-log-handler；orjson |
+| 压测 | Locust 2.37 独立子进程（gevent 协程、psutil 主机监控、VictoriaMetrics 上报） |
+| 依赖管理 | uv（`pyproject.toml` + `uv.lock`）；`requirements.txt` 为 pip 全量冻结（含 Locust/Celery 传递依赖，比 pyproject 多 30+ 项） |
 | 部署 | gunicorn + uvicorn worker（`gunicorn.conf.py`） |
-| 压测 | Locust 2.x 独立子进程 |
 
-前端 `frontend/` 是 **JavaScript 工程，不使用 TypeScript**：Vue 3 `<script setup>` + Naive UI + pinia + vue-router + vue-i18n；Vite 4；pnpm；sass + UnoCSS；monaco/codemirror、luckysheet、echarts、jsencrypt、axios。
+前端 `frontend/` 是 **JavaScript 工程**：源码只用 `.js`/`.vue`，无 `tsconfig`；`typescript` 仅作为依赖存在，未启用编译。
 
-锁定规则：禁止替换框架/ORM/UI/构建工具，禁止升级大版本；禁止引入仓库原本不存在的依赖、CLI、格式化器、lint 规则（确需引入先说明用途与替代方案，取得同意）；前端源码保持 `.js`/`.vue`，不要新增 `.ts`/`tsconfig`；Python 一律 `backend.` 包前缀导入。
+| 维度 | 前端 |
+|------|------|
+| 框架 | Vue 3.3 `<script setup>` + vue-router 4.2 + pinia 2.1 + vue-i18n 9 |
+| UI | Naive UI 2.34 + @vicons/fluent + @iconify/vue |
+| 构建 | Vite 4.0 + @vitejs/plugin-vue + unplugin-auto-import/components/icons |
+| 样式 | sass 1.65 + UnoCSS 0.55（`unocss.config.js`） |
+| 请求 | axios 1.4，统一 `utils/http` 单实例 |
+| 编辑器/表格 | monaco-editor 0.34、CodeMirror 6（json/python）、luckysheet 2.1 + jquery（仅 luckysheet） |
+| 图表/文件 | echarts 6 + vue-echarts 8；xlsx 0.18 |
+| 加密 | jsencrypt 3.5（登录与环境配置密码） |
+| 工具 | lodash-es、dayjs、qs、@vueuse/core、highlight.js、vue-json-viewer、vue-clipboard3 |
+| 质量 | pnpm；存量 ESLint 8（@zclzone + unocss）规则保持不变，不新增规则/格式化器 |
+
+锁定规则：禁止替换框架/ORM/UI/构建工具，禁止升级大版本；禁止引入仓库原本不存在的依赖、CLI、格式化器、lint 规则（确需引入先说明用途与替代方案，取得同意）；前端源码保持 `.js`/`.vue`，不要新增 `.ts`/`tsconfig`；Python 一律 `backend.` 包前缀导入。`gevent` 等仅由 Locust 传递引入的包不要直接新增用途。
 
 ---
 
@@ -35,271 +52,229 @@
 ### 2.1 目录
 
 ```text
-backend/
-├─ backend_main.py          # FastAPI 应用入口（lifespan/路由注册/中间件/异常）
-├─ gunicorn.conf.py         # gunicorn 部署配置
-├─ celery_deploy.sh         # Celery worker + beat 启停脚本（只管 Celery）
-├─ fastapi_deploy.sh        # FastAPI 部署脚本（只管 Gunicorn：start 含强制拉取 GIT_BRANCH，restart 不拉取）
-├─ pyproject.toml           # uv 依赖与项目元数据
-├─ requirements.txt         # pip 兼容依赖清单
-├─ uv.lock                  # uv 锁定文件
-├─ .env / .env.example       # 环境配置文件（.env 不入 git，内容由环境部署负责人手动修改，PROJECT_CONFIG 驱动）
-│
-├─ applications/            # 业务模块（按领域拆分，每个模块独立 models/schemas/services/views）
-│  ├─ autotest/             # 接口自动化（用例/步骤/任务/报告/明细/环境/数据源/标签）
-│  ├─ performance/          # 性能压测（接口/场景/预设/报告/对比/数据集/作业 + locust 引擎）
-│  ├─ base/                 # 基础设施（菜单/角色/路由/审计/权限/脚手架）
-│  ├─ user/                 # 用户
-│  ├─ department/           # 部门
-│  └─ toolbox/              # 工具箱（代码生成等辅助能力）
-│
-├─ celery_scheduler/        # Celery 应用与任务
-│  ├─ celery_base.py        # Celery 实例
-│  ├─ celery_task_contract.py # 任务契约（统一入参/出参规范）
-│  ├─ celery_worker.py      # worker 启动入口
-│  └─ tasks/                # 具体任务（autotest 执行/导出/导入、perf 执行、数据作业等）
-│
-├─ common/                  # 通用工具（跨模块复用）
-│  ├─ cache/                # Redis 连接池（异步/同步）
-│  ├─ database/             # 数据库连接池（异步/同步/原生操作）
-│  ├─ excel/                # openpyxl + pandas 工具
-│  ├─ request/              # HTTP/TCP 请求工具（异步/同步）
-│  └─ *.py                  # curl/jsonpath/xpath/yaml/openapi/文件/生成/转换等工具
-│
-├─ configure/               # 配置集中（.env → PROJECT_CONFIG）
-│  ├─ project_config.py     # 项目配置主入口
-│  ├─ global_config.py      # 全局常量
-│  ├─ database_config.py    # 数据库配置
-│  ├─ celery_config.py      # Celery 配置（队列名 = {port}_default / _autotest / _perf）
-│  └─ logging_config.py     # loguru 配置
-│
-├─ core/                    # 框架核心（统一响应/异常/中间件/初始化/装饰器）
-│  ├─ responses/            # SuccessResponse/FailureResponse/ParameterResponse/...
-│  ├─ exceptions/           # ParameterException/NotFoundException/DataBaseStorageException/...
-│  ├─ middlewares/          # app/auth/request_context 中间件
-│  ├─ initializations/      # 数据库/路由/中间件/异常注册
-│  └─ decorators/           # block/listen 装饰器
-│
-├─ enums/                   # 枚举集中（autotest/perf/http/menu/app/...）
-├─ services/                # 顶层服务（ctx/dependency/file_transfer/password）
-├─ migrations/models/       # aerich 迁移产物（版本文件以目录现状为准）
-├─ scripts/                 # 运维/迁移/修复脚本（pending 迁移、回填、mode 合并、aerich 对齐等）
-├─ static/                  # 静态资源（avatar/pythonHelpDoc/redoc/swagger-ui）
-└─ output/                  # 运行时产物（download/logs/jmx/upload 等不入 git；template/ 为部署模板资产）
-
-frontend/
-├─ build/ settings/ i18n/   # 构建常量、布局开关、国际化
-└─ src/
-   ├─ api/                  # 接口集中（src/api/index.js），统一走 request 工具
-   ├─ composables/          # useXXX hooks（复杂页面逻辑必须拆到这里）
-   ├─ directives/           # v-permission 等全局指令
-   ├─ layout/               # 侧边栏/头部/页签/KeepAlive 容器
-   ├─ router/               # 基础静态路由 + 守卫；业务路由由后端菜单动态生成
-   ├─ store/                # pinia：user/permission/tags/autotest/app
-   ├─ constants/ utils/ styles/
-   └─ views/                # 页面组件；autotest 模块是全站样式基准模板
+KeenRunner/
+├─ AGENTS.md / README.md / .gitignore
+├─ backend/
+│  ├─ backend_main.py        # FastAPI 入口（loguru/异常/中间件/路由/lifespan）
+│  ├─ gunicorn.conf.py       # gunicorn 部署配置
+│  ├─ celery_deploy.sh       # Celery worker + beat 启停（只管 Celery）
+│  ├─ fastapi_deploy.sh      # Gunicorn 部署（start 拉 GIT_BRANCH，restart 不拉）
+│  ├─ pyproject.toml / requirements.txt / uv.lock
+│  ├─ .env / .env.example    # 唯一环境配置（.env 不入 git，PROJECT_CONFIG 驱动）
+│  ├─ README.md              # 环境配置/部署/种子说明（部分内容滞后，以本手册为准）
+│  ├─ applications/          # 业务模块：autotest/performance/base/user/department/toolbox
+│  │  ├─ autotest/           # models/schemas/services/views/dependencies.py
+│  │  │  └─ services/autotest_runtime/  # 执行内核：protocol/datagram/exchange/placeholders/validation
+│  │  └─ performance/        # .../services/locust_engine/（独立子进程引擎）
+│  ├─ celery_scheduler/      # celery_worker.py（Celery 实例与信号）、celery_base.py（Tortoise 基座）、
+│  │                         # celery_task_contract.py（任务契约）、tasks/task*.py（自动 import）
+│  ├─ common/                # cache/database/excel/request 子包 + 工具模块：
+│  │                         # permission_action.py、request_context.py、async_or_sync_convert.py、
+│  │                         # curl/jsonpath/xpath/xml/yaml/openapi/generate/replace/file 等
+│  ├─ configure/             # project_config.py（.env→PROJECT_CONFIG）、celery_config.py、
+│  │                         # global_config.py、logging_config.py；database_config.py 为遗留示例禁用
+│  ├─ core/                  # responses/exceptions/middlewares/initializations/decorators；
+│  │                         # initializations 含 permission_contract.py、data_initialization.py
+│  ├─ enums/                 # autotest/perf/http/menu/app/resource/role/permission 等
+│  ├─ services/              # ctx/dependency/password/file_transfer/data_scope/resource_policy/
+│  │                         # semaphores/transport_crypto
+│  ├─ migrations/models/     # aerich 产物（无 __init__.py，编号不连续，以运行目录现状为准）
+│  ├─ scripts/               # 5 个：data_initialization.sql、encrypt_env_config_passwords.py、
+│  │                         # repair_aerich_alignment.py、repair_legacy_config_data.py、repair_redoc_slug.py
+│  ├─ static/                # avatar/pythonHelpDoc/redoc/swagger-ui
+│  └─ output/                # datagram/docs/download/jmx/logs/template/upload/xlsx（media/perf 为配置预留）
+└─ frontend/
+   ├─ build/                 # Vite 常量/插件/代理（constant.js 为已知硬编码例外）
+   ├─ settings/ i18n/ public/
+   └─ src/
+      ├─ api/index.js        # 全部接口声明
+      ├─ assets/ components/ composables/ constants/ directives/ layout/ router/ store/modules/ styles/ utils/
+      └─ views/              # autotest/performance/system/task/toolbox/interface/workbench 等
 ```
 
-`PROJECT_CONFIG.APPLICATIONS_MODELS` 自动扫描 `applications/<模块>/models/*model.py`：模型文件必须以 `_model.py` 结尾；新增 `applications/<新模块>` 会自动进入模型发现范围，属于结构性变更，必须先确认。业务功能优先放入既有模块既有目录，禁止随意新建顶层目录。
-
-前端：`build/`（Vite 常量/插件/代理）、`settings/`（布局与主题）、`i18n/`；`src/` 下 `api/index.js`（全部接口）、`components/`、`composables/`、`constants/`、`directives/`、`layout/`、`router/`、`store/modules/`、`styles/`、`utils/`、`views/`。
+`PROJECT_CONFIG.APPLICATIONS_MODELS` 自动扫描 `applications/<模块>/models/*model.py`：模型文件必须以 `_model.py` 结尾；新增 `applications/<新模块>` 会自动进入模型发现范围，属于结构性变更，必须先确认。业务功能优先放入既有模块既有目录，禁止随意新建顶层目录；`applications/*/dependencies.py` 是模块依赖注入入口（toolbox 无）。
 
 ### 2.2 分层与调用方向
 
-```text
-models → schemas → services(CRUD/Service) → views(router)
-                                      ↑
-                            dependencies.py 注入
-```
-
-- `views` 只做参数接收、依赖注入、调 service、统一响应与异常映射。
-- `schemas` 只做入参/出参结构与类型校验，不写业务规则；`models` 只做表结构与序列化。
-- `services` 承载业务规则、事务、权限、引用校验、跨表编排。
-- 跨模块调用走对方既有 `*_crud.py`/`*_service.py`，禁止直接查对方业务表。
-- 前端不承担后端业务规则；后端不把业务判断下沉前端。
+`models → schemas → services(CRUD/Service) → views(router)`，依赖由 `dependencies.py` 注入。views 只编排；schemas/models 不写业务；services 管规则/事务/权限；跨模块走对方 CRUD/Service，禁止直接查表；前端不承担后端业务规则。
 
 ### 2.3 业务表地图
 
 | 模块 | 表 | 关键点 |
 |------|----|--------|
 | autotest | `krun_autotest_project` | 应用主数据；用例/标签/环境/任务按 `project_id` 逻辑关联 |
-| autotest | `krun_autotest_case` | 用例；`owner_user` 归属；唯一键 `(case_project, case_name, case_type, owner_user)` |
-| autotest | `krun_autotest_step` | 步骤树；`parent_step_id` 自关联；`step_no` 同用例唯一；`branch_index` 分支归属 |
-| autotest | `krun_autotest_data_source` | 步骤数据源；按 `case_id + step_code` 挂载 |
-| autotest | `krun_autotest_env` / `krun_autotest_env_bind` / `krun_autotest_env_config` | 全局环境字典 → 应用×环境×节点类型绑定 → 配置；真实外键链，`config_mode` 为跨环境逻辑键 |
-| autotest | `krun_autotest_task` | 任务；`cases_execute_config` 存引用键；结构化定时表达式 |
-| autotest | `krun_autotest_record` / `krun_autotest_report` | Celery 执行观测（异步中心与执行历史共用）/ 每用例×场景一条报告，`report_code` 全局唯一 |
-| autotest | `krun_autotest_details` | 每步骤×每圈只追加快照；唯一键 `(report_code, case_code, step_code, loop_cycles)` |
-| autotest | `krun_autotest_tag` / `krun_autotest_case_transfer` | 标签（归属 created_user）/ 用例转让记录 |
-| performance | `krun_perf_api` / `krun_perf_scene` | 压测接口资产（版本自增）/ 场景编排与判定口径 |
-| performance | `krun_perf_load_preset` / `krun_perf_report` | 负载预设 / 不可变报告快照 |
-| performance | `krun_perf_comparison` / `krun_perf_dataset` / `krun_perf_data_job` | 对比结论 / 数据集 / 造数校验清理作业 |
-| base | `krun_menu` / `krun_role` / `krun_role_tags` / `krun_router` / `krun_audit` | 菜单、角色（无 state）、标签范围、接口清单、审计（无 state） |
-| user | `krun_user` / `krun_accept_user` | 用户（软删、token_version）/ 白名单用户与长期令牌 |
-| department | `krun_dept` / `krun_dept_nest` | 部门（最多两级）/ 闭包表 |
+| autotest | `krun_autotest_case` | 用例；`owner_user` 归属（可转让）；唯一键 `(case_project, case_name, case_type, owner_user)` |
+| autotest | `krun_autotest_step` | 步骤树；`parent_step_id` 逻辑自关联；DB 唯一键 `(case_id, step_no, step_code)`；`branch_index` 分支归属 |
+| autotest | `krun_autotest_data_source` | 步骤数据源；按 `case_id + step_code` 挂载；`cache_key` 为遗留列 |
+| autotest | `krun_autotest_env` | 全局环境字典；无 `state`、无归属，不要加字段 |
+| autotest | `krun_autotest_env_bind` / `_config` | 应用×环境×节点类型绑定（行级归属）/ 配置；真实外键链，`config_mode` 跨环境逻辑键 |
+| autotest | `krun_autotest_task` | 任务；`cases_execute_config` 存三级引用键；结构化定时表达式 |
+| autotest | `krun_autotest_record` / `report` | Celery 执行观测（异步中心与执行历史共用）/ 每用例×场景一条报告，`report_code` 全局唯一 |
+| autotest | `krun_autotest_details` | 每步骤×每圈追加快照；唯一键 `(report_code, case_code, step_code, loop_cycles)` |
+| autotest | `krun_autotest_tag` / `case_transfer` | 标签（`created_user`）/ 用例转让记录 |
+| performance | `krun_perf_api`/`scene`/`load_preset`/`report`/`comparison`/`dataset`/`data_job` | 压测资产/场景/负载/不可变报告/对比/数据集/造数作业 |
+| base/user/department | `krun_menu`/`role`/`role_tags`/`router`/`audit`；`krun_user`/`accept_user`；`krun_dept`/`dept_nest` | 规则见 4.5/4.6；`krun_role`、`krun_audit` 无 `state` |
 
 关系与删除：
 
-- 物理外键只存在于既有结构：环境链 `env → env_bind → env_config`、M2M through 表、`RoleTags → Role`；其余业务关联一律 BigInt 逻辑关联，**禁止新增物理外键**。
-- 软删表查询必须过滤 `state != 1`；`krun_role`、`krun_audit`、`krun_autotest_env` 等没有 `state` 的表不要套软删条件。
-- 跨表引用：对外契约与跨模块优先 `*_code`；同一聚合内部或关联表用 `id`，跟随既有字段。
+- 物理外键只存在于既有结构：`env → env_bind → env_config`、M2M through 表、`RoleTags → Role`；其余业务关联一律 BigInt 逻辑关联，**禁止新增物理外键**。
+- 软删表查询必须过滤 `state != 1`；`krun_role`、`krun_audit`、`krun_autotest_env` 没有 `state`，不要套软删条件。
+- 跨表引用：对外契约与跨模块优先 `*_code`；同一聚合内部或关联表用 `id`。
 
 ### 2.4 模块职责边界
 
-autotest 管用例/步骤/数据源/环境配置/任务/报告/明细/调试/TCP 测试服务，不管性能施压与系统权限；performance 管压测资产/执行/Locust，不管功能执行与数据权限；base 管菜单/角色/路由/审计/脚手架；user 管登录与白名单；department 管部门树与闭包表；toolbox 只做辅助能力。
+autotest 管用例/步骤/数据源/环境配置/任务/报告/明细/调试/TCP 测试/报文比对，不管性能施压与系统权限；performance 管压测资产/执行/Locust，不管功能执行与数据权限；base 管菜单/角色/路由/审计/脚手架；user 管登录与白名单；department 管部门树与闭包表；toolbox 只做辅助能力。
 
 ---
 
 ## 3. 业务模块
 
+> 只展开 autotest；performance 未开发完整，仅保留边界；base/user/department/toolbox 属基础设施，规则见第 4 章，本章不展开。
+
 ### 3.1 autotest — 接口自动化
 
-**核心对象**
+#### 3.1.1 代码拓扑
 
-- 用例类型：`用户脚本`、`公共脚本`、`公共接口`。公共脚本/公共接口可被引用；自身不能再引用其他脚本、不能挂数据源。公共接口有且仅有一个 HTTP/TCP 请求步骤，不允许打标签。
-- 步骤树：`parent_step_id` 自关联；`step_no` 全树前序编号、同用例唯一；条件分支子步骤用 `branch_index` 归属。
-- 步骤类型：用户变量、条件分支、等待、循环、TCP、HTTP、Python、数据库、Redis、引用公共脚本、引用公共接口、报文比对、断言、提取。
-- 归属：用例 `owner_user`；步骤/数据源跟随所属用例；项目/标签/环境/配置/任务/报告/明细/记录用 `created_user`。
+```text
+前端 views/autotest/*（testcase/steps/report/detail/app + *_controller + steps/components）
+      └─ composables/step-editor/*（树序列化/校验/脏检查）→ api/index.js
+后端 views/*.py（15 文件；蓝图 autotest + autotest_public 免认证）
+      └─ dependencies.py(AutoTestServices) + DataScope/DependTagScope + scope_guard
+CRUD 12 个 ──→ models 12 文件 → MySQL
+领域服务：step_engine / step_crud / step_debug / data_source_service+parser / dataset_loader
+          task_schedule / report_crud / detail_crud / record_crud / excel_service+codec
+          project_sync / tool_service(门面) / scope_guard
+runtime 子包：context / protocol_http / protocol_tcp / sandbox / builtin_variables / util_kv
+              placeholders / datagram / exchange / validation
+common：tcp_async_utils、http_async_utils、DB/Redis 连接池（解密点）、excel、jsonpath
+Celery：run_autotest_task / execute_step_tree_task / 4 个导入导出 / record signals
+```
 
-**执行链**
+- 分层红线：view 只编排；CRUD 管单表持久化；领域服务管跨表/事务；`autotest_runtime` 不碰 ORM；Locust 子进程禁止 import 主包。
+
+#### 3.1.2 核心对象与不变量
+
+- 用例类型：`用户脚本`、`公共脚本`、`公共接口`。公共族可被引用，自身不能再引用、不能挂数据源；公共接口有且仅有一个 HTTP/TCP 根请求步骤。标签矩阵：公共接口禁止、公共脚本可选、用户脚本必选。
+- 步骤树：`parent_step_id` 逻辑自关联（无外键）；`step_no` 由前端 DFS 前序分配，后端只保证同用例唯一；条件分支子步骤用 `branch_index`（0 起）归属。
+- 步骤类型 14 种：用户变量、条件分支、等待、循环、TCP、HTTP、Python、数据库、Redis、引用公共脚本、引用公共接口、报文比对、断言、提取；枚举值存中文。
+- 归属：用例 `owner_user`（可转让）；环境绑定/配置、任务、报告、明细、记录、应用、标签用 `created_user`；`krun_autotest_env` 字典无归属无 state。
+- 新增/修改步骤类型按 9.6 的 9 处同步点执行，漏一处即断链。
+
+#### 3.1.3 保存期约束
+
+- `validate_tree` 三层：结构（`StepTreeValidation`）→ 按类型必填（`ExecutorFieldsValidation`）→ 变量引用链（`VariableFlowValidation`）。
+- 数据源必须先于步骤树保存；树保存是整树事务，淘汰步骤物理删除并同步硬删数据源。
+- 公共族校验是整树递归；切换公共类型前校验存量数据源与根步骤形态。
+- 环境引用在保存期批量校验 `request_config_mode`；`step_no` 写完整树后做终态唯一校验。
+
+#### 3.1.4 执行链（任务 / 单用例 / 调试三入口）
 
 ```text
 POST /autotest/task/run
-  → apply_async(run_autotest_task)            # task_routes → {port}_autotest
-  → task_autotest_case._run_autotest_task_impl
-  → AutoTestStepCrud.batch_execute_cases      # batch_code；任务级串行/并行
-  → _execute_one_case                         # 执行次数 × 数据场景
-  → execute_single_case                       # 单场景执行 + 报告/明细落库
-  → AutoTestStepExecutionEngine.execute_case  # 七元组
-  → finalize_case_execute_state               # 全部轮次成功才成功
+  → apply_async(run_autotest_task)              # task_routes → {port}_autotest，__task_id 带业务主键
+  → _run_autotest_task_impl                      # claim_execution 原子抢占，重复触发直接忽略
+  → AutoTestStepCrud.batch_execute_cases         # batch_code；PARALLEL 只并行用例
+  → _execute_one_case                            # 执行次数 × 数据场景，轮次内串行
+  → execute_single_case                          # 单场景：引擎执行 + 报告/明细/状态同事务
+  → AutoTestStepExecutionEngine.execute_case     # 七元组
+  → finalize_case_execute_state                  # 全部轮次成功才成功
 ```
 
-- `batch_execute_cases` 每次生成新 `batch_code`，贯穿本批报告与明细；任务级 `PARALLEL` 只并行用例，用例内多轮始终串行。
-- `execute_case` 返回 `results/logs/report_code/statistics/session_variables/defer_create_report/pending_create_details`；执行阶段不写库，由调用方同事务落报告与明细。
-- **用例状态回写**：多轮调用 `execute_single_case(update_case_state=False)`，全部轮次结束后由 `finalize_case_execute_state` 按“全部成功才成功”一次回写 `case_state/case_last_time`；单次执行保持默认 `True`。报告级 `case_state` 只反映本场景，不得覆盖用例级聚合状态。
-- 单用例异常在 `_execute_one_case` 内兜底为失败，不中断整批；批量汇总按单用例 `success` 计数，与步骤数无关。
+- 单用例入口 `POST /autotest/step/execute_or_debugging`：无 `steps` 同步执行落库；有 `steps` 调试也落库（报告类型 `DEBUG_EXEC`）；带 `selected_dataset_names` 转 Celery。`POST /autotest/step/batch_execute` 是请求内同步执行，不是异步。
+- `execute_case` 返回 `(results, logs, report_code, statistics, session_variables, defer_create_report, pending_create_details)`；执行阶段不写库，调用方同事务落报告+明细+用例状态。
+- 多轮调用 `execute_single_case(update_case_state=False)`，全部结束后由 `finalize_case_execute_state` 一次回写；单次入口保持默认 `True`。报告级 `case_state` 只反映本场景，不得覆盖用例级聚合。
+- 单用例异常在 `_execute_one_case` 内兜底为失败，不中断整批；汇总按单用例 `success` 计数。
 
-**步骤引擎**（`services/autotest_step_engine.py`）
+#### 3.1.5 步骤引擎
 
-- `StepExecutionContext`：变量池、占位符解析、日志、Python 受限沙箱、执行配置快照、待落库明细。
-- `StepExecutorFactory.EXECUTOR_MAP` 映射 `AutoTestStepType`，未映射的合法类型回落 `DefaultStepExecutor`。
-- `BaseStepExecutor.execute()` 统一编排：跳过检查 → 内置变量注入 → `defined_variables` 解析 → `_execute()` → 提取/断言 → 明细快照。
-- 执行器：Http/Tcp/DataBase/Redis/Python/Wait/Assert/Extract/UserVariables/QuoteCase/Loop/Condition/DatagramDiff/Default。
-- 容器执行器负责 children；引用壳自身不重复计数。`loop_on_error`：`CONTINUE` 下一轮，`BREAK` 只中断循环，`STOP` 置 `stop_case_execution` 逐层上传到根循环，终止本用例剩余步骤；未执行步骤不写明细、不计统计。
-- `step_is_skipped` 视为不存在；`details` 只存快照，禁止用明细反改步骤定义。
+- `StepExecutionContext`：变量池、占位符解析、日志、Python 沙箱、执行配置快照、`step_cycle_index`、`pending_details`。
+- `StepExecutorFactory.EXECUTOR_MAP` 映射 14 类；引用壳分 `QuotePublicApi`/`QuotePublicScript` 两个子类，共用 `BaseQuoteCaseStepExecutor`；未映射的合法类型回落 `DefaultStepExecutor`。
+- `BaseStepExecutor.execute()` 编排：跳过检查 → 内置变量注入 → `defined_variables` 解析 → `_execute()` → 提取结果入池 → 明细快照。**提取/断言不在 `execute()` 内**：请求类执行器在 `_execute()` 中调用 `apply_extract_and_assert`。
+- 容器执行器负责 children；引用壳有 children 时自身不重复计数。`loop_on_error`：`CONTINUE` 下一轮；`BREAK` 只中断循环；`STOP` 置 `stop_case_execution` 逐层上传到根循环；内层已置 STOP 时无视本层策略直接上传。未执行步骤不写明细、不计统计。
+- `step_is_skipped` 视为不存在；明细只追加，执行链不得反写步骤定义（明细表另有超管维护接口，业务代码不得使用）。
 
-**TCP 关键边界**（改前读懂 `autotest_runtime/protocol_tcp.py` 与 `common/request/tcp_async_utils.py`）：
+#### 3.1.6 运行时子包（`services/autotest_runtime/`）
 
-- 仅短连接可用；长连接是预留实现，当前按短连接降级，不要新增连接方式选项。主机/端口取自 APP 配置，主机可带 `http(s)://` 并在执行时剥离，端口必须纯数字。
-- 帧配置统一由 `resolve_tcp_frame_config` 推导；编码、HEX、长度前缀、结束符非法组合在入口报参数错误。
-- 响应读取对齐 JMeter 通讯级：0 字节（读超时/对端关闭）按“连接建立+发送完成”判访达成功；部分字节、非法帧、连接异常仍失败；长度前缀正文阶段 0 字节仍报错。
-- 请求体统一走 `select_tcp_payload`，禁止绕过；`exchange` 返回 `(正文字节, 对端是否响应过字节)`，合法空帧算响应过。
+- `protocol_http.py`/`protocol_tcp.py`：请求协议与帧配置；`sandbox.py`：Python 受限沙箱（代码长度、模块白名单、禁改属性、反射逃逸名单）。
+- `placeholders/`：`${...}` 占位符、函数调用（AST 仅关键字字面量）、算术表达式；内置变量 5 个（`SERVER_*`/`TARGET_*`），同名不覆盖用户变量。
+- `datagram/`：JSON/XML 报文替换、`value_adapter`（`#NULL`/`#空字符串`/`#单个空格`、按原类型适配）、报文比对。
+- `exchange/`：提取 → 回写变量池 → 断言 → 追加驱动断言，固定顺序；`validation/`：三件套职责边界；`util_kv.py`：KV 归一与错误文案。
 
-**数据源**
+#### 3.1.7 数据源
 
-链路：`/autotest/data_source/* → DataSourceService（准入/字段同步/矩阵清洗）→ DataSourceMatrixParser（HEAD/BODY/ASSERT_HEAD/ASSERT_BODY 四分区，水平/垂直）→ CRUD`；执行期 `DatasetLoader.load_dataset_for_request_step → get_dataset_scenario(case_id + step_code + dataset_name)`。
+链路：`views → DataSourceService（准入/分区采集/字段同步/矩阵清洗）→ DataSourceMatrixParser（方向识别与字符串化）→ CRUD`；执行期 `DatasetLoader.load_dataset_for_request_step → get_dataset_scenario(case_id + step_code + dataset_name)`。
 
-- 仅 HTTP/TCP 步骤可挂；用户脚本宿主下的“引用公共接口”壳可挂；公共脚本/公共接口禁止挂。
-- BODY 分区：JSON 按 JSONPath、XML 按 XPath 展平；PARAMS/FORM_DATA/X_WWW_FORM_URLENCODED 取键值；RAW/NONE 正文为 XML 时也按 XPath 展平，但不改变纯文本/HEX 语义。
-- 引用公共接口壳：数据源归属宿主 `case_id + 壳 step_code`，矩阵与原始值取自被引用用例的唯一根请求步骤；统一走 `resolve_datagram_source_step(s)`。
-- `cache_key` 仅落库为 `dataset_{case_id}_{step_code}`，执行期不读 Redis。
-- 压测侧有独立副本：`performance/locust_engine/datagram_replace.py`、`request_executor.py` 与前端 `PerfApiDatasetPanel.vue`。契约变更必须同步；Locust 子进程禁止 import backend 主包。
+- 仅 HTTP/TCP 步骤可挂；用户脚本宿主下的“引用公共接口”壳可挂；公共族禁止。分区键落库为小写 `head/body/assert_head/assert_body`；BODY：JSON 走 JSONPath、XML 走 XPath，PARAMS/FORM/URLENCODED 取键值，RAW/NONE 正文为 XML 也按 XPath 展平。
+- 引用壳数据源归属宿主 `case_id + 壳 step_code`，矩阵取自被引用用例的唯一根请求步骤，统一走 `resolve_datagram_source_step(s)`。
+- xlsx 全链路：单步/多步上传下载、汇总模板、字段同步（`update_fields`）、矩阵构建（`build`）、解绑（`unbind_case`）。
+- `cache_key` 只落库 `dataset_{case_id}_{step_code}`，是遗留列，执行期不读 Redis；压测侧有独立副本，契约变更必须同步，Locust 子进程禁止 import 主包。
 
-**环境配置（config_mode）**
+#### 3.1.8 TCP 协议边界
 
-- `config_mode` 是同应用、同节点类型（app/file/database/redis）下的跨环境逻辑唯一键；同组各环境共享 mode，`config_name` 组内展示名且必须一致。
-- 步骤用 `request_config_mode`，压测接口用 `perf_api.request_config_mode`；旧名称列已删除，不要新增。
-- 环境链：`env`（全局字典）→ `env_bind`（应用×环境×节点类型）→ `env_config`。`env_type` 创建后固定；`update env` 可改 `env_name/env_desc/project_id`。
-- 创建先锁定同（应用+节点类型）启用绑定行再解析 mode：同名启用实例复用 mode，未命中生成 `unique_identify()`；并发不得分裂出两组。改名只同步同 mode 启用实例、mode 不变，禁止并入其他逻辑组；目标名称被其他组占用（含软删）时整体拒绝。
-- 删除按 mode 引用校验；同组只要还有启用实例即允许，清空整组时拒绝（至少保留一个）。权限校验先于引用校验，单删/批量同口径。
-- 任务 `cases_execute_config` 顶层只有 `env_mode` + 数字用例键，行级只存 `{env_id, config_type, config_mode}`；执行期实时解析。任务保存快照即执行期权威，步骤后改配置不影响已存任务。
-- 执行前 `preload_execute_configs` 固定两次查询（配置按 `config_mode IN`、绑定按 `id IN`），执行器只读快照；禁止逐步骤查配置。单步调试统一 `env_id + request_config_mode`，Redis 顶层 `env_id` 必须是 REDIS 绑定，HTTP 绝对地址不依赖配置。
+- 连接方式：短连接可用；长连接是预留实现，当前按短连接降级；`SEND_ONLY` 只发不收，返回 `(b"", False)`。不要新增连接方式。
+- 帧配置由 `resolve_tcp_frame_config` 推导：进制≠不使用 → 长度前缀；否则请求/响应结束符任一 → 结束符；否则 RAW。入口只校验编码字符集；HEX 非法、前缀溢出、声明正文缺失属发送/接收期 `ReqInvalidException`。
+- 响应语义：0 字节（读超时/对端关闭）按“连接建立+发送完成”判访达成功；部分字节、非法帧、连接异常仍失败；长度前缀已收但声明长度>0 而正文未到报错；声明长度=0 是合法空帧。
+- 请求体统一走 `select_tcp_payload`；`exchange` 返回 `(正文字节, 对端是否响应过字节)`。主机/端口取自 APP 配置，主机可带 `http(s)://` 并在执行时剥离，端口必须纯数字。
 
-**密码密文契约**
+#### 3.1.9 环境与 config_mode
 
-- RSA-2048 + PKCS1 v1.5，base64 后 344 字符；前端只加密密码字符串本身，不做信封。
-- **密文即存储态**：保存期仅格式校验（base64 可解、344 字符、解码 256 字节）后原样入库；查询原样回传；仅执行期建 DB/Redis 连接池时解密。私钥只来自 `.env` 的 `SECURITY_RSA_PRIVATE_KEY`，公钥由私钥推导，`POST /base/security/get_public_key` 公开。
-- 列 `VARCHAR(512)`；新输入明文限 64 字符且 UTF-8 ≤245 字节；编辑未改密码不传该字段；复制场景密文透传。
-- 更新：未传/None=不修改，空串拒绝，File/Redis 免密走 `is_no_password=true` + 空串。存量明文由 `scripts/encrypt_env_config_passwords.py` 刷库（默认 dry-run，`--apply` 单事务备份），顺序：后端（含迁移）→ 低峰刷库 → 前端。
+- 环境链：`env`（全局字典，无 state/归属）→ `env_bind`（应用×环境×节点类型，行级归属）→ `env_config`（配置，有 state）。`env_type` 创建后固定；`update env` 可改 `env_name/env_desc/project_id`。
+- `config_mode` 是同应用、同节点类型（app/file/database/redis）下的跨环境逻辑唯一键；同组共享 mode，`config_name` 组内展示名必须一致。步骤用 `request_config_mode`，压测接口用 `perf_api.request_config_mode`，旧名称列已删除。
+- 创建先锁定同（应用+节点类型）启用绑定行再解析 mode；改名只同步同 mode，目标名被占用（含软删）整体拒绝；删除按 mode 引用校验，清空整组时拒绝。
+- 任务 `cases_execute_config` 三级：顶层 `env_mode`；用例级 `execute_count/involve_env_ids/steps_execute_config`；步骤级 `{env_id, config_type, config_mode}`。执行期实时解析，任务保存快照即权威。
+- 执行前 `preload_execute_configs` 固定两次查询（配置按 `config_mode IN`、绑定按 `id IN`），执行器只读快照，禁止逐步骤查配置。单步调试统一 `env_id + request_config_mode`；Redis 顶层 `env_id` 必须是 REDIS 绑定；HTTP 绝对地址不依赖配置。
 
-**报告、明细、记录**
+#### 3.1.10 密码密文契约
 
-- 每条数据场景独立报告；明细树由 `/autotest/detail/search_tree` 后端组装。报告读接口：`/report/search`（手工）、`/search_task_batches`、`/search_batch_scripts`、`/search_script_round_reports`、`/search_batch_reports`。
-- `/report/search` 批次代表行按 `batch_code` 唯一化：`case_state=Min(case_state)`（全部成功才成功），`step_pass_ratio` 为批内累积通过率，其余字段取批内最后一条（Max(id)）；状态过滤在报告行级生效，批次行按过滤后子集聚合。列表行注入 `can_delete`，前端直接采用。
-- `krun_autotest_record` 一行对应一条 Celery 消息：`task_type` 分类，`task_summary` 结果快照（含 `attachments` 信封），`celery_status` 为终态，失败也回填；终态删除时清理产物。
-- 异步中心与执行记录共用接口，前端固定带 `task_type_in`；未指定类型时默认排除用例执行类记录。
+- RSA-2048 + PKCS1 v1.5，base64 后 344 字符；前端只加密密码字符串，不做信封。
+- **密文即存储态**：保存期只做格式校验（base64 可解、344 字符、解码 256 字节）后原样入库；查询原样回传；仅执行期建 DB/Redis 连接池时解密。私钥只来自 `.env` 的 `SECURITY_RSA_PRIVATE_KEY`，公钥由私钥推导，`POST /base/security/get_public_key` 公开。
+- 列 `VARCHAR(512)`；新输入明文前端限 64 字符、后端限 UTF-8 ≤245 字节；编辑未改密码不传；复制密文透传。
+- 更新：未传/None=不修改，空串拒绝（DB），File/Redis 免密走 `is_no_password=true`（该字段是前端免密开关，后端只透传）。存量明文用 `scripts/encrypt_env_config_passwords.py`（默认 dry-run，`--apply` 单事务备份），顺序：后端（含迁移）→ 低峰刷库 → 前端。
 
-**调试与 TCP 测试服务**
+#### 3.1.11 报告、明细、记录
 
-- 调试不落库，顺序对齐执行：`views → StepDebugService → 注入内置变量 → 解析环境配置 → 占位符替换 → 发请求`。
-- `/autotest/tcp_test/*` 只验证 TCP 载荷编码、组包、解帧、响应解析与异常。9093～9101 覆盖长度前缀/结束符/RAW/HEX/GBK/silent/close；echo 直接回写完整 `raw_frame`，不解码/重组；解析失败按 `SO_LINGER(1,0)` RST，读帧超时 3s。蓝图挂 `autotest_public`，白名单 `* /autotest/tcp_test/*`，审计仍落库（无 Token user_id=0）。
-- `/autotest/http_xml_test/*` 是历史保险理赔示例，禁止扩展或当模板；`/autotest/project/sync` 走 `THIRD_PARTY_SYNC_APPS_URL`，属外部集成边界。
+- 每条数据场景独立报告；明细树由 `/autotest/detail/search_tree` 后端组装。报告读接口：`/report/search`、`/search_task_batches`、`/search_batch_scripts`、`/search_script_round_reports`、`/search_batch_reports`；报告物理删除并同事务级联明细。
+- `/report/search` 批次代表行按 `batch_code` 唯一化：`case_state=Min`（全成功才成功）、`step_pass_ratio` 累积、其余取 `Max(id)`；排序键为批内 `Max(case_st_time)`；状态过滤在行级生效，批次行按过滤后子集聚合；列表注入 `can_delete`。
+- `krun_autotest_record` 一行对应一条 Celery 消息：`task_type` 分类，`task_summary` 信封（含 `attachments`），`celery_status` 为终态，失败也回填；终态删除清产物。
+- 异步中心与执行记录共用 `/autotest/task/record/search`；前端固定带 `task_type_in`；未指定类型时默认排除用例执行类记录。
 
-**行为边界**
+#### 3.1.12 配套能力索引
 
-- 公共接口不能打标签/挂数据源/多步骤；切换公共类型前必须校验存量数据源。
-- 用例删除/批量删除连带步骤；步骤树保存的淘汰步骤物理删除，并清理数据源/数据生成记录。
-- `krun_autotest_env` 全局共享，无归属与行级过滤，不要加 `created_user`/`state`。
+| 能力 | 入口 | 位置 |
+|------|------|------|
+| 辅助函数/内置变量 | `GET /autotest/tool/get`、`/tool/builtin_variables` | `views/autotest_tool_view.py` |
+| 单用例执行/调试 | `POST /autotest/step/execute_or_debugging`、`/batch_execute` | `views/autotest_step_view.py` |
+| 公共接口导入导出/转脚本 | 4 个 `*_async` + 模板下载 | `views/autotest_case_view.py`、`services/autotest_case_excel_service.py` |
+| 数据源 xlsx | 单步/多步上传下载、汇总、字段同步、矩阵构建 | `views/autotest_data_source_view.py` |
+| 应用同步 | `POST /autotest/project/sync` | `autotest_project_sync_service.py` |
+| 用例转让 | `/autotest/case/transfer/*` | `autotest_case_transfer_view.py` |
+| 报文比对 | `POST /autotest/datagram_diff/compare` | `runtime/datagram/datagram_diff.py` |
 
-### 3.2 performance — 性能压测
+#### 3.1.13 调试与 TCP 测试服务
 
-| 对象 | 职责 |
-|------|------|
-| `perf_api` | 一个请求 + 提取 + 断言；`api_version` 每次保存自增 |
-| `perf_scene` | 打什么、怎么打、判定口径：接口项、链路、SLA、基线、熔断、预热、断言采样 |
-| `perf_load_preset` | 打多狠：固定并发/阶梯/RPS、持续时间、施压环境与配置 |
-| `perf_report` | 一次施压的不可变结论：快照、指纹、指标、基线对比、产物目录 |
-| `perf_comparison` / `perf_dataset` / `perf_job` | 对比汇总 / 数据集（一个接口最多一个）/ 造数校验清理作业 |
+- 单步调试不落库；整树调试（带 `steps`）写报告/明细并回写用例状态。
+- 调试顺序：`views → StepDebugService → 合并变量池 →（相对地址才）解析 env+config_mode → 注入内置变量（TARGET_* 取自上一步）→ 占位符 → 发请求 → 提取/断言`。
+- `/autotest/tcp_test/*`：9091–9099 共 9 个端口（长度前缀/结束符/RAW/HEX/GBK/silent/close）；echo 回写完整 `raw_frame`；解析失败 `SO_LINGER(1,0)` RST；读帧超时 3s；蓝图挂 `autotest_public`，白名单 `* /autotest/tcp_test/*`，审计 user_id=0。
+- `/autotest/http_xml_test/*` 是历史保险理赔示例，禁止扩展；`/autotest/project/sync` 走 `THIRD_PARTY_SYNC_APPS_URL`，属外部集成边界。
 
-执行链：
+#### 3.1.14 行为边界
 
-```text
-POST /perf/load_preset/run
-  → PerfExecuteService.run_preset      # 完整性校验 + 原子置 queued
-  → run_perf_preset.apply_async        # {port}_perf
-  → execute_pipeline
-      消费闸门 → 建报告 → 组装场景 → 拉起 Locust → 轮询停止/退出
-      → 读结果分片 → 聚合 → 报告终态 → 预设终态
-停止：/perf/load_preset/stop → stopping → 数秒内杀进程组 → stopped
-```
+- 公共接口不能打标签/挂数据源/多步骤；切换公共类型前校验存量数据源。
+- 用例单删物理（连带物理删步骤/数据源），批量删软删（连带软删步骤）；公共用例被引用时拒绝。
+- 步骤树淘汰步骤物理删除并清理数据源；`krun_autotest_env` 全局共享，不要加 `created_user`/`state`。
 
-- 状态机：`queued → running → completed/failed/stopped`，`stopping` 为过渡态；消息重投靠 queued 消费闸门防重复施压。
-- 结果以 `result_{pid}.json` 分片为准；分片缺失/全损坏为 failed。断言失败、熔断是压测数据，不是管线错误；熔断提前结束仍记 completed（`stopped_reason=circuit_break`）。
-- 多进程按 `PERF_MULTIPROCESS_THRESHOLD/MAX_PROCESS/MIN_USERS_PER_PROCESS` 计算；`unique` 数据集在多进程下可能跨进程复用，报告给出警告。报告创建即固化场景/接口版本、基线引用、目标 RPS、环境/配置名、配置指纹，事后改钉基线不影响历史报告。
-- 场景编辑页唯一保存入口 `POST /perf/scene/save_wizard`：事务内 upsert scene + diff upsert presets（新增/更新/软删），任一项失败整体回滚；`batch_duplicate_presets`、`run_all_presets` 同属该页操作。预设序列化统一 `PerfLoadPresetCrud.serialize_preset`。
-- 环境引用：`/perf/scene/precheck`、`/perf/load_preset/*` 保持“名称”入参（D 级契约），由 `perf_env_binding.py` 在服务层换算 `(env_id, config_mode)`；执行地址接口 mode 优先、预设缺省配置回退。
+### 3.2 performance — 性能压测（未完成，仅边界）
 
-Locust 引擎（`performance/locust_engine/`）：`perf_locustfile.py`、`request_executor.py`、`datagram_replace.py`、`host_monitor.py`、`metrics_push.py`、`reservoir.py`、`result_writer.py`。子进程不能 import backend 主包；功能自动化与压测的报文替换/提取断言是两套代码，必须双端同步。引擎产物目录保留并供报告页下载，当前没有报告删除入口；性能模块不接入行级数据权限，不要给 perf 路由加 `DependTagScope`。
+- 对象：`perf_api`（请求+提取+断言，`api_version` 自增）、`perf_scene`（编排/判定）、`perf_load_preset`（负载）、`perf_report`（不可变快照）、`perf_comparison/dataset/job`。
+- 执行：`POST /perf/load_preset/run → run_perf_preset({port}_perf) → execute_pipeline`；状态机 `queued→running→completed/failed/stopped`，靠 queued 消费闸门防重复施压。
+- 结果以 `result_{pid}.json` 分片为准；断言失败/熔断是数据不是管线错误；熔断提前结束仍记 completed。
+- 唯一保存入口 `POST /perf/scene/save_wizard`；环境引用保持“名称”入参，由 `perf_env_binding.py` 换算 `(env_id, config_mode)`。
+- Locust 引擎在 `performance/locust_engine/`；子进程不能 import 主包；功能与压测的报文替换/提取断言是两套代码，必须双端同步。
+- 性能模块不接行级数据权限，不要给 perf 路由加 `DependTagScope`；当前无压测定时调度，`performance/schedule|machine` 是占位页。
 
-### 3.3 base — 基础设施
+### 3.3 基础设施速查（不展开）
 
-- `ScaffoldModel` 提供 `id` 与异步 `to_dict()`；`StateModel` 提供 `state`；`TimestampMixin/MaintainMixin/ReserveFields` 提供时间/人员/预留字段。按同域模型组合继承，不要假设字段一致。`unique_identify()` 生成“时间戳-大写 UUID” code，仅需稳定对外标识的表使用 `<entity>_code`。
-- `krun_role` 无 `state`，物理删除；默认 `select=DEPT_AND_CHILD / update=SELF / delete=SELF`；`RoleTags` 空字段按角色默认范围。角色删除：单删拒绝管理员，批量删跳过管理员，存在未删除用户绑定整体拒绝；`GET/POST /base/role/authorized` 同时管理菜单/接口/标签范围，事务内重建三张关联表，管理员角色不可保存绑定。
-- `krun_menu` 的 `(name,path)` 与 `(parent_id,path)` 双唯一；同级 path 重复会让前端同 URL 路由后注册者不可达。菜单 seed 是“表非空即跳过”，存量环境新增页面通过 `/base/menu/create` 补建。
-- `krun_router` 只收录 permission 路由；`POST /base/router/refresh` 删除废弃、更新/新增现有，并按规则补绑内置角色，不覆盖角色菜单人工配置。
-- 内置角色 `Administrators/Users/Guests`：管理员运行期全量放行；`Users` 与 `Guests` 当前均为“系统域只读、业务域全开”，差异由数据范围/人工配置体现。
-- 审计：`derive_action`/`AUDITED_ACTIONS` 是唯一分类源；只对新增/更新/删除/上传/下载/执行/unknown/403 落库，查询透传；凭证与请求头脱敏，非 JSON 请求体不落原文。
-
-### 3.4 user — 用户与白名单
-
-- `krun_user`：`token_version` 吊销全部令牌；单删/批量删均软删并递增；批量删除排除白名单用户。新增密码明文（1-32 位）后 argon2 哈希；修改/重置密码当前仍为明文入参，不走 RSA 契约。
-- 登录 `POST /user/login`、`/user/transfer_login` 的 `password` 必须是 RSA 密文（344 字符）；明文只在请求内存，不落库/日志/审计。JWT HS256 默认 120 分钟，必须含 `exp/user_id/token_version` 并校验用户存在、`state != 1`、版本一致。
-- `transfer_login` 本地账号不存在时走第三方校验并自动注册；`create_user` 拒绝创建白名单用户。
-- 当前用户接口 `get_userinfo/menu/list/get_user_routers/update_password/self_update/upload_avatar` 走 `DependAuth + DependLoginUser`；白名单用户被拒绝。`POST /user/logout` 公开但可选认证：有效 Token 吊销全部会话，失效/无 Token 不修改数据并返回成功。
-- 白名单用户由 `/user/accept/*` 创建/续签/注销；令牌服务端签发并存库，认证必须与库中 `token` 精确匹配且未过 `expire_time`。其使用面是 API 调用，不走交互式登录页。
-- `transfer_login` 对 `THIRD_PARTY_DEMO_ACCOUNTS` 有本地演示分支（不请求第三方）。这是历史演示代码，未经确认不得依赖、扩展或用于生产。
-
-### 3.5 department 与 toolbox
-
-- 部门最多两级；闭包表 `krun_dept_nest` 由 CRUD 维护。单删物理、批量软删；都拒绝存在启用子部门或在用用户的部门，并在事务内清理闭包关系。
-- 工具箱只有虚拟数据生成等辅助能力，无独立模型；前端 `toolbox/databaseSearch` 等页面可能只是占位。
-
-### 3.6 跨模块协作
-
-- 压测复用 autotest 环境 CRUD/调试服务，不直接查 `krun_autotest_*` 表；autotest 不调用性能执行链。
-- 公共枚举可被 performance 复用；Locust 子进程内的副本必须独立同步。
-- 用户/部门被其他模块依赖时走 CRUD 或受控查询，不复制权限判断。
-- 禁止为“以后可能用到”在跨模块层预留字段、参数、回调。
+- 改业务前只需知道：模型按同域组合 `ScaffoldModel/StateModel/TimestampMixin/MaintainMixin/ReserveFields`；`krun_role` 无 `state`（物理删）；菜单 seed“表非空即跳过”；审计动作唯一源是 `derive_action`；部门最多两级、闭包表由 CRUD 维护。
 
 ---
 
@@ -386,12 +361,24 @@ except Exception as e:
 
 ### 4.6 数据权限（仅 autotest 行级）
 
-- 枚举 `DataScopeEnum`：`ALL/DEPT_AND_CHILD/DEPT/SELF`；角色默认 `select/update/delete_scope`，标签覆盖 `RoleTags`（空字段回落角色默认）。超管与管理员固定全量；其余按“标签覆盖 > 角色默认”，多角色取最宽，再解析为部门 ID 集合（`None`=不限，空集=仅本人），`DEPT_AND_CHILD` 走闭包表。
-- 写/删 ≤ 读：运行期 `_clamp_to_read` 收敛，保存期 `RoleCrud` 拒绝超范围配置。
-- `scope_aware=True` 的资源族才进入标签范围配置：`application.project/env/env_config/tag`、`autotest.case/report/detail`、`task.task`。步骤与数据源无独立归属，范围跟随用例，统一用 `assert_case_writable`（按 `autotest.case`），禁止用 `STEP/DATASET` 标签判定。
-- 列表过滤 `read_q(owner_field)`；单条判定先 `await scope.load_owners([...])` 再 `can_read/can_write/can_delete(owner)`，未预取会告警并按不在范围处理。内部可信路径用 `DataScope.system()`；视图用 `DependTagScope`，每请求只解析一次；列表响应在 view 层注入 `can_delete`。
-- 父资源校验走 `autotest_scope_guard.py` 的 `load_readable_project/assert_parent_readable`；用例、任务、标签、环境、环境配置的创建/配置更新都要校验所属项目/环境可读。
-- service 的写方法（create/update/delete/copy/子资源写入）必须把 `scope: DataScope` 设为必填；只读查询可为 `Optional`，仅供内部可信路径。视图 `except NoPermissionException: raise` 必须在 `except Exception` 之前。
+**模型**：接口权限（RBAC）与数据权限正交。前者决定“能不能调接口”（`DependPermission`），后者决定“能看/改/删哪些行”：路由 `tags` → `ResourceTag`（启动时绑定 `route.resource`）→ `DataScope`。
+
+- `DataScopeEnum`：`ALL/DEPT_AND_CHILD/DEPT/SELF`。`DataScope` = 角色默认 `select_scope/update_scope/delete_scope`，被 `RoleTags` 按资源族逐字段覆盖（空字段回落默认），多角色取最宽，再解析为部门集合：`None`=不限，空集=仅本人，`DEPT_AND_CHILD` 走 `krun_dept_nest` 闭包表。
+- 超管（`is_superuser`）走 `DataScope.system()`；管理员角色（`Administrators`）运行期固定 `ALL`，均无视角色字段与标签覆盖。
+- 写/删 ≤ 读：运行期 `_clamp_to_read` 收敛；保存期 `RoleCrud._assert_scope_order` 拒绝超范围配置。
+- 只有 `scope_aware=True` 的资源族进入标签配置：`application.project/env/env_config/tag`、`autotest.case/report/detail`、`task.task`。`application.env` 指**环境绑定** `krun_autotest_env_bind`（有归属），不是环境字典 `krun_autotest_env`。
+- 步骤/数据源无独立归属，范围跟随用例：`scope.for_tag(autotest.case)` + `assert_case_writable`，禁止用 `STEP/DATASET` 标签判定；公共族读取不收窄，写入仍按归属。
+- 归属人是 16 位大写账号（`normalize_username`）；`load_owners` 只反查涉及归属人的部门，未预取按不在范围处理并 `LOGGER.error`。
+
+**接入清单（新增受控资源照做）**：
+
+1. `ResourceTag` 登记（需要行级就 `scope_aware=True`），路由 `tags=[ResourceTag.X.desc]`。
+2. 视图注入 `scope: DataScope = DependTagScope`；列表 `q &= scope.read_q(owner_field)`。
+3. 列表对本页 `await scope.load_owners([...])`，再注入 `can_delete`。
+4. 单条先 `load_owners` 再 `can_read/can_write/can_delete`；父资源用 `load_readable_project/assert_parent_readable`。
+5. service 写方法 `scope: DataScope` 必填；只读可 `Optional`；内部可信路径 `DataScope.system()`。
+6. 前端行删用 `row.can_delete`，批删先 `useBatchDeleteGuard().pickDeletableIds`。
+7. 验证矩阵：`ALL/DEPT_AND_CHILD/DEPT/SELF` × `读/写/删` × `本人/同部门/跨部门/无部门`。
 
 **删除语义矩阵**
 
@@ -405,7 +392,7 @@ except Exception as e:
 | 菜单/路由 | 物理 | 无 | 菜单有子菜单拒绝；路由角色绑定随外键级联 |
 | 白名单用户 | 软删 | 软删 | 同时吊销令牌 |
 
-批量删除一律“全有或全无”：先全量校验行级 `can_delete` 与引用，再单次落库。步骤树保存的淘汰步骤为物理删除并清理数据源/数据生成记录。
+批量删除一律“全有或全无”：先全量校验行级 `can_delete` 与引用，再单次落库。步骤树保存的淘汰步骤为物理删除并清理数据源。
 
 ### 4.7 数据库约定
 
@@ -431,12 +418,17 @@ except Exception as e:
 | `SERVER_PORT` | 端口；派生队列名、PID、日志、worker 节点名、Gunicorn 进程名 |
 | `SERVER_DEBUG` | 调试开关；影响控制台日志与自动迁移 |
 | `AUTH_SECRET_KEY` | JWT 密钥，≥64 位 |
-| `SECURITY_RSA_PRIVATE_KEY` | RSA-2048 私钥（PEM 单行 base64） |
+| `AUTH_JWT_ALGORITHM` / `AUTH_JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | 默认 HS256 / 120 分钟 |
+| `SECURITY_RSA_PRIVATE_KEY` | RSA-2048 私钥（PEM 单行 base64；启动只校验 base64/PEM 结构，位数首次使用时校验） |
 | `THIRD_PARTY_USER_AUTH_URL` / `THIRD_PARTY_SYNC_APPS_URL` | 第三方用户校验 / 应用同步 |
-| `DATABASE_*` / `REDIS_*` | MySQL / Redis 连接 |
+| `DATABASE_HOST/PORT/NAME/USERNAME/PASSWORD` | MySQL；`DATABASE_URL` 由代码组装 |
+| `DATABASE_AUTO_MIGRATION` | 开发环境是否迁移（仅 `SERVER_DEBUG=True` 生效） |
+| `REDIS_HOST/PORT/PASSWORD`（`REDIS_USERNAME` 可空）/ `REDIS_URL` | Redis；URL 由代码组装 |
 | `CELERY_BROKER_DB/BACKEND_DB/REDBEAT_DB` | 三个 Celery Redis 库号 |
-| `LOGGER_RETENTION_DAYS` | 日志保留天数，0=不清理 |
+| `ORACLE_CLIENT_MODE` / `ORACLE_CLIENT_PATH` | Oracle 连接模式 thick/thin 与 Instant Client 目录（连 11g 需 Client19） |
+| `LOGGER_RETENTION_DAYS` / `LOGGER_ROTATION_BACKUP_COUNT` | 日志保留天数（0=不清理）/ 轮转备份个数 |
 | `PERF_VICTORIA_METRICS_URL` | 压测指标写入地址，空=不上报 |
+| `PERF_METRICS_PUSH_INTERVAL` 等 6 项 | 指标周期/多进程阈值/最大进程/单进程最少用户/master 端口基数/停止轮询间隔，均有默认值 |
 
 `configure/project_config.py` 用 Pydantic Settings 直接加载 `backend/.env` 构建 `PROJECT_CONFIG` 单例，启动校验必填项并组装数据库/Redis URL。禁止硬编码 host/port/队列名/密钥/路径。`configure/celery_config.py` 派生三个队列、broker/result/redbeat URL、任务路由、Beat 调度、时限、可见性超时。
 
@@ -474,7 +466,7 @@ except Exception as e:
 - 队列名只能由 `configure/celery_config.py` 派生：`{port}_default`、`{port}_autotest`、`{port}_perf`。
 - 生产者必须经 `task_routes` 路由；`apply_async` 禁止硬编码 `queue`。
 - Worker `-Q` 必须与配置一致；部署脚本默认覆盖三个队列。
-- `visibility_timeout=36000` 必须大于最长任务硬时限，防止 unacked 消息重投导致重复执行。
+- `visibility_timeout=36000` 不得小于最长任务硬时限；perf 任务硬时限同为 36000，靠 `acks_on_failure_or_timeout` 与 queued 闸门防重投，不要延长硬时限。
 - 部署脚本使用 `--pool=solo`；若改 prefork，必须验证 `worker_process_init` 的 Tortoise/事件循环/日志 sink 重置逻辑，并重评并发与内存。
 
 ### 6.2 任务清单与注册
@@ -491,15 +483,16 @@ except Exception as e:
 | 压测执行 | `task_performance.run_perf_preset` | `{port}_perf` | 32400/36000 |
 | 压测数据作业 | `task_perf_data_job.run_perf_data_job` | `{port}_perf` | 32400/36000 |
 
-新增任务必须：① 在 `celery_scheduler/tasks/` 以 `task*.py` 命名（自动 import）；② 用 `@celery.task(name="backend.celery_scheduler.tasks....")` 显式注册；③ 在 `celery_task_contract.py` 的 `CELERY_TASK_META` 登记 `task_type/task_name`；④ 独立队列先在 `task_routes` 注册；⑤ 返回 JSON 可序列化结果。
+- 另有 `task_example.task_example` 示例任务（无显式 name、自动注册、不参与业务）；perf 两任务刻意不登记 `CELERY_TASK_META`，观测走 report/job 表。
+
+新增任务必须：① 在 `celery_scheduler/tasks/` 以 `task*.py` 命名（自动 import）；② 用 `@celery.task(name="backend.celery_scheduler.tasks....")` 显式注册；③（perf 观测任务除外）在 `celery_task_contract.py` 的 `CELERY_TASK_META` 登记 `task_type/task_name`；④ 独立队列先在 `task_routes` 注册；⑤ 返回 JSON 可序列化结果。
 
 ### 6.3 执行记录契约
 
-- `task_prerun`：非扫描任务创建 `krun_autotest_record`（RUNNING），回填 `celery_id/node/trace_id/trigger_type/report_type/exec_snapshot`；`__task_id` 消息属性携带业务主键。
-- `on_success`/`on_failure`：写终态 `celery_status`、`celery_end_time`、`celery_elapsed`、`task_summary`、`task_error`；终态与错误摘要同一出口生成。
-- `task_summary` 为统一信封：`success` 只表示业务全部成功；失败/部分成功的错误同时写 `task_error` 与 `task_summary.error`；`raw` 保留原始返回。
-- 附件以 `task_summary.attachments` 信封保存 `storage_key`；删除记录时清理 `output/download` 下产物。
-- 扫描任务不写记录；异步中心类型由 `ASYNC_CENTER_TASK_TYPES` 决定，展示名按“类型-时间戳”生成。
+- `task_prerun`：非扫描任务建 `krun_autotest_record`（RUNNING），回填 `celery_id/node/trace_id/trigger_type/report_type/exec_snapshot`；`__task_id` 消息属性携带业务主键。
+- `on_success`/`on_failure`：写终态 `celery_status/celery_end_time/celery_elapsed/task_summary/task_error`；终态与错误摘要同一出口生成。
+- `task_summary` 统一信封：`success` 只表示业务全部成功；失败/部分成功同时写 `task_error` 与 `task_summary.error`；`raw` 保留原始返回；附件在 `attachments` 里保存 `storage_key`，删除记录时清理 `output/download` 产物。
+- 扫描任务不写记录；异步中心类型由 `ASYNC_CENTER_TASK_TYPES` 决定，展示名“类型-时间戳”。
 
 ### 6.4 时限与幂等
 
@@ -513,10 +506,9 @@ except Exception as e:
 
 - Beat 使用 redbeat，持久化在 `CELERY_REDBEAT_DB`；`beat_schedule` 只有 `scan-autotest-tasks`，每 60 秒执行。
 - 扫描只处理 `state=0`、`task_enabled=True`、`task_type=MULTIPLE_CASE_EXECUTE` 且有 `task_schedule_expr` 的任务；按表达式与 `last_execute_time` 判断到期，经 default 队列下发 `run_autotest_task`。
-- 结构化定时：`ONLY_ONCE`（`trigger_dates/trigger_month/trigger_times`）与 `UNBOUNDED`（`trigger_cycle daily/weekly/monthly`、`trigger_weeks/month/times`）；时间点最多 3 个；落库前 `normalize_schedule` 唯一校验，运行期 `TaskSchedule` 容错解析。
-- `ONLY_ONCE` 执行结束后，若已越过最后一个触发点则关闭 `task_enabled`；不要在前端模拟调度语义。
+- 结构化定时：`ONLY_ONCE`（`trigger_dates/trigger_month/trigger_times`）与 `UNBOUNDED`（`trigger_cycle daily/weekly/monthly`、`trigger_weeks/month/times`）；时间点最多 3 个；落库前 `normalize_schedule` 唯一校验，运行期 `TaskSchedule` 容错解析。`ONLY_ONCE` 越过最后一个触发点后关闭 `task_enabled`，不要在前端模拟调度语义。
 - `last_execute_user` 是真实触发人（手动=点击者，定时=回退维护人），`updated_user` 是最后修改/启停人，语义不同。
-- 当前没有压测定时调度；`performance/schedule` 是占位页。不要为压测预设新增 Beat 扫描，除非需求明确并完成队列/状态闸门设计。
+- 当前没有压测定时调度，`performance/schedule` 是占位页；不要为压测预设新增 Beat 扫描，除非需求明确并完成队列/状态闸门设计。
 
 ---
 
@@ -573,82 +565,58 @@ except Exception as e:
 ### 8.1 启动与动态路由
 
 ```text
-main.js
-  → setupStore
-  → setupRouter
-      → 有 token：getUserInfo → /user/menu/list 生成路由
-                  → /user/get_user_routers 生成接口权限键
-      → 无 token：只挂 EMPTY_ROUTE + 登录守卫
-  → setupDirectives(v-permission) → mount
+main.js → setupStore → setupRouter → setupDirectives → monaco → useResize → i18n → mount
+setupRouter：有 token → getUserInfo + /user/menu/list 生成路由 + /user/get_user_routers 生成权限键
+             无 token → EMPTY_ROUTE + 登录守卫
 ```
 
-- 业务路由不是手写静态表，由 `/user/menu/list` 下发；组件路径 `/src/views{component}/index.vue`，由 `import.meta.glob` 解析。
-- 路由名由“全路径 + menu_id”派生（`/path#id`）保证唯一；不要依赖菜单名做路由名。
-- KeepAlive 的 `include` 匹配组件名：页面必须 `defineOptions({ name: '菜单名' })`，且与菜单记录 `name` 完全一致；`meta.componentName` 由菜单名注入。
-- 菜单 `path` 同父级唯一；新增页面必须同步 `krun_menu`，否则无路由。
-- `AppMain` 以 `route.path` 作为 KeepAlive 重置键；用例编辑页按 `_tid` 缓存独立实例。
+- 业务路由由 `/user/menu/list` 下发；组件路径 `/src/views{component}/index.vue` 由 `import.meta.glob` 解析；菜单 `path` 同父级唯一，新增页面必须同步 `krun_menu`。
+- 路由名 = 全路径 + `#menu_id`（如 `/performance/record#38`），不要依赖菜单名；KeepAlive `include` 匹配 `defineOptions({name})`，必须与菜单 `name` 完全一致；`AppMain` 以 `route.path` 为重置键，用例编辑页按 `_tid` 缓存独立实例。
 
 ### 8.2 HTTP 与 API
 
-- 统一 `src/utils/http` 的 `request` 实例；禁止新建 axios 实例或绕过拦截器。
-- 接口集中声明在 `src/api/index.js`，按业务域分区；新增接口必须在此登记，禁止页面散写 URL。
-- 请求拦截器自动加 `token`；`noNeedToken: true` 仅用于登录/公钥等公开接口。
-- 成功判定、错误提示、401 清理都在拦截器层完成；页面只处理成功后的 UI 与业务分支。
-- 文件下载用裸 axios + `downloadBlobResponse` + `handleDownloadError`。
+- 统一 `utils/http` 的 request 实例；接口集中声明在 `src/api/index.js`，禁止页面散写 URL；`noNeedToken` 仅用于登录/公钥。
+- 成功判定、错误提示、401 清理都在拦截器；页面 catch 只 `console.error` 或空捕获；下载用裸 axios + `downloadBlobResponse`/`handleDownloadError`。
 
 ### 8.3 权限与删除显隐
 
-- 接口权限键 `apiPermissionKey(method, path)` = `method + VITE_BASE_API + path`；后端下发键经 `normalizeBackendApiPermissionKey` 归一。
-- 按钮级用 `v-permission="apiPermissionKey(...)"` 或 `useApiPermission().hasApiPermission(method, path)`。
-- 行级删除用 `userStore.canDeleteData(owner, row.can_delete)`：优先采用后端 `can_delete`；缺失时才回落归属账号比对。
-- 批量删除必须经 `useBatchDeleteGuard().pickDeletableIds` 过滤后再提交；跨页勾选不可本地确认，提示分页删除。
-- 超管与管理员角色直通；受限角色不应看到必然 403 的新增/批量删除/导入导出/下载入口。
+- 权限键 `apiPermissionKey(method,path)` = `method + VITE_BASE_API + path`；按钮用 `v-permission` 或 `useApiPermission`。
+- 行删用 `userStore.canDeleteData(owner,row.can_delete)`：优先后端 `can_delete`，缺失才回落归属比对；批删先 `useBatchDeleteGuard().pickDeletableIds`；跨页勾选提示分页删除。
 
 ### 8.4 用例编辑关键链路
 
 ```text
-用例列表 → /autotest/steps?case_id&case_code&_tid
-  → /autotest/step/tree
-  → 前端树编辑/校验（步骤名、JSON/XML、DB/Redis、提取断言、公共接口约束）
-  → 先保存数据源（新步骤无 step_code 时 skipped）
-  → buildUpdateOrCreateTreePayload → /autotest/step/update_or_create_tree
-  → 用 success_detail 回写 step_id/step_code
-  → 被跳过的数据源拿到 step_code 后补存
-  → 清步骤树缓存并重新加载
+用例列表 → /autotest/steps?case_id&case_code&_tid → /step/tree → 前端树编辑/校验
+  → 先存数据源（新步骤无 step_code 时 skipped）→ buildUpdateOrCreateTreePayload
+  → /step/update_or_create_tree → success_detail 回写 step_id/step_code
+  → 被跳过的数据源补存 → 清缓存并重载
 ```
 
-- 保存前等待表单防抖（约 320ms）落盘到 `step.config`，避免读到过期提取/断言。
-- 数据源必须先于步骤树保存；否则树接口看到旧 `data_source_id`，会出现首次放过、二次失败。
-- 新步骤数据源 `skipped` 时，步骤落库拿到 `step_code` 后补存；公共脚本/公共接口树保存成功后解绑数据源。
-- 步骤树保存是整树事务：淘汰步骤物理删除；`step_no` 必须全树唯一。
-- 离开页签由 `useDirtyCheck` 拦截；脏状态同步 `stepEditor` store 分桶注册表；KeepAlive 休眠实例不卸载，需在页签关闭时自清。
+- 保存前等表单防抖（约 320ms）落盘到 `step.config`；数据源必须先于步骤树保存；新步骤数据源 `skipped` 时拿到 `step_code` 后补存；公共族树保存成功后解绑数据源。
+- 树保存是整树事务，淘汰步骤物理删除，`step_no` 全树唯一；离开页签由 `useDirtyCheck` 拦截，KeepAlive 休眠实例需在页签关闭时自清。
 
 ### 8.5 引用/复制批量步骤树
 
-- “引用公共脚本/公共接口”多选：确认后一次插入 M 个引用壳，再 `POST /autotest/step/build_batch_tree`（`case_ids`/`case_codes` 二选一）批量拉取内部步骤；禁止循环逐个请求 `/tree`。
-- `build_batch_tree` 返回 `[[...], ...]`，每个内层与单用例 `/tree` 的 `data` 同构、按入参保序；内层解析可复用单用例逻辑。
-- `build_splice_tree` 返回 `{details, indexes}`，仅供任务多用例调试 `ExecConfigModal` 按下标切片注入环境绑定。
-- “复制指定脚本”多选：`POST /autotest/step/batch_copy_tree` 返回 `[{case, steps}]`；整批全有或全无。
-- 引用内部步骤展示优先从已内嵌 `quote_steps` 的树响应零请求填充；仅调试打开时用一次 `build_batch_tree` 刷新。
+- 引用多选：一次插入 M 个壳，再 `POST /step/build_batch_tree`（`case_ids`/`case_codes` 二选一）批量拉取，禁止循环请求 `/tree`；返回 `[[...]]` 与单用例 `/tree` 同构、按入参保序。
+- `build_splice_tree` 返回 `{details,indexes}`，供任务多用例调试按下标注入环境绑定；`batch_copy_tree` 返回 `[{case,steps}]`，整批全有或全无。
+- 引用内部步骤优先用树响应内嵌的 `quote_steps` 零请求填充；仅调试打开时刷新一次。
 
 ### 8.6 性能页面
 
-- 场景列表 → `/performance/scene/edit?scene_id=`；保存只调 `POST /perf/scene/save_wizard`，聚合 scene + presets 一次提交。预设执行/停止用 `/perf/load_preset/run|stop`，报告页轮询/查询状态，不自行推断终态。
-- 指标曲线 `/perf/report/get_metrics` 代理 VictoriaMetrics，无数据按空处理；对比/汇总走 `/perf/comparison/*`，产物下载走 `/perf/report/artifacts` 与 `/artifact_download`。
-- `performance/schedule`、`performance/machine` 是占位页，不要实现菜单暗示但后端不存在的功能。
+- 场景编辑只调 `POST /perf/scene/save_wizard`；执行/停止用 `/perf/load_preset/run|stop`；报告页轮询状态，不自行推断终态。
+- 指标 `/perf/report/get_metrics` 代理 VictoriaMetrics，无数据按空处理；`performance/schedule|machine` 是占位页。
 
 ### 8.7 UI 与样式
 
-- `views/autotest` 是全站样式基准；优先复用 `styles/autotest-theme.scss` 的全局类（`.step-editor-card`、`.log-item`、`.debug-loading` 等），禁止在 scoped 中重复定义；样式调整后同步删除无用 import/类/选择器/变量。
-- 弹层：`NModal preset="card"` 根节点用 `:global(.xxx.n-card)` 声明 26px 圆角、`corner-shape: squircle`、`overflow: hidden`；嵌套卡片 16px，栏头 `border-radius: 0`，由父卡片裁切；禁止再叠 `clip-path` 或独立圆角。
-- 颜色用 Naive UI 主题变量并适配深色（info 深色可用 `--info-color-suppl`）；说明文字 11px 主题灰；间距 8px。复用 `CommonPage/AppPage/CrudTable/CrudModal/QueryBar/KeyValueEditor` 等，不重复造轮子。
+- `views/autotest` 是全站样式基准；优先复用 `styles/autotest-theme.scss` 全局类，禁止在 scoped 重复定义；样式调整后清理无用 import/类/变量。
+- 弹层：`NModal preset="card"` 根节点 `:global(.xxx.n-card)` 26px 圆角 + `corner-shape: squircle` + `overflow:hidden`；嵌套卡片 16px、栏头 0 圆角由父级裁切；禁止叠 `clip-path`。
+- 颜色用主题变量并适配深色（info 深色可用 `--info-color-suppl`）；说明文字 11px 主题灰；间距 8px；复用 `CommonPage/AppPage/CrudTable/CrudModal/QueryBar/KeyValueEditor`。
 
 ### 8.8 前端编码规则
 
-- Vue 3 `<script setup>`；复杂页面逻辑拆 `composables/useXXX.js`。Vue/vue-router API 由 `unplugin-auto-import` 注入，Naive UI 组件由 resolver 自动注册；新增文件跟随同目录 import 风格。
-- `defineOptions({ name })` 必须与菜单名一致；注释中文、简短。不新增 TypeScript、状态管理库、UI 库、axios 实例。
-- 错误提示交给全局拦截器；页面 catch 只 `console.error` 或空捕获，成功提示由页面负责。列表删除/批量删除必须使用 `can_delete` 与 `useBatchDeleteGuard`。
-- 修改接口时同步更新 `api/index.js` 注释与调用方；删除接口时全局搜索旧方法名。不要依据 `views/ai_manage`、`views/autotest/ui`、`views/system/database|redis`、`views/performance/schedule|machine`、`views/toolbox/databaseSearch` 等占位页推断后端能力。
+- Vue 3 `<script setup>`；复杂逻辑拆 `composables/useXXX.js`；Vue/vue-router API 由 auto-import 注入，Naive UI 由 resolver 自动注册。
+- `defineOptions({name})` 与菜单名一致；不新增 TypeScript/状态库/UI 库/axios 实例；错误提示交给拦截器；删除必须用 `can_delete` 与 `useBatchDeleteGuard`。
+- 改接口同步 `api/index.js` 注释与调用方；不要依据 `views/ai_manage`、`views/autotest/ui`、`views/system/database|redis`、`views/performance/schedule|machine`、`views/toolbox/databaseSearch` 等占位页推断后端能力。
 
 ---
 
@@ -659,29 +627,23 @@ main.js
 ### 9.1 风格与结构
 
 - 服务文件用分区注释组织；常量、枚举、注册表独立声明，不内联在业务函数。
-- 读写分离：单资源持久化放 `*_crud.py`；跨资源编排/领域规则放 `*_service.py`。新增写操作挂到该资源既有入口。
-- 视图只编排：参数接收 → 调 service → 统一响应；禁止在 view 写业务规则、事务、跨表查询。
-- 主函数保留主干（定位、校验、执行、落库一眼可读）；分支多、判断冗长的校验下沉子函数。
-- 一个函数承担一个业务动作；编排函数可调多个动作，但不要同时兼任参数清洗、权限判断、SQL 拼装。
-- 事务在 service 写入口开启并闭环；视图不管理事务；跨服务编排由最外层 service 持事务。
-- 数据流单向：入口校验后的数据在内部视为已定型，下游不再重复判空、strip、类型转换。
+- 读写分离：单资源持久化放 `*_crud.py`；跨资源编排/领域规则放 `*_service.py`，新增写操作挂到该资源既有入口。
+- 视图只编排（参数接收 → 调 service → 统一响应），禁止写业务规则、事务、跨表查询；事务在 service 写入口开启并闭环。
+- 主函数保留主干；分支多、判断冗长的校验下沉子函数；一个函数承担一个业务动作，编排函数不兼参数清洗/权限判断/SQL 拼装。
+- 数据流单向：入口校验后的数据内部视为已定型，下游不再重复判空/strip/类型转换。
 - 禁止循环内查库/远程请求：优先批量 `__in`、预取、一次事务；确有顺序依赖时先说明原因。
 
 ### 9.2 校验与异常
 
-- 外部输入只在入口校验：schema 管结构/类型/长度/枚举；service 管业务规则（唯一性、引用、权限、状态机），两者不重复做同一件事。
-- 禁止滥用 `try/except`：只捕获可归因的具体异常（`IntegrityError`/`OperationalError`/`DoesNotExist`），转换为统一业务异常；不写捕获后原样抛出的空壳。
+- 外部输入只在入口校验：schema 管结构/类型/长度/枚举；service 管业务规则（唯一性、引用、权限、状态机），不重复。
+- 只捕获可归因的具体异常（`IntegrityError`/`OperationalError`/`DoesNotExist`），转统一业务异常；不写捕获后原样抛出的空壳。
 - 真实路径不豁免：唯一键冲突、并发死锁、软删恢复冲突按既有异常体系转换并记录，不能吞掉。
-- 禁止无证据防御：没有复现路径/日志/设计约束的低概率竞态，不加锁、不重试、不双检、不写兜底分支。确需防御先给证据、风险、代价，取得同意后写，并在注释写明依据。
-- 视图异常映射按 4.3；`NoPermissionException` 必须重抛。预期业务异常不要依赖全局 handler 保留错误码。
-- 用户文案与日志分离：响应不暴露表名、SQL、异常类名、堆栈、密码、令牌；详细异常只进 `LOGGER`。
+- 禁止无证据防御：无复现路径/日志/设计约束的竞态不加锁、不重试、不双检；确需防御先给证据与代价，取得同意后在注释写明依据。
+- 视图异常映射按 4.3，`NoPermissionException` 必须重抛；用户文案与日志分离，响应不暴露表名/SQL/异常类名/堆栈/密码/令牌。
 
 ### 9.3 抽象与复用
 
-- 逻辑简短、仅单次调用、无复用价值的函数不强行抽；可内联。
-- 校验分支多、严重污染主函数可读性时，允许抽一次性校验子函数；docstring 一句话说明用途，不再强制固定标注。
-- 出现第二处调用即提升为通用函数；禁止为“将来可能用到”预留参数、字段、扩展点。
-- 跨模块复用走既有 service/crud 入口，不复制逻辑。
+- 逻辑简短或仅单次调用不强行抽函数；出现第二处调用再提升为通用函数；禁止为未来预留参数/字段；跨模块复用走既有 service/crud。
 
 ### 9.4 docstring 与注释（重要）
 
@@ -717,12 +679,10 @@ main.js
 | 容易误读的表述 | 本手册口径 |
 |----------------|-----------|
 | “每个函数都必须写完整 reST docstring” | 公共/复杂函数一句话概述，必要时补 `:param:`/`:return:`；简单私有函数一句话或省略；禁止长篇设计说明 |
-| “一个函数只能做一件事” | 编排函数可串多个动作，但职责单一；不要混参数清洗、权限、SQL、响应拼装 |
-| “禁止防御代码”/“外部输入只校验一次” | 禁止无证据防御；有复现路径/日志/设计约束的真实风险必须处理；schema 管结构，service 管业务规则 |
+| “一个函数只能做一件事”/“禁止防御代码” | 编排函数可串多个动作但职责单一；禁止无证据防御，有真实风险必须处理；schema 管结构，service 管业务规则 |
 | “异常记录后返回 FailureResponse” | 预期业务异常在视图按类型映射；全局 handler 只兜底且会丢子类业务码 |
-| “所有业务表继承脚手架全部字段” | 按同域组合 `ScaffoldModel/StateModel/TimestampMixin/MaintainMixin/ReserveFields` |
-| “禁止裸写原生 SQL”/“禁止新增物理外键” | 业务持久层禁止裸 SQL；执行引擎外部 SQL 属功能；既有外键保持，新增关联 BigInt + 业务校验 |
-| “一次性校验子函数必须写固定标注”/“配置不能硬编码” | 固定标注不再强制，docstring 一句话说明用途；后端配置一律 `.env`，前端 `build/constant.js` 开发代理/头像基址是已知例外 |
+| “所有业务表继承脚手架全部字段”/“禁止裸写原生 SQL” | 按同域组合模型；业务持久层禁止裸 SQL，执行引擎外部 SQL 属功能；既有外键保持，新增关联 BigInt |
+| “一次性校验子函数必须写固定标注”/“配置不能硬编码” | 固定标注不强制，docstring 一句话；后端配置一律 `.env`，前端 `build/constant.js` 开发代理/头像基址是已知例外 |
 
 ---
 
@@ -751,50 +711,29 @@ main.js
 
 ## 11. 关键文件速查
 
-- 入口/配置：`backend/backend_main.py`、`configure/project_config.py`、`celery_config.py`、`logging_config.py`。
-- 框架：`core/responses/http_response.py`、`core/exceptions/http_exceptions.py`、`core/middlewares/auth_middleware.py`、`core/middlewares/app_middleware.py`、`core/initializations/app_initialization.py`、`permission_contract.py`、`data_initialization.py`、`services/dependency.py`、`services/data_scope.py`、`services/transport_crypto.py`。
+- 入口/配置：`backend/backend_main.py`、`configure/project_config.py`、`configure/celery_config.py`、`configure/logging_config.py`。
+- 框架：`core/responses/http_response.py`、`core/exceptions/http_exceptions.py`、`core/middlewares/app_middleware.py`（审计）、`auth_middleware.py`、`request_context_middleware.py`、`core/initializations/app_initialization.py`、`core/initializations/permission_contract.py`、`core/initializations/data_initialization.py`、`services/dependency.py`、`services/data_scope.py`、`services/resource_policy.py`、`services/transport_crypto.py`。
 - 基础模块：`applications/base/services/scaffold.py`、`permission_rule.py`、`role_crud.py`、`user/views/user_view.py`、`user/services/user_crud.py`、`user/services/accept_user_service.py`。
-- autotest：`autotest_step_engine.py`、`autotest_step_crud.py`、`autotest_data_source_service.py`、`autotest_env_config_crud.py`、`autotest_task_schedule.py`、`autotest_record_crud.py`、`autotest_step_debug_service.py`、`autotest_tcp_test_service.py`。
-- performance/Celery：`perf_execute_service.py`、`perf_result_aggregator.py`、`perf_scene_service.py`、`celery_scheduler/celery_worker.py`、`celery_task_contract.py`、`tasks/task_autotest_case.py`。
-- 前端：`src/api/index.js`、`src/router/index.js`、`src/utils/http/interceptors.js`、`src/store/modules/permission/index.js`、`src/composables/step-editor/useStepTreeSerialization.js`、`src/views/autotest/steps/index.vue`、`src/layout/components/AppMain.vue`、`src/styles/autotest-theme.scss`、`build/constant.js`。
+- autotest：`autotest_step_engine.py`、`autotest_step_crud.py`、`autotest_step_debug_service.py`、`autotest_data_source_service.py`、`autotest_data_source_parser.py`、`autotest_dataset_loader.py`、`autotest_env_config_crud.py`、`autotest_task_schedule.py`、`autotest_record_crud.py`、`autotest_report_crud.py`、`autotest_tcp_test_service.py`、`services/autotest_runtime/`。
+- performance/Celery：`perf_execute_service.py`、`perf_result_aggregator.py`、`perf_scene_service.py`、`celery_scheduler/celery_worker.py`、`celery_scheduler/celery_base.py`、`celery_task_contract.py`、`tasks/task_autotest_case.py`。
+- 前端：`src/api/index.js`、`src/router/index.js`、`src/utils/http/interceptors.js`、`src/utils/permissionKey.js`、`src/store/modules/permission/index.js`、`src/composables/step-editor/useStepTreeSerialization.js`、`src/views/autotest/steps/index.vue`、`src/layout/components/AppMain.vue`、`src/styles/autotest-theme.scss`、`build/constant.js`。
 
 ---
 
 ## 12. 改动检查清单
 
-**动手前**
+**动手前**：读第 2、3 章相关模块与同目录 2-3 份源码；画出前端页面 → `api/index.js` → view → service/CRUD → DB/Celery → 前端反馈的完整链路；列出受影响文件、接口、表、队列、菜单、权限点；判断是否涉及表结构/依赖/契约/队列/权限（涉及表结构先按第 10 章声明并等待确认）；评估线上兼容与数据不可逆风险。
 
-1. 读第 2、3 章相关模块与同目录 2-3 份源码，确认命名、分层、异常/响应、注释风格。
-2. 画出完整链路：前端页面 → `api/index.js` → view → service/CRUD → DB/Celery → 前端反馈。
-3. 列出受影响文件、接口、表、队列、菜单、权限点、报告/明细行为。
-4. 判断是否涉及表结构、依赖、契约、队列、权限；涉及表结构必须先按第 10 章声明并等待确认。
-5. 评估线上兼容与数据不可逆风险；有影响先说明。
+**编码中**：复用 `core/responses`/`core/exceptions`，按 4.3 顺序映射异常并重抛 `NoPermissionException`；写操作在 service 入口持事务，受控写方法必传 `scope`，视图注入 `DependTagScope`；配置来自 `.env`，队列走 `task_routes`，不新增物理外键/裸 SQL；docstring/注释按 9.4；新接口路径末段带动词、`tags` 用 `ResourceTag.desc`、同步 `api/index.js`；新异步任务登记 `CELERY_TASK_META`（perf 除外）并写 `task_type/task_summary/attachments`；新页面同步菜单记录，`defineOptions({name})` 与菜单名一致。
 
-**编码中**
-
-6. 复用 `core/responses`/`core/exceptions`；按 4.3 顺序映射异常，`NoPermissionException` 重抛。
-7. 写操作在 service 入口持事务；受数据权限管控的写方法必传 `scope`，视图注入 `DependTagScope`。
-8. 配置来自 `.env`；队列走 `task_routes`；不新增物理外键/裸 SQL。
-9. docstring/注释按 9.4：一句话用途，不长篇论述；修改处清理过时注释。
-10. 新增接口路径末段带已知动词；`tags` 用 `ResourceTag.desc`；前端 `api/index.js` 同步。
-11. 新异步任务登记 `CELERY_TASK_META`，写 `task_type/task_summary/attachments`，纳入对应列表过滤。
-12. 新页面同步菜单记录，`defineOptions({ name })` 与菜单名一致；KeepAlive 组件路径正确。
-
-**交付前**
-
-13. 后端 `py_compile`/导入冒烟；涉及启动/契约时检查启动日志无 `[权限契约]` ERROR。
-14. 前端 `pnpm build`（或等价编译检查）；确认无旧方法名、旧字段、死代码残留。
-15. 契约验证：成功/失败响应结构、分页、权限键、删除显隐、下载/异步任务链路。
-16. 边界验证：空值、非法入参、不存在、重复、越权、软删恢复、并发冲突、任务失败/超时。
-17. 影响声明：改动文件、是否新增依赖（无则写明）、是否改表（无则写明）、线上兼容、回滚方式。
-18. 文档同步：接口契约、菜单/权限、队列、定时表达式、模板资产变化时同步更新本手册。
+**交付前**：后端 `py_compile`/导入冒烟，检查启动日志无 `[权限契约]` ERROR；前端 `pnpm build`，确认无旧方法名/旧字段/死代码；契约验证（响应结构、分页、权限键、删除显隐、下载/异步链路）；边界验证（空值、非法入参、不存在、重复、越权、软删恢复、并发冲突、任务失败/超时）；影响声明（改动文件、是否新增依赖、是否改表、线上兼容、回滚）；文档同步（接口契约、菜单/权限、队列、定时表达式、模板资产）。
 
 ---
 
 ## 13. 已失效口径与占位内容（避免误用）
 
 - 日志是固定名 `执行日志.log` / `Worker-{port}.log` / `Beat-{port}.log` 零点轮转，不是日期前缀命名；不存在 `full_deploy.sh`、`scripts/generate_data_initialization.py`、`ensure_autotest_detail_menu`；部署用 `fastapi_deploy.sh` + `celery_deploy.sh`，菜单 seed 为“表非空即跳过”。
-- 迁移文件不纳入 git；不要把磁盘 29~37 编号当线上版本依据。`backend/` 根目录没有设计 md，`backend/output/docs/` 也不属于 git 版本化契约。
+- 迁移文件不纳入 git；当前磁盘为 0–37 且缺 4/5，不要把编号当线上版本依据。`backend/` 根目录没有设计 md，`backend/output/docs/` 也不属于 git 版本化契约。
 - `configure/database_config.py`、`common/database/database_async_pool.py` 是遗留硬编码示例，未被主链路引用；禁止使用/扩展或写入真实凭据。`enums/program_env_enum.py` 是遗留重复枚举，不要从这里导入。
-- 占位/未接入：`performance/schedule`、`performance/machine`、`views/autotest/ui`、`views/system/database|redis`、`views/toolbox/databaseSearch`、`views/ai_manage`。压测没有定时调度，不要按菜单推断能力。
-- `/autotest/http_xml_test/*` 是历史保险理赔示例；TCP 测试服务器只有 9093～9101；`cache_key` 只落库不读 Redis；步骤/压测接口旧名称列已删除（明细快照字段仅展示）；环境变量只有 `backend/.env`，没有 `PROGRAM_ENV`/多环境文件。
+- 占位/未接入：`performance/schedule|machine`、`views/autotest/ui`、`views/system/database|redis`、`views/toolbox/databaseSearch`、`views/ai_manage`；压测没有定时调度，不要按菜单推断能力。
+- `/autotest/http_xml_test/*` 是历史保险理赔示例；TCP 测试服务器只有 9091–9099；`cache_key` 只落库不读 Redis；步骤/压测接口旧名称列已删除；环境变量只有 `backend/.env`，没有 `PROGRAM_ENV`/多环境文件。
