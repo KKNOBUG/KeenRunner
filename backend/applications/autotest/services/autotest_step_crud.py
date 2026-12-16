@@ -470,11 +470,12 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
                 step_dict["case"] = await get_case_dict(step.case_id, on_error=True)
 
             # 获取子步骤（内存分组读取，递归构建）
-            children: List[AutoTestStepModel] = sorted(
-                children_by_parent.get(step.id, []),
-                key=lambda s: (s.branch_index is not None, s.branch_index or 0, s.step_no)
-            )
+            sibling_steps: List[AutoTestStepModel] = children_by_parent.get(step.id, [])
             if step.step_type == AutoTestStepType.IF and step.branch_items:
+                children: List[AutoTestStepModel] = sorted(
+                    sibling_steps,
+                    key=lambda s: (s.branch_index if s.branch_index is not None else 0, s.step_no)
+                )
                 grouped = defaultdict(list)
                 for child in children:
                     grouped[child.branch_index if child.branch_index is not None else 0].append(child)
@@ -486,10 +487,9 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
                     branches_with_children.append(branch_dict)
                 step_dict["branch_items"] = branches_with_children
                 step_dict["children"] = []
-            elif children:
-                step_dict["children"] = [await build_step_tree(child, is_quote=is_quote) for child in children]
             else:
-                step_dict["children"] = []
+                children: List[AutoTestStepModel] = sorted(sibling_steps, key=lambda s: s.step_no)
+                step_dict["children"] = [await build_step_tree(child, is_quote=is_quote) for child in children]
 
             if not step.quote_case_id:
                 step_dict["quote_steps"] = []
