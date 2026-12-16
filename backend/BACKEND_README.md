@@ -42,7 +42,6 @@ KeenRunner 后端是测试管理平台的服务端：为 Web 前端提供 HTTP A
 
 ## 第一部分 · 新手入门
 
-> 包含：快速开始、技术栈与基线、目录结构。目标：完成依赖安装、配置准备与服务启动，建立工程与代码结构认知。
 
 ## 1. 快速开始
 
@@ -96,9 +95,9 @@ uvicorn backend.backend_main:app --reload --host 127.0.0.1 --port 8518
 PYTHONPATH=. python backend/backend_main.py
 ```
 
-Windows 下激活脚本为 `backend\.venv\Scripts\activate`，`PYTHONPATH` 用 `set PYTHONPATH=.`（PowerShell 为 `$env:PYTHONPATH="."`）。
-
-首次启动会连接数据库，按迁移策略创建/升级表，并写入系统必需种子（见第 7、8 章）；启动日志出现 `[权限契约]` ERROR 即为路由契约不合规。
+- Windows 下激活脚本为 `backend\.venv\Scripts\activate`，`PYTHONPATH` 用 `set PYTHONPATH=.`（PowerShell 为 `$env:PYTHONPATH="."`）。
+- 首次启动会连接数据库，按迁移策略创建/升级表，并写入系统必需种子（见第 7、8 章）；
+- 启动日志出现 `[权限契约]` ERROR 即为路由契约不合规。
 
 #### 1.3.2 生产（Gunicorn）
 
@@ -126,7 +125,7 @@ bash backend/fastapi_deploy.sh start
 | `logger_class` | `InterceptGunicornLogger` | Gunicorn 自身 error 日志丢弃；HTTP 访问由 `uvicorn.access` 经 Loguru 写入应用日志（不混入 `gunicorn.error` 噪声） |
 | `post_worker_init` | 重新 `wire_standard_loggers()` | Gunicorn 在 import 应用后会再次覆盖 handler，此处复接 Loguru，保证 worker 内日志不丢不重 |
 
-macOS 本地用 Gunicorn 调试时如遇 fork 相关告警，可加环境变量 `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES`。
+- macOS 本地用 Gunicorn 调试时如遇 fork 相关告警，可加环境变量 `OBJC_DISABLE_INITIALIZE_FORK_SAFETY=YES`。
 
 ### 1.4 启动 Celery 与 Beat
 
@@ -148,7 +147,8 @@ celery -A backend.celery_scheduler.celery_worker:celery beat \
     -l INFO --scheduler=redbeat.schedulers:RedBeatScheduler
 ```
 
-未传 `--logfile` 时日志落到 `output/logs/celery_logs/`（见第 10 章）；`--pool=solo` 为单进程串行，适合调试与重任务。
+- 未传 `--logfile` 时日志落到 `output/logs/celery_logs/`（见第 10 章）；
+- `--pool=solo` 为单进程串行，适合调试与重任务。
 
 #### 1.4.2 生产（部署脚本托管）
 
@@ -214,7 +214,6 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 | 压测 | `locust` 2.37.4、`psutil` 7.2.2 | Locust 独立子进程施压、主机指标采集 |
 | 数据库客户端 | `oracledb` 3.3.0、`pymysql` 1.1.1 | 执行库 Oracle 连接池、脚本/同步访问 MySQL |
 
-> `gevent`、`flask` 等仅由 Locust 传递引入，不要在主链路直接新增用途。
 
 ### 2.3 工程基线
 
@@ -300,7 +299,9 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 │  └─README.md                     - 项目的说明文档
 ```
 
-- `services/*_crud.py` 负责单表持久化、`*_service.py` 负责跨表编排与事务；`views` 只做参数接收与响应，不写业务规则。
+- `services/*_crud.py` 负责单表持久化；
+- `*_service.py` 负责跨表编排与事务；
+- `views` 只做参数接收与响应，不写业务规则。
 - `output/` 是运行产物目录（日志、下载、上传等不入 git），`output/template/*.xlsx` 是随仓库交付的模板资产。
 - `migrations/models/*.py` 由运行环境生成、被 `.gitignore` 忽略，磁盘编号不连续属正常现象。
 
@@ -308,7 +309,6 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 
 ## 第二部分 · 开发必知
 
-> 包含：系统架构、环境配置、部署脚本、数据库迁移、种子数据、Celery 异步任务、日志收集。目标：理解系统如何运行、如何部署，以及开发期必须遵守的约定。
 
 ## 4. 系统架构
 
@@ -374,7 +374,8 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 
 ## 5. 环境配置
 
-唯一配置源：全环境共用一份 `.env`，由部署负责人按目标机器填写，**修改后重启生效**。`configure/project_config.py` 用 Pydantic Settings 加载该文件构建 `PROJECT_CONFIG` 单例，启动时校验必填项并组装连接串。
+- 唯一配置源：全环境共用一份 `.env`，由部署负责人按目标机器填写，**修改后重启生效**。
+- `configure/project_config.py` 用 Pydantic Settings 加载该文件构建 `PROJECT_CONFIG` 单例，启动时校验必填项并组装连接串。
 
 ### 5.1 服务与安全
 
@@ -612,11 +613,11 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 
 ## 第三部分 · 维护规范
 
-> 包含：业务模块（autotest 为核心）、统一响应、统一异常、中间件、白名单、路由 tags、接口约定、权限控制（用户认证、数据行权限）。目标：统一维护口径，确保新增与维护代码和既有体系一致。
 
 ## 11. 业务模块
 
-后端按领域拆成 6 个模块，基础设施类模块只做职责说明；`autotest` 是当前最复杂的业务域，下面从执行、代码、数据、步骤、契约到边界逐层展开。
+- 后端按领域拆成 6 个模块，基础设施类模块只做职责说明；
+- `autotest` 是当前最复杂的业务域，下面从执行、代码、数据、步骤、契约到边界逐层展开。
 
 | 模块 | 职责 | 本文覆盖 |
 |------|------|----------|
@@ -800,12 +801,19 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 ## 12. 统一响应与异常
 
-常规 JSON 接口返回同一响应结构，下载类接口直接返回文件流（异常时仍返回统一错误结构）；异常统一由全局处理器转成该结构，视图层只负责按类型映射。
+- 常规 JSON 接口返回同一响应结构，下载类接口直接返回文件流（异常时仍返回统一错误结构）；
+- 异常统一由全局处理器转成该结构，视图层只负责按类型映射。
 
 ### 12.1 统一响应
 
 ```json
-{"code": "000000", "status": "success", "message": "请求成功", "data": {}, "total": null}
+{
+    "code": "000000",
+    "status": "success",
+    "message": "请求成功",
+    "data": {},
+    "total": null
+}
 ```
 
 | 场景 | code / status | HTTP |
