@@ -7,6 +7,7 @@
 > 约束用语：`必须/禁止` 为强制；`应/不应` 为默认遵循，偏离需说明；`可` 为可选。
 > 三条硬规则：① 改表/JSON 结构/枚举存量值先按 §7.3 申报获批；② 不擅自加依赖、改契约、做跨模块重构；③ 未实际验证不得声称完成。
 > 读法：§2 红线、§3 工作流、§9 误区必读；§1 用于定位，§4–§8、§10 按任务触发再读。
+> 范围：§2 与 §7.2 是硬约束；§6、§7 其余同步点是**改动时**必须补齐，不要求回头整改存量代码。
 > 核验：2026-12-16 @ a3fdfd6a，路径 / README 章节引用 / 符号 / 命令均已实测。
 
 ## 1. 项目定位与必读入口
@@ -17,7 +18,7 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 
 | 能力域 | 实际功能 | 现状 |
 |---|---|---|
-| 接口自动化 | 用例与步骤树（14 类步骤）、数据源矩阵、环境/配置引用、任务与定时、报告/明细、调试、TCP、报文比对 | 主业务，已实现 |
+| 接口自动化 | 用例与步骤树（14 类步骤）、数据源矩阵、环境/配置引用、任务与定时、报告/明细、调试、TCP、报文比对（编辑器未映射，见 §9） | 主业务，已实现 |
 | 性能压测 | 压测接口、场景、负载预设、报告、对比、数据集、造数作业；Locust 子进程施压 | 未完全开发，无定时调度 |
 | 平台治理 | 用户、角色、部门、菜单、路由、审计；接口 RBAC；角色/资源族配置（含行级 DataScope） | 已实现 |
 | 应用资产 | 应用（项目）、环境绑定、环境配置、标签 | 已实现 |
@@ -74,7 +75,7 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 
 - **启动即迁移**：生产（`SERVER_DEBUG=False` 且 Linux）无条件迁移；开发态由 `DATABASE_AUTO_MIGRATION` 控制，默认 True。链是 `init_db → migrate(no_input=True) → upgrade`，异常分支可能删迁移目录。未按 §7.2 获批前不要对真实库启动服务（§2 第 1、12 条）。
 - **没有只读启动**：`DATABASE_AUTO_MIGRATION=false` 只跳过 `migrate/upgrade`；启动仍会执行 `init_db`（迁移目录为空或缺失时 `generate_schema_for_client` 会建表）与种子写入（`init_database_table`：菜单/路由/角色/部门/用户）。契约验证只能指向允许变更的库，或由用户提供环境。
-- `.env` 缺失时先 `cp backend/.env.example backend/.env` 并补齐必填项，否则导入失败；密钥与库连接只能由用户提供或生成，不得编造。
+- `.env` 缺失时先 `cp backend/.env.example backend/.env` 并补齐必填项，否则导入失败。pydantic 必填：`SERVER_PORT`、`SERVER_DEBUG`、`AUTH_SECRET_KEY`(≥64)、`SECURITY_RSA_PRIVATE_KEY`(≥64)、两个 `THIRD_PARTY_*`、`DATABASE_HOST/PORT/NAME/USERNAME/PASSWORD`、`REDIS_HOST/PORT/PASSWORD`、`CELERY_{BROKER,BACKEND,REDBEAT}_DB`；密钥与连接只能由用户提供或生成，不得编造。
 - 端口必须与 `SERVER_PORT` 一致；`{port}` 执行时替换。不要用 `--reload` 跑生产，不要用 `python backend/backend_main.py` 代替 Gunicorn。
 
 ---
@@ -160,7 +161,7 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 
 - 外部输入在入口校验；上传大小/后缀/模板在服务层校验，前端校验不能替代。
 - 认证/授权不绕过：受控路由在 `core/initializations/app_initialization.py` 集中挂 `DependPermission`，管理员叠加 `DependSuperUser`；公开接口必须进白名单并说明原因。
-- 受控资源写方法必传 `scope`，列表按 `scope.read_q` 过滤，删除显隐以 `can_delete` 为准。
+- 受控资源（需行级权限的资源族，登记时 `scope_aware=True`）写方法必传 `scope`，列表按 `scope.read_q` 过滤，删除显隐以 `can_delete` 为准。
 - 密码/令牌/密文/私钥不进日志、审计、响应、git；响应不暴露表名、SQL、异常类名、堆栈。
 - Python 沙箱、TCP 帧、SQL 执行不得扩大逃逸面；不放宽模块白名单/长度限制。
 
@@ -209,14 +210,14 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 2. `tags=[ResourceTag.X.desc]`，禁手写中文标签；新资源族先登记 `enums/resource_enum.py`（需行级权限则 `scope_aware=True`）。
 3. 视图只编排：按 BE §12.2 映射异常，`NoPermissionException` 最先重抛，管理员接口叠加 `DependSuperUser`。
 4. 受控资源：注入 `DependTagScope`，列表 `scope.read_q(owner_field)`，`load_owners` 后注入 `can_delete`；写 service 必传 `scope`。
-5. 参数用 schema 校验，响应用业务别名（`xxx_id`/`xxx_code`），列表返回 `total`；同步 `api/index.js` 声明、调用方与权限键。
+5. 参数用 schema 校验，响应用业务别名（`xxx_id`/`xxx_code`），列表返回 `total`；同步 `api/index.js` 声明与调用方。权限键不手写，由路由契约派生（`method + VITE_BASE_API + path`，见 `frontend/src/utils/permissionKey.js`），刷新后到角色授权页分配。
 6. 有页面/菜单：同步 `krun_menu` 并 `POST /base/router/refresh`，日志无 `[权限契约]`/`[权限规则]` ERROR。异步接口登记 Celery 任务与 `CELERY_TASK_META`（perf 观测除外）并返回任务标识；功能类写 `krun_autotest_record`，压测类写 report/job 表。
 
 ### 6.2 新增/修改前端页面
 
 1. 页面落 `views/<模块>/<页面>/index.vue`；`defineOptions({ name })` 与菜单 `name` 一致。
 2. 菜单同步 `component/path/name/keepalive`，`path` 同父级唯一，组件路径必须被 `import.meta.glob` 命中。
-3. 接口进 `api/index.js`；按钮权限用 `v-permission`/`useApiPermission`；新增权限键后到角色授权页确认。
+3. 接口进 `api/index.js`；按钮权限用 `v-permission`/`useApiPermission`；刷新路由后到角色授权页分配新权限键。
 4. 复用 `CommonPage/AppPage/CrudTable/CrudModal/QueryBar/KeyValueEditor`，不另起骨架；不破坏 `AppMain` 的 `route.path` 重置键与 KeepAlive 名称匹配。
 5. 样式用主题变量，适配暗色与 ≤666px 窄屏；交付前 `pnpm build`，并手工验证刷新、切页签、关闭再打开。
 
@@ -349,7 +350,7 @@ EOF
 | `backend/services/data_scope.py`、`dependency.py` | 行级数据权限 / 认证与权限依赖 |
 | `backend/enums/resource_enum.py`、`autotest_enum.py` | `ResourceTag` / 步骤与任务枚举 |
 | `backend/applications/autotest/services/autotest_step_engine.py`、`autotest_runtime/` | 执行引擎与 `EXECUTOR_MAP` / 协议与断言 |
-| `backend/applications/autotest/services/`：`autotest_step_crud.py`、`*_report/detail/record_crud.py` | 步骤树保存 / 报告、明细、执行记录 |
+| `backend/applications/autotest/services/`：`autotest_step_crud.py`、`autotest_{report,detail,record}_crud.py` | 步骤树保存 / 报告、明细、执行记录 |
 | `backend/celery_scheduler/`：`celery_worker.py`、`celery_task_contract.py`、`tasks/` | Celery 实例 / 任务元数据 / 任务实现 |
 
 ### 8.2 前端
@@ -369,7 +370,7 @@ EOF
 
 ## 9. 常见误区与已失效口径
 
-> 本节与 FE §15.3 是**并列**的两张误读表，各有对方没有的条目：前端相关任务两张都要看，冲突以本节为准。
+> 本节与 FE §15.3 是**并列**的两张误读表，各有对方没有的条目：前端相关任务两张都要看；两者冲突时以代码现状为准，并在本次改动中修正对应条目（§11）。
 
 | 易误读 | 实际口径 |
 |---|---|
@@ -409,8 +410,8 @@ cd frontend && pnpm build
 
 | 可用环境 | 能跑 | 交付说明口径 |
 |---|---|---|
-| 无 `backend/.env` | diff 自查 | 编译/导入/构建一律“未验证” |
-| 有 `.env`、无可用库/令牌 | 后端两条（编译、导入） | 契约检查、真实链路回归写“未验证” |
+| 无 `backend/.env` | `compileall`、`pnpm build`（都不读后端 `.env`） | 导入、契约、链路写“未验证” |
+| 有 `.env`、无可用库/令牌 | `compileall`、`import`、`pnpm build` | 契约检查、真实链路回归写“未验证” |
 | 有库 + 令牌 + 允许变更 | 三条 + 启动日志无 `[权限契约]`/`[权限规则]` ERROR + `POST /base/router/refresh` | 全量验证 |
 
 - 不要为了跑通验证去改配置、跳过迁移或注释校验（§2 第 1、12 条）。
