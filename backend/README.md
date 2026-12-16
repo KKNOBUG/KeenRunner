@@ -10,7 +10,7 @@ KeenRunner 后端是测试管理平台的服务端：为 Web 前端提供 HTTP A
 - **任务与调度**：Celery 异步队列、RedBeat 定时扫描、执行记录与产物下载；
 - **辅助工具**：报文比对、虚拟数据生成、文本解析。
 
-技术形态为 FastAPI（Starlette + Pydantic 2）异步 API + Tortoise-ORM/MySQL + Celery/RedBeat + Redis；前端在仓库 `frontend/`（Vue 3 + Vite），不属于本目录。
+技术形态为 FastAPI（Starlette + Pydantic 2）异步 API + Tortoise-ORM/MySQL + Celery/RedBeat + Redis。
 
 ## 目录
 
@@ -98,7 +98,7 @@ PYTHONPATH=. python backend/backend_main.py
 
 Windows 下激活脚本为 `backend\.venv\Scripts\activate`，`PYTHONPATH` 用 `set PYTHONPATH=.`（PowerShell 为 `$env:PYTHONPATH="."`）。
 
-首次启动会连接数据库、执行迁移并写入系统必需种子（见第 7、8 章）；启动日志出现 `[权限契约]` ERROR 即为路由契约不合规。
+首次启动会连接数据库，按迁移策略创建/升级表，并写入系统必需种子（见第 7、8 章）；启动日志出现 `[权限契约]` ERROR 即为路由契约不合规。
 
 #### 1.3.2 生产（Gunicorn）
 
@@ -171,12 +171,11 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 |------|--------------|--------------|------|
 | 根路由 | `http://127.0.0.1:8518/` | `http://<SERVER_HOST>:<SERVER_PORT>/` | 存活探测，返回统一成功响应体 |
 | Swagger UI | `http://127.0.0.1:8518/KeenRunner/docs` | `http://<SERVER_HOST>:<SERVER_PORT>/KeenRunner/docs` | 自定义增强脚本 |
-| ReDoc | `http://127.0.0.1:8518/KeenRunner/redoc` | 同上（替换主机端口） | 分组锚点依赖本地 bundle 的 CJK 补丁（`repair_redoc_slug.py`） |
+| ReDoc | `http://127.0.0.1:8518/KeenRunner/redoc` | 同上（替换主机端口） | 分组锚点依赖本地 bundle 的 CJK 补丁（`scripts/repair_redoc_slug.py`） |
 | OpenAPI | `http://127.0.0.1:8518/KeenRunner/openapi_url` | 同上（替换主机端口） | OpenAPI JSON |
 | 静态资源 | `http://127.0.0.1:8518/static/*` | 同上（替换主机端口） | 头像、swagger-ui、redoc、Python 帮助文档 |
 
-- 开发期前端经 Vite 代理访问：`VITE_BASE_API=/api`，代理会去掉 `/api` 前缀。
-- 生产期由网关转发 `/api/v1` 到本服务，路由本身**没有**统一 `/api` 前缀；文档入口是否对外暴露由网关策略决定。
+- 后端路由**没有**统一 `/api` 前缀：开发期由前端代理去掉 `/api`，生产期由网关转发 `/api/v1`；文档入口是否对外暴露由网关策略决定。
 - 直接验证服务是否起来，用 `curl http://127.0.0.1:8518/` 比打文档页更快。
 
 ## 2. 技术栈与基线
@@ -223,7 +222,7 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 - **模型发现**：`PROJECT_CONFIG.APPLICATIONS_MODELS` 扫描 `applications/<模块>/models/*_model.py`，末尾追加 `aerich.models`；新增模块目录或改模型文件名属于结构性变更。
 - **分层**：`models → schemas → services（*_crud.py 单表持久化 / *_service.py 跨表编排）→ views（只编排）`，跨模块走对方 CRUD/Service。
 - **配置唯一**：只有 `backend/.env`，没有多环境文件、没有 `PROGRAM_ENV`；禁止硬编码 host/port/队列名/密钥/路径。
-- **依赖锁定**：`pyproject.toml` + `uv.lock` 为 uv 口径，`requirements.txt` 为 pip 全量冻结；升级依赖必须双份同步。
+- **依赖锁定**：`pyproject.toml` + `uv.lock` 为 uv 口径，`requirements.txt` 为 pip 全量冻结；升级依赖必须同步这三份文件。
 - **时区与字符集**：数据库 `+08:00`、`utf8mb4`；Celery `Asia/Shanghai`；时间字段统一 `YYYY-MM-DD HH:MM:SS`。
 
 ## 3. 目录结构
@@ -317,7 +316,7 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────┐
-│ 前端 frontend/（Vue 3 + Vite）                                        │
+│ 调用方（Web 前端，经代理或网关）                                      │
 └──────────────────────────────┬───────────────────────────────────────┘
                                │ 开发：Vite 代理 /api（转发时去掉前缀）
                                │ 生产：网关转发 /api/v1
@@ -368,7 +367,7 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 
 | 形态 | 入口 | 进程与端口 | 说明 |
 |------|------|-----------|------|
-| 开发 | `uvicorn backend.backend_main:app --reload --port <SERVER_PORT>` | 单进程、热重载；Celery 前台手工启动 | 绑 `127.0.0.1`；队列/PID/日志仍按 `.env` 端口派生 |
+| 开发 | `uvicorn backend.backend_main:app --reload --port <SERVER_PORT>` | 单进程、热重载；Celery 前台手工启动 | 绑 `127.0.0.1`；队列与日志命名仍按 `.env` 端口派生 |
 | 生产 | 网关 → `SERVER_HOST:SERVER_PORT` | Gunicorn master + 4 worker；Celery Worker/Beat 由 `celery_deploy.sh` 托管 | PID、日志、队列名按端口隔离；同机多实例需错开库名与 Celery 库号 |
 
 启动脚本、日志路径与队列名见第 1、6、9、10 章。
@@ -580,7 +579,7 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 | `...task_public_api_to_script.generate_case_scripts_task` | `{port}_default` | 3300 / 3600（全局） |
 | `...task_autotest_case.scan_and_dispatch_autotest_tasks` | `{port}_default` | 3300 / 3600（Beat 触发） |
 
-另有 `task_example.task_example` 示例任务（无显式注册名、不参与业务）。任务文件按 `celery_scheduler/tasks/task*.py` 自动 import，新增任务还需在 `celery_task_contract.py` 的 `CELERY_TASK_META` 登记（压测两个任务刻意不登记，观测走 report/job 表）。
+另有 `task_example.task_example` 示例任务（无显式注册名、不参与业务）。任务文件按 `celery_scheduler/tasks/task*.py` 自动 import，新增任务还需在 `celery_scheduler/celery_task_contract.py` 的 `CELERY_TASK_META` 登记（压测两个任务刻意不登记，观测走 report/job 表）。
 
 ### 9.2 关键运行参数
 
@@ -589,7 +588,7 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 | `task_acks_late` | `True` | 任务执行完才 ack |
 | `task_acks_on_failure_or_timeout` | `False`（全局） | 失败/超时不 ack，配合 `acks_late` 会重投；`run_autotest_task`、`run_perf_preset`、`run_perf_data_job` 单独设为 `True` 以终结消息 |
 | `task_reject_on_worker_lost` | `True` | worker 崩溃时重投 |
-| `visibility_timeout` | `36000` | 必须大于最长任务硬时限，防止长任务执行中被判失联重投 |
+| `visibility_timeout` | `36000` | 必须不小于最长任务硬时限（当前与 perf 任务的 36000 相等），防止长任务执行中被判失联重投 |
 | `worker_prefetch_multiplier` | `1` | 一次只预取一个任务 |
 | `result_expires` | `3600` | 结果 1 小时过期 |
 | `beat_schedule` | `scan-autotest-tasks`，60 秒 | 扫描到期定时任务并下发到 default 队列 |
@@ -732,8 +731,8 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
    —— 独立记录表，一行对应一条 Celery 消息，按 task_code、batch_code 逻辑关联
 ```
 
-- **物理外键只存在于环境链**：`env_bind.env_enum → env`、`env_config.env_bind → env_bind`（`on_delete=RESTRICT`）。
-- 其余关联一律 BigInt 逻辑关联（`project_id`、`case_id`、`step_id`、`task_code` 等），禁止新增物理外键。
+- **autotest 模块内物理外键只存在于环境链**：`env_bind.env_enum → env`、`env_config.env_bind → env_bind`（`on_delete=RESTRICT`）。
+- 其余关联用 BigInt 或 JSON 逻辑关联（`project_id`、`case_id`、`step_id`、`task_code`、`case_tags` 等），禁止新增物理外键。
 - 对外契约优先 `*_code`；同聚合内部用 `id`。`report_code` 全局唯一，明细唯一键为 `(report_code, case_code, step_code, loop_cycles)`。
 - 用例标签以 `case_tags`（标签 ID 列表）落在用例行上，标签表按 `tag_project` 归属应用；转让历史独立存 `krun_autotest_case_transfer`。
 - `krun_autotest_env` 是全局共享字典：没有 `state` 与 `created_user`，不要套软删条件；`krun_autotest_record` 按消息维度记录执行观测，扫描任务不写记录。
@@ -780,14 +779,14 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 | 能力 | 入口 | 代码位置 |
 |------|------|----------|
-| 辅助函数 / 内置变量 | `GET /autotest/tool/get`、`/autotest/tool/builtin_variables` | `views/autotest_tool_view.py` |
-| 单用例执行 / 调试 | `POST /autotest/step/execute_or_debugging`、`/autotest/step/batch_execute` | `views/autotest_step_view.py` |
-| 公共接口导入/导出/转脚本 | `/autotest/case/*` 下 4 个 `*_async`（报文导出、脚本导出、脚本导入、转脚本）+ 模板下载 | `views/autotest_case_view.py`、`services/autotest_case_excel_service.py` |
-| 数据源 xlsx | 单步/多步上传下载、汇总模板、字段同步、矩阵构建 | `views/autotest_data_source_view.py` |
-| 应用同步 | `POST /autotest/project/sync` | `services/autotest_project_sync_service.py` |
-| 用例转让 | `/autotest/case/transfer/*` | `views/autotest_case_transfer_view.py` |
-| 报文比对 | `POST /autotest/datagram_diff/compare` | `services/autotest_runtime/datagram/datagram_diff.py` |
-| TCP 测试服务器 | `/autotest/tcp_test/*`（9091–9099 共 9 个端口） | `views/autotest_tcp_test_view.py` |
+| 辅助函数 / 内置变量 | `GET /autotest/tool/get`、`/autotest/tool/builtin_variables` | `applications/autotest/views/autotest_tool_view.py` |
+| 单用例执行 / 调试 | `POST /autotest/step/execute_or_debugging`、`/autotest/step/batch_execute` | `applications/autotest/views/autotest_step_view.py` |
+| 公共接口导入/导出/转脚本 | `/autotest/case/*` 下 4 个 `*_async`（报文导出、脚本导出、脚本导入、转脚本）+ 模板下载 | `applications/autotest/views/autotest_case_view.py`、`applications/autotest/services/autotest_case_excel_service.py` |
+| 数据源 xlsx | 单步/多步上传下载、汇总模板、字段同步、矩阵构建 | `applications/autotest/views/autotest_data_source_view.py` |
+| 应用同步 | `POST /autotest/project/sync` | `applications/autotest/services/autotest_project_sync_service.py` |
+| 用例转让 | `/autotest/case/transfer/*` | `applications/autotest/views/autotest_case_transfer_view.py` |
+| 报文比对 | `POST /autotest/datagram_diff/compare` | `applications/autotest/services/autotest_runtime/datagram/datagram_diff.py` |
+| TCP 测试服务器 | `/autotest/tcp_test/*`（9091–9099 共 9 个端口） | `applications/autotest/views/autotest_tcp_test_view.py` |
 | 定时调度 | Beat 60s → `scan_and_dispatch_autotest_tasks` | `celery_scheduler/tasks/task_autotest_case.py` |
 
 #### 11.1.7 行为边界
@@ -821,7 +820,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 - 响应类在 `core/responses`：`SuccessResponse`、`FailureResponse`、`ParameterResponse`、`NotFoundResponse`、`DataBaseStorageResponse`、`DataAlreadyExistsResponse`、`ForbiddenResponse`、`UnauthorizedResponse`、`InternalErrorResponse` 等。
 - 业务失败码粒度较粗：参数、存储、已存在都可能返回 `400400`；`400404`、`400403`、`400401` 分别对应不存在、无权限、认证失败。
 - 业务异常默认 HTTP 200；只有认证中间件的令牌校验失败使用 401，登录失败仍是 200 + `400401`。
-- 前端以 `message` 展示错误；401/403 另由拦截器处理登录态。
+- 调用方以 `message` 展示错误；401/403 另由拦截器统一处理。
 
 ### 12.2 统一异常
 
@@ -908,7 +907,7 @@ except Exception as e:
 | `*` | `/autotest/tcp_test/*` | TCP 测试服务器 |
 
 - 可选认证（`OPTIONAL_AUTH_WHITELIST`）：`POST /user/logout`，允许失效令牌完成本地退出。
-- 白名单之外先认证：无令牌、令牌无效或过期返回 HTTP 401；非 401 的认证异常返回 HTTP 200 + `500500`，避免前端误判为登出。
+- 白名单之外先认证：无令牌、令牌无效或过期返回 HTTP 401；非 401 的认证异常返回 HTTP 200 + `500500`，避免调用方误判为登出。
 - 认证结果缓存在 `request.state.current_user`，同一请求的中间件、依赖、审计只查一次用户表。
 
 ### 13.5 CORS
@@ -930,7 +929,7 @@ except Exception as e:
 1. `DELETE` 一律判为删除；
 2. 末段按 `_` 分词，取位置最后的已知动词（`query_export` → 下载，`export_query` → 查询）；
 3. `GET` 无动词回落为查询；
-4. 其他方法无动词为 `unknown`：审计不记录、启动日志输出 ERROR。注意它**不会**让路由失效——`unknown` 路由仍会写入 `krun_router` 并按资源族补绑，不能指望它起收紧作用，必须修正。
+4. 其他方法无动词为 `unknown`：动作无法归类，启动日志输出 ERROR；审计会按 `unknown` 记录（fail-closed），但该记录不能作为可靠的动作语义。它**不会**让路由失效——仍会写入 `krun_router` 并按资源族补绑，不能指望它起收紧作用，必须修正。
 
 | 行为 | 动词 |
 |------|------|
@@ -969,7 +968,7 @@ except Exception as e:
 | 角色自动绑定 | 内置角色按资源族分配路由；未登记资源族的路由只绑定给管理员 |
 | 审计归类 | 写入 `krun_audit.request_tags`，未登记归 `legacy` |
 | 行级数据权限 | 只有 `scope_aware=true` 的资源族进入标签范围配置与 `DataScope` 过滤 |
-| 前端授权面 | 资源族决定标签范围的可选项；前端若有本地资源族常量或文案表，需同步维护 |
+| 授权配置面 | 资源族决定标签范围的可选项；若有本地资源族常量或文案表，需同步维护 |
 
 **资源族注册表（`enums/resource_enum.py` 的 `ResourceTag`）**：
 
@@ -1046,7 +1045,7 @@ performance.include_router(perf_report_summary, prefix="/report", tags=["性能�
 | 问题 | 实际后果 | 是否直接 403 |
 |------|----------|--------------|
 | tags 未命中资源族 | 非管理员内置角色不会绑定该路由；审计归 `legacy`；行级数据权限无法按资源族配置 | 是（普通/访客用户调用 403，管理员与超管不受影响） |
-| 末段动词未命中（POST） | `action=unknown`，审计不落库；但路由仍写入 `krun_router`（资源族已登记时按业务域补绑） | 否（接口能调，但权限与审计不可依赖，必须修正） |
+| 末段动词未命中（POST） | `action=unknown`，审计按 unknown 记录但不能作为可靠动作归类；路由仍写入 `krun_router`（资源族已登记时按业务域补绑） | 否（接口能调，但权限与审计语义不可靠，必须修正） |
 
 修正方式：
 
@@ -1094,14 +1093,14 @@ tags -> ResourceTag.PERF_REPORT
 - **顺序决定语义**：按 `_` 分词后取**位置最后**的已知动词，`query_export` → 下载、`export_query` → 查询、`summary_compare` → 执行（`compare` 命中）。想表达“查询”就把查询动词放最后。
 - **语义错位同样算错**：`/summary_compare` 虽然能命中 `compare`，但会被判成执行类并进审计；只读接口应改成 `/compare_search`。
 - **`summary` / `description` 不参与判定**：写得再规范也救不了路径；它们只用于文档展示。
-- **`unknown` 不是安全兜底**：资源族正常登记时它不会阻断访问，只会让审计缺失、权限语义失真；它也不能替代修正路径。
+- **`unknown` 不是安全兜底**：资源族正常登记时它不会阻断访问，审计会按 unknown 记录但动作语义丢失；它也不能替代修正路径。
 - **写操作必须命中写动词**：只有 `create`/`update`/`delete`/`upload`/`download`/`execute` 会进审计（`AUDITED_ACTIONS`），查询类不进。
 
 ### 14.6 扩展与自检
 
 如果确实没有可复用的资源族或动词：
 
-- **新增资源族**：在 `enums/resource_enum.py` 登记，如 `REPORT_SUMMARY = ("perf.report_summary", "性能测试:报告汇总", ResourceDomain.PERFORMANCE, True)`。`desc` 必须与路由 `tags` 完全一致（含半角冒号）；`scope_aware=True` 时还要按 15.5 接入 `DataScope` 与归属过滤，否则只做接口级权限。之后同样执行 `POST /base/router/refresh`；若前端有本地资源族常量或文案表，需同批补齐。
+- **新增资源族**：在 `enums/resource_enum.py` 登记，如 `REPORT_SUMMARY = ("perf.report_summary", "性能测试:报告汇总", ResourceDomain.PERFORMANCE, True)`。`desc` 必须与路由 `tags` 完全一致（含半角冒号）；`scope_aware=True` 时还要按 15.5 接入 `DataScope` 与归属过滤，否则只做接口级权限。之后执行 `POST /base/router/refresh`。
 - **新增动词**：在 `common/permission_action.py` 的 `VERB_ACTIONS` 登记，一个动词只能归属一种行为；同时更新 14.1 的动词表并自测 `derive_action`。能复用现有动词就不要新增。
 
 **自检**：启动日志出现 `[权限契约]` / `[权限规则]` ERROR，即表示路径末段缺动词或 tags 未命中资源族，按 14.1、14.3 修正；角色补绑与授权检查见 15.6。
@@ -1156,7 +1155,7 @@ tags -> ResourceTag.PERF_REPORT
 - 写/删范围不得超过读范围：运行期 `_clamp_to_read` 收敛，保存期 `RoleCrud._assert_scope_order` 拒绝超范围配置；
 - 超管（`is_superuser`）使用 `DataScope.system()` 不受限；管理员角色运行期固定 `ALL`，无视角色字段与标签覆盖；
 - 步骤/数据源没有独立归属，范围统一跟随所属用例（`scope.for_tag(autotest.case)` + `assert_case_writable`），禁止用 `STEP`/`DATASET` 标签判定；
-- 列表接口对本页数据 `load_owners` 后注入 `can_delete`，前端行删/批删以此为准，不自行推断部门范围。
+- 列表接口对本页数据 `load_owners` 后注入 `can_delete`，调用方行删/批删以此为准，不自行推断部门范围。
 
 新增受控资源的接入顺序：
 
