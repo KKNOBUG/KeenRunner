@@ -84,7 +84,7 @@ class PlaceholderArithmetic:
             pos = match.end()
         skeleton_parts.append(content[pos:])
         skeleton: str = "".join(skeleton_parts).strip()
-        return bool(skeleton) and bool(cls._RE_ARITHMETIC_ONLY.fullmatch(skeleton))
+        return bool(skeleton) and bool(cls.RE_ARITHMETIC_ONLY.fullmatch(skeleton))
 
     @classmethod
     def normalize_float(cls, f: float) -> str:
