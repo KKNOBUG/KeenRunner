@@ -1,6 +1,6 @@
 <template>
-  <!-- 报告明细抽屉（右侧 40%） -->
-  <NDrawer v-model:show="listDrawerVisible" placement="right" width="40%">
+  <!-- 报告明细抽屉 -->
+  <NDrawer v-model:show="listDrawerVisible" placement="left" width="45%">
     <NDrawerContent :title="title">
       <template #header>
         <div style="display: flex; align-items: center; justify-content: flex-end; width: 100%;">
@@ -20,8 +20,8 @@
     </NDrawerContent>
   </NDrawer>
 
-  <!-- 步骤详情抽屉（左侧 60%） -->
-  <NDrawer v-model:show="detailDrawerVisible" placement="left" width="60%">
+  <!-- 步骤详情抽屉 -->
+  <NDrawer v-model:show="detailDrawerVisible" placement="right" width="55%">
     <NDrawerContent>
       <NCard v-if="currentDetail" :bordered="false" style="width: 100%;">
         <template #header-extra>
@@ -1113,13 +1113,14 @@ const detailColumns = [
   {
     title: '步骤名称',
     key: 'step_name',
-    width: 100,
+    width: 150,
+    align: 'center',
     ellipsis: {tooltip: true},
   },
   {
     title: '步骤类型',
     key: 'step_type',
-    width: 100,
+    width: 60,
     align: 'center',
   },
   {
