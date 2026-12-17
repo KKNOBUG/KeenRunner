@@ -1,6 +1,6 @@
 <script setup>
 import {h, onMounted, ref, computed, watch} from 'vue'
-import {NButton, NDropdown, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NTag, NTooltip, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm, NRadio, NRadioGroup} from 'naive-ui'
+import {NButton, NDropdown, NCard, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NTag, NTooltip, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm, NRadio, NRadioGroup} from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import TheIcon from '@/components/icon/TheIcon.vue'
@@ -307,15 +307,11 @@ const generateModeOptions = [
   { label: '引用模式', value: 'quote' },
 ]
 // 脚本类型选项(不含公共接口：公共接口是生成源而非目标类型)；
-// 引用模式仅用户脚本：公共脚本/公共接口不允许引用其他脚本，与后端 schema 校验一致
-const generateTypeOptions = computed(() =>
-    generateForm.value.generate_mode === 'quote'
-        ? [{ label: '用户脚本', value: '用户脚本' }]
-        : [
-          { label: '用户脚本', value: '用户脚本' },
-          { label: '公共脚本', value: '公共脚本' },
-        ]
-)
+// 引用模式仅用户脚本：公共脚本/公共接口不允许引用其他脚本，故引用模式下“公共脚本”置灰不可选
+const generateTypeOptions = computed(() => [
+  { label: '用户脚本', value: '用户脚本' },
+  { label: '公共脚本', value: '公共脚本', disabled: generateForm.value.generate_mode === 'quote' },
+])
 const generateTagRequired = computed(() => generateForm.value.case_type === '用户脚本')
 // 弹窗内已选公共接口数量(入口已保证非空，此处仅作只读展示)
 const generateSelectedCount = computed(() => (checkedRowKeys.value || []).length)
@@ -1217,105 +1213,128 @@ const columns = computed(() => {
     </NModal>
 
     <!-- 公共接口转脚本对话框：为勾选的公共接口逐个按复制/引用模式生成独立脚本(异步任务，结果在异步中心查看) -->
-    <NModal v-model:show="generateScriptShow" preset="card" title="接口生成脚本" style="width: 560px">
-      <NAlert type="info" style="margin-bottom: 16px">
-        {{ generateForm.generate_mode === 'quote'
-            ? '将为每个接口生成独立的用户脚本，脚本仅包含一个引用公共接口步骤；源接口后续修改会实时影响该脚本'
-            : '将为每个接口生成独立脚本，脚本仅包含当前接口' }}
-      </NAlert>
-      <NForm :model="generateForm" label-placement="left" label-width="80" size="small">
-        <NFormItem label="生成模式" required>
-          <NRadioGroup v-model:value="generateForm.generate_mode">
-            <NRadio v-for="option in generateModeOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </NRadio>
-          </NRadioGroup>
-        </NFormItem>
-        <NFormItem label="所属应用" required>
-          <NSelect
-              v-model:value="generateForm.case_project"
-              :options="projectOptions"
-              :loading="projectLoading"
-              clearable
-              filterable
-              placeholder="请选择所属应用"
-          />
-        </NFormItem>
-        <NFormItem label="脚本类型" required>
-          <NSelect
-              v-model:value="generateForm.case_type"
-              :options="generateTypeOptions"
-              clearable
-              placeholder="请选择脚本类型"
-          />
-        </NFormItem>
-        <NFormItem label="用例属性" required>
-          <NSelect
-              v-model:value="generateForm.case_attr"
-              :options="caseAttrOptions"
-              clearable
-              placeholder="请选择用例属性"
-          />
-        </NFormItem>
-        <NFormItem label="所属标签" :required="generateTagRequired">
-          <NPopover
-              v-model:show="generateTagPopoverShow"
-              trigger="click"
-              placement="bottom-start"
-              :style="{ width: '400px' }"
-          >
-            <template #trigger>
-              <NInput
-                  :value="getGenerateSelectedTagNames()"
-                  clearable
-                  readonly
-                  placeholder="请选择所属标签"
-                  @clear="generateForm.case_tags = []"
-                  @click="generateTagPopoverShow = !generateTagPopoverShow"
-              />
-            </template>
-            <template #default>
-              <div class="tag-picker-panel">
-                <div class="tag-picker-col overlay-scroll">
-                  <NList v-if="Object.keys(tagModeGroups).length > 0">
-                    <NListItem
-                        v-for="(tags, mode) in tagModeGroups"
-                        :key="mode"
-                        :class="{ 'tag-mode-selected': generateSelectedTagMode === mode, 'tag-mode-item': true }"
-                        @click="generateSelectedTagMode = mode"
-                    >
-                      <span class="tag-mode-text" :title="mode">{{ mode }}</span>
-                    </NListItem>
-                  </NList>
-                  <div v-else class="autotest-empty-hint">
-                    {{ tagLoading ? '加载中...' : '暂无标签数据' }}
+    <NModal
+        v-model:show="generateScriptShow"
+        preset="card"
+        class="generate-script-modal"
+        style="width: 560px; max-width: calc(100vw - 32px)"
+        title="接口生成脚本"
+    >
+      <NCard tag="section" size="small" bordered class="generate-section">
+        <template #header>
+          <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
+            <div class="section-hint-content">
+              <span class="section-hint-title">
+                {{ generateForm.generate_mode === 'quote' ? '引用模式' : '复制模式' }}
+              </span>
+              <span class="section-hint-desc">
+                {{ generateForm.generate_mode === 'quote'
+                    ? '将为选择的接口生成独立脚本，脚本内仅包含一个引用公共接口步骤！'
+                    : '将为选择的接口生成独立脚本，脚本内仅包含一个请求步骤！' }}
+              </span>
+            </div>
+          </NAlert>
+        </template>
+        <NForm :model="generateForm" label-placement="left" label-width="80" size="small">
+          <NFormItem label="生成模式" required>
+            <NRadioGroup v-model:value="generateForm.generate_mode">
+              <NRadio v-for="option in generateModeOptions" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </NRadio>
+            </NRadioGroup>
+          </NFormItem>
+          <NFormItem label="脚本类型" required>
+            <NRadioGroup v-model:value="generateForm.case_type">
+              <NRadio
+                  v-for="option in generateTypeOptions"
+                  :key="option.value"
+                  :value="option.value"
+                  :disabled="option.disabled"
+              >
+                {{ option.label }}
+              </NRadio>
+            </NRadioGroup>
+          </NFormItem>
+          <NFormItem label="所属应用" required>
+            <NSelect
+                v-model:value="generateForm.case_project"
+                :options="projectOptions"
+                :loading="projectLoading"
+                clearable
+                filterable
+                placeholder="请选择所属应用"
+            />
+          </NFormItem>
+          <NFormItem label="所属标签" :required="generateTagRequired">
+            <NPopover
+                v-model:show="generateTagPopoverShow"
+                trigger="click"
+                placement="bottom-start"
+                :style="{ width: '400px' }"
+            >
+              <template #trigger>
+                <NInput
+                    :value="getGenerateSelectedTagNames()"
+                    clearable
+                    readonly
+                    placeholder="请选择所属标签"
+                    @clear="generateForm.case_tags = []"
+                    @click="generateTagPopoverShow = !generateTagPopoverShow"
+                />
+              </template>
+              <template #default>
+                <div class="tag-picker-panel">
+                  <div class="tag-picker-col overlay-scroll">
+                    <NList v-if="Object.keys(tagModeGroups).length > 0">
+                      <NListItem
+                          v-for="(tags, mode) in tagModeGroups"
+                          :key="mode"
+                          :class="{ 'tag-mode-selected': generateSelectedTagMode === mode, 'tag-mode-item': true }"
+                          @click="generateSelectedTagMode = mode"
+                      >
+                        <span class="tag-mode-text" :title="mode">{{ mode }}</span>
+                      </NListItem>
+                    </NList>
+                    <div v-else class="autotest-empty-hint">
+                      {{ tagLoading ? '加载中...' : '暂无标签数据' }}
+                    </div>
+                  </div>
+                  <div class="tag-picker-col tag-picker-col--names overlay-scroll">
+                    <NList v-if="generateSelectedTagMode && generateCurrentTagNames.length > 0">
+                      <NListItem
+                          v-for="tag in generateCurrentTagNames"
+                          :key="tag.tag_id"
+                          :class="{ 'tag-name-selected': isGenerateTagSelected(tag.tag_id) }"
+                          class="tag-list-item"
+                          @click="handleGenerateTagSelect(tag.tag_id)"
+                      >
+                        <span class="tag-checkbox">{{ isGenerateTagSelected(tag.tag_id) ? '✓ ' : '' }}</span>
+                        <span class="tag-name-text" :title="tag.tag_name">{{ tag.tag_name }}</span>
+                      </NListItem>
+                    </NList>
+                    <div v-else class="autotest-empty-hint">
+                      {{ generateSelectedTagMode ? '该分类下暂无标签' : '请先选择左侧分类' }}
+                    </div>
                   </div>
                 </div>
-                <div class="tag-picker-col tag-picker-col--names overlay-scroll">
-                  <NList v-if="generateSelectedTagMode && generateCurrentTagNames.length > 0">
-                    <NListItem
-                        v-for="tag in generateCurrentTagNames"
-                        :key="tag.tag_id"
-                        :class="{ 'tag-name-selected': isGenerateTagSelected(tag.tag_id) }"
-                        class="tag-list-item"
-                        @click="handleGenerateTagSelect(tag.tag_id)"
-                    >
-                      <span class="tag-checkbox">{{ isGenerateTagSelected(tag.tag_id) ? '✓ ' : '' }}</span>
-                      <span class="tag-name-text" :title="tag.tag_name">{{ tag.tag_name }}</span>
-                    </NListItem>
-                  </NList>
-                  <div v-else class="autotest-empty-hint">
-                    {{ generateSelectedTagMode ? '该分类下暂无标签' : '请先选择左侧分类' }}
-                  </div>
-                </div>
-              </div>
-            </template>
-          </NPopover>
-        </NFormItem>
-      </NForm>
+              </template>
+            </NPopover>
+          </NFormItem>
+          <NFormItem label="用例属性" required>
+            <NSelect
+                v-model:value="generateForm.case_attr"
+                :options="caseAttrOptions"
+                clearable
+                placeholder="请选择用例属性"
+            />
+          </NFormItem>
+        </NForm>
+      </NCard>
       <template #footer>
         <div class="generate-footer">
-          <span class="generate-selected-hint">已选择 {{ generateSelectedCount }} 条</span>
+          <span class="generate-selected-hint">
+            已选择 <span class="generate-selected-count">{{ generateSelectedCount }}</span> 条
+          </span>
           <NSpace justify="end">
             <NButton @click="generateScriptShow = false">取消</NButton>
             <NButton type="primary" :loading="generateLoading" @click="submitGenerateScript">开始生成</NButton>
@@ -1468,6 +1487,84 @@ const columns = computed(() => {
   width: 100%;
 }
 
+/* 接口生成脚本弹窗：圆角对齐环境配置（编辑DB配置）弹窗 */
+:global(.generate-script-modal.n-card) {
+  border-radius: 26px;
+  corner-shape: squircle;
+  overflow: hidden;
+}
+
+.generate-script-modal > :deep(.n-card__content) {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+}
+
+.generate-section {
+  border-radius: 16px;
+  corner-shape: squircle;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--primary-color, #F4511E) 22%, var(--n-border-color));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
+}
+
+.generate-section :deep(.n-card-header) {
+  padding: 0;
+  /* 栏头自身保持直角，顶部由卡片的 squircle 溢出裁剪统一塑形 */
+  border-radius: 0;
+  background: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
+}
+
+.generate-section :deep(.n-card__content) {
+  padding: 14px 16px 8px;
+}
+
+.generate-section :deep(.n-form-item) {
+  margin-bottom: 8px;
+}
+
+.generate-section :deep(.n-form-item:last-child) {
+  margin-bottom: 0;
+}
+
+.section-hint {
+  border-radius: 0;
+}
+
+.generate-section .section-hint {
+  background-color: transparent;
+}
+
+.section-hint :deep(.n-alert-body) {
+  padding: 10px 14px;
+}
+
+.section-hint-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.section-hint-title {
+  font-weight: 600;
+  color: var(--primary-color, #F4511E);
+}
+
+.section-hint-desc {
+  color: color-mix(in srgb, var(--n-content-text-color) 62%, transparent);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+html.dark .generate-section :deep(.n-card-header) {
+  background: color-mix(in srgb, var(--primary-color, #F4511E) 15%, transparent);
+}
+
+html.dark .generate-section {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+}
+
 /* 脚本生成弹窗：footer 左下角已选数量与右侧按钮分列两端 */
 .generate-footer {
   display: flex;
@@ -1475,10 +1572,14 @@ const columns = computed(() => {
   justify-content: space-between;
 }
 
-/* 脚本生成弹窗：已选接口数量置灰提示 */
+/* 脚本生成弹窗：已选接口数量提示，数量用主题色强调 */
 .generate-selected-hint {
   color: var(--n-text-color-3);
   font-size: 13px;
+}
+
+.generate-selected-count {
+  color: var(--primary-color, #F4511E);
 }
 
 </style>
