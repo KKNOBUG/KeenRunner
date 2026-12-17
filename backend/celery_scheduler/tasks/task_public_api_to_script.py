@@ -5,8 +5,6 @@
 @Project : KeenRunner
 @Module  : task_public_api_to_script.py
 @DateTime: 2026/9/16
-
-公共接口转脚本异步任务：逐接口复制整树步骤，生成为独立的用户脚本/公共脚本用例（不修改源接口）。
 """
 from __future__ import annotations
 
@@ -25,27 +23,28 @@ from backend.applications.autotest.services.autotest_tool_service import AutoTes
 from backend.celery_scheduler.celery_worker import celery
 from backend.common import AsyncEventLoopContextIOPool
 from backend.configure import LOGGER
-from backend.enums import AutoTestCaseType, AutoTestStepType
+from backend.enums import (
+    AutoTestCaseType,
+    AutoTestScriptGenerateMode,
+    AutoTestSessionTransfer,
+    AutoTestStepType
+)
 from backend.services import DataScope
 from backend.services.ctx import CTX_USERNAME
 
-# 生成脚本沿用源接口的表头字段白名单：执行快照字段(case_state/case_last_time/case_version)与
-# 归属字段(owner_user)不复制，新脚本以全新状态落库；case_steps为结构计数随整树副本沿用
-# (前端保存链路始终提交case_steps=totalSteps，后端树保存不重算，缺失会导致列表步骤数显示为0)
-CASE_COPY_HEADER_KEYS: tuple = ("case_desc", "session_variables", "case_steps")
-# 名称追加时间戳后缀的预留长度：毫秒级时间戳格式YYYYMMDDHHMMSSfff共17字符+分隔符1字符
-NAME_TIMESTAMP_SUFFIX_LENGTH: int = 21
-# 时间戳候选名撞名重试次数：同毫秒极端撞名时重新取当前时间重试，耗尽后由落库查重兜底
-# (启用态同名报失败进明细，软删同名复活覆盖，业务等价生成成功)
+# 时间戳候选名撞名重试次数
 NAME_TIMESTAMP_RETRY_TIMES: int = 3
+# 名称追加时间戳后缀的预留长度
+NAME_TIMESTAMP_SUFFIX_LENGTH: int = 21
+CASE_COPY_HEADER_KEYS: tuple = ("case_desc", "session_variables", "case_steps")
+# 公共接口生成脚本模式：COPY=复制公共接口、QUOTE=引用公共接口
+GENERATE_MODE_COPY: str = AutoTestScriptGenerateMode.COPY.value
+GENERATE_MODE_QUOTE: str = AutoTestScriptGenerateMode.QUOTE.value
 
 
 def _assign_step_nos(steps: List[AutoTestStepTreeUpdateItem], counter: int) -> int:
     """
-    按前序遍历为步骤树补全step_no(全树连续递增，对齐前端assignStepNumbers的编号顺序)。
-
-    get_copy_tree副本已剥离step_no，而batch_update_or_create_steps新增分支要求step_no必填；
-    条件分支子步骤按branch_items分支序串联(与branch_index升序一致)，与前端保存链路保持同一顺序。
+    按前序遍历为步骤树并补全step_no序号。
 
     :param steps: 当前层级的步骤树列表
     :param counter: 起始编号
@@ -87,16 +86,12 @@ async def _resolve_script_name(services: AutoTestServices, case_project: int, ca
     """
     解析生成脚本名称：脚本名称=接口名称；同应用下已有同精确类型同名记录(含软删)时按「{接口名称}-{时间戳}」命名。
 
-    查重范围与 AutoTestCaseCrud.get_by_owner 一致：公共脚本、用户脚本、公共接口按精确类型独立判定，
-    跨类型同名不追加时间戳，同精确类型冲突仍提前规避，减少落库判重失败。
-
     :param services: 自动化测试CRUD服务聚合
     :param case_project: 脚本所属应用ID
     :param case_name: 公共接口名称
     :param case_type: 目标脚本类型(用户脚本/公共脚本)
     :return: 生成脚本名称
     """
-    # 与 get_by_owner 保持一致：仅同精确类型同名影响生成名称
     ct_val = getattr(case_type, "value", case_type)
     exists = await services.case_curd.model.filter(
         case_project=case_project,
@@ -105,8 +100,7 @@ async def _resolve_script_name(services: AutoTestServices, case_project: int, ca
     ).exists()
     if not exists:
         return case_name
-    # 截断基础名称为时间戳后缀预留长度，防止拼接后超长触发数据库截断异常
-    # 255 为 case_name 列长度上限
+    # 截断基础名称为时间戳后缀预留长度，防止拼接后超长触发数据库截断异常（255 为 case_name 列长度上限）
     base_name = case_name[: 255 - NAME_TIMESTAMP_SUFFIX_LENGTH]
     candidate = base_name
     for _ in range(NAME_TIMESTAMP_RETRY_TIMES):
@@ -127,12 +121,13 @@ async def _generate_single_script(
         case_name: str,
         new_case_name: str,
         case_project: int,
+        case_desc: str,
         case_type: str,
         case_attr: str,
         case_tags: Optional[List[int]],
 ) -> Dict[str, Any]:
     """
-    单接口复制生成脚本：整树副本覆盖表头后按「新增用例+整树落库」既有写路径持久化(不修改源接口)。
+    生成“复制公共接口”脚本：新建空白用户脚本后仅插入 1 个请求步骤，等价于编辑器新建用例后点击“复制公共接口”。
 
     :param services: 自动化测试CRUD服务聚合
     :param case_id: 公共接口用例主键
@@ -159,6 +154,7 @@ async def _generate_single_script(
         "case_id": None,
         "case_code": None,
         "case_name": new_case_name,
+        "case_desc": case_desc,
         "case_type": case_type,
         "case_attr": case_attr,
         "case_tags": case_tags,
@@ -168,13 +164,12 @@ async def _generate_single_script(
         case=AutoTestCaseUpdate.model_validate(new_case_block),
         steps=[AutoTestStepTreeUpdateItem.model_validate(step) for step in steps_data],
     )
-    # 防御校验：复制源为合规公共接口，正常必然通过，此处对齐视图保存入口做结构兜底
     is_valid, error_msg = AutoTestToolService.validate_step_tree_structure(tree_in.steps)
     if not is_valid:
         raise ValueError(f"步骤树结构校验失败: {error_msg}")
+
     _assign_step_nos(tree_in.steps, 1)
     async with in_transaction():
-        # Worker 内部可信执行路径：来源用例已由视图层校验过权限，这里走 system 作用域（不做数据权限归属过滤）
         case_result = await services.case_curd.batch_update_or_create_cases(
             cases_data=[tree_in.case],
             scope=DataScope.system()
@@ -194,6 +189,82 @@ async def _generate_single_script(
         "case_name": case_name,
         "new_case_id": new_case_id,
         "new_case_name": new_case_name,
+        "generate_mode": "copy"
+    }
+
+
+async def _generate_quote_script(
+        services: AutoTestServices,
+        *,
+        case_id: int,
+        case_name: str,
+        new_case_name: str,
+        case_project: int,
+        case_desc: str,
+        case_type: str,
+        case_attr: str,
+        case_tags: Optional[List[int]],
+) -> Dict[str, Any]:
+    """
+    生成"引用公共接口"脚本：新建空白用户脚本后仅插入 1 个引用步骤，等价于编辑器新建用例后点击“引用公共接口”。
+
+    :param services: 自动化测试CRUD服务聚合
+    :param case_id: 公共接口用例主键
+    :param case_name: 公共接口用例名称
+    :param new_case_name: 生成脚本名称
+    :param case_project: 脚本所属应用ID
+    :param case_type: 脚本类型(仅用户脚本)
+    :param case_attr: 用例属性(正案例/反案例)
+    :param case_tags: 脚本所属标签
+    :return: {"case_id", "case_name", "new_case_id", "new_case_name"}生成结果
+    :raises ValueError: 脚本类型非用户脚本/新用例ID未返回
+    :raises Exception: 落库校验或存储失败(事务回滚)
+    """
+    if case_type != AutoTestCaseType.PRIVATE_SCRIPT.value:
+        raise ValueError("引用模式仅允许生成用户脚本")
+
+    new_case_payload: Dict[str, Any] = {
+        "case_id": None,
+        "case_code": None,
+        "case_name": new_case_name,
+        "case_desc": case_desc,
+        "case_type": case_type,
+        "case_attr": case_attr,
+        "case_tags": case_tags,
+        "case_project": case_project,
+        "session_transfer": AutoTestSessionTransfer.DISABLE.value,
+        "case_steps": 1,
+    }
+    new_case_in = AutoTestCaseUpdate.model_validate(new_case_payload)
+    async with in_transaction():
+        case_result = await services.case_curd.batch_update_or_create_cases(
+            cases_data=[new_case_in],
+            scope=DataScope.system()
+        )
+        new_case_id: Optional[int] = (case_result.get("success_detail") or [{}])[0].get("case_id")
+        if not new_case_id:
+            raise ValueError("脚本用例落库失败, 未获取到新用例ID")
+        quote_step = AutoTestStepTreeUpdateItem(
+            step_no=1,
+            step_name=case_name,
+            step_desc="",
+            step_type=AutoTestStepType.QUOTE_PUBLIC_API,
+            case_id=new_case_id,
+            quote_case_id=case_id,
+            step_is_skipped=False,
+        )
+        await services.step_curd.batch_update_or_create_steps([quote_step])
+    LOGGER.info(
+        f"【Celery-Worker】公共接口引用生成脚本成功: "
+        f"case_id={case_id}, case_name={case_name}, "
+        f"new_case_id={new_case_id}, new_case_name={new_case_name}"
+    )
+    return {
+        "case_id": case_id,
+        "case_name": case_name,
+        "new_case_id": new_case_id,
+        "new_case_name": new_case_name,
+        "generate_mode": "quote"
     }
 
 
@@ -204,9 +275,10 @@ async def _generate_case_scripts_impl(
         case_attr: str,
         case_tags: Optional[List[int]],
         created_user: Optional[str],
+        generate_mode: str = GENERATE_MODE_COPY,
 ) -> Dict[str, Any]:
     """
-    公共接口转脚本异步实现：逐接口复制生成为仅含当前接口的独立脚本用例。
+    公共接口转脚本异步实现：逐接口复制或引用生成为仅含当前接口的独立脚本用例。
 
     :param case_ids: 公共接口用例主键列表
     :param case_project: 脚本所属应用ID
@@ -214,21 +286,25 @@ async def _generate_case_scripts_impl(
     :param case_attr: 用例属性(正案例/反案例)
     :param case_tags: 脚本所属标签(用户脚本必选)
     :param created_user: 提交用户账号
+    :param generate_mode: 生成模式(copy=复制接口步骤/quote=引用公共接口)
     :return: 批次字段total_cases/success_cases/failed_cases/success_rate(%)及生成明细
     """
-    # Worker 进程无 HTTP 鉴权上下文，用提交任务时传入的用户账号埋点(owner_user/created_user)
+    if generate_mode not in (GENERATE_MODE_COPY, GENERATE_MODE_QUOTE):
+        raise ValueError(f"不支持的生成模式: {generate_mode}")
+    is_quote_mode: bool = generate_mode == GENERATE_MODE_QUOTE
+    # 引用模式仅允许用户脚本：公共脚本/公共接口不允许引用其他脚本
+    if is_quote_mode and case_type != AutoTestCaseType.PRIVATE_SCRIPT.value:
+        raise ValueError("引用模式仅允许生成用户脚本")
     if created_user:
         CTX_USERNAME.set(str(created_user).strip())
     services = await get_autotest_api_services()
 
     created_cases: List[Dict[str, Any]] = []
     failed_details: List[Dict[str, Any]] = []
-    # 去重保序：前端重复勾选同一接口时只生成一份脚本
     unique_ids = list(dict.fromkeys(case_ids or []))
     for case_id in unique_ids:
         case_name = str(case_id)
         try:
-            # 防御校验：视图下发后任务排队期间用例可能被删除或改类型，此处按当前库内状态复核
             case_instance = await services.case_curd.get_by_id(case_id=case_id, state__not=1)
             if not case_instance:
                 failed_details.append({"case_id": case_id, "case_name": case_name, "reason": "用例不存在"})
@@ -243,16 +319,30 @@ async def _generate_case_scripts_impl(
                 case_name=case_name,
                 case_type=case_type
             )
-            created = await _generate_single_script(
-                services=services,
-                case_id=case_id,
-                case_name=case_name,
-                new_case_name=new_case_name,
-                case_project=case_project,
-                case_type=case_type,
-                case_attr=case_attr,
-                case_tags=case_tags,
-            )
+            if is_quote_mode:
+                created = await _generate_quote_script(
+                    services=services,
+                    case_id=case_id,
+                    case_name=case_name,
+                    new_case_name=new_case_name,
+                    case_project=case_project,
+                    case_desc=case_instance.case_desc,
+                    case_type=case_type,
+                    case_attr=case_attr,
+                    case_tags=case_tags,
+                )
+            else:
+                created = await _generate_single_script(
+                    services=services,
+                    case_id=case_id,
+                    case_name=case_name,
+                    new_case_name=new_case_name,
+                    case_project=case_project,
+                    case_desc=case_instance.case_desc,
+                    case_type=case_type,
+                    case_attr=case_attr,
+                    case_tags=case_tags,
+                )
             created_cases.append(created)
         except Exception as e:
             # 单接口失败仅记录明细并继续，保证其余接口正常生成(部分成功语义)
@@ -280,9 +370,10 @@ def generate_case_scripts_task(
         case_tags: Optional[List[int]] = None,
         created_user: Optional[str] = None,
         report_type: Optional[str] = None,
+        generate_mode: str = GENERATE_MODE_COPY,
 ) -> Dict[str, Any]:
     """
-    Celery同步入口，后台将勾选的公共接口逐个复制生成为独立脚本用例。
+    Celery同步入口，后台将勾选的公共接口逐个复制或引用生成为独立脚本用例。
 
     :param case_ids: 公共接口用例主键列表
     :param case_project: 脚本所属应用ID
@@ -291,6 +382,7 @@ def generate_case_scripts_task(
     :param case_tags: 脚本所属标签(用户脚本必选)
     :param created_user: 提交用户账号
     :param report_type: 报告类型快照(供Worker写执行记录；任务体本身不消费)
+    :param generate_mode: 生成模式(copy=复制接口步骤/quote=引用公共接口)
     :return: 生成结果字典(落入task_summary)
     :raises Exception: 任务级失败时向上抛出，供Celery on_failure处理
     """
@@ -298,7 +390,7 @@ def generate_case_scripts_task(
         LOGGER.info(
             f"【Celery-Worker】开始公共接口转脚本任务: 数量={len(case_ids or [])}, "
             f"case_project={case_project}, case_type={case_type}, case_attr={case_attr}, "
-            f"created_user={created_user}, report_type={report_type}"
+            f"generate_mode={generate_mode}, created_user={created_user}, report_type={report_type}"
         )
         result = AsyncEventLoopContextIOPool.run_in_pool(
             _generate_case_scripts_impl(
@@ -308,6 +400,7 @@ def generate_case_scripts_task(
                 case_attr=case_attr,
                 case_tags=case_tags,
                 created_user=created_user,
+                generate_mode=generate_mode,
             )
         )
         LOGGER.info(

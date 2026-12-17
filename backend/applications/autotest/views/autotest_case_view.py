@@ -533,20 +533,20 @@ async def get_request_step_selected_project_ids(
         return FailureResponse(message=f"查询失败，异常描述: {str(e)}")
 
 
-@autotest_case.post("/generate_case_scripts_async", summary="新增公共脚本(异步)", description="将指定的公共接口用例批量转换为独立的脚本用例")
+@autotest_case.post("/generate_case_scripts_async", summary="接口生成脚本(异步)", description="将指定的公共接口用例批量复制或引用生成为独立的脚本用例")
 async def generate_case_scripts_async(
         generate_in: AutoTestCaseScriptGenerate = Body(..., description="脚本生成入参"),
         services: AutoTestServices = DependAutoTestServices,
 ):
     """
-    将指定的公共接口用例批量转换为独立的脚本用例。
+    将指定的公共接口用例批量复制或引用生成为独立的脚本用例。
 
     :param generate_in: 脚本生成入参
     :param services: 自动化测试CRUD依赖聚合
     :return: 统一HTTP响应
     """
-    # 校验全部入参用例均为公共接口后下发Celery任务；命名规则：脚本名称=接口名称，
-    # 同应用下已有同名记录时按'{接口名称}-{时间戳}'命名；生成结果在异步中心查询
+    # 校验全部入参用例均为公共接口后下发Celery任务；复制模式复制整树步骤，引用模式仅生成引用壳；
+    # 命名规则：脚本名称=接口名称，同应用下已有同名记录时按'{接口名称}-{时间戳}'命名；生成结果在异步中心查询
     try:
         case_ids = generate_in.case_ids
         if not case_ids:
@@ -571,6 +571,7 @@ async def generate_case_scripts_async(
                 "case_type": generate_in.case_type.value,
                 "case_attr": generate_in.case_attr.value,
                 "case_tags": generate_in.case_tags,
+                "generate_mode": generate_in.generate_mode.value,
                 "created_user": get_current_username(),
                 "report_type": AutoTestReportType.ASYNC_EXEC.value,
             },

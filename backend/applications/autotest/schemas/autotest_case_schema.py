@@ -14,6 +14,7 @@ from backend.applications.base.services.scaffold import UpperStr
 from backend.enums import (
     AutoTestCaseType,
     AutoTestCaseAttr,
+    AutoTestScriptGenerateMode,
     AutoTestStepType,
     AutoTestReqArgsType,
     AutoTestSessionTransfer
@@ -104,6 +105,7 @@ class AutoTestCaseScriptGenerate(BaseModel):
     case_type: AutoTestCaseType = Field(..., description="用例所属类型")
     case_attr: AutoTestCaseAttr = Field(..., description="用例所属属性")
     case_tags: Optional[List[int]] = Field(None, description="脚本所属标签")
+    generate_mode: AutoTestScriptGenerateMode = Field(default=AutoTestScriptGenerateMode.COPY, description="copy=复制公共接口；quote=引用公共接口")
 
     @field_validator("case_type")
     @classmethod
@@ -140,6 +142,17 @@ class AutoTestCaseScriptGenerate(BaseModel):
         """
         if self.case_type == AutoTestCaseType.PRIVATE_SCRIPT and not self.case_tags:
             raise ValueError("脚本类型为[用户脚本]时必须选择所属标签")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_quote_generate_mode(self) -> "AutoTestCaseScriptGenerate":
+        """
+        引用模式仅允许生成用户脚本：公共脚本/公共接口不允许引用其他脚本。
+
+        :return: 校验通过的入参实例
+        """
+        if self.generate_mode == AutoTestScriptGenerateMode.QUOTE and self.case_type != AutoTestCaseType.PRIVATE_SCRIPT:
+            raise ValueError("引用模式仅允许生成[用户脚本]")
         return self
 
 

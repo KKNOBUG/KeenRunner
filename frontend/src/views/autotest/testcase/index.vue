@@ -1,6 +1,6 @@
 <script setup>
 import {h, onMounted, ref, computed, watch} from 'vue'
-import {NButton, NDropdown, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NTag, NTooltip, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm} from 'naive-ui'
+import {NButton, NDropdown, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NTag, NTooltip, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm, NRadio, NRadioGroup} from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import TheIcon from '@/components/icon/TheIcon.vue'
@@ -289,21 +289,33 @@ async function handleDownloadTemplate() {
   }
 }
 
-/** 脚本生成：将勾选的公共接口逐个复制生成为独立脚本(异步任务，每个脚本仅含当前接口，不修改源接口) */
+/** 脚本生成：将勾选的公共接口逐个按复制/引用模式生成为独立脚本(异步任务，每个脚本仅含当前接口，不修改源接口) */
 const generateScriptShow = ref(false)
 const generateLoading = ref(false)
-// 表单默认值与新增脚本口径一致：脚本类型默认用户脚本、属性默认正案例；标签用户脚本必选、公共脚本可选
+// 表单默认值与新增脚本口径一致：生成模式默认复制模式、脚本类型默认用户脚本、属性默认正案例；
+// 标签用户脚本必选、公共脚本可选
 const generateForm = ref({
+  generate_mode: 'copy',
   case_project: null,
   case_type: '用户脚本',
   case_attr: '正案例',
   case_tags: [],
 })
-// 脚本类型选项(不含公共接口：公共接口是生成源而非目标类型，与后端 schema 校验一致)
-const generateTypeOptions = [
-  { label: '用户脚本', value: '用户脚本' },
-  { label: '公共脚本', value: '公共脚本' },
+// 生成模式选项：复制模式保持原语义；引用模式生成引用公共接口壳，目标类型仅允许用户脚本
+const generateModeOptions = [
+  { label: '复制模式', value: 'copy' },
+  { label: '引用模式', value: 'quote' },
 ]
+// 脚本类型选项(不含公共接口：公共接口是生成源而非目标类型)；
+// 引用模式仅用户脚本：公共脚本/公共接口不允许引用其他脚本，与后端 schema 校验一致
+const generateTypeOptions = computed(() =>
+    generateForm.value.generate_mode === 'quote'
+        ? [{ label: '用户脚本', value: '用户脚本' }]
+        : [
+          { label: '用户脚本', value: '用户脚本' },
+          { label: '公共脚本', value: '公共脚本' },
+        ]
+)
 const generateTagRequired = computed(() => generateForm.value.case_type === '用户脚本')
 // 弹窗内已选公共接口数量(入口已保证非空，此处仅作只读展示)
 const generateSelectedCount = computed(() => (checkedRowKeys.value || []).length)
@@ -351,11 +363,18 @@ function handleGenerateScript() {
     window.$message?.warning?.('请先选择要生成脚本的接口')
     return
   }
-  generateForm.value = { case_project: null, case_type: '用户脚本', case_attr: '正案例', case_tags: [] }
+  generateForm.value = { generate_mode: 'copy', case_project: null, case_type: '用户脚本', case_attr: '正案例', case_tags: [] }
   generateSelectedTagMode.value = null
   generateScriptShow.value = true
   loadTags(null)
 }
+
+// 引用模式仅允许用户脚本：切换模式时归一目标类型，避免提交被后端 schema 拒绝
+watch(() => generateForm.value.generate_mode, (mode) => {
+  if (mode === 'quote' && generateForm.value.case_type !== '用户脚本') {
+    generateForm.value.case_type = '用户脚本'
+  }
+})
 
 // 弹窗内切换所属应用时按应用过滤标签并清空已选；关闭弹窗后的表单重置不重复拉取(打开时已统一全量加载)
 watch(() => generateForm.value.case_project, (projectId) => {
@@ -376,6 +395,10 @@ async function submitGenerateScript() {
     window.$message?.warning?.('请选择脚本类型')
     return
   }
+  if (!generateForm.value.generate_mode) {
+    window.$message?.warning?.('请选择生成模式')
+    return
+  }
   if (!generateForm.value.case_attr) {
     window.$message?.warning?.('请选择用例属性')
     return
@@ -394,6 +417,7 @@ async function submitGenerateScript() {
       case_type: generateForm.value.case_type,
       case_attr: generateForm.value.case_attr,
       case_tags: generateForm.value.case_tags || [],
+      generate_mode: generateForm.value.generate_mode,
     })
     window.$message?.success?.(res?.message || '脚本生成任务已提交后台执行，请稍后在异步中心查看结果')
     generateScriptShow.value = false
@@ -1192,12 +1216,21 @@ const columns = computed(() => {
       </template>
     </NModal>
 
-    <!-- 公共接口转脚本对话框：为勾选的公共接口逐个生成独立脚本(异步任务，结果在异步中心查看) -->
+    <!-- 公共接口转脚本对话框：为勾选的公共接口逐个按复制/引用模式生成独立脚本(异步任务，结果在异步中心查看) -->
     <NModal v-model:show="generateScriptShow" preset="card" title="接口生成脚本" style="width: 560px">
       <NAlert type="info" style="margin-bottom: 16px">
-        将为每个接口生成独立脚本，脚本仅包含当前接口
+        {{ generateForm.generate_mode === 'quote'
+            ? '将为每个接口生成独立的用户脚本，脚本仅包含一个引用公共接口步骤；源接口后续修改会实时影响该脚本'
+            : '将为每个接口生成独立脚本，脚本仅包含当前接口' }}
       </NAlert>
       <NForm :model="generateForm" label-placement="left" label-width="80" size="small">
+        <NFormItem label="生成模式" required>
+          <NRadioGroup v-model:value="generateForm.generate_mode">
+            <NRadio v-for="option in generateModeOptions" :key="option.value" :value="option.value">
+              {{ option.label }}
+            </NRadio>
+          </NRadioGroup>
+        </NFormItem>
         <NFormItem label="所属应用" required>
           <NSelect
               v-model:value="generateForm.case_project"

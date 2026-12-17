@@ -27,6 +27,12 @@ PUBLIC_CASE_TYPES = (AutoTestCaseType.PUBLIC_SCRIPT, AutoTestCaseType.PUBLIC_API
 NO_TAG_CASE_TYPES = (AutoTestCaseType.PUBLIC_API,)
 
 
+class AutoTestScriptGenerateMode(StringEnum):
+    """接口生成脚本模式：copy=复制公共接口；quote=引用公共接口。"""
+    COPY = "copy"
+    QUOTE = "quote"
+
+
 class AutoTestReportType(StringEnum):
     SYNC_EXEC = "同步执行"
     ASYNC_EXEC = "异步执行"
