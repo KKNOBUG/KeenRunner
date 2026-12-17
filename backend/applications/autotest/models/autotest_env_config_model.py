@@ -71,7 +71,7 @@ class AutoTestEnvConfigModel(ScaffoldModel, MaintainMixin, TimestampMixin, State
     config_host = fields.CharField(max_length=128, description="数据库/服务器主机地址")
     config_port = fields.CharField(max_length=8, null=True, description="数据库/服务器端口")
     database_name = fields.CharField(max_length=128, null=True, description="数据库名称/Redis库编号")
-    database_type = fields.CharEnumField(AutoTestDataBaseType, default=None, null=True, description="数据库类型")
+    database_type = fields.CharEnumField(AutoTestDataBaseType, max_length=16, default=None, null=True, description="数据库类型")
     config_username = fields.CharField(max_length=128, null=True, description="数据库/服务器用户名")
     config_password = fields.CharField(max_length=512, null=True, description="数据库/服务器密码(RSA密文)")
     config_group = fields.CharField(max_length=128, null=True, description="数据库/服务器分组")

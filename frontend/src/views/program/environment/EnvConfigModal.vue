@@ -228,6 +228,7 @@ const DB_TYPE_OPTIONS = [
   { label: 'mysql', value: 'mysql' },
   { label: 'oracle', value: 'oracle' },
   { label: 'tdsql', value: 'tdsql' },
+  { label: 'postgresql', value: 'PostgreSql' },
 ]
 
 const userStore = useUserStore()

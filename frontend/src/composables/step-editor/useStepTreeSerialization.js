@@ -374,7 +374,7 @@ export function useStepTreeSerialization({ steps, caseId, caseCode, appliedCaseM
             backendStep.step_desc = config.step_desc !== undefined ? config.step_desc : (original.step_desc ?? null)
             backendStep.database_searched = !!(config.database_searched ?? original.database_searched)
             const ops = config.database_operates ?? original.database_operates
-            // 库名由 config_mode 引用的环境配置解析；config_id 仅作前端展示引用，旧 database_name 快照不再接受
+            // 库名由 config_mode 引用的环境配置解析；旧 database_name / config_id 展示快照不再接受
             backendStep.database_operates = Array.isArray(ops) && ops.length > 0
                 ? ops.map((op) => ({
                     name: op?.name ?? '',
@@ -382,7 +382,6 @@ export function useStepTreeSerialization({ steps, caseId, caseCode, appliedCaseM
                     project_id: op?.project_id ?? null,
                     project_name: op?.project_name ?? '',
                     config_mode: op?.config_mode ?? '',
-                    config_id: op?.config_id ?? null,
                     expr: op?.expr ?? '',
                     variable_name: op?.variable_name ?? '',
                 }))

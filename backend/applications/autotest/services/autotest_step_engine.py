@@ -22,7 +22,6 @@ from urllib.parse import unquote
 
 import httpx
 import orjson
-from aiomysql import Pool
 
 if TYPE_CHECKING:
     from backend.applications.autotest.dependencies import AutoTestServices
@@ -3242,8 +3241,8 @@ class DataBaseStepExecutor(BaseStepExecutor):
                             f"【数据库请求】{operate_no}：执行配置[{operate_config_name}]所属应用与"
                             f"操作应用(project_id={operate_project_id})不一致，请重新选择配置"
                         )
-
-                    database_pool: Pool = await pool_manager.get_or_create_pool_by_mode(
+                    # 执行数据库请求操作
+                    database_pool: Any = await pool_manager.get_or_create_pool_by_mode(
                         project_id=str(operate_project_id),
                         env_id=current_op_execute_cfg.env_id,
                         config_mode=current_op_execute_cfg.config_mode,

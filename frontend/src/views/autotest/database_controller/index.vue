@@ -119,7 +119,7 @@
                 <div v-show="!opCollapseState[key]" class="db-op-body">
                   <n-form class="step-editor-form" :model="item" label-width="90px" label-placement="left" size="small">
                     <div class="db-op-field-rows">
-                      <div class="db-op-field-row db-op-field-row--cols4">
+                      <div class="db-op-field-row db-op-field-row--cols3">
                         <n-form-item label="所属应用" required class="db-op-fi-fill">
                           <n-select
                               v-model:value="item.project_id"
@@ -143,21 +143,6 @@
                               :disabled="props.readonly"
                               @update:value="() => onConfigModeChange(item)"
                           />
-                        </n-form-item>
-                        <n-form-item label="数据库名称" class="db-op-fi-fill">
-                          <n-tooltip trigger="hover">
-                            <template #trigger>
-                              <n-select
-                                  :value="selectedDatabaseConfigId(item)"
-                                  :options="databaseNameOptionsForRow(item)"
-                                  :placeholder="databaseNamePlaceholder(item)"
-                                  clearable
-                                  :disabled="props.readonly"
-                                  @update:value="(value) => onDatabaseConfigChange(item, value)"
-                              />
-                            </template>
-                            仅用于展示，调试/执行以所选环境的配置为准
-                          </n-tooltip>
                         </n-form-item>
                         <n-form-item label="存储变量" required class="db-op-fi-fill">
                           <n-input v-model:value="item.variable_name" placeholder="写入变量池的变量名" clearable :disabled="props.readonly"/>
@@ -287,7 +272,6 @@ const buildConfigFromState = () => {
       project_id: projectId,
       project_name: pname,
       config_mode: row.config_mode ?? '',
-      config_id: row.config_id ?? null,
       expr: row.expr ?? '',
       variable_name: row.variable_name ?? ''
     }
@@ -302,48 +286,6 @@ const buildConfigFromState = () => {
     extract_variables: ex.length ? ex : null,
     assert_validators: as.length ? as : null
   }
-}
-
-/** 未选择展示引用时的参考展示：同 mode 的多个环境配置去重后以“ / ”连接 */
-const databaseNamePreview = (item) => {
-  const pid = item?.project_id
-  if (!pid || !item?.config_mode) return ''
-  const names = [
-    ...new Set(
-        (configCache[pid] || [])
-            .filter((r) => r.config_mode === item.config_mode)
-            .map((r) => String(r.database_name ?? '').trim())
-            .filter(Boolean)
-    )
-  ]
-  return names.join(' / ')
-}
-
-/** 数据库名称下拉选项：同配置名称下全部启用环境配置行，label 带环境名区分同名库 */
-const databaseNameOptionsForRow = (item) => {
-  const pid = item?.project_id
-  if (!pid || !item?.config_mode) return []
-  return (configCache[pid] || [])
-      .filter((r) => r.config_mode === item.config_mode && r.config_id != null)
-      .map((r) => {
-        const name = String(r.database_name ?? '').trim()
-        const envName = String(r.env_name ?? '').trim()
-        return {label: envName ? `${name}（${envName}）` : name, value: r.config_id}
-      })
-}
-
-/** 仅当展示引用仍命中当前选项时回传，避免失效引用在控件上裸露原始ID */
-const selectedDatabaseConfigId = (item) => {
-  if (item?.config_id == null) return null
-  const hit = databaseNameOptionsForRow(item).some((o) => o.value === item.config_id)
-  return hit ? item.config_id : null
-}
-
-/** 未选择或引用失效时以同配置名称下现有库名做参考展示 */
-const databaseNamePlaceholder = (item) => databaseNamePreview(item) || '选择配置名称后自动带出'
-
-const onDatabaseConfigChange = (item, value) => {
-  item.config_id = value ?? null
 }
 
 /** 从 props 合并出表单值（config 优先、original 兜底）；纯函数，供 useStepEditorForm 灌入 */
@@ -361,7 +303,6 @@ const hydrateDatabaseForm = (p) => {
       project_id: row.project_id ?? findProjectIdByName(p.projectOptions, row.project_name),
       project_name: String(row.project_name ?? '').trim() || findProjectNameById(p.projectOptions, row.project_id) || '',
       config_mode: row.config_mode ?? '',
-      config_id: row.config_id ?? null,
       expr: row.expr ?? '',
       variable_name: row.variable_name ?? ''
     }
@@ -405,7 +346,6 @@ const state = { form }
 const {
   editingOpKey: editingDatabaseOpKey,
   opCollapseState,
-  configCache,
   opKeys,
   storageVariableSelectOptions,
   ensureCollapseKeys,
@@ -435,7 +375,6 @@ const {
     project_id: null,
     project_name: '',
     config_mode: '',
-    config_id: null,
     expr: '',
     variable_name: ''
   }),
@@ -475,9 +414,9 @@ watch(
   padding: 12px 16px;
 }
 
-.db-op-field-row--cols4 {
+.db-op-field-row--cols3 {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   align-items: start;
 }
@@ -489,7 +428,7 @@ watch(
   align-items: start;
 }
 
-.db-op-field-row--cols4 :deep(.n-form-item),
+.db-op-field-row--cols3 :deep(.n-form-item),
 .db-op-field-row--sql :deep(.n-form-item) {
   min-width: 0;
 }

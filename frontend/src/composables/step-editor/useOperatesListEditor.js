@@ -25,7 +25,7 @@ export const findProjectIdByName = (projectOptions, name) => {
  * - operatesField：表单中操作项字典的字段名（database_operates / redis_operates）
  * - labelPrefix：操作项默认标题前缀（数据库请求 / Redis请求）
  * - configType：环境配置类型（database / redis）
- * - emptyOp：空操作项工厂（database 含 desc 与 config_id 展示引用；redis 无 desc 且 database_name 为库编号默认 '0'）
+ * - emptyOp：空操作项工厂（database 含 desc；redis 无 desc 且 database_name 为库编号默认 '0'）
  *
  * @param {object} options
  * @param {object} options.props          - 组件 props（须含 projectOptions / readonly）
@@ -120,6 +120,7 @@ export function useOperatesListEditor({
         editingOpKey.value = ''
     }
 
+    // Redis 行按配置逻辑标识取库编号快照，需要配置明细；数据库行只用名称列表
     const loadConfigsForProject = async (projectId, force = false) => {
         const pid = projectId != null ? Number(projectId) : null
         if (!pid) return []
@@ -199,9 +200,8 @@ export function useOperatesListEditor({
         item.project_name = projectNameFromId(item.project_id) || ''
         // 配置按应用隔离，切换应用后逻辑标识必然失效，清空强制重新选择
         item.config_mode = ''
-        // Redis 重置库编号快照；数据库清空库名展示引用，库名由 config_mode 引用的环境配置实时解析
+        // Redis 重置库编号快照；数据库库名由 config_mode 引用的环境配置实时解析，无需重置
         if ('database_name' in item) item.database_name = emptyOp().database_name
-        if ('config_id' in item) item.config_id = null
         if (item.project_id) await loadConfigsForProject(item.project_id, true)
     }
 
@@ -209,8 +209,6 @@ export function useOperatesListEditor({
         const pid = item.project_id
         if (!pid) return
         const rows = await loadConfigsForProject(pid)
-        // 数据库换配置名称后，原展示引用指向旧配置组，清空待用户重选
-        if ('config_id' in item) item.config_id = null
         const names = [
             ...new Set(
                 rows.filter((r) => r.config_mode === item.config_mode).map((r) => r.database_name).filter(Boolean)

@@ -213,7 +213,7 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 | 造数 | `faker` 18.10.1、`xpinyin` 0.7.6 | 虚拟数据生成、中文转拼音 |
 | 日志 / 序列化 | `loguru` 0.7.3、`concurrent-log-handler` 0.9.25、`orjson` 3.11.6 | 日志、跨进程时间轮转、快速 JSON |
 | 压测 | `locust` 2.37.4、`psutil` 7.2.2 | Locust 独立子进程施压、主机指标采集 |
-| 数据库客户端 | `oracledb` 3.3.0、`pymysql` 1.1.1 | 执行库 Oracle 连接池、脚本/同步访问 MySQL |
+| 数据库客户端 | `oracledb` 3.3.0、`asyncpg` 0.32.0、`pymysql` 1.1.1 | 执行库 Oracle / PostgreSQL 连接池、脚本/同步访问 MySQL |
 
 
 ### 2.3 工程基线
@@ -754,7 +754,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 | TCP请求 | `tcp_*`（进制、长度前缀、结束符、连接方式、编码、HEX、读超时） | 长度前缀/结束符/RAW；支持 HEX、GBK |
 | HTTP请求 | `request_url`/`request_method`/`request_header`/`request_body`、`request_config_mode` | 相对地址按环境配置解析，绝对地址不依赖配置 |
 | 代码请求(Python) | `code` | 受限沙箱：长度、模块白名单、禁改属性、反射逃逸名单 |
-| 数据库请求 | `database_operates`（每项含 `config_mode`）、`database_searched` | 执行期按引用配置建池并解密密码 |
+| 数据库请求 | `database_operates`（每项含 `config_mode`）、`database_searched` | 执行期按引用配置建池并解密密码；支持 MySQL/TDSQL/Oracle/PostgreSQL（PG 要求库编码 UTF8、单条 SQL） |
 | Redis请求 | `redis_operates`（每项含 `config_mode`）、`redis_searched` | 同上，库号与免密开关由配置决定 |
 | 引用公共脚本 | `quote_case_id` + children | 复用公共脚本步骤树 |
 | 引用公共接口 | `quote_case_id` | 被引用用例必须只有一个 HTTP/TCP 根请求步骤 |

@@ -7,21 +7,24 @@
 @DateTime: 2026/4/21 14:33
 """
 import asyncio
+import ipaddress
 import os
 import platform
 import threading
 import traceback
+import uuid
 from datetime import date, time, datetime, timedelta
 from decimal import Decimal
 from typing import Dict, Optional, Any, Type, Tuple, Union, ClassVar
 
 import aiomysql
+import asyncpg
 import oracledb
 import orjson
 from loguru import logger
 
 # 建池支持的数据库类型；TDSQL走MySQL协议
-SUPPORTED_DB_TYPES: Tuple[str, ...] = ("mysql", "tdsql", "oracle")
+SUPPORTED_DB_TYPES: Tuple[str, ...] = ("mysql", "tdsql", "oracle", "postgresql")
 
 # OracleClient模式进程内仅初始化一次，且必须在首次建连之前完成
 _oracle_client_lock: threading.Lock = threading.Lock()
@@ -409,6 +412,30 @@ class DBConnPoolFromConfig:
             )
         return message
 
+    @staticmethod
+    def _format_postgres_connect_error(exc: BaseException) -> str:
+        """补充PostgreSQL常见连接错误的处置提示。"""
+        message: str = str(exc)
+        hints: Dict[str, str] = {
+            "28P01": "用户名或密码错误",
+            "28000": "认证失败，请检查用户名、密码或pg_hba.conf",
+            "3D000": "数据库不存在",
+            "53300": "数据库连接数已达上限，请检查max_connections",
+            "57P03": "数据库正在启动或暂不可用",
+            "08003": "连接已失效，请重试",
+        }
+        hint: Optional[str] = hints.get(getattr(exc, "sqlstate", None))
+        if hint is None:
+            if isinstance(exc, asyncio.TimeoutError):
+                hint = "连接数据库超时，请检查主机、端口和网络"
+            elif isinstance(exc, OSError):
+                hint = "无法连接数据库，请检查主机、端口和网络"
+            elif "client_encoding" in message or "UTF8" in message:
+                hint = "数据库编码必须为UTF8"
+        if hint is None:
+            return message
+        return f"{message}；{hint}" if message else hint
+
     async def create_pool(
             self,
             project_id: Union[int, str],
@@ -444,14 +471,14 @@ class DBConnPoolFromConfig:
                     f"config_name={cache_key[2]!r}, database_name={cache_key[3]!r}]"
                 )
                 self.logger.error(error_message)
-                self._set_error(*cache_key, error_message)
+                self._set_error(*cache_key, error_message=error_message)
                 raise ValueError(error_message)
         except (ValueError, RuntimeError):
             raise
         except Exception as e:
             error_message = f"查询数据库配置失败：{e}"
             self.logger.error(f"{error_message}\n{traceback.format_exc()}")
-            self._set_error(*cache_key, error_message)
+            self._set_error(*cache_key, error_message=error_message)
             raise RuntimeError(error_message) from e
 
         return await self._build_pool_from_config_row(cache_key, config_row, max_retries)
@@ -553,7 +580,7 @@ class DBConnPoolFromConfig:
                         db=database_name,
                         autocommit=True,
                     )
-                else:
+                elif database_type == "oracle":
                     # 必须在首次建连前启用thick，否则11g/12.1会DPY-3010且进程内无法再切模式
                     _ensure_oracle_client_mode()
                     oracle_dsn: str = _build_oracle_dsn(config_host, config_port, database_name)
@@ -570,6 +597,22 @@ class DBConnPoolFromConfig:
                         )
 
                     pool = await event_loop.run_in_executor(None, _create_oracle_pool)
+                else:
+                    # SUPPORTED_DB_TYPES已校验，此处仅剩postgresql；连接预算与MySQL/Oracle保持一致
+                    pool = await asyncpg.create_pool(
+                        host=config_host,
+                        port=config_port,
+                        user=config_username,
+                        password=config_password,
+                        database=database_name,
+                        min_size=10,
+                        max_size=40,
+                        timeout=5,
+                        max_inactive_connection_lifetime=3600,
+                        # 关闭命名预备语句：长连接上不累积语句，DDL变更后不命中旧执行计划，兼容PgBouncer事务池
+                        statement_cache_size=0,
+                        server_settings={"application_name": "KeenRunner"},
+                    )
 
                 self._set_pool(
                     cache_project_id, cache_env_name, cache_config_name, cache_database_name, pool
@@ -588,9 +631,12 @@ class DBConnPoolFromConfig:
                 # thick初始化失败不重试
                 raise
             except Exception as e:
-                last_error_detail = (
-                    self._format_oracle_connect_error(e) if database_type == "oracle" else str(e)
-                )
+                if database_type == "oracle":
+                    last_error_detail = self._format_oracle_connect_error(e)
+                elif database_type == "postgresql":
+                    last_error_detail = self._format_postgres_connect_error(e)
+                else:
+                    last_error_detail = str(e)
                 if retry_index < max_retries - 1:
                     self.logger.warning(
                         f"连接失败，{retry_index + 1}/{max_retries}次重试：{last_error_detail}"
@@ -645,14 +691,14 @@ class DBConnPoolFromConfig:
                     f"config_mode={config_mode!r}, database_name={database_name!r}]"
                 )
                 self.logger.error(error_message)
-                self._set_error(*cache_key, error_message)
+                self._set_error(*cache_key, error_message=error_message)
                 raise ValueError(error_message)
         except (ValueError, RuntimeError):
             raise
         except Exception as e:
             error_message = f"查询数据库配置失败：{e}"
             self.logger.error(f"{error_message}\n{traceback.format_exc()}")
-            self._set_error(*cache_key, error_message)
+            self._set_error(*cache_key, error_message=error_message)
             raise RuntimeError(error_message) from e
 
         created = await self._build_pool_from_config_row(cache_key, config_row, max_retries)
@@ -665,7 +711,7 @@ class DBConnPoolFromConfig:
         """
         在已有连接池上执行SQL。
 
-        :param pool: aiomysql.Pool或oracledb.ConnectionPool
+        :param pool: aiomysql.Pool、oracledb.ConnectionPool或asyncpg.Pool
         :param sql: SQL语句
         :param result_as_dict: 查询结果是否转为字典列表
         :return: {"sql_data": 查询行或影响统计, "sql_count": 影响/返回行数}
@@ -679,6 +725,8 @@ class DBConnPoolFromConfig:
             return await self._execute_mysql_sql(pool, sql, result_as_dict)
         if isinstance(pool, oracledb.ConnectionPool):
             return await self._execute_oracle_sql(pool, sql, result_as_dict)
+        if isinstance(pool, asyncpg.Pool):
+            return await self._execute_postgres_sql(pool, sql, result_as_dict)
         raise TypeError(f"不支持的连接池类型: {type(pool).__name__}")
 
     async def _execute_mysql_sql(self, pool: Any, sql: str, result_as_dict: bool) -> Dict[str, Any]:
@@ -759,10 +807,57 @@ class DBConnPoolFromConfig:
             self.logger.error(f"{error_message}\n{traceback.format_exc()}")
             raise RuntimeError(error_message) from e
 
+    async def _execute_postgres_sql(self, pool: Any, sql: str, result_as_dict: bool) -> Dict[str, Any]:
+        """
+        使用asyncpg连接池执行SQL。
+
+        统一走prepare→fetch单一路径：fetch对查询返回行、对DML/DDL返回空列表并执行，
+        结果形态判断与MySQL分支的cursor.description同构，不按语句类型分叉。
+        """
+        async with pool.acquire() as connection:
+            try:
+                # get_attributes()等价cursor.description；命令标签提供asyncpg缺失的rowcount
+                statement = await connection.prepare(sql)
+                fetched_rows = await statement.fetch()
+                if statement.get_attributes():
+                    rows = (
+                        [dict(row) for row in fetched_rows]
+                        if result_as_dict
+                        else [tuple(row) for row in fetched_rows]
+                    )
+                    sql_data = orjson.loads(
+                        orjson.dumps(
+                            rows,
+                            default=self._serialize_db_value,
+                            option=orjson.OPT_PASSTHROUGH_DATETIME,
+                        )
+                    )
+                    sql_count = len(fetched_rows)
+                else:
+                    sql_count = self._parse_postgres_rowcount(statement.get_statusmsg())
+                    sql_data = {"count": sql_count}
+                return {"sql_data": sql_data, "sql_count": sql_count}
+            except Exception as e:
+                # asyncpg执行失败后协议态由池归还时reset，无需像aiomysql那样丢弃脏连接
+                error_message = f"SQL执行失败：{e}"
+                self.logger.error(f"{error_message}\n{traceback.format_exc()}")
+                raise RuntimeError(error_message) from e
+
+    @staticmethod
+    def _parse_postgres_rowcount(status_message: str) -> int:
+        """
+        解析PostgreSQL命令标签中的影响行数。
+
+        :param status_message: INSERT 0 5 / UPDATE 3 / DELETE 0 / CREATE TABLE 等标签
+        :return: 影响行数；无行数语义的语句返回0
+        """
+        tail: str = (status_message or "").rsplit(" ", 1)[-1]
+        return int(tail) if tail.isdigit() else 0
+
     @staticmethod
     def _serialize_db_value(obj: Any) -> Any:
         """
-        orjson default回调：序列化Decimal/日期时间/bytes等数据库字段。
+        orjson default回调：序列化Decimal/日期时间/bytes/UUID/网络地址等数据库字段。
 
         :param obj: 待序列化对象
         :return: 可被orjson处理的基础类型
@@ -779,14 +874,25 @@ class DBConnPoolFromConfig:
             return obj.decode("utf-8", errors="replace")
         if isinstance(obj, timedelta):
             return str(obj)
+        if isinstance(obj, uuid.UUID):
+            return str(obj)
+        if isinstance(
+                obj,
+                (
+                        ipaddress.IPv4Address, ipaddress.IPv6Address,
+                        ipaddress.IPv4Network, ipaddress.IPv6Network,
+                        ipaddress.IPv4Interface, ipaddress.IPv6Interface,
+                ),
+        ):
+            return str(obj)
         raise TypeError(f"数据{obj}类型[{type(obj)}]无法完成序列化")
 
     async def _close_pool(self, pool: Any, wait: bool = True) -> None:
         """
-        关闭单个连接池(aiomysql异步关闭；Oracle同步关闭)。
+        关闭单个连接池(aiomysql/asyncpg异步关闭；Oracle同步关闭)。
 
-        :param pool: aiomysql.Pool或oracledb.ConnectionPool
-        :param wait: aiomysql是否等待在用连接归还；空闲淘汰场景传False非阻塞关闭
+        :param pool: aiomysql.Pool、oracledb.ConnectionPool或asyncpg.Pool
+        :param wait: 是否等待在用连接归还；空闲淘汰场景传False非阻塞关闭
         """
         if isinstance(pool, aiomysql.Pool):
             pool.close()
@@ -796,6 +902,12 @@ class DBConnPoolFromConfig:
         if isinstance(pool, oracledb.ConnectionPool):
             await asyncio.get_running_loop().run_in_executor(None, pool.close)
             return
+        if isinstance(pool, asyncpg.Pool):
+            if wait:
+                await pool.close()
+            else:
+                pool.terminate()
+            return
         raise TypeError(f"不支持的连接池类型: {type(pool).__name__}")
 
     @staticmethod
@@ -803,7 +915,7 @@ class DBConnPoolFromConfig:
         """
         判定连接池是否有在用连接；无法判定时保守视为忙，跳过淘汰。
 
-        :param pool: aiomysql.Pool或oracledb.ConnectionPool
+        :param pool: aiomysql.Pool、oracledb.ConnectionPool或asyncpg.Pool
         :return: 存在在用连接为True
         """
         if isinstance(pool, aiomysql.Pool):
@@ -815,6 +927,8 @@ class DBConnPoolFromConfig:
             opened = getattr(pool, "opened", None)
             if opened is not None:
                 return opened > 0
+        if isinstance(pool, asyncpg.Pool):
+            return pool.get_size() - pool.get_idle_size() > 0
         return True
 
     async def _evict_superseded_mode_pools(self, cache_key: Tuple[int, str, str, str]) -> None:

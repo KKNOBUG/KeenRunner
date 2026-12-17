@@ -111,8 +111,7 @@ class AutoTestStepModel(ScaffoldModel, MaintainMixin, TimestampMixin, StateModel
     data_source_desc = fields.CharField(max_length=2048, null=True, description="数据源描述")
 
     # 数据库相关
-    # database_operates 存储为List[Dict[str, Any]]格式, 每个元素包含name、desc、project_id、project_name、config_mode、config_id、expr、variable_name项;
-    # config_id 仅作前端库名展示引用(环境配置行ID), 执行期库名以config_mode引用的环境配置为准
+    # database_operates 存储为List[Dict[str, Any]]格式, 每个元素包含name、desc、project_id、project_name、config_mode、expr、variable_name项;
     database_operates = fields.JSONField(null=True, description="数据库请求操作列表")
     database_searched = fields.BooleanField(null=True, description="数据库请求查到即止开关(多个配置时, 某一配置查询成功且存在数据时停止后续请求)")
 
