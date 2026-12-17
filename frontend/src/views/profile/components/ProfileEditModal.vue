@@ -111,13 +111,13 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    class="profile-modal"
+    class="profile-modal kc-modal-squircle"
     style="width: 520px; max-width: calc(100vw - 32px)"
     title="编辑个人资料"
     @update:show="(v) => emit('update:show', v)"
   >
     <!-- 头像区：即传即生效，落库后同步全局 userStore -->
-    <div class="avatar-section">
+    <div class="avatar-section kc-card-squircle">
       <div class="avatar-preview">
         <img :src="userStore.avatar" alt="个人头像" />
       </div>
@@ -169,20 +169,11 @@ watch(
 </template>
 
 <style scoped>
-/* 圆角对齐环境配置模态框：模态 26px squircle、内卡 16px squircle */
-:global(.profile-modal.n-card) {
-  border-radius: 26px;
-  corner-shape: squircle;
-  overflow: hidden;
-}
-
 .avatar-section {
   display: flex;
   align-items: center;
   gap: 18px;
   padding: 18px 20px;
-  border-radius: 16px;
-  corner-shape: squircle;
   background: color-mix(in srgb, var(--n-border-color) 18%, transparent);
 }
 

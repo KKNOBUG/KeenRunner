@@ -1179,31 +1179,46 @@ const columns = computed(() => {
 
     </CrudTable>
 
-    <!-- 导入公共接口脚本对话框：点击或拖拽上传模板xlsx；解析不合规行明细在框内展示便于修稿后重试，落库结果在异步中心查看 -->
-    <NModal v-model:show="importScriptShow" preset="card" title="导入公共接口脚本" style="width: 640px">
-      <NUpload
-          v-model:file-list="importFileList"
-          :max="1"
-          accept=".xlsx"
-          :default-upload="false"
-          directory-dnd
-      >
-        <NUploadDragger>
-          <TheIcon icon="material-symbols:upload" :size="40" class="import-drag-icon" />
-          <div class="import-drag-text">点击或拖拽文件到该区域以上传</div>
-          <div class="import-drag-hint">请使用模板文件(.xlsx)，仅读取第1个sheet页</div>
-        </NUploadDragger>
-      </NUpload>
-      <NAlert
-          v-if="importErrors.length"
-          type="error"
-          title="存在不合规行，已取消导入"
-          style="margin-top: 12px"
-      >
-        <div class="import-error-list">
-          <div v-for="(item, index) in importErrors" :key="index">第{{ item.row }}行：{{ item.reason }}</div>
-        </div>
-      </NAlert>
+    <!-- 导入公共接口对话框：点击或拖拽上传模板xlsx；解析不合规行明细在框内展示便于修稿后重试，落库结果在异步中心查看 -->
+    <NModal
+        v-model:show="importScriptShow"
+        preset="card"
+        class="import-script-modal"
+        style="width: 640px; max-width: calc(100vw - 32px)"
+        title="导入公共接口"
+    >
+      <NCard tag="section" size="small" bordered class="import-section">
+        <template #header>
+          <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
+            <div class="section-hint-content">
+              <span class="section-hint-title">模板文件</span>
+              <span class="section-hint-desc">请使用模板文件(.xlsx)，仅读取第1个sheet页，同应用同类型同名则更新否则新增</span>
+            </div>
+          </NAlert>
+        </template>
+        <NUpload
+            v-model:file-list="importFileList"
+            :max="1"
+            accept=".xlsx"
+            :default-upload="false"
+            directory-dnd
+        >
+          <NUploadDragger>
+            <TheIcon icon="material-symbols:upload" :size="40" class="import-drag-icon" />
+            <div class="import-drag-text">点击或拖拽文件到该区域执行上传</div>
+          </NUploadDragger>
+        </NUpload>
+        <NAlert
+            v-if="importErrors.length"
+            type="error"
+            title="存在不合规行，已取消导入"
+            style="margin-top: 12px"
+        >
+          <div class="import-error-list">
+            <div v-for="(item, index) in importErrors" :key="index">第{{ item.row }}行：{{ item.reason }}</div>
+          </div>
+        </NAlert>
+      </NCard>
       <template #footer>
         <NSpace justify="end">
           <NButton @click="importScriptShow = false">取消</NButton>
@@ -1353,7 +1368,7 @@ const columns = computed(() => {
 
 
 <style scoped>
-/* 导入公共接口脚本弹窗：拖拽上传区提示 */
+/* 导入公共接口弹窗：拖拽上传区提示 */
 .import-drag-icon {
   color: var(--n-text-color-3);
   margin-bottom: 8px;
@@ -1487,19 +1502,22 @@ const columns = computed(() => {
   width: 100%;
 }
 
-/* 接口生成脚本弹窗：圆角对齐环境配置（编辑DB配置）弹窗 */
-:global(.generate-script-modal.n-card) {
+/* 导入/生成脚本弹窗：圆角对齐环境配置（编辑DB配置）弹窗 */
+:global(.generate-script-modal.n-card),
+:global(.import-script-modal.n-card) {
   border-radius: 26px;
   corner-shape: squircle;
   overflow: hidden;
 }
 
-.generate-script-modal > :deep(.n-card__content) {
+.generate-script-modal > :deep(.n-card__content),
+.import-script-modal > :deep(.n-card__content) {
   max-height: calc(100vh - 180px);
   overflow-y: auto;
 }
 
-.generate-section {
+.generate-section,
+.import-section {
   border-radius: 16px;
   corner-shape: squircle;
   overflow: hidden;
@@ -1507,14 +1525,16 @@ const columns = computed(() => {
   box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
 }
 
-.generate-section :deep(.n-card-header) {
+.generate-section :deep(.n-card-header),
+.import-section :deep(.n-card-header) {
   padding: 0;
   /* 栏头自身保持直角，顶部由卡片的 squircle 溢出裁剪统一塑形 */
   border-radius: 0;
   background: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
 }
 
-.generate-section :deep(.n-card__content) {
+.generate-section :deep(.n-card__content),
+.import-section :deep(.n-card__content) {
   padding: 14px 16px 8px;
 }
 
@@ -1530,7 +1550,8 @@ const columns = computed(() => {
   border-radius: 0;
 }
 
-.generate-section .section-hint {
+.generate-section .section-hint,
+.import-section .section-hint {
   background-color: transparent;
 }
 
@@ -1557,11 +1578,13 @@ const columns = computed(() => {
   line-height: 1.4;
 }
 
-html.dark .generate-section :deep(.n-card-header) {
+html.dark .generate-section :deep(.n-card-header),
+html.dark .import-section :deep(.n-card-header) {
   background: color-mix(in srgb, var(--primary-color, #F4511E) 15%, transparent);
 }
 
-html.dark .generate-section {
+html.dark .generate-section,
+html.dark .import-section {
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
 }
 

@@ -92,7 +92,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    class="password-modal"
+    class="password-modal kc-modal-squircle"
     style="width: 520px; max-width: calc(100vw - 32px)"
     title="修改密码"
     @update:show="(v) => emit('update:show', v)"
@@ -127,7 +127,7 @@ watch(
       </NFormItem>
     </NForm>
 
-    <div class="password-tips">
+    <div class="password-tips kc-card-squircle">
       <div class="tips-title">
         <TheIcon icon="material-symbols:info-outline" :size="15" />
         密码要求
@@ -152,13 +152,6 @@ watch(
 </template>
 
 <style scoped>
-/* 圆角对齐环境配置模态框：模态 26px squircle、内卡 16px squircle */
-:global(.password-modal.n-card) {
-  border-radius: 26px;
-  corner-shape: squircle;
-  overflow: hidden;
-}
-
 .password-form :deep(.n-form-item) {
   margin-bottom: 12px;
 }
@@ -166,8 +159,6 @@ watch(
 .password-tips {
   margin-top: 4px;
   padding: 14px 18px;
-  border-radius: 16px;
-  corner-shape: squircle;
   background: color-mix(in srgb, var(--n-border-color) 18%, transparent);
 }
 

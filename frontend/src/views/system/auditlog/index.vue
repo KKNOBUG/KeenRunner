@@ -400,16 +400,17 @@ const columns = computed(() => {
       </template>
     </CrudTable>
 
-    <!-- 详情弹窗：居中，左右各 10% 边距 -->
+    <!-- 详情弹窗：居中，左右各 10% 边距；圆角由全局 .kc-modal-squircle 提供 -->
     <NModal
         v-model:show="detailVisible"
         preset="card"
         title="详情"
-        class="audit-log-detail-modal"
+        class="audit-log-detail-modal kc-modal-squircle"
+        :mask-closable="true"
         transform-origin="center"
         :bordered="false"
         size="medium"
-        :style="{ width: '80%' }"
+        style="width: 80%; max-width: calc(100vw - 32px)"
     >
       <template v-if="detailRow">
         <NSpin :show="detailLoading">
@@ -424,7 +425,7 @@ const columns = computed(() => {
               </NDescriptions>
               <div class="audit-params-section">
                 <div>请求头：</div>
-                <NCard size="small" content-style="padding: 12px;">
+                <NCard size="small" class="kc-card-squircle" content-style="padding: 12px;">
                   <NScrollbar style="max-height: 300px;">
                     <textarea v-if="formatObject(detailRow.request_header)" class="audit-code" readonly rows="12" :value="formatObject(detailRow.request_header)" />
                     <span v-else>-</span>
@@ -433,7 +434,7 @@ const columns = computed(() => {
               </div>
               <div class="audit-params-section">
                 <div>请求体：</div>
-                <NCard size="small" content-style="padding: 12px;">
+                <NCard size="small" class="kc-card-squircle" content-style="padding: 12px;">
                   <NScrollbar style="max-height: 300px;">
                     <textarea v-if="formatParams(detailRow.request_params) !== '-'" class="audit-code" readonly rows="12" :value="formatParams(detailRow.request_params)" />
                     <span v-else>-</span>
@@ -452,7 +453,7 @@ const columns = computed(() => {
               </NDescriptions>
               <div class="audit-params-section">
                 <div>响应头：</div>
-                <NCard size="small" content-style="padding: 12px;">
+                <NCard size="small" class="kc-card-squircle" content-style="padding: 12px;">
                   <NScrollbar style="max-height: 300px;">
                     <textarea v-if="formatObject(detailRow.response_header)" class="audit-code" readonly rows="12" :value="formatObject(detailRow.response_header)" />
                     <span v-else>-</span>
@@ -461,7 +462,7 @@ const columns = computed(() => {
               </div>
               <div class="audit-params-section">
                 <div>响应体：</div>
-                <NCard size="small" content-style="padding: 12px;">
+                <NCard size="small" class="kc-card-squircle" content-style="padding: 12px;">
                   <NScrollbar style="max-height: 300px;">
                     <textarea v-if="formatParams(detailRow.response_params) !== '-'" class="audit-code" readonly rows="12" :value="formatParams(detailRow.response_params)" />
                     <span v-else>-</span>
@@ -478,6 +479,12 @@ const columns = computed(() => {
 </template>
 
 <style scoped>
+/* 内容区限高滚动，与「编辑DB配置」一致：超长报文不撑高弹窗，squircle 圆角保持可见 */
+.audit-log-detail-modal > :deep(.n-card__content) {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+}
+
 .audit-detail-tabs {
   margin-top: 8px;
 }

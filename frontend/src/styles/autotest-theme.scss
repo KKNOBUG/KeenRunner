@@ -391,6 +391,39 @@ pre.log-item,
   width: 100%;
 }
 
+/* ========== 表单模态框：squircle 圆角 ==========
+ * 基准为「应用资产 → 环境管理」的环境配置弹窗；直接套用圆角写 .kc-modal-squircle，
+ * 通过 CrudModal 使用的无需额外写类名。内部卡片同样适用。
+ */
+:root {
+  --kc-modal-radius: 26px;
+  --kc-modal-card-radius: 16px;
+}
+
+.kc-modal-squircle.n-card,
+.kc-card-squircle {
+  corner-shape: squircle;
+  overflow: hidden;
+}
+
+.kc-modal-squircle.n-card {
+  border-radius: var(--kc-modal-radius);
+}
+
+/* 栏头/页脚自身按同半径塑形，再由弹窗 overflow 裁剪：避免 26px 圆角处露出直角底色 */
+.kc-modal-squircle > .n-card-header {
+  border-radius: var(--kc-modal-radius) var(--kc-modal-radius) 0 0;
+}
+
+.kc-modal-squircle > .n-card__footer,
+.kc-modal-squircle > .n-card-action {
+  border-radius: 0 0 var(--kc-modal-radius) var(--kc-modal-radius);
+}
+
+.kc-card-squircle {
+  border-radius: var(--kc-modal-card-radius);
+}
+
 /* ========== Luckysheet 数据表格：深色模式适配 ==========
  * luckysheet@2.x 单元格主体为 canvas 绘制，深色模式下覆盖
  * 容器、行列表头、边框、滚动条等非 canvas 部分，尽量贴近深色外观。

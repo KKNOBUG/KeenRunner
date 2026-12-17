@@ -1,6 +1,7 @@
 <template>
   <n-modal
     v-model:show="show"
+    class="kc-modal-squircle"
     :style="{ width }"
     preset="card"
     :title="title"
@@ -42,10 +43,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  /** 点击遮罩空白是否关闭弹窗；默认 false 防误关，需要的页面显式传 true */
+  /** 点击遮罩空白是否关闭弹窗；默认 true 与既有页面一致，需要防误关的页面显式传 false */
   maskClosable: {
     type: Boolean,
-    default: false,
+    default: true,
   },
 })
 

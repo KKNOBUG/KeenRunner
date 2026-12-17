@@ -3,6 +3,7 @@
   <NModal
       :show="show"
       preset="card"
+      class="kc-modal-squircle"
       :title="title"
       :mask-closable="true"
       :close-on-esc="true"

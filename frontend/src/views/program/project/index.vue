@@ -543,10 +543,8 @@ const columns = computed(() => {
 
     <CrudModal
       v-model:visible="modalVisible"
-      class="project-edit-modal"
       :title="modalTitle"
       :loading="modalLoading"
-      :mask-closable="true"
       @save="handleSave"
     >
       <NForm
@@ -629,12 +627,3 @@ const columns = computed(() => {
     </CrudModal>
   </CommonPage>
 </template>
-
-<style scoped>
-/* 新增/编辑应用模态框：圆角对齐环境配置模态框（26px squircle） */
-:global(.project-edit-modal.n-card) {
-  border-radius: 26px;
-  corner-shape: squircle;
-  overflow: hidden;
-}
-</style>

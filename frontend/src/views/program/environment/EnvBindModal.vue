@@ -2,7 +2,7 @@
   <NModal
       :show="show"
       preset="card"
-      class="env-bind-modal"
+      class="env-bind-modal kc-modal-squircle"
       style="width: 640px"
       :mask-closable="true"
       :title="isEdit ? '编辑环境' : '新建环境'"
@@ -195,12 +195,3 @@ watch(
     }
 )
 </script>
-
-<style scoped>
-/* 新建/编辑环境模态框：圆角对齐环境配置模态框（26px squircle） */
-:global(.env-bind-modal.n-card) {
-  border-radius: 26px;
-  corner-shape: squircle;
-  overflow: hidden;
-}
-</style>

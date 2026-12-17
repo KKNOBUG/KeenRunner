@@ -2,13 +2,13 @@
   <NModal
       :show="show"
       preset="card"
-      class="env-config-modal"
+      class="env-config-modal kc-modal-squircle"
       style="width: 560px; max-width: calc(100vw - 32px)"
       :title="modalTitle"
       @update:show="(v) => emit('update:show', v)"
   >
     <NForm ref="formRef" :model="form" label-placement="left" label-align="left" :label-width="100">
-      <NCard tag="section" size="small" bordered class="config-section linked-section">
+      <NCard tag="section" size="small" bordered class="config-section kc-card-squircle linked-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
             <div class="section-hint-content">
@@ -26,7 +26,7 @@
         </NFormItem>
       </NCard>
 
-      <NCard tag="section" size="small" bordered class="config-section non-linked-section">
+      <NCard tag="section" size="small" bordered class="config-section kc-card-squircle non-linked-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
             <div class="section-hint-content">
@@ -441,23 +441,13 @@ watch(
 </script>
 
 <style scoped>
-:global(.env-config-modal.n-card) {
-  --env-config-modal-radius: 26px;
-  --env-config-card-radius: 16px;
-  border-radius: var(--env-config-modal-radius, 26px);
-  corner-shape: squircle;
-  overflow: hidden;
-}
-
+/* 圆角由全局 .kc-modal-squircle / .kc-card-squircle 提供 */
 .env-config-modal > :deep(.n-card__content) {
   max-height: calc(100vh - 180px);
   overflow-y: auto;
 }
 
 .config-section {
-  border-radius: var(--env-config-card-radius, 16px);
-  corner-shape: squircle;
-  overflow: hidden;
   box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
 }
 
