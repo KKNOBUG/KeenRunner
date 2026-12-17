@@ -7,7 +7,8 @@
       :title="title"
       :mask-closable="true"
       :close-on-esc="true"
-      :style="{ width }"
+      :style="modalStyle"
+      :content-class="fillHeight ? 'text-preview-content-fill' : undefined"
       @update:show="(v) => emit('update:show', v)"
   >
     <MonacoEditor
@@ -16,7 +17,7 @@
         theme="vs"
         :read-only="true"
         :options="editorOptions"
-        style="height: 48vh"
+        :style="fillHeight ? 'flex: 1; min-height: 0; height: 100%' : 'height: 48vh'"
     />
     <template #footer>
       <div class="text-preview-modal-footer">
@@ -27,6 +28,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { NButton, NModal } from 'naive-ui'
 import MonacoEditor from '@/components/monaco/index.vue'
 import { copyTextToClipboard } from '@/utils'
@@ -39,9 +41,14 @@ const props = defineProps({
   /** monaco 语言标识：json | plaintext */
   lang: { type: String, default: 'json' },
   width: { type: String, default: 'min(720px, 92vw)' },
+  /** 传入固定高度（如 800px）时弹窗按该高度显示，编辑区自动撑满剩余空间 */
+  height: { type: String, default: '' },
+  fillHeight: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:show'])
+
+const modalStyle = computed(() => (props.height ? { width: props.width, height: props.height } : { width: props.width }))
 
 // 只读查看：跟随 ReportDetailDrawer 详情展示的编辑器配置
 const editorOptions = {
@@ -59,5 +66,14 @@ const handleCopy = () => copyTextToClipboard(props.content)
 .text-preview-modal-footer {
   display: flex;
   justify-content: flex-end;
+}
+
+/* 固定高度模式下内容区竖向弹性布局，让 Monaco 填满弹窗主体 */
+:global(.text-preview-content-fill) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 </style>

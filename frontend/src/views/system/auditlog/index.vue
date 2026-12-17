@@ -246,6 +246,7 @@ const expandVisible = ref(false)
 const expandTitle = ref('')
 const expandContent = ref('')
 const expandLang = ref('text')
+const expandHeight = ref('')
 
 /** 单区块全屏查看：复用 TextPreviewModal（monaco 只读 + 复制） */
 function expandField(field) {
@@ -257,9 +258,12 @@ function expandField(field) {
     window.$message?.warning?.('暂无内容')
     return
   }
-  expandTitle.value = `${meta.label}（${detailRow.value?.username || ''} · ${detailRow.value?.request_router || '审计日志'}）`
+  expandTitle.value = meta.label
   expandContent.value = block.text
-  expandLang.value = block.lang
+  expandLang.value = block.lang === 'text' ? 'plaintext' : block.lang
+  // 查看全部弹窗与「详情」窗口保持一致尺寸：取当前详情卡片实际高度
+  const detailHeight = document.querySelector('.audit-log-detail-modal')?.getBoundingClientRect?.().height
+  expandHeight.value = detailHeight ? `${Math.round(detailHeight)}px` : ''
   expandVisible.value = true
 }
 
@@ -478,7 +482,6 @@ const columns = computed(() => {
         transform-origin="center"
         :bordered="false"
         size="medium"
-        style="width: 70%; max-width: calc(100vw - 32px)"
         content-class="overlay-scroll"
     >
       <template v-if="detailRow">
@@ -552,15 +555,28 @@ const columns = computed(() => {
         :title="expandTitle"
         :content="expandContent"
         :lang="expandLang"
-        width="min(1080px, 94vw)"
+        width="80%"
+        :height="expandHeight"
+        fill-height
     />
   </CommonPage>
 </template>
 
 <style scoped>
+/* 详情窗口宽度/高度统一在此调整 */
+:global(.audit-log-detail-modal) {
+  /* 窗口宽度：当前 80% 视口宽 */
+  width: 75%;
+  max-width: calc(100vw - 32px);
+  /* 窗口高度：越大窗口越高  */
+  --audit-detail-panel-height: 480px;
+  /* 内容区最大高度：超出后内容区内部滚动 */
+  --audit-detail-content-max-height: calc(100vh - 120px);
+}
+
 /* 内容区限高滚动，与「编辑DB配置」一致：超长报文不撑高弹窗，squircle 圆角保持可见 */
 .audit-log-detail-modal > :deep(.n-card__content) {
-  max-height: calc(100vh - 180px);
+  max-height: var(--audit-detail-content-max-height);
   overflow-y: auto;
 }
 
@@ -648,7 +664,7 @@ const columns = computed(() => {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  height: 300px;
+  height: var(--audit-detail-panel-height);
 }
 
 @media (max-width: 720px) {
