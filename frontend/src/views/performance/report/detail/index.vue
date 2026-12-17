@@ -571,7 +571,7 @@ async function handleExport() {
 async function copyConfigSnapshot() {
   try {
     await navigator.clipboard.writeText(configSnapshotText.value)
-    window.$message?.success('配置快照已复制到剪贴板')
+    window.$message?.success('已复制到剪贴板')
   } catch (e) {
     window.$message?.error?.('复制失败，请手动选择文本复制')
   }

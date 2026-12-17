@@ -267,7 +267,7 @@ function expandField(field) {
   expandVisible.value = true
 }
 
-const handleCopyBlock = (label, block) => copyTextToClipboard(block?.text, `${label}已复制`)
+const handleCopyBlock = (block) => copyTextToClipboard(block?.text)
 
 const detailLoading = ref(false)
 
@@ -534,14 +534,14 @@ const columns = computed(() => {
           <NTabs v-model:value="detailTab" type="line" animated class="audit-detail-tabs">
             <NTabPane name="request" tab="请求信息">
               <div class="audit-params-pair">
-                <AuditCodePanel v-bind="requestPreview.headers" @copy="handleCopyBlock('请求头', requestPreview.headers)" @expand="expandField('request_header')" />
-                <AuditCodePanel v-bind="requestPreview.body" @copy="handleCopyBlock('请求体', requestPreview.body)" @expand="expandField('request_params')" />
+                <AuditCodePanel v-bind="requestPreview.headers" @copy="handleCopyBlock(requestPreview.headers)" @expand="expandField('request_header')" />
+                <AuditCodePanel v-bind="requestPreview.body" @copy="handleCopyBlock(requestPreview.body)" @expand="expandField('request_params')" />
               </div>
             </NTabPane>
             <NTabPane name="response" tab="响应信息">
               <div class="audit-params-pair">
-                <AuditCodePanel v-bind="responsePreview.headers" @copy="handleCopyBlock('响应头', responsePreview.headers)" @expand="expandField('response_header')" />
-                <AuditCodePanel v-bind="responsePreview.body" @copy="handleCopyBlock('响应体', responsePreview.body)" @expand="expandField('response_params')" />
+                <AuditCodePanel v-bind="responsePreview.headers" @copy="handleCopyBlock(responsePreview.headers)" @expand="expandField('response_header')" />
+                <AuditCodePanel v-bind="responsePreview.body" @copy="handleCopyBlock(responsePreview.body)" @expand="expandField('response_params')" />
               </div>
             </NTabPane>
           </NTabs>
