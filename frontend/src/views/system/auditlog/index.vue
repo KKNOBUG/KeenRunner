@@ -2,13 +2,9 @@
 import { computed, h, ref } from 'vue'
 import {
   NButton,
-  NCard,
   NDatePicker,
-  NDescriptions,
-  NDescriptionsItem,
   NInput,
   NModal,
-  NScrollbar,
   NSelect,
   NSpin,
   NTabPane,
@@ -19,10 +15,12 @@ import {
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
+import TextPreviewModal from '@/components/common/TextPreviewModal.vue'
+import AuditCodePanel from './components/AuditCodePanel.vue'
 
 import api from '@/api'
 import { useApiPermission } from '@/composables'
-import { formatDateTime, renderIcon } from '@/utils'
+import { copyTextToClipboard, formatDateTime, renderIcon } from '@/utils'
 
 defineOptions({ name: '审计日志' })
 
@@ -143,13 +141,13 @@ function getRequestStatus(row) {
   return { text: '失败', type: 'error' }
 }
 
-/** 格式化请求/响应参数：支持 JSON、XML、Text */
+/** 格式化请求/响应参数：支持 JSON、XML、Text；空内容返回空串交由面板显示「无内容」 */
 function formatParams(value) {
-  if (value == null || value === '') return '-'
+  if (value == null || value === '') return ''
   if (typeof value === 'object') return JSON.stringify(value, null, 2)
   const str = String(value)
   const trimmed = str.trim()
-  if (!trimmed) return '-'
+  if (!trimmed) return ''
   // 尝试 JSON 格式化
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
     try {
@@ -198,12 +196,82 @@ function formatObject(value) {
   return str
 }
 
+/** 识别报文格式用于着色与「查看全部」的语言选择：JSON → XML → 纯文本 */
+function detectLang(text) {
+  const s = String(text || '').trim()
+  if (!s) return 'text'
+  if (s.startsWith('{') || s.startsWith('[')) {
+    try {
+      JSON.parse(s)
+      return 'json'
+    } catch {
+      return 'text'
+    }
+  }
+  return s.startsWith('<') ? 'xml' : 'text'
+}
+
+/** 区块展示模型：标题、格式化文本与语言，供 AuditCodePanel 直接展开 */
+function buildCodeBlock(label, value, formatter) {
+  const text = value == null || value === '' ? '' : formatter(value)
+  const blank = !String(text || '').trim()
+  return {
+    label,
+    text: blank ? '' : String(text),
+    lang: blank ? 'text' : detectLang(text),
+  }
+}
+
+const detailTab = ref('request')
+const requestPreview = computed(() => ({
+  headers: buildCodeBlock('请求头', detailRow.value?.request_header, formatObject),
+  body: buildCodeBlock('请求体', detailRow.value?.request_params, formatParams),
+}))
+const responsePreview = computed(() => ({
+  headers: buildCodeBlock('响应头', detailRow.value?.response_header, formatObject),
+  body: buildCodeBlock('响应体', detailRow.value?.response_params, formatParams),
+}))
+
+/** 摘要标签：与列表「执行状态」一致的成功口径 */
+const summaryStatus = computed(() => getRequestStatus(detailRow.value || {}))
+
+const PREVIEW_FIELD_META = {
+  request_header: { label: '请求头', key: 'headers', group: 'request' },
+  request_params: { label: '请求体', key: 'body', group: 'request' },
+  response_header: { label: '响应头', key: 'headers', group: 'response' },
+  response_params: { label: '响应体', key: 'body', group: 'response' },
+}
+
+const expandVisible = ref(false)
+const expandTitle = ref('')
+const expandContent = ref('')
+const expandLang = ref('text')
+
+/** 单区块全屏查看：复用 TextPreviewModal（monaco 只读 + 复制） */
+function expandField(field) {
+  const meta = PREVIEW_FIELD_META[field]
+  if (!meta) return
+  const group = meta.group === 'request' ? requestPreview.value : responsePreview.value
+  const block = group[meta.key]
+  if (!block?.text) {
+    window.$message?.warning?.('暂无内容')
+    return
+  }
+  expandTitle.value = `${meta.label}（${detailRow.value?.username || ''} · ${detailRow.value?.request_router || '审计日志'}）`
+  expandContent.value = block.text
+  expandLang.value = block.lang
+  expandVisible.value = true
+}
+
+const handleCopyBlock = (label, block) => copyTextToClipboard(block?.text, `${label}已复制`)
+
 const detailLoading = ref(false)
 
 // 列表接口不返回请求/响应头体大字段，打开详情时按需拉取单条完整记录
 async function openDetail(row) {
   detailRow.value = row
   detailVisible.value = true
+  detailTab.value = 'request'
   detailLoading.value = true
   try {
     const res = await api.getAuditLog({ audit_id: row.audit_id })
@@ -400,7 +468,7 @@ const columns = computed(() => {
       </template>
     </CrudTable>
 
-    <!-- 详情弹窗：居中，左右各 10% 边距；圆角由全局 .kc-modal-squircle 提供 -->
+    <!-- 详情弹窗：固定尺寸（不随页签内容变化），圆角由全局 .kc-modal-squircle 提供 -->
     <NModal
         v-model:show="detailVisible"
         preset="card"
@@ -410,71 +478,82 @@ const columns = computed(() => {
         transform-origin="center"
         :bordered="false"
         size="medium"
-        style="width: 80%; max-width: calc(100vw - 32px)"
+        style="width: 70%; max-width: calc(100vw - 32px)"
+        content-class="overlay-scroll"
     >
       <template v-if="detailRow">
         <NSpin :show="detailLoading">
-        <NTabs type="line" class="audit-detail-tabs">
-          <NTabPane name="request" tab="请求信息">
-            <div class="audit-detail-content">
-              <NDescriptions :column="1" label-placement="left" :label-style="{ width: '90px', fontWeight: 500 }">
-                <NDescriptionsItem label="请求方法">{{ detailRow.request_method || '-' }}</NDescriptionsItem>
-                <NDescriptionsItem label="请求路由">{{ detailRow.request_router || '-' }}</NDescriptionsItem>
-                <NDescriptionsItem label="请求来源">{{ detailRow.request_client || '-' }}</NDescriptionsItem>
-                <NDescriptionsItem label="请求时间">{{ formatDateTime(detailRow.request_time) }}</NDescriptionsItem>
-              </NDescriptions>
-              <div class="audit-params-section">
-                <div>请求头：</div>
-                <NCard size="small" class="kc-card-squircle" content-style="padding: 12px;">
-                  <NScrollbar style="max-height: 300px;">
-                    <textarea v-if="formatObject(detailRow.request_header)" class="audit-code" readonly rows="12" :value="formatObject(detailRow.request_header)" />
-                    <span v-else>-</span>
-                  </NScrollbar>
-                </NCard>
-              </div>
-              <div class="audit-params-section">
-                <div>请求体：</div>
-                <NCard size="small" class="kc-card-squircle" content-style="padding: 12px;">
-                  <NScrollbar style="max-height: 300px;">
-                    <textarea v-if="formatParams(detailRow.request_params) !== '-'" class="audit-code" readonly rows="12" :value="formatParams(detailRow.request_params)" />
-                    <span v-else>-</span>
-                  </NScrollbar>
-                </NCard>
-              </div>
+          <!-- 摘要区固定位置：先看「谁、调了什么、结果如何」，再下钻报文 -->
+          <div class="audit-summary">
+            <div class="audit-summary-identity">
+              <span class="audit-summary-user">{{ detailRow.username || '-' }}</span>
+              <NTag :type="summaryStatus.type" size="small" round :bordered="false">{{ summaryStatus.text }}</NTag>
+              <NTag v-if="detailRow.request_tags_label || detailRow.request_tags" type="info" size="small" round :bordered="false">
+                {{ detailRow.request_tags_label || detailRow.request_tags }}
+              </NTag>
             </div>
-          </NTabPane>
-          <NTabPane name="response" tab="响应信息">
-            <div class="audit-detail-content">
-              <NDescriptions :column="1" label-placement="left" :label-style="{ width: '90px', fontWeight: 500 }">
-                <NDescriptionsItem label="响应代码">{{ detailRow.response_code || '-' }}</NDescriptionsItem>
-                <NDescriptionsItem label="响应信息">{{ detailRow.response_message || '-' }}</NDescriptionsItem>
-                <NDescriptionsItem label="响应时间">{{ detailRow.response_time || '-' }}</NDescriptionsItem>
-                <NDescriptionsItem label="响应耗时">{{ detailRow.response_elapsed || '-' }}</NDescriptionsItem>
-              </NDescriptions>
-              <div class="audit-params-section">
-                <div>响应头：</div>
-                <NCard size="small" class="kc-card-squircle" content-style="padding: 12px;">
-                  <NScrollbar style="max-height: 300px;">
-                    <textarea v-if="formatObject(detailRow.response_header)" class="audit-code" readonly rows="12" :value="formatObject(detailRow.response_header)" />
-                    <span v-else>-</span>
-                  </NScrollbar>
-                </NCard>
+            <dl class="audit-summary-facts">
+              <div class="audit-fact">
+                <dt>请求方法：</dt>
+                <dd>{{ detailRow.request_method || '-' }}</dd>
               </div>
-              <div class="audit-params-section">
-                <div>响应体：</div>
-                <NCard size="small" class="kc-card-squircle" content-style="padding: 12px;">
-                  <NScrollbar style="max-height: 300px;">
-                    <textarea v-if="formatParams(detailRow.response_params) !== '-'" class="audit-code" readonly rows="12" :value="formatParams(detailRow.response_params)" />
-                    <span v-else>-</span>
-                  </NScrollbar>
-                </NCard>
+            <div class="audit-fact">
+                <dt>响应代码：</dt>
+                <dd :class="['audit-fact-code', `is-${summaryStatus.type}`]">{{ detailRow.response_code || '-' }}</dd>
               </div>
-            </div>
-          </NTabPane>
-        </NTabs>
+              <div class="audit-fact">
+                <dt>请求路由：</dt>
+                <dd class="audit-fact-path">{{ detailRow.request_router || detailRow.request_summary || '-' }}</dd>
+              </div>
+              <div class="audit-fact">
+                <dt>响应信息：</dt>
+                <dd class="audit-fact-message">{{ detailRow.response_message || '-' }}</dd>
+              </div>
+              <div class="audit-fact">
+                <dt>请求时间：</dt>
+                <dd>{{ formatDateTime(detailRow.request_time) }}</dd>
+              </div>
+              <div class="audit-fact">
+                <dt>响应时间：</dt>
+                <dd>{{ detailRow.response_time || '-' }}</dd>
+              </div>
+              <div class="audit-fact">
+                <dt>请求来源：</dt>
+                <dd>{{ detailRow.request_client || '-' }}</dd>
+              </div>
+              <div class="audit-fact">
+                <dt>响应耗时：</dt>
+                <dd>{{ detailRow.response_elapsed || '-' }}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <NTabs v-model:value="detailTab" type="line" animated class="audit-detail-tabs">
+            <NTabPane name="request" tab="请求信息">
+              <div class="audit-params-pair">
+                <AuditCodePanel v-bind="requestPreview.headers" @copy="handleCopyBlock('请求头', requestPreview.headers)" @expand="expandField('request_header')" />
+                <AuditCodePanel v-bind="requestPreview.body" @copy="handleCopyBlock('请求体', requestPreview.body)" @expand="expandField('request_params')" />
+              </div>
+            </NTabPane>
+            <NTabPane name="response" tab="响应信息">
+              <div class="audit-params-pair">
+                <AuditCodePanel v-bind="responsePreview.headers" @copy="handleCopyBlock('响应头', responsePreview.headers)" @expand="expandField('response_header')" />
+                <AuditCodePanel v-bind="responsePreview.body" @copy="handleCopyBlock('响应体', responsePreview.body)" @expand="expandField('response_params')" />
+              </div>
+            </NTabPane>
+          </NTabs>
         </NSpin>
       </template>
     </NModal>
+
+    <!-- 单区块全屏查看：长报文在真实编辑器里看，保留语法高亮与折叠 -->
+    <TextPreviewModal
+        v-model:show="expandVisible"
+        :title="expandTitle"
+        :content="expandContent"
+        :lang="expandLang"
+        width="min(1080px, 94vw)"
+    />
   </CommonPage>
 </template>
 
@@ -485,39 +564,101 @@ const columns = computed(() => {
   overflow-y: auto;
 }
 
-.audit-detail-tabs {
-  margin-top: 8px;
-}
-
-.audit-detail-content {
-  padding: 8px 0;
+/* 摘要区：身份行 + 字段网格（宽屏两列四行，窄屏单列），弱化背景，让报文区成为视觉主体 */
+.audit-summary {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--n-border-color);
+  border-radius: var(--kc-modal-card-radius);
+  corner-shape: squircle;
+  background: color-mix(in srgb, var(--n-border-color) 14%, transparent);
 }
 
-.audit-params-section {
+.audit-summary-identity {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
-/* 只读 textarea：支持 Ctrl+A 全选、Ctrl+C 复制，仅选中当前块内容；颜色继承主题 */
-.audit-code {
-  display: block;
-  width: 100%;
+.audit-summary-user {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.audit-summary-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 24px;
   margin: 0;
-  padding: 0;
-  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
-  font-size: 12px;
-  line-height: 1.5;
-  white-space: pre;
-  resize: none;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--n-text-color, inherit);
-  cursor: text;
 }
 
+.audit-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.audit-fact dt {
+  flex: none;
+  width: 56px;
+  color: var(--n-text-color-3);
+  white-space: nowrap;
+}
+
+.audit-fact dd {
+  margin: 0;
+  min-width: 0;
+  color: var(--n-text-color-1);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+
+.audit-fact-message {
+  color: var(--n-text-color-2);
+}
+
+.audit-fact-path {
+  font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+  word-break: break-all;
+}
+
+.audit-fact-code.is-success {
+  color: var(--success-color);
+  font-weight: 600;
+}
+
+.audit-fact-code.is-error {
+  color: var(--error-color);
+  font-weight: 600;
+}
+
+/* 两页签内容区等高等宽：固定高度 + 双列网格，内容多少不再改变弹窗尺寸 */
+.audit-detail-tabs {
+  margin-top: 12px;
+}
+
+.audit-params-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  height: 300px;
+}
+
+@media (max-width: 720px) {
+  .audit-summary-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .audit-params-pair {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+}
 </style>
