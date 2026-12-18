@@ -383,12 +383,14 @@ defineExpose({ revealKey, revealDetail })
 
 <style scoped>
 .rpt-tree {
-  --rpt-tone-if: #18a058;
-  --rpt-tone-elif: #b45309;
-  --rpt-tone-else: #2080f0;
+  /* 分支 / 状态色调统一取自动化测试语义色板（见 styles/autotest-theme.scss） */
+  --rpt-tone-if: var(--autotest-tone-success);
+  --rpt-tone-elif: var(--autotest-tone-warning);
+  --rpt-tone-else: var(--autotest-tone-info);
+  --rpt-tone-unknown: var(--autotest-tone-unknown);
   --rpt-tone-loop: #5b8def;
   --rpt-tone-round: #7c5cff;
-  --rpt-tone-danger: #d03050;
+  --rpt-tone-danger: var(--autotest-tone-danger);
   --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
   display: flex;
   flex-direction: column;
@@ -398,12 +400,9 @@ defineExpose({ revealKey, revealDetail })
 }
 
 :global(html.dark) .rpt-tree {
-  --rpt-tone-if: #63e2b7;
-  --rpt-tone-elif: #f2c97d;
-  --rpt-tone-else: #70c0ff;
+  /* 状态色由语义色板的深色基色自动跟随，这里只保留非状态语义的循环/轮次色 */
   --rpt-tone-loop: #8ab4ff;
   --rpt-tone-round: #b49bff;
-  --rpt-tone-danger: #ff8a9b;
 }
 
 .rpt-tree-toolbar {
@@ -497,7 +496,7 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-row.is-condition.tone-unknown {
-  border-left-color: color-mix(in srgb, var(--n-text-color-3) 45%, transparent);
+  border-left-color: color-mix(in srgb, var(--rpt-tone-unknown) 45%, transparent);
 }
 
 .rpt-row.is-round {
@@ -581,7 +580,7 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-rail.rail-unknown::before {
-  background: color-mix(in srgb, var(--n-text-color-3) 35%, transparent);
+  background: color-mix(in srgb, var(--rpt-tone-unknown) 35%, transparent);
 }
 
 .rpt-twist {
@@ -683,22 +682,27 @@ defineExpose({ revealKey, revealDetail })
 .rpt-badge.tone-if {
   color: var(--rpt-tone-if);
   background: color-mix(in srgb, var(--rpt-tone-if) 12%, transparent);
-  border-color: color-mix(in srgb, var(--rpt-tone-if) 32%, transparent);
+  border-color: var(--autotest-tone-success-border);
 }
 
 .rpt-badge.tone-elif {
   color: var(--rpt-tone-elif);
   background: color-mix(in srgb, var(--rpt-tone-elif) 12%, transparent);
-  border-color: color-mix(in srgb, var(--rpt-tone-elif) 32%, transparent);
+  border-color: var(--autotest-tone-warning-border);
 }
 
 .rpt-badge.tone-else {
   color: var(--rpt-tone-else);
   background: color-mix(in srgb, var(--rpt-tone-else) 12%, transparent);
-  border-color: color-mix(in srgb, var(--rpt-tone-else) 32%, transparent);
+  border-color: var(--autotest-tone-info-border);
 }
 
-.rpt-badge.tone-unknown,
+.rpt-badge.tone-unknown {
+  color: var(--rpt-tone-unknown);
+  background: color-mix(in srgb, var(--rpt-tone-unknown) 10%, transparent);
+  border-color: var(--autotest-tone-unknown-border);
+}
+
 .rpt-badge.tone-dataset {
   color: var(--n-text-color-3);
   background: color-mix(in srgb, var(--n-text-color-3) 10%, transparent);
@@ -708,7 +712,7 @@ defineExpose({ revealKey, revealDetail })
 .rpt-badge.tone-danger {
   color: var(--rpt-tone-danger);
   background: color-mix(in srgb, var(--rpt-tone-danger) 12%, transparent);
-  border-color: color-mix(in srgb, var(--rpt-tone-danger) 30%, transparent);
+  border-color: var(--autotest-tone-danger-border);
 }
 
 .rpt-badge.tone-loop {
@@ -748,11 +752,11 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-state.is-success {
-  color: var(--rpt-tone-if);
+  color: var(--autotest-tone-success);
 }
 
 .rpt-state.is-failed {
-  color: var(--rpt-tone-danger);
+  color: var(--autotest-tone-danger);
 }
 
 .rpt-state.is-muted {

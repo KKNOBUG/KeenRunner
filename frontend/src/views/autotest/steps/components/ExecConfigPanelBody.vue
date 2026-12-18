@@ -482,11 +482,11 @@ if (!panel) {
 
 /* 行级缺失标红（Q15）：环境未选/当前环境未配置该逻辑标识时仍展示绑定配置名 */
 .exec-config-table-row.is-missing {
-  box-shadow: inset 3px 0 0 #d03050;
+  box-shadow: inset 3px 0 0 var(--autotest-tone-danger);
 }
 
 .exec-config-table-row.is-missing :deep(.n-input .n-input__input-el),
 .exec-config-table-row.is-missing :deep(.n-input .n-input__placeholder) {
-  color: #d03050;
+  color: var(--autotest-tone-danger);
 }
 </style>

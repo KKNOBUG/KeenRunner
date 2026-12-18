@@ -1476,7 +1476,7 @@ const columns = computed(() => {
   flex-shrink: 0;
   width: 16px;
   text-align: center;
-  color: #18a058;
+  color: #18A058;
   font-weight: bold;
 }
 

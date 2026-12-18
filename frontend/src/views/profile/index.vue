@@ -297,7 +297,7 @@ onMounted(() => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #18a058;
+  background: #18A058;
 }
 
 .identity-divider {
@@ -380,7 +380,7 @@ onMounted(() => {
 }
 
 .stat-icon-green {
-  color: #18a058;
+  color: #18A058;
   background: rgba(24, 160, 88, 0.12);
 }
 
@@ -437,7 +437,7 @@ onMounted(() => {
   pointer-events: none;
 }
 
-.stat-deco-green { color: #18a058; }
+.stat-deco-green { color: #18A058; }
 .stat-deco-blue { color: #2080f0; }
 .stat-deco-purple { color: #8b5cf6; }
 .stat-deco-cyan { color: #0891b2; }

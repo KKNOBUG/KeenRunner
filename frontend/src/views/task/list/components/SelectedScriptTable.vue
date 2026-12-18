@@ -459,7 +459,7 @@ const columns = computed(() => {
 }
 
 :deep(.execute-count-help:hover) {
-  color: #18a058;
+  color: #18A058;
 }
 
 :deep(.execute-count-cell) {
@@ -476,6 +476,6 @@ const columns = computed(() => {
 
 :deep(.execute-count-cell:hover) {
   background: rgba(24, 160, 88, 0.1);
-  color: #18a058;
+  color: #18A058;
 }
 </style>

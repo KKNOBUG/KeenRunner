@@ -342,7 +342,7 @@ function renderPassRateBar(ratioNum) {
         style: {
           height: '100%',
           width: `${passRatio}%`,
-          backgroundColor: '#18a058',
+          backgroundColor: '#18A058',
           transition: 'width 0.3s ease',
           minWidth: '1px',
         },

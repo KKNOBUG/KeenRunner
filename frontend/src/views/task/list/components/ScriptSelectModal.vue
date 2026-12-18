@@ -543,7 +543,7 @@ defineExpose({ collapse })
 .tag-checkbox {
   flex-shrink: 0;
   width: 16px;
-  color: #18a058;
+  color: #18A058;
   font-weight: bold;
 }
 

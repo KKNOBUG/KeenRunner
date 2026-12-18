@@ -118,19 +118,40 @@
 }
 
 /*
- * 条件分支徽章 / 色条（左侧步骤树与右侧编辑器共用，避免视觉不一致）
- * IF=#18a058  ELIF=#b45309  ELSE=#2080f0；与报告明细树的分支色调保持一致
+ * ========== 自动化测试语义色板（单一色源，主题抽离只需改本区块） ==========
+ * success { color: #18A058; border-color: rgba(24,160,88,.28); }
+ * warning { color: #F0A020; border-color: rgba(240,160,32,.3); }
+ * danger  { color: #D03050; border-color: rgba(208,48,80,.28); }
+ * info    { color: #2080F0; border-color: rgba(32,128,240,.28); }
+ * unknown { color: #9CA3AF; border-color: rgba(156,163,175,.28); }
+ * 条件分支映射：IF=success、ELIF=warning、ELSE=info、未知分支=unknown。
+ * border 令牌按基色 + 设计给定透明度派生；深色主题只需替换需要提亮的基色，border 会跟随。
  */
 :root {
-  --branch-color-if: #18a058;
-  --branch-color-elif: #b45309;
-  --branch-color-else: #2080f0;
+  --autotest-tone-success: #18A058;
+  --autotest-tone-success-border: color-mix(in srgb, var(--autotest-tone-success) 28%, transparent);
+  --autotest-tone-warning: #F0A020;
+  --autotest-tone-warning-border: color-mix(in srgb, var(--autotest-tone-warning) 30%, transparent);
+  --autotest-tone-danger: #D03050;
+  --autotest-tone-danger-border: color-mix(in srgb, var(--autotest-tone-danger) 28%, transparent);
+  --autotest-tone-info: #2080F0;
+  --autotest-tone-info-border: color-mix(in srgb, var(--autotest-tone-info) 28%, transparent);
+  --autotest-tone-unknown: #9CA3AF;
+  --autotest-tone-unknown-border: color-mix(in srgb, var(--autotest-tone-unknown) 28%, transparent);
 }
 
 html.dark {
-  --branch-color-if: #63e2b7;
-  --branch-color-elif: #f2c97d;
-  --branch-color-else: #70c0ff;
+  --autotest-tone-success: #63E2B7;
+  --autotest-tone-warning: #F2C97D;
+  --autotest-tone-danger: #FF8A9B;
+  --autotest-tone-info: #70C0FF;
+}
+
+/* 条件分支语义 → 色板映射（步骤树、条件编辑器、报告明细共用） */
+:root {
+  --branch-color-if: var(--autotest-tone-success);
+  --branch-color-elif: var(--autotest-tone-warning);
+  --branch-color-else: var(--autotest-tone-info);
 }
 
 /* 徽章：色调文字 + 同色淡底描边（不再用三色实心块，避免在 350px 窄面板里压过步骤名称） */
@@ -149,21 +170,21 @@ html.dark {
 }
 
 .branch-tag.tag-if {
-  color: var(--branch-color-if);
-  background: color-mix(in srgb, var(--branch-color-if) 12%, transparent);
-  border-color: color-mix(in srgb, var(--branch-color-if) 32%, transparent);
+  color: var(--autotest-tone-success);
+  background: color-mix(in srgb, var(--autotest-tone-success) 12%, transparent);
+  border-color: var(--autotest-tone-success-border);
 }
 
 .branch-tag.tag-elif {
-  color: var(--branch-color-elif);
-  background: color-mix(in srgb, var(--branch-color-elif) 12%, transparent);
-  border-color: color-mix(in srgb, var(--branch-color-elif) 32%, transparent);
+  color: var(--autotest-tone-warning);
+  background: color-mix(in srgb, var(--autotest-tone-warning) 12%, transparent);
+  border-color: var(--autotest-tone-warning-border);
 }
 
 .branch-tag.tag-else {
-  color: var(--branch-color-else);
-  background: color-mix(in srgb, var(--branch-color-else) 12%, transparent);
-  border-color: color-mix(in srgb, var(--branch-color-else) 32%, transparent);
+  color: var(--autotest-tone-info);
+  background: color-mix(in srgb, var(--autotest-tone-info) 12%, transparent);
+  border-color: var(--autotest-tone-info-border);
 }
 
 /* ========== 步骤图标着色（单一色源） ==========

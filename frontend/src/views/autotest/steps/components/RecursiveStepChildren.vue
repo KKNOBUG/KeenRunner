@@ -360,7 +360,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 /* 分支区块：左侧分支色条 + 极浅底色，圈定「同一分支下的步骤」；
    不再使用虚线框，多层嵌套时不会出现盒子套盒子 */
 .branch-group {
-  --branch-tone: var(--n-text-color-3);
+  --branch-tone: var(--autotest-tone-unknown);
   /* 左侧对齐子级轨道（10px），右侧不再内缩，与步骤行共用同一条内容边 */
   margin: 3px 0 4px 10px;
   border-left: 2px solid var(--branch-tone);

@@ -1500,12 +1500,15 @@ const getMethodTagType = (method) => {
 
 <style scoped>
 .rpt-workbench {
-  --rpt-tone-if: #18a058;
-  --rpt-tone-elif: #b45309;
-  --rpt-tone-else: #2080f0;
+  /* 分支 / 状态色调统一取自动化测试语义色板（见 styles/autotest-theme.scss） */
+  --rpt-tone-if: var(--autotest-tone-success);
+  --rpt-tone-elif: var(--autotest-tone-warning);
+  --rpt-tone-else: var(--autotest-tone-info);
+  --rpt-tone-unknown: var(--autotest-tone-unknown);
   --rpt-tone-round: #7c5cff;
-  --rpt-tone-danger: #d03050;
-  --rpt-hero-text: #fff;
+  --rpt-tone-danger: var(--autotest-tone-danger);
+  /* 实心底色徽标统一用深色字：warning #F0A020 等中明度底色上白字对比不足 */
+  --rpt-hero-text: #1B1B1B;
   --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
   display: flex;
   height: 100%;
@@ -1515,12 +1518,8 @@ const getMethodTagType = (method) => {
 }
 
 :global(html.dark) .rpt-workbench {
-  --rpt-tone-if: #63e2b7;
-  --rpt-tone-elif: #f2c97d;
-  --rpt-tone-else: #70c0ff;
+  /* 状态色由语义色板的深色基色自动跟随，这里只保留非状态语义的轮次色 */
   --rpt-tone-round: #b49bff;
-  --rpt-tone-danger: #ff8a9b;
-  --rpt-hero-text: #1b1b1b;
 }
 
 .rpt-drawer-head {
@@ -1562,23 +1561,15 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-drawer-result.is-success {
-  color: #18a058;
+  color: var(--autotest-tone-success);
 }
 
 .rpt-drawer-result.is-failed {
-  color: #d03050;
+  color: var(--autotest-tone-danger);
 }
 
 .rpt-drawer-result.is-muted {
   color: var(--n-text-color-3);
-}
-
-:global(html.dark) .rpt-drawer-result.is-success {
-  color: #63e2b7;
-}
-
-:global(html.dark) .rpt-drawer-result.is-failed {
-  color: #ff8a9b;
 }
 
 .rpt-drawer-actions {
@@ -1755,25 +1746,25 @@ const getMethodTagType = (method) => {
 .rpt-inline-chip.tone-if {
   color: var(--rpt-tone-if);
   background: color-mix(in srgb, var(--rpt-tone-if) 12%, transparent);
-  border-color: color-mix(in srgb, var(--rpt-tone-if) 30%, transparent);
+  border-color: var(--autotest-tone-success-border);
 }
 
 .rpt-inline-chip.tone-elif {
   color: var(--rpt-tone-elif);
   background: color-mix(in srgb, var(--rpt-tone-elif) 12%, transparent);
-  border-color: color-mix(in srgb, var(--rpt-tone-elif) 30%, transparent);
+  border-color: var(--autotest-tone-warning-border);
 }
 
 .rpt-inline-chip.tone-else {
   color: var(--rpt-tone-else);
   background: color-mix(in srgb, var(--rpt-tone-else) 12%, transparent);
-  border-color: color-mix(in srgb, var(--rpt-tone-else) 30%, transparent);
+  border-color: var(--autotest-tone-info-border);
 }
 
 .rpt-inline-chip.tone-unknown {
-  color: var(--n-text-color-3);
-  background: color-mix(in srgb, var(--n-text-color-3) 10%, transparent);
-  border-color: color-mix(in srgb, var(--n-text-color-3) 24%, transparent);
+  color: var(--rpt-tone-unknown);
+  background: color-mix(in srgb, var(--rpt-tone-unknown) 10%, transparent);
+  border-color: var(--autotest-tone-unknown-border);
 }
 
 .rpt-inline-desc {
@@ -1817,7 +1808,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-round-item.is-failed {
-  background: color-mix(in srgb, var(--rpt-tone-danger) 7%, var(--n-color-embedded));
+  background: color-mix(in srgb, var(--autotest-tone-danger) 7%, var(--n-color-embedded));
 }
 
 .rpt-round-no {
@@ -1831,11 +1822,11 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-round-state.is-success {
-  color: var(--rpt-tone-if);
+  color: var(--autotest-tone-success);
 }
 
 .rpt-round-state.is-failed {
-  color: var(--rpt-tone-danger);
+  color: var(--autotest-tone-danger);
 }
 
 .rpt-round-meta {
@@ -1881,7 +1872,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-branch-hero.tone-unknown {
-  border-left-color: var(--n-text-color-3);
+  border-left-color: var(--rpt-tone-unknown);
 }
 
 .rpt-branch-hero-chip {
@@ -1971,9 +1962,9 @@ const getMethodTagType = (method) => {
 }
 
 /* 普通日志 pre.log-item 与错误日志 .autotest-error-log-pre 样式均由全局 autotest-theme.scss 提供，与 http_controller 执行日志一致；
-   错误日志字体固定红色（此处取不到主题的 --n-color-error 变量，需本地显式声明） */
+   错误日志字体使用语义 danger 色（随语义色板深浅色切换） */
 .autotest-error-log-pre {
-  color: #d03050;
+  color: var(--autotest-tone-danger);
 }
 
 @media (max-width: 1180px) {
