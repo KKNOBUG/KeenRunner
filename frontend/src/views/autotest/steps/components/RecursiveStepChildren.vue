@@ -105,7 +105,7 @@
                         :style="{ marginLeft: (item.depth * 20) + 'px' }"
                         @click.stop="handleSelect([getQuoteInnerKey(child.id, idx)])"
                     >
-                      <span class="step-name">
+                      <span class="step-name" :title="item.step.name || '步骤'">
                         <span class="step-twist is-placeholder" aria-hidden="true"></span>
                         <TheIcon
                             :icon="getStepIcon(item.step.type)"
@@ -216,7 +216,7 @@
                     :style="{ marginLeft: (item.depth * 20) + 'px' }"
                     @click.stop="handleSelect([getQuoteInnerKey(child.id, idx)])"
                 >
-                  <span class="step-name">
+                  <span class="step-name" :title="item.step.name || '步骤'">
                     <span class="step-twist is-placeholder" aria-hidden="true"></span>
                     <TheIcon
                         :icon="getStepIcon(item.step.type)"
@@ -361,7 +361,8 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
    不再使用虚线框，多层嵌套时不会出现盒子套盒子 */
 .branch-group {
   --branch-tone: var(--n-text-color-3);
-  margin: 3px 4px 4px 10px;
+  /* 左侧对齐子级轨道（10px），右侧不再内缩，与步骤行共用同一条内容边 */
+  margin: 3px 0 4px 10px;
   border-left: 2px solid var(--branch-tone);
   border-radius: 0 6px 6px 0;
   background: color-mix(in srgb, var(--branch-tone) 5%, transparent);
@@ -439,7 +440,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 }
 
 .branch-group-body {
-  padding: 0 4px 3px 0;
+  padding: 0 0 3px;
 }
 
 /* 分支内的直接子步骤：分支框线(10px)+2px 边框已占 12px，此处再补 8px，
@@ -450,5 +451,9 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 
 .branch-group-body > .step-add-btn {
   padding-left: 8px;
+}
+
+.branch-group-body > .step-drop-zone {
+  margin-left: 8px;
 }
 </style>

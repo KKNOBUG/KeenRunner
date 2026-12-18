@@ -149,7 +149,7 @@
                             :style="{ marginLeft: (item.depth * 20) + 'px' }"
                             @click.stop="handleSelect([getQuoteInnerKey(step.id, idx)])"
                         >
-                          <span class="step-name">
+                          <span class="step-name" :title="item.step.name || '步骤'">
                             <span class="step-twist is-placeholder" aria-hidden="true"></span>
                             <TheIcon
                                 :icon="getStepIcon(item.step.type)"
@@ -461,6 +461,8 @@ const {
 const layoutVersion = ref(0)
 watch([leftPanelCollapsed, leftPanelWidth], () => {
   layoutVersion.value++
+  // 名称可见字数取决于当前树宽，面板变化后需按新宽度重算，避免沿用旧宽度下的截断结果
+  if (!leftPanelCollapsed.value) scheduleStepDisplayNameUpdate()
 })
 
 const {
@@ -2381,53 +2383,88 @@ const getStepNumber = (stepId) => {
   return stepNumberMap.value.get(stepId) || 0
 }
 
-// 存储每个步骤的显示名称（用于中间省略）
+// ==================== 步骤名称宽度自适应省略 ====================
+// 存储每个步骤按当前面板宽度计算出的显示名称（尾部省略）
 const stepDisplayNames = ref(new Map())
 
-// 计算文本中间省略（保留开头和结尾）
-const truncateTextMiddle = (text, maxChars = 20) => {
-  if (!text || text.length <= maxChars) return text
-  // 计算开头和结尾的长度（为省略号留出空间）
-  const halfLen = Math.floor((maxChars - 3) / 2)
-  const start = text.substring(0, halfLen)
-  const end = text.substring(text.length - halfLen)
-  return `${start}...${end}`
+/** 行内固定占宽估算（px）：卡片边框 2 + 树容器左右留白 10 + 行左右留白 10 + 箭头 16 + 图标 16 + 两处 6px 间距 12 + 文本右内边距 2 */
+const STEP_NAME_FIXED_WIDTH = 68
+/** 宽度安全余量（px）：吸收滚动条槽与字体测量的细微差异 */
+const STEP_NAME_SAFETY_WIDTH = 4
+/** 折叠态“N 步”胶囊占宽（px）：胶囊 + 间距 */
+const STEP_COLLAPSED_HINT_WIDTH = 42
+/** 每层缩进（px）：与 `.step-item-child` 的 padding-left 保持一致 */
+const STEP_TREE_INDENT_WIDTH = 20
+
+let stepNameMeasureCtx = null
+
+/** 用 canvas 按真实字体测量文本宽度，避免按字符数估算导致中英文混排偏差 */
+const measureStepNameWidth = (text, font) => {
+  if (!stepNameMeasureCtx && typeof document !== 'undefined') {
+    stepNameMeasureCtx = document.createElement('canvas').getContext('2d')
+  }
+  if (!stepNameMeasureCtx) return String(text).length * 13
+  stepNameMeasureCtx.font = font
+  return stepNameMeasureCtx.measureText(text).width
 }
 
-// 获取步骤显示名称（中间省略）
-const getStepDisplayName = (name, stepId) => {
-  if (!name) return ''
-  // 如果已经计算过，返回计算后的名称
-  if (stepDisplayNames.value.has(stepId)) {
-    return stepDisplayNames.value.get(stepId)
-  }
-  // 如果还没有计算过，先进行简单处理
-  const maxDisplayLength = 22
-  if (name.length > maxDisplayLength) {
-    return truncateTextMiddle(name, maxDisplayLength)
-  }
-  return name
+/** 读取步骤名称的实际字体（随主题字号变化），取不到时回落到设计基准 */
+const resolveStepNameFont = () => {
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return '400 13px sans-serif'
+  const el = document.querySelector('.step-tree-container .step-name-text')
+  return (el && getComputedStyle(el).font) || '400 13px sans-serif'
 }
 
-// 更新步骤显示名称（根据容器宽度动态计算）
+/** 折叠态的“N 步”胶囊会挤占名称宽度，预先扣除 */
+const hasCollapsedStepHint = (step) => {
+  if (isQuoteStepType(step.type)) {
+    return (quoteStepsMap.value[step.id] || []).length > 0 && quoteExpandStates.value.get(step.id) === false
+  }
+  return !!(step.children && step.children.length) && stepExpandStates.value.get(step.id) === false
+}
+
+/** 当前层级名称可用宽度 = 面板宽 - 行内固定占宽 - 折叠胶囊 - 层级缩进 */
+const resolveStepNameMaxWidth = (step, depth) => {
+  const collapsedHint = hasCollapsedStepHint(step) ? STEP_COLLAPSED_HINT_WIDTH : 0
+  const width = leftPanelWidth.value - STEP_NAME_FIXED_WIDTH - STEP_NAME_SAFETY_WIDTH - collapsedHint - depth * STEP_TREE_INDENT_WIDTH
+  return Math.max(20, width)
+}
+
+/** 按真实像素宽度截断名称，尾部统一使用单字符省略号 */
+const truncateStepNameToWidth = (text, maxWidth, font) => {
+  if (!text) return ''
+  if (measureStepNameWidth(text, font) <= maxWidth) return text
+  const ellipsis = '…'
+  const limit = maxWidth - measureStepNameWidth(ellipsis, font)
+  if (limit <= 0) return ellipsis
+  const chars = Array.from(text)
+  let low = 0
+  let high = chars.length
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2)
+    if (measureStepNameWidth(chars.slice(0, mid).join(''), font) <= limit) {
+      low = mid
+    } else {
+      high = mid - 1
+    }
+  }
+  return low > 0 ? `${chars.slice(0, low).join('')}${ellipsis}` : ellipsis
+}
+
+/** 获取步骤显示名称：已按面板宽度算好则用结果，否则回落到全名由 CSS 省略号兜底 */
+const getStepDisplayName = (name, stepId) => stepDisplayNames.value.get(stepId) ?? (name || '')
+
+// 更新步骤显示名称（按当前步骤树宽度与层级计算可显示字数，尾部省略）
 const updateStepDisplayNames = () => {
   nextTick(() => {
     const nameMap = new Map()
-    // 考虑到操作按钮的宽度（步骤编号 + 复制 + 删除按钮），设置合理的文本长度限制
-    // 操作按钮大约需要 80-100px，文本区域大约可以显示 20-25 个字符
-    const maxDisplayLength = 22
+    const font = resolveStepNameFont()
 
-    const updateNames = (list) => {
+    const updateNames = (list, depth = 0) => {
       for (const step of list) {
-        const stepName = step.name || ''
-        // 根据步骤名称长度决定是否需要中间省略
-        if (stepName.length > maxDisplayLength) {
-          nameMap.set(step.id, truncateTextMiddle(stepName, maxDisplayLength))
-        } else {
-          nameMap.set(step.id, stepName)
-        }
+        nameMap.set(step.id, truncateStepNameToWidth(step.name || '', resolveStepNameMaxWidth(step, depth), font))
         if (step.children && step.children.length) {
-          updateNames(step.children)
+          updateNames(step.children, depth + 1)
         }
       }
     }
@@ -2438,6 +2475,18 @@ const updateStepDisplayNames = () => {
 
 // 监听 steps 变化：防抖刷新左侧树展示名（避免条件分支等编辑器逐字 emit 时整树重算导致输入卡顿）
 let stepTreeLayoutTimer = null
+
+/** 防抖重算名称宽度：面板拖宽、折叠恢复与步骤变化共用一个计时器 */
+function scheduleStepDisplayNameUpdate() {
+  if (stepTreeLayoutTimer) {
+    clearTimeout(stepTreeLayoutTimer)
+  }
+  stepTreeLayoutTimer = setTimeout(() => {
+    updateStepDisplayNames()
+    stepTreeLayoutTimer = null
+  }, 80)
+}
+
 watch(() => steps.value, () => {
   if (stepTreeLayoutTimer) {
     clearTimeout(stepTreeLayoutTimer)
@@ -2708,8 +2757,11 @@ provide('stepTreeContext', {
 }
 
 /* 步骤卡片 header：固定不滚动 */
-.step-card :deep(.n-card__header) {
+.step-card :deep(.n-card-header) {
   flex-shrink: 0;
+  /* 标题与树内容共用同一条 10px 内容线（容器 5px + 行内 5px），避免头部比步骤行更靠右 */
+  padding-left: 10px;
+  padding-right: 10px;
 }
 
 /* 步骤卡片内容区域：可滚动 */
@@ -2743,14 +2795,14 @@ provide('stepTreeContext', {
 }
 
 .step-tree-container {
-  padding: 2px 6px 10px;
+  padding: 2px 5px 10px;
 }
 
 .step-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 4px;
+  padding: 0;
   flex-shrink: 0; /* 防止 header 被压缩 */
 }
 
@@ -2862,7 +2914,8 @@ provide('stepTreeContext', {
 /* 拖放目标区：虚线槽位，悬停到可放置状态时转主题色 */
 :deep(.step-drop-zone) {
   min-height: 28px;
-  margin: 3px 4px;
+  /* 左对齐到同级子步骤行（20px），右侧与行内容同一条 5px 内容边 */
+  margin: 3px 0 3px 20px;
   border: 1px dashed var(--n-border-color);
   border-radius: 6px;
   display: flex;
@@ -2907,7 +2960,7 @@ provide('stepTreeContext', {
   font-size: 13px;
   font-weight: 400;
   color: inherit;
-  padding: 3px 6px 3px 4px;
+  padding: 3px 5px;
   border-radius: 6px;
   box-sizing: border-box;
   position: relative;
@@ -3021,8 +3074,10 @@ provide('stepTreeContext', {
 
 /* 引用步骤内容区：只读的公共用例内容，用主题色淡底 + 标题说明与可编辑步骤区分 */
 :deep(.quote-inner-steps) {
-  margin: 1px 4px 4px 10px;
-  padding: 2px 6px 4px;
+  /* 面板左沿对齐子级轨道（10px），内部再留 10px 使只读步骤与同级子步骤行同一条 20px 网格；
+     右侧与步骤行同一条内容边，面板底色因此在左侧形成 10px 归属槽 */
+  margin: 1px 0 4px 10px;
+  padding: 2px 0 4px 10px;
   border-radius: 6px;
   background-color: color-mix(in srgb, var(--primary-color, #F4511E) 5%, var(--n-color-embedded));
 }

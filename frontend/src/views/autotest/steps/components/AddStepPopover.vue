@@ -126,33 +126,33 @@ const menuSections = computed(() => {
       label: '基础步骤',
       items: [
         buildItem('user_variables', {
-          desc: '创建全局变量，支持调用内置函数，供后续步骤引用',
+          desc: '创建全局变量，支持调用内置函数',
           disabled: onlyHttpTcp,
         }),
-        buildItem('http', {
-          desc: '发送 HTTP/HTTPS 协议请求，验证或提取响应数据',
-        }),
         buildItem('tcp', {
-          desc: '发送 TCP 协议请，验证或提取响应数据',
+          desc: '发送 TCP 协议请求，验证或提取数据',
+        }),
+        buildItem('http', {
+          desc: '发送 HTTP 协议请求，验证或提取数据',
         }),
         buildItem('code', {
           desc: '运行自定义的Python脚本，实现复杂的逻辑扩展',
           disabled: onlyHttpTcp,
         }),
         buildItem('database', {
-          desc: '执行 SQL 语句，验证数据状态与完整性',
+          desc: '执行 SQL 语句，验证数据的状态与完整性',
           disabled: onlyHttpTcp,
         }),
         buildItem('redis', {
-          desc: '执行Redis命令操作以验证数据完整性',
+          desc: '执行 Redis 命令，验证数据的状态与完整性',
           disabled: onlyHttpTcp,
         }),
         buildItem('assert', {
-          desc: '对变量池或响应数据进行断言校验，比较符与 HTTP 断言一致',
+          desc: '对变量池或响应数据进行断言校验',
           disabled: onlyHttpTcp,
         }),
         buildItem('extract', {
-          desc: '从变量池提取数据写入会话变量，供后续步骤以占位符引用',
+          desc: '从变量池提取数据写入会话变量',
           disabled: onlyHttpTcp,
         }),
       ],
@@ -162,15 +162,15 @@ const menuSections = computed(() => {
       label: '复用步骤',
       items: [
         buildItem('quote_public_script', {
-          desc: '引用公共脚本，复用已编写完成的测试脚本',
+          desc: '复用经过调试的公共脚本',
           disabled: isPublic,
         }),
         buildItem('quote_public_api', {
-          desc: '引用公共接口，复用已编写完成的接口用例',
+          desc: '复用经过调试的公共接口',
           disabled: isPublic,
         }),
         buildItem('copy_steps', {
-          desc: '复制指定脚本，快速复用并创建自定义逻辑',
+          desc: '复制经过调试的接口或脚本',
           disabled: onlyHttpTcp,
         }),
       ],
