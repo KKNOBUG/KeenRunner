@@ -181,6 +181,7 @@ export const useAppStore = defineStore('app', {
           if (safe !== null) this[key] = safe
         }
       }
+      this.normalizeLayoutPreferences()
       this.applyThemeMode()
       this.applyReduceMotion()
       this.applyGrayscale()
@@ -244,6 +245,13 @@ export const useAppStore = defineStore('app', {
       const patch = { layoutMode: mode }
       if (mode === 'horizontal' && !this.showHeader) patch.showHeader = true
       this.setPreferences(patch)
+    },
+    /**
+     * 纠正互相矛盾的布局组合：水平布局的主导航在顶栏内，
+     * 若把顶栏也隐藏，用户将失去唯一导航入口（只剩页签与悬浮球），这里强制恢复顶栏。
+     */
+    normalizeLayoutPreferences() {
+      if (this.layoutMode === 'horizontal' && !this.showHeader) this.showHeader = true
     },
     /** 依据当前主题模式把 isDark 同步到 html.dark（useDark 负责类名与存储） */
     applyThemeMode() {
@@ -357,6 +365,7 @@ export const useAppStore = defineStore('app', {
         this[key] = safe
         if (key === 'themeMode') touchedTheme = true
       }
+      this.normalizeLayoutPreferences()
       this.persistPreferences()
       if (touchedTheme) this.applyThemeMode()
       this.applyReduceMotion()
