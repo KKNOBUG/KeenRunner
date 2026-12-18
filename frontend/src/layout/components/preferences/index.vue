@@ -14,7 +14,7 @@
       <template #header>
         <div class="pref-head">
           <span class="pref-head__title">偏好设置</span>
-          <span class="pref-head__hint">实时生效 · 仅保存在本机</span>
+          <span class="pref-head__hint">实时生效</span>
         </div>
       </template>
 
@@ -38,7 +38,7 @@
         <div class="pref-body overlay-scroll">
           <!-- ==================== 外观 ==================== -->
           <template v-if="activeTab === 'appearance'">
-            <PrefSection title="主题模式" desc="深色模式使用深灰底与柔化文字，避免纯黑底上的发光感。">
+            <PrefSection title="主题模式">
               <div class="mode-grid" role="radiogroup" aria-label="主题模式">
                 <button
                     v-for="mode in THEME_MODE_OPTIONS"
@@ -48,21 +48,18 @@
                     :class="{ 'is-active': appStore.themeMode === mode.key }"
                     role="radio"
                     :aria-checked="appStore.themeMode === mode.key"
+                    :title="mode.label"
                     @click="appStore.setThemeMode(mode.key)"
                 >
-                  <span class="mode-preview" :class="`is-${mode.key}`" aria-hidden="true">
-                    <i class="mode-preview__bar" />
-                    <i class="mode-preview__block" />
+                  <span class="mode-card__box">
+                    <TheIcon :icon="mode.icon" :size="20" />
                   </span>
-                  <span class="mode-card__label">
-                    <TheIcon :icon="mode.icon" :size="13" />
-                    {{ mode.label }}
-                  </span>
+                  <span class="mode-card__label">{{ mode.label }}</span>
                 </button>
               </div>
             </PrefSection>
 
-            <PrefSection title="主题色" desc="同步到按钮、选中态、链接与图表强调色；深色下自动提亮，保持可读。">
+            <PrefSection title="主题色" desc="同步到按钮、选中态与图表。">
               <div class="swatch-grid" role="radiogroup" aria-label="主题色">
                 <button
                     v-for="preset in visibleBrandPresets"
@@ -76,9 +73,7 @@
                     :aria-checked="isPresetActive(preset)"
                     @click="appStore.setPrimaryColor(preset.color)"
                 >
-                  <span class="swatch__dot">
-                    <TheIcon v-if="isPresetActive(preset)" icon="mdi:check-bold" :size="13" />
-                  </span>
+                  <span class="swatch__dot" />
                   <span class="swatch__label">{{ preset.label }}</span>
                 </button>
               </div>
@@ -93,7 +88,7 @@
               </button>
             </PrefSection>
 
-            <PrefSection title="无障碍" desc="面向色觉障碍与视疲劳用户的显示优化，开关即时生效。">
+            <PrefSection title="无障碍" desc="为色觉障碍与视疲劳提供显示优化。">
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">灰色模式</span>
@@ -121,7 +116,7 @@
 
           <!-- ==================== 布局 ==================== -->
           <template v-else-if="activeTab === 'layout'">
-            <PrefSection title="布局模式" desc="布局切换会即时重排导航与内容区，不影响已打开的页签与页面状态。">
+            <PrefSection title="布局模式" desc="切换后即时重排导航与内容区。">
               <div class="layout-list" role="radiogroup" aria-label="布局模式">
                 <button
                     v-for="preset in LAYOUT_PRESETS"
@@ -151,7 +146,7 @@
             </PrefSection>
 
             <!-- ---------- 顶栏 ---------- -->
-            <PrefSection title="顶栏" desc="承载面包屑与右侧工具区；水平布局下同时承载主导航。">
+            <PrefSection title="顶栏" desc="面包屑与工具区所在；水平布局下兼作主导航。">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -168,14 +163,12 @@
                 <div class="pref-row">
                   <div class="pref-row__main">
                     <span class="pref-row__title">固定顶栏</span>
-                    <span class="pref-row__desc">内容滚动时顶栏常驻，长页面不必回顶</span>
+                    <span class="pref-row__desc">内容区独立滚动，顶栏始终常驻，无需切换</span>
                   </div>
-                  <n-switch
-                      :value="appStore.fixedHeader"
-                      size="small"
-                      :disabled="!appStore.showHeader"
-                      @update:value="(value) => appStore.setPreferences({ fixedHeader: value })"
-                  />
+                  <span class="pref-note">
+                    <TheIcon icon="mdi:check-circle-outline" :size="13" />
+                    常驻
+                  </span>
                 </div>
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -223,7 +216,7 @@
             </PrefSection>
 
             <!-- ---------- 侧边栏 ---------- -->
-            <PrefSection title="侧边栏" desc="主导航区域；自定义深色底时请同时调整字体色，保证对比度。">
+            <PrefSection title="侧边栏" desc="自定义深色底时请同时调整字体色，保证对比度。">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -334,7 +327,7 @@
             </PrefSection>
 
             <!-- ---------- 面包屑导航栏 ---------- -->
-            <PrefSection title="面包屑导航栏" desc="展示当前页面所在层级，可直达上级；层级过深时建议关闭图标腾出空间。">
+            <PrefSection title="面包屑导航栏" desc="展示当前页面层级，可直达上级。">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -380,7 +373,7 @@
             </PrefSection>
 
             <!-- ---------- 标签栏 ---------- -->
-            <PrefSection title="标签栏" desc="多页签快速切换；页签过多时可开启拖拽调序，把常用页移到顺手的位置。">
+            <PrefSection title="标签栏" desc="多页签切换；页签较多时可开启拖拽调序。">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -437,7 +430,7 @@
             </PrefSection>
 
             <!-- ---------- 底栏 ---------- -->
-            <PrefSection title="底栏" desc="版权与运行环境等收口信息；数据密集型页面可关闭以换取更多垂直空间。">
+            <PrefSection title="底栏" desc="版权与环境信息；数据密集页可关闭以换取空间。">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -498,11 +491,10 @@
 
           <!-- ==================== 通用 ==================== -->
           <template v-else-if="activeTab === 'general'">
-            <PrefSection title="水印" desc="在内容区平铺轻量文字水印，用于内部系统的页面级防泄露标记。">
+            <PrefSection title="水印" desc="内容区平铺文字水印，用于页面级防泄露标记。">
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">页面水印</span>
-                  <span class="pref-row__desc">{{ watermarkHint }}</span>
                 </div>
                 <n-switch
                     :value="appStore.watermarkEnabled"
@@ -520,13 +512,27 @@
                   :disabled="!appStore.watermarkEnabled"
                   @update:value="(value) => appStore.setPreferences({ watermarkText: value })"
               />
+              <div class="pref-row pref-row--slider">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">字号</span>
+                  <span class="pref-row__desc">{{ appStore.watermarkFontSize }}px</span>
+                </div>
+                <n-slider
+                    class="pref-slider"
+                    :value="appStore.watermarkFontSize"
+                    :min="10"
+                    :max="24"
+                    :step="1"
+                    :disabled="!appStore.watermarkEnabled"
+                    @update:value="(value) => appStore.setPreferences({ watermarkFontSize: value })"
+                />
+              </div>
             </PrefSection>
 
-            <PrefSection title="悬浮助手" desc="右下角常驻快捷入口，顶部栏或侧边栏隐藏时也能找回设置。">
+            <PrefSection title="悬浮助手" desc="常驻右下角的快捷入口，顶栏隐藏时也能找回设置。">
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">显示悬浮助手</span>
-                  <span class="pref-row__desc">提供偏好设置、主题切换、侧栏折叠与页面刷新</span>
                 </div>
                 <n-switch
                     :value="appStore.floatingAssistant"
@@ -536,19 +542,15 @@
               </div>
             </PrefSection>
 
-            <PrefSection title="账号同步" desc="登录后偏好自动保存到账号，换设备或浏览器登录即恢复；未登录时仅保存在本机。">
+            <PrefSection title="账号同步" desc="偏好自动保存到账号，换设备登录即恢复。">
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">保存状态</span>
-                  <span class="pref-row__desc">{{ syncHint }}</span>
+                  <span v-if="syncNeedsHint" class="pref-row__desc">{{ syncHint }}</span>
                 </div>
                 <span class="sync-state" :class="`state-${appStore.preferenceSyncState}`">
                   {{ syncStateLabel }}
                 </span>
-              </div>
-              <div class="storage-line">
-                <span class="storage-line__label">本机存储键</span>
-                <code class="storage-line__value">{{ PREFERENCES_STORAGE_KEY }}</code>
               </div>
             </PrefSection>
           </template>
@@ -562,7 +564,7 @@
                 </span>
                 <div class="about-brand__body">
                   <span class="about-brand__name">{{ appTitle }}</span>
-                  <span class="about-brand__desc">企业级测试管理平台 · 前端偏好设置</span>
+                  
                 </div>
               </div>
               <dl class="about-list">
@@ -581,19 +583,7 @@
                   <dt>布局模式</dt>
                   <dd>{{ currentLayoutLabel }}</dd>
                 </div>
-                <div class="about-row">
-                  <dt>偏好存储</dt>
-                  <dd>浏览器本地</dd>
-                </div>
               </dl>
-            </PrefSection>
-            <PrefSection title="设计说明" desc="界面遵循同一套视觉约束，保证多主题、多布局下依然稳定。">
-              <ul class="about-notes">
-                <li>深色模式以「越靠前的表面越亮」区分层级，避免纯黑底上的高对比发光。</li>
-                <li>数值与时间统一等宽数字，变化时不产生横向跳动。</li>
-                <li>弹层均带半透明遮罩，支持关闭按钮、Esc 与点击遮罩关闭。</li>
-                <li>卡片以柔和阴影替代硬描边，切换底色时自然融入背景。</li>
-              </ul>
             </PrefSection>
           </template>
         </div>
@@ -601,7 +591,6 @@
         <footer class="pref-foot">
           <n-button quaternary size="small" @click="handleReset">恢复默认</n-button>
           <div class="pref-foot__right">
-            <span class="pref-foot__hint">{{ footerHint }}</span>
             <n-button
                 type="primary"
                 size="small"
@@ -625,7 +614,6 @@ import {
   BRAND_PRESETS,
   BREADCRUMB_SEPARATORS,
   LAYOUT_PRESETS,
-  PREFERENCES_STORAGE_KEY,
   TAGS_STYLE_OPTIONS,
   THEME_MODE_OPTIONS,
 } from '~/settings/appearance'
@@ -636,12 +624,6 @@ defineOptions({ name: 'PreferencesDrawer' })
 const appStore = useAppStore()
 const saving = ref(false)
 
-/** 底部提示：明确“关闭抽屉即保存”，并区分同步失败/未登录两种情况 */
-const footerHint = computed(() => {
-    if (appStore.preferenceSyncState === 'offline') return '上次保存失败，下次关闭时会重试'
-    if (!appStore.hasUnsavedPreferenceChanges) return '改动将在关闭后保存到账号'
-    return '关闭后自动保存到账号'
-})
 const appTitle = import.meta.env.VITE_TITLE || 'Keen Runner'
 const { width: windowWidth } = useWindowSize()
 const drawerWidth = computed(() => Math.min(400, Math.max(320, windowWidth.value - 24)))
@@ -687,14 +669,12 @@ const syncHint = computed(() => {
     return map[appStore.preferenceSyncState] || map.idle
 })
 
+/** 只在“需要用户知晓/处理”的状态下补充说明，正常已同步不再重复描述 */
+const syncNeedsHint = computed(() => appStore.preferenceSyncState !== 'synced')
+
 const syncStateLabel = computed(() => {
     const map = { syncing: '同步中', synced: '已同步', offline: '待重试', idle: '本机' }
     return map[appStore.preferenceSyncState] || '本机'
-})
-
-const watermarkHint = computed(() => {
-  if (!appStore.watermarkEnabled) return '关闭时内容区不渲染任何水印'
-  return appStore.watermarkText ? '已使用自定义水印文案' : '使用默认文案：用户名 + 系统名称'
 })
 
 const currentThemeModeLabel = computed(
@@ -902,99 +882,54 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .mode-card {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
-  padding: 8px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--n-text-color) 4%, transparent);
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
-.mode-card:hover {
-  background: color-mix(in srgb, var(--n-text-color) 7%, transparent);
+/* 待选卡片：只画外框，图标居中；选中态用主题色描边 + 轻微描边加粗 */
+.mode-card__box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 56px;
+  border: 1px solid color-mix(in srgb, var(--n-text-color) 14%, transparent);
+  border-radius: 8px;
+  color: var(--n-text-color-2);
+  background: var(--n-color);
+  transition: border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.mode-card.is-active {
+.mode-card:hover .mode-card__box {
+  border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
+  color: var(--n-text-color);
+}
+
+.mode-card.is-active .mode-card__box {
   border-color: var(--primary-color);
-  background: color-mix(in srgb, var(--primary-color) 8%, transparent);
-}
-
-.mode-preview {
-  position: relative;
-  display: block;
-  height: 44px;
-  border-radius: 6px;
-  overflow: hidden;
-  background: #f5f6f8;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 6%, transparent);
-}
-
-.mode-preview__bar {
-  position: absolute;
-  left: 5px;
-  right: 5px;
-  top: 5px;
-  height: 5px;
-  border-radius: 2px;
-  background: #d9dce1;
-}
-
-.mode-preview__block {
-  position: absolute;
-  left: 5px;
-  right: 5px;
-  top: 14px;
-  bottom: 5px;
-  border-radius: 3px;
-  background: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-}
-
-.mode-preview.is-dark {
-  background: #17181c;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
-.mode-preview.is-dark .mode-preview__bar {
-  background: #2b2d33;
-}
-
-.mode-preview.is-dark .mode-preview__block {
-  background: #23252b;
-  box-shadow: none;
-}
-
-.mode-preview.is-auto {
-  background: linear-gradient(90deg, #f5f6f8 0 50%, #17181c 50% 100%);
-}
-
-.mode-preview.is-auto .mode-preview__bar {
-  background: linear-gradient(90deg, #d9dce1 0 50%, #2b2d33 50% 100%);
-}
-
-.mode-preview.is-auto .mode-preview__block {
-  background: linear-gradient(90deg, #ffffff 0 50%, #23252b 50% 100%);
+  box-shadow: inset 0 0 0 1px var(--primary-color);
+  color: var(--n-text-color);
 }
 
 .mode-card__label {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
   font-size: 12px;
   line-height: 1.4;
   color: var(--n-text-color-2);
 }
 
 .mode-card.is-active .mode-card__label {
-  color: var(--primary-color);
+  color: var(--n-text-color);
+  font-weight: 500;
 }
 
 .swatch-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .swatch-more {
@@ -1019,37 +954,45 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding: 6px 0;
+  padding: 0;
   border: 0;
-  border-radius: 9px;
   background: transparent;
   cursor: pointer;
-  transition: background-color 0.16s ease;
 }
 
-.swatch:hover {
-  background: color-mix(in srgb, var(--n-text-color) 5%, transparent);
-}
-
+/* 色卡：白底方框 + 居中色块，选中态与主题模式一致用主题色描边 */
 .swatch__dot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  color: #fff;
+  display: block;
+  width: 100%;
+  height: 44px;
+  border: 1px solid color-mix(in srgb, var(--n-text-color) 14%, transparent);
+  border-radius: 8px;
+  background-color: var(--n-color);
+  position: relative;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* 内部色块：22px 方片，居中显示（用伪元素而非背景，避免内联样式覆盖） */
+.swatch__dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  transform: translate(-50%, -50%);
   background: var(--swatch);
-  box-shadow: 0 0 0 2px var(--n-color), 0 2px 6px color-mix(in srgb, var(--swatch) 32%, transparent);
-  transition: box-shadow 0.16s ease, transform 0.16s ease;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 10%, transparent);
 }
 
 .swatch:hover .swatch__dot {
-  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--primary-color) 45%, transparent);
 }
 
 .swatch.is-active .swatch__dot {
-  box-shadow: 0 0 0 2px var(--n-color), 0 0 0 4px var(--swatch);
+  border-color: var(--primary-color);
+  box-shadow: inset 0 0 0 1px var(--primary-color);
 }
 
 .swatch__label {
@@ -1057,13 +1000,24 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.3;
-  color: var(--n-text-color-3);
+  color: var(--n-text-color-2);
 }
 
 .swatch.is-active .swatch__label {
   color: var(--n-text-color);
+  font-weight: 500;
+}
+
+/* 只读状态标记：替代会让用户以为“可以关掉”的无效开关 */
+.pref-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--autotest-tone-success);
 }
 
 .pref-color {
@@ -1116,6 +1070,15 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 
 .pref-watermark-input {
   margin-top: 12px;
+}
+
+.pref-slider {
+  flex: 0 0 128px;
+  width: 128px;
+}
+
+.pref-row--slider {
+  margin-top: 10px;
 }
 
 .layout-list {
@@ -1280,33 +1243,6 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   background: color-mix(in srgb, var(--autotest-tone-info) 12%, transparent);
 }
 
-.storage-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.storage-line__label {
-  flex-shrink: 0;
-  font-size: 11px;
-  color: var(--n-text-color-3);
-}
-
-.storage-line__value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  color: var(--n-text-color-2);
-  font-variant-numeric: tabular-nums;
-}
-
 .about-brand {
   display: flex;
   align-items: center;
@@ -1382,26 +1318,10 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   box-shadow: 0 0 0 2px var(--n-color);
 }
 
-.about-notes {
-  margin: 0;
-  padding-left: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 11px;
-  line-height: 1.7;
-  color: var(--n-text-color-3);
-}
-
 .pref-foot__right {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.pref-foot__hint {
-  font-size: 11px;
-  color: var(--n-text-color-3);
 }
 
 .pref-foot {
