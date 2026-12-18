@@ -2,7 +2,7 @@
   <n-menu
     ref="menu"
     class="side-menu"
-    accordion
+    :accordion="appStore.sidebarAccordion"
     :indent="18"
     :collapsed-icon-size="22"
     :collapsed-width="64"
@@ -14,7 +14,9 @@
 
 <script setup>
 import { useMenuOptions } from '../useMenuOptions'
+import { useAppStore } from '@/store'
 
+const appStore = useAppStore()
 const curRoute = useRoute()
 const { activeKey, menuOptions, handleMenuSelect } = useMenuOptions()
 

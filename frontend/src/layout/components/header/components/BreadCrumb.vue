@@ -1,21 +1,34 @@
 <template>
-  <n-breadcrumb>
+  <n-breadcrumb :separator="separator">
     <n-breadcrumb-item
-      v-for="item in route.matched.filter((item) => !!item.meta?.title)"
+      v-for="item in items"
       :key="item.path"
       @click="handleBreadClick(item.path)"
     >
-      <component :is="getIcon(item.meta)" />
+      <component :is="item.icon" v-if="showIcon && item.icon" />
       {{ item.meta.title }}
     </n-breadcrumb-item>
   </n-breadcrumb>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { renderCustomIcon, renderIcon } from '@/utils'
+import { useAppStore } from '@/store'
 
 const router = useRouter()
 const route = useRoute()
+const appStore = useAppStore()
+
+/** 图标与分隔符均由偏好控制：图省空间可只留文字，分隔符限定在等宽短字符内 */
+const showIcon = computed(() => appStore.breadcrumbIcon)
+const separator = computed(() => appStore.breadcrumbSeparator || '/')
+
+const items = computed(() =>
+  route.matched
+    .filter((item) => !!item.meta?.title)
+    .map((item) => ({ ...item, icon: getIcon(item.meta) })),
+)
 
 function handleBreadClick(path) {
   if (path === route.path) return

@@ -1,18 +1,35 @@
 <template>
-  <ScrollX ref="scrollXRef" class="app-tags-bar">
+  <ScrollX ref="scrollXRef" class="app-tags-bar" :class="`style-${appStore.tagsStyle}`">
     <!-- 工作台页签不展示右侧 X 关闭按钮（closable=false），其余页签在多于 1 个时可关闭 -->
     <n-tag
-        v-for="tag in tagsStore.tags"
-        ref="tabRefs"
+        v-for="(tag, index) in tagsStore.tags"
         :key="tag.path"
-        class="mx-5 cursor-pointer rounded-4 px-15 hover:color-primary"
-        :type="tagsStore.activeTag === tag.path ? 'primary' : 'default'"
+        ref="tabRefs"
+        class="app-tag mx-5 cursor-pointer rounded-4 px-15"
+        :class="{
+          'is-active': tagsStore.activeTag === tag.path,
+          'is-dragging': dragState.draggingPath === tag.path,
+          'is-drop-target': dragState.overPath === tag.path && dragState.draggingPath !== tag.path,
+        }"
+        :type="appStore.tagsStyle === 'card' && tagsStore.activeTag === tag.path ? 'primary' : 'default'"
         :closable="isTagClosable(tag)"
+        :draggable="appStore.tagsDraggable"
         @click="handleTagClick(tag.path)"
         @close.stop="tagsStore.removeTag(tag.path)"
         @contextmenu.prevent="handleContextMenu($event, tag)"
+        @dragstart="handleDragStart(tag.path, index)"
+        @dragover.prevent="handleDragOver(tag.path)"
+        @dragleave="handleDragLeave(tag.path)"
+        @drop.prevent="handleDrop(tag.path)"
+        @dragend="handleDragEnd"
     >
       <span v-if="isCaseEditorDirty(tag.path)" class="case-editor-dirty-dot">●</span>
+      <TheIcon
+          v-if="appStore.tagsIcon && tagIcon(tag)"
+          class="tag-icon"
+          :icon="tagIcon(tag)"
+          :size="13"
+      />
       <span class="tag-title-text" :title="displayTagTitle(tag)">{{ displayTagTitle(tag) }}</span>
     </n-tag>
     <ContextMenu
@@ -27,7 +44,8 @@
 
 <script setup>
 import ContextMenu from './ContextMenu.vue'
-import { useTagsStore, useStepEditorStore } from '@/store'
+import { useTagsStore, useStepEditorStore, useAppStore } from '@/store'
+import TheIcon from '@/components/icon/TheIcon.vue'
 import { WORKBENCH_TAG_PATH } from '@/store/modules/tags/helpers'
 import ScrollX from '@/components/common/ScrollX.vue'
 import { isCaseEditorPath, resolveCaseEditorKey } from '@/utils/common/caseEditorOpen'
@@ -37,6 +55,44 @@ const route = useRoute()
 const router = useRouter()
 const tagsStore = useTagsStore()
 const stepEditorStore = useStepEditorStore()
+const appStore = useAppStore()
+
+/** 拖拽调序状态：dragging 为被拖动页签，over 为当前悬停目标，仅用于视觉反馈 */
+const dragState = reactive({ draggingPath: '', overPath: '' })
+
+function handleDragStart(path, index) {
+  if (!appStore.tagsDraggable) return
+  dragState.draggingPath = path
+  dragState.overPath = ''
+}
+
+function handleDragOver(path) {
+  if (!appStore.tagsDraggable || !dragState.draggingPath) return
+  dragState.overPath = path
+}
+
+function handleDragLeave(path) {
+  if (dragState.overPath === path) dragState.overPath = ''
+}
+
+function handleDrop(path) {
+  if (!appStore.tagsDraggable || !dragState.draggingPath) return
+  tagsStore.moveTag(dragState.draggingPath, path)
+  handleDragEnd()
+}
+
+function handleDragEnd() {
+  dragState.draggingPath = ''
+  dragState.overPath = ''
+}
+
+/** 页签图标：取路由 meta 的 icon/customIcon，没有则留空不占位 */
+function tagIcon(tag) {
+  const matched = router.resolve(tag.path)
+  const meta = matched?.meta || {}
+  if (meta.customIcon) return `custom:${meta.customIcon}`
+  return meta.icon || ''
+}
 
 /** 工作台页签不展示关闭按钮，其余页签在多于 1 个时可关闭 */
 function isTagClosable(tag) {
@@ -150,5 +206,54 @@ async function handleContextMenu(e, tagItem) {
 .app-tags-bar {
   height: var(--app-tags-height, 50px);
   background-color: var(--n-color);
+}
+
+.tag-icon {
+  margin-right: 4px;
+  opacity: 0.75;
+  vertical-align: -2px;
+}
+
+/* ---------- 线条风格：只保留选中下划线，视觉更克制 ---------- */
+.app-tags-bar.style-line .app-tag {
+  position: relative;
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--n-text-color-3);
+}
+
+.app-tags-bar.style-line .app-tag:hover {
+  color: var(--n-text-color);
+  background-color: color-mix(in srgb, var(--n-text-color) 5%, transparent);
+}
+
+.app-tags-bar.style-line .app-tag.is-active {
+  color: var(--primary-color);
+  background-color: transparent;
+}
+
+.app-tags-bar.style-line .app-tag.is-active::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--primary-color);
+}
+
+/* ---------- 拖拽调序反馈 ---------- */
+.app-tag[draggable='true'] {
+  cursor: grab;
+}
+
+.app-tag.is-dragging {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+
+.app-tag.is-drop-target {
+  box-shadow: inset 2px 0 0 var(--primary-color);
 }
 </style>

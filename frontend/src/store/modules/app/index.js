@@ -5,12 +5,30 @@ import { lStorage } from '@/utils'
 import api from '@/api'
 import i18n from '~/i18n'
 import {
+  BREADCRUMB_SEPARATORS,
   DEFAULT_PREFERENCES,
   LAYOUT_PRESETS,
   PREFERENCES_STORAGE_KEY,
+  TAGS_STYLE_OPTIONS,
   THEME_MODE_OPTIONS,
+  isPreferenceColor,
   normalizeHex,
 } from '~/settings/appearance'
+
+/** 枚举型偏好的合法取值表：脏数据直接丢弃，保留当前值 */
+const PREFERENCE_ENUM_OPTIONS = {
+  themeMode: THEME_MODE_OPTIONS,
+  layoutMode: LAYOUT_PRESETS,
+  tagsStyle: TAGS_STYLE_OPTIONS,
+  breadcrumbSeparator: BREADCRUMB_SEPARATORS.map((item) => ({ key: item })),
+}
+
+/** 颜色类偏好的键：空串=跟随主题，其余归一化为 #RRGGBB */
+const PREFERENCE_COLOR_KEYS = new Set([
+  'primaryColor', 'headerBgColor', 'headerTextColor',
+  'sidebarBgColor', 'sidebarTextColor', 'sidebarActiveBgColor',
+  'footerBgColor', 'footerTextColor',
+])
 
 const currentLocale = lStorage.get('locale')
 const { locale } = i18n.global
@@ -20,6 +38,21 @@ const prefersDark = usePreferredDark()
 
 /** 偏好键集合：只接受已知键，避免脏数据写进 store */
 const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES)
+
+/** 校验单个偏好值：类型/枚举/颜色不符时返回 null（调用方保留当前值） */
+function sanitizePreferenceValue(key, value) {
+  const defaultValue = DEFAULT_PREFERENCES[key]
+  if (typeof defaultValue === 'boolean') return typeof value === 'boolean' ? value : null
+  if (PREFERENCE_ENUM_OPTIONS[key]) {
+    return PREFERENCE_ENUM_OPTIONS[key].some((item) => item.key === value) ? value : null
+  }
+  if (PREFERENCE_COLOR_KEYS.has(key)) {
+    if (!isPreferenceColor(value)) return null
+    return value === '' ? '' : normalizeHex(value)
+  }
+  if (typeof defaultValue === 'string') return typeof value === 'string' ? value : null
+  return value
+}
 
 /** 跟随系统时只需一个 watcher；多实例/热更新重复 init 不重复注册 */
 let systemThemeWatcher = null
@@ -116,14 +149,13 @@ export const useAppStore = defineStore('app', {
         for (const key of PREFERENCE_KEYS) {
           const value = saved[key]
           if (value === undefined || value === null) continue
-          if (typeof DEFAULT_PREFERENCES[key] === 'boolean' && typeof value !== 'boolean') continue
-          if (key === 'themeMode' && !THEME_MODE_OPTIONS.some((item) => item.key === value)) continue
-          if (key === 'layoutMode' && !LAYOUT_PRESETS.some((item) => item.key === value)) continue
-          this[key] = key === 'primaryColor' ? normalizeHex(value) : value
+          const safe = sanitizePreferenceValue(key, value)
+          if (safe !== null) this[key] = safe
         }
       }
       this.applyThemeMode()
       this.applyReduceMotion()
+      this.applyGrayscale()
       if (!systemThemeWatcher) {
         systemThemeWatcher = watch(prefersDark, (value) => {
           if (this.themeMode === 'auto') this.isDark = value
@@ -143,6 +175,7 @@ export const useAppStore = defineStore('app', {
     setPreferences(patch = {}) {
       let touchedTheme = false
       let touchedMotion = false
+      let touchedGrayscale = false
       for (const key of PREFERENCE_KEYS) {
         if (!(key in patch)) continue
         const value = key === 'primaryColor' ? normalizeHex(patch[key]) : patch[key]
@@ -150,10 +183,13 @@ export const useAppStore = defineStore('app', {
         this[key] = value
         if (key === 'themeMode') touchedTheme = true
         if (key === 'reduceMotion') touchedMotion = true
+        if (key === 'grayscale') touchedGrayscale = true
+        if (key === 'sidebarCollapsed') this.setCollapsed(value)
       }
       this.persistPreferences()
       if (touchedTheme) this.applyThemeMode()
       if (touchedMotion) this.applyReduceMotion()
+      if (touchedGrayscale) this.applyGrayscale()
       // 变更只写本机：账号侧在抽屉关闭（完成/×/遮罩）时统一保存一次，避免逐项请求
     },
     setThemeMode(mode) {
@@ -182,11 +218,26 @@ export const useAppStore = defineStore('app', {
       if (typeof document === 'undefined') return
       document.documentElement.classList.toggle('reduce-motion', !!this.reduceMotion)
     },
+    /**
+     * 灰色模式：整站去色（WCAG 之外的通用无障碍手段）。
+     * 加在 body 上而不是 #app：弹层/抽屉 teleport 到 body，加在 #app 上会漏掉它们。
+     */
+    applyGrayscale() {
+      if (typeof document === 'undefined') return
+      document.body.classList.toggle('grayscale-mode', !!this.grayscale)
+    },
+    /** 侧边栏折叠：同步偏好，供下次进入与桌面端恢复时使用 */
+    setSidebarCollapsed(collapsed) {
+      this.setCollapsed(collapsed)
+      this.setPreferences({ sidebarCollapsed: !!collapsed })
+    },
     resetPreferences() {
       for (const key of PREFERENCE_KEYS) this[key] = DEFAULT_PREFERENCES[key]
       this.persistPreferences()
       this.applyThemeMode()
       this.applyReduceMotion()
+      this.applyGrayscale()
+      this.setCollapsed(this.sidebarCollapsed)
       this.resetPreferenceOnServer()
     },
     openPreferences() {
@@ -248,16 +299,15 @@ export const useAppStore = defineStore('app', {
       let touchedTheme = false
       for (const key of PREFERENCE_KEYS) {
         if (!(key in value)) continue
-        const remote = value[key]
-        if (typeof DEFAULT_PREFERENCES[key] === 'boolean' && typeof remote !== 'boolean') continue
-        if (key === 'themeMode' && !THEME_MODE_OPTIONS.some((item) => item.key === remote)) continue
-        if (key === 'layoutMode' && !LAYOUT_PRESETS.some((item) => item.key === remote)) continue
-        this[key] = key === 'primaryColor' ? normalizeHex(remote) : remote
+        const safe = sanitizePreferenceValue(key, value[key])
+        if (safe === null) continue
+        this[key] = safe
         if (key === 'themeMode') touchedTheme = true
       }
       this.persistPreferences()
       if (touchedTheme) this.applyThemeMode()
       this.applyReduceMotion()
+      this.applyGrayscale()
     },
     /** 立即上行当前偏好（调用方负责判定是否需要同步） */
     async pushPreferenceToServer() {

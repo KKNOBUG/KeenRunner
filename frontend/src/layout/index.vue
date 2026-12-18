@@ -3,6 +3,7 @@
     <n-layout-sider
         v-if="showSider"
         class="app-sider"
+        :class="{ 'has-custom-bg': hasSidebarBg }"
         collapse-mode="width"
         :collapsed-width="64"
         :width="siderWidth"
@@ -17,6 +18,7 @@
       <header
           v-if="appStore.showHeader"
           class="app-header flex items-center px-15"
+          :class="{ 'is-fixed': appStore.fixedHeader, 'has-custom-bg': hasHeaderBg }"
       >
         <AppHeader
             :show-collapse="!isHorizontalLayout"
@@ -34,7 +36,7 @@
         <AppMain />
         <Watermark />
       </section>
-      <footer v-if="appStore.showFooter" class="app-footer">
+      <footer v-if="appStore.showFooter" class="app-footer" :class="{ 'has-custom-bg': hasFooterBg }">
         <span class="app-footer__brand">© {{ currentYear }} {{ appTitle }}</span>
         <span class="app-footer__meta">
           <span>运行环境 · {{ buildMode }}</span>
@@ -102,13 +104,42 @@ const showSider = computed(() => appStore.showSidebar && !isHorizontalLayout.val
  * 布局尺寸全部由 CSS 变量驱动（AppPage 上覆盖即可做页面级微调，无需改组件）：
  * --app-header-height / --app-tags-height / --app-footer-height / --app-sidebar-width / --app-sidebar-collapsed-width
  */
-const layoutCssVars = computed(() => ({
-  '--app-header-height': `${header.height}px`,
-  '--app-tags-height': `${tags.height}px`,
-  '--app-footer-height': '32px',
-  '--app-sidebar-width': isDoubleLayout.value ? '264px' : '220px',
-  '--app-sidebar-collapsed-width': '64px',
-}))
+const hasHeaderBg = computed(() => !!appStore.headerBgColor)
+const hasSidebarBg = computed(() => !!appStore.sidebarBgColor)
+const hasFooterBg = computed(() => !!appStore.footerBgColor)
+
+/**
+ * 区域背景：未自定义时回落主题色；渐变由主色向同色系的浅/深偏移派生，
+ * 只用一个颜色 + 一个开关，避免让用户维护两个色值。
+ */
+function resolveRegionBackground(color, gradient, isDark) {
+  if (!color) return ''
+  if (!gradient) return color
+  const toward = isDark ? '#FFFFFF' : '#000000'
+  return `linear-gradient(135deg, ${color} 0%, color-mix(in srgb, ${color} 62%, ${toward}) 100%)`
+}
+
+const layoutCssVars = computed(() => {
+  const isDark = appStore.isDark
+  const vars = {
+    '--app-header-height': `${header.height}px`,
+    '--app-tags-height': `${tags.height}px`,
+    '--app-footer-height': '32px',
+    '--app-sidebar-width': isDoubleLayout.value ? '264px' : '220px',
+    '--app-sidebar-collapsed-width': '64px',
+  }
+  const headerBg = resolveRegionBackground(appStore.headerBgColor, appStore.headerGradient, isDark)
+  if (headerBg) vars['--app-header-bg'] = headerBg
+  if (appStore.headerTextColor) vars['--app-header-text'] = appStore.headerTextColor
+  const sidebarBg = resolveRegionBackground(appStore.sidebarBgColor, appStore.sidebarGradient, isDark)
+  if (sidebarBg) vars['--app-sidebar-bg'] = sidebarBg
+  if (appStore.sidebarTextColor) vars['--app-sidebar-text'] = appStore.sidebarTextColor
+  if (appStore.sidebarActiveBgColor) vars['--app-sidebar-active-bg'] = appStore.sidebarActiveBgColor
+  const footerBg = resolveRegionBackground(appStore.footerBgColor, appStore.footerGradient, isDark)
+  if (footerBg) vars['--app-footer-bg'] = footerBg
+  if (appStore.footerTextColor) vars['--app-footer-text'] = appStore.footerTextColor
+  return vars
+})
 const siderWidth = computed(() => (isDoubleLayout.value ? 264 : 220))
 
 watchEffect(() => {
@@ -125,8 +156,8 @@ watchEffect(() => {
   }
 
   if (isPC.value) {
-    // PC
-    appStore.setCollapsed(false)
+    // PC：恢复用户上次的侧栏折叠选择，而不是每次强制展开
+    appStore.setCollapsed(!!appStore.sidebarCollapsed)
     appStore.setFullScreen(true)
   }
 })
@@ -154,10 +185,34 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
 .app-header {
   flex-shrink: 0;
   height: var(--app-header-height);
-  background: var(--n-color);
+  background: var(--app-header-bg, var(--n-color));
+  color: var(--app-header-text, inherit);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--n-text-color) 8%, transparent);
   position: relative;
   z-index: 2;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* 固定顶栏：内容滚动时顶栏常驻，标签栏跟随其后一起吸顶 */
+.app-header.is-fixed {
+  position: sticky;
+  top: 0;
+}
+
+/* 自定义深色顶栏时，图标与文字同步提亮，避免图标仍按浅色主题渲染 */
+.app-header.has-custom-bg {
+  --n-text-color: var(--app-header-text, #FFFFFF);
+}
+
+.app-header.has-custom-bg :deep(.n-icon),
+.app-header.has-custom-bg :deep(.header-action),
+.app-header.has-custom-bg :deep(.n-breadcrumb-item) {
+  color: var(--app-header-text, inherit);
+}
+
+.app-header.has-custom-bg :deep(.n-breadcrumb-item__link:hover) {
+  color: var(--app-header-text, inherit);
+  opacity: 0.8;
 }
 
 .app-tags {
@@ -180,6 +235,33 @@ html.dark .app-content {
 .app-sider {
   box-shadow: 1px 0 0 color-mix(in srgb, var(--n-text-color) 7%, transparent);
   z-index: 3;
+  background: var(--app-sidebar-bg, var(--n-color));
+  transition: background-color 0.2s ease;
+}
+
+/* 侧边栏自定义背景：把菜单项文字/图标与选中态一并接管，保证对比度 */
+.app-sider.has-custom-bg :deep(.n-layout-sider-scroll-container) {
+  background: var(--app-sidebar-bg);
+}
+
+.app-sider.has-custom-bg :deep(.side-menu .n-menu-item-content) {
+  --n-item-text-color: var(--app-sidebar-text, rgba(255, 255, 255, 0.78));
+  --n-item-text-color-hover: var(--app-sidebar-text, #FFFFFF);
+  --n-item-text-color-active: var(--app-sidebar-text, #FFFFFF);
+  --n-item-text-color-child-active: var(--app-sidebar-text, #FFFFFF);
+  --n-item-icon-color: var(--app-sidebar-text, rgba(255, 255, 255, 0.78));
+  --n-item-icon-color-hover: var(--app-sidebar-text, #FFFFFF);
+  --n-item-icon-color-active: var(--app-sidebar-text, #FFFFFF);
+  color: var(--app-sidebar-text, inherit);
+}
+
+.app-sider.has-custom-bg :deep(.side-menu .n-menu-item-content--selected::before),
+.app-sider.has-custom-bg :deep(.side-menu .n-menu-item-content:hover::before) {
+  background-color: var(--app-sidebar-active-bg, color-mix(in srgb, var(--primary-color) 16%, transparent));
+}
+
+.app-sider.has-custom-bg :deep(.side-logo) {
+  color: var(--app-sidebar-text, #FFFFFF);
 }
 
 .app-sider :deep(.n-layout-sider-scroll-container) {
@@ -196,10 +278,11 @@ html.dark .app-content {
   padding: 0 16px;
   font-size: 11px;
   line-height: 1;
-  color: var(--n-text-color-3);
-  background: var(--n-color);
+  color: var(--app-footer-text, var(--n-text-color-3));
+  background: var(--app-footer-bg, var(--n-color));
   box-shadow: 0 -1px 0 color-mix(in srgb, var(--n-text-color) 6%, transparent);
   font-variant-numeric: tabular-nums;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .app-footer__meta {

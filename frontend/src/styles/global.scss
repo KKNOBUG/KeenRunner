@@ -137,3 +137,12 @@ html.reduce-motion {
 .n-statistic .n-statistic-value__content {
   font-variant-numeric: tabular-nums;
 }
+
+/**
+ * 灰色模式（偏好设置 → 外观）：整站去色，服务色觉/视障用户。
+ * 加在 body 上，弹层与抽屉（teleport 到 body）同样被覆盖；
+ * 用 filter 而非逐个改色，保证图片、图表、第三方组件（Luckysheet/Monaco）一并生效。
+ */
+body.grayscale-mode {
+  filter: grayscale(100%);
+}

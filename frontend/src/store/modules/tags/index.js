@@ -95,6 +95,27 @@ export const useTagsStore = defineStore('tag', {
   },
   actions: {
     /**
+     * 拖拽调序：把 fromPath 移动到 toPath 的位置
+     * - 工作台始终固定在第一位，不允许被拖动或挤走
+     * - 不改变当前激活页签，只调整列表顺序
+     * @param {string} fromPath - 被拖动页签 path
+     * @param {string} toPath - 目标位置页签 path
+     */
+    moveTag(fromPath, toPath) {
+      if (!fromPath || !toPath || fromPath === toPath) return
+      if (fromPath === WORKBENCH_TAG_PATH) return
+      const list = [...this.tags]
+      const fromIndex = list.findIndex((item) => item.path === fromPath)
+      const toIndex = list.findIndex((item) => item.path === toPath)
+      if (fromIndex < 0 || toIndex < 0) return
+      const [moved] = list.splice(fromIndex, 1)
+      // 目标排在第一位（工作台）时，落到工作台之后，避免把工作台挤到第二位
+      const insertAt = toIndex <= (list[0]?.path === WORKBENCH_TAG_PATH ? 1 : 0) ? 1 : toIndex
+      list.splice(Math.min(insertAt, list.length), 0, moved)
+      this.setTags(list)
+    },
+
+    /**
      * 设置当前激活的页签（并持久化）
      * @param {string} path - 页签对应路由 path
      */
