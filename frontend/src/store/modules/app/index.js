@@ -25,17 +25,20 @@ const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES)
 let systemThemeWatcher = null
 /** 偏好上行防抖计时器：连续拖拽/连点开关只发最后一次 */
 let preferenceSyncTimer = null
-/** 偏好上行防抖间隔（ms） */
-const PREFERENCE_SYNC_DEBOUNCE_MS = 600
+/** 偏好上行防抖间隔（ms）：连续拖拽/连点同控件的多次变更合并为一次保存 */
+const PREFERENCE_SYNC_DEBOUNCE_MS = 800
 /** 账号偏好拉取竞态标记：登录页与路由初始化都会触发，同一时刻只允许一次请求 */
 let preferencePullPromise = null
 
-/** 本次「登录会话」起始时间戳：早于它的偏好变更来自上一个账号，不参与上行同步 */
-let preferenceSyncSessionStart = 0
+/**
+ * 本账号会话是否有效：拉取账号偏好成功（不论账号侧有无记录）后才置真。
+ * 置真之前的本地变更只写本机、不上行；拉取失败则保持假，避免把过期数据写回账号。
+ */
+let preferenceSessionActive = false
 
 /** 会话清理（退出/换账号）时重置同步态，避免把上一个账号的设置写到下一个账号 */
 export function resetAppPreferenceSyncSession() {
-  preferenceSyncSessionStart = Date.now()
+  preferenceSessionActive = false
   if (preferenceSyncTimer) {
     clearTimeout(preferenceSyncTimer)
     preferenceSyncTimer = null
@@ -146,8 +149,8 @@ export const useAppStore = defineStore('app', {
       this.persistPreferences()
       if (touchedTheme) this.applyThemeMode()
       if (touchedMotion) this.applyReduceMotion()
-      // 登录会话未就绪（尚未拉取账号偏好）时只写本机，避免把上一个账号的设置写到当前账号
-      if (preferenceSyncSessionStart) this.schedulePreferenceSync()
+      // 账号偏好尚未拉取成功时只写本机，避免把上一个账号或旧值写到当前账号
+      if (preferenceSessionActive) this.schedulePreferenceSync()
     },
     setThemeMode(mode) {
       if (!['light', 'dark', 'auto'].includes(mode)) return
@@ -176,6 +179,7 @@ export const useAppStore = defineStore('app', {
       document.documentElement.classList.toggle('reduce-motion', !!this.reduceMotion)
     },
     resetPreferences() {
+      this.cancelPendingPreferenceSync()
       for (const key of PREFERENCE_KEYS) this[key] = DEFAULT_PREFERENCES[key]
       this.persistPreferences()
       this.applyThemeMode()
@@ -193,7 +197,8 @@ export const useAppStore = defineStore('app', {
     /**
      * 登录后拉取账号侧偏好并应用（幂等，可重复调用）。
      *
-     * 同步是默认行为：登录后以账号侧偏好为准；账号尚无记录时把本机偏好上行一次（首次迁移）。
+     * 同步是默认行为：登录后以账号侧偏好为准；账号侧无记录（含被删库）即恢复默认，
+     * 不做「本机旧值回填」，避免表数据被删后又被自动写回。
      * 用竞态标记保证登录页与路由初始化重复调用时只请求一次，失败不阻断进入系统。
      */
     async loadPreferenceFromServer() {
@@ -203,25 +208,27 @@ export const useAppStore = defineStore('app', {
           const res = await api.getUserPreference({ preference_key: 'appearance' })
           const payload = res?.data || {}
           const value = payload.preference_value
-          const isDefault = payload.is_default || !value
-          if (isDefault) {
-            await this.pushPreferenceToServer()
+          if (payload.is_default || !value) {
+            // 账号侧没有记录 = 偏好为默认：本机残留的旧偏好必须清掉，否则删库后永远回不到默认
+            this.applyRemotePreference(DEFAULT_PREFERENCES)
+            this.preferenceRemoteUpdatedTime = null
+            this.preferenceSyncState = 'synced'
+            preferenceSessionActive = true
             return
           }
           this.preferenceSyncState = 'syncing'
           this.applyRemotePreference(value)
           this.preferenceRemoteUpdatedTime = payload.updated_time || null
           this.preferenceSyncState = 'synced'
+          preferenceSessionActive = true
         } catch (e) {
-          // 拦截器已提示；同步失败不影响本机偏好可用性
+          // 拦截器已提示；同步失败不影响本机偏好可用性，且不开启上行避免写回陈旧数据
           this.preferenceSyncState = 'offline'
           console.error('[偏好同步] 拉取账号偏好失败', e)
         } finally {
           preferencePullPromise = null
         }
       })()
-      // 拉取完成即视为本账号会话开始：此后的本地变更才允许上行
-      preferenceSyncSessionStart = Date.now()
       return preferencePullPromise
     },
     /** 退出登录时重置同步会话态：下次登录重新拉取，且未开启同步时不往后端写 */
@@ -249,8 +256,8 @@ export const useAppStore = defineStore('app', {
     },
     /** 立即上行当前偏好（调用方负责判定是否需要同步） */
     async pushPreferenceToServer() {
-      // 尚未完成本账号偏好拉取前不上行：防止把上一个账号或本机初始化前的设置写到账号上
-      if (!preferenceSyncSessionStart) return
+      // 本账号偏好尚未成功拉取前不上行：防止把上一个账号或本机旧值写到账号上
+      if (!preferenceSessionActive) return
       this.preferenceSyncState = 'syncing'
       try {
         const res = await api.saveUserPreference({
@@ -265,7 +272,7 @@ export const useAppStore = defineStore('app', {
       }
     },
     /**
-     * 变更后防抖上行：连续拖拽/开关只发最后一次，避免打断交互。
+     * 变更后防抖上行：用户连续点选多个配置项时，只在最后一次操作后的空闲窗口保存一次。
      */
     schedulePreferenceSync() {
       if (preferenceSyncTimer) clearTimeout(preferenceSyncTimer)
@@ -274,10 +281,30 @@ export const useAppStore = defineStore('app', {
         this.pushPreferenceToServer()
       }, PREFERENCE_SYNC_DEBOUNCE_MS)
     },
-    /** 账号侧重置：删除服务端记录，回到默认偏好 */
+    /** 手动保存：立即把当前偏好写入账号（抽屉「保存」按钮），不再等待防抖窗口 */
+    async savePreferencesNow() {
+      this.cancelPendingPreferenceSync()
+      this.persistPreferences()
+      if (!preferenceSessionActive) {
+        window.$message?.warning?.('当前未登录或账号偏好尚未就绪，已暂时保存在本机')
+        return false
+      }
+      await this.pushPreferenceToServer()
+      return this.preferenceSyncState === 'synced'
+    },
+    /** 丢弃尚未发出的待保存变更（恢复默认后由服务端结果接管，避免旧快照被再写回） */
+    cancelPendingPreferenceSync() {
+      if (preferenceSyncTimer) {
+        clearTimeout(preferenceSyncTimer)
+        preferenceSyncTimer = null
+      }
+    },
+    /** 账号侧重置：删除服务端记录，并以服务端返回的默认值覆盖本地 */
     async resetPreferenceOnServer() {
       try {
-        await api.resetUserPreference({ preference_key: 'appearance' })
+        const res = await api.resetUserPreference({ preference_key: 'appearance' })
+        const payload = res?.data || {}
+        this.applyRemotePreference(payload.preference_value || DEFAULT_PREFERENCES)
         this.preferenceRemoteUpdatedTime = null
         this.preferenceSyncState = 'synced'
       } catch (e) {

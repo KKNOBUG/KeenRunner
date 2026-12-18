@@ -261,7 +261,17 @@
 
         <footer class="pref-foot">
           <n-button quaternary size="small" @click="handleReset">恢复默认</n-button>
-          <n-button type="primary" size="small" @click="appStore.closePreferences()">完成</n-button>
+          <div class="pref-foot__right">
+            <span class="pref-foot__hint">{{ footerHint }}</span>
+            <n-button
+                type="primary"
+                size="small"
+                :loading="saving"
+                :disabled="saving"
+                @click="handleSave"
+            >保存</n-button>
+            <n-button size="small" @click="appStore.closePreferences()">完成</n-button>
+          </div>
         </footer>
       </div>
     </n-drawer-content>
@@ -284,6 +294,14 @@ import PrefSection from './PrefSection.vue'
 defineOptions({ name: 'PreferencesDrawer' })
 
 const appStore = useAppStore()
+const saving = ref(false)
+
+/** 底部提示：区分「已自动保存」与「未就绪只存本机」，避免重复点击保存 */
+const footerHint = computed(() => {
+    if (appStore.preferenceSyncState === 'offline') return '账号同步失败，已保存在本机'
+    if (appStore.preferenceSyncState === 'syncing') return '正在保存…'
+    return '改动会自动保存到账号'
+})
 const appTitle = import.meta.env.VITE_TITLE || 'Keen Runner'
 const { width: windowWidth } = useWindowSize()
 const drawerWidth = computed(() => Math.min(400, Math.max(320, windowWidth.value - 24)))
@@ -375,6 +393,17 @@ function isPresetActive(preset) {
 function handleShowUpdate(show) {
   if (show) appStore.openPreferences()
   else appStore.closePreferences()
+}
+
+async function handleSave() {
+  if (saving.value) return
+  saving.value = true
+  try {
+    const ok = await appStore.savePreferencesNow()
+    if (ok) window.$message?.success('偏好已保存到账号')
+  } finally {
+    saving.value = false
+  }
 }
 
 function handleReset() {
@@ -1020,6 +1049,17 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   gap: 6px;
   font-size: 11px;
   line-height: 1.7;
+  color: var(--n-text-color-3);
+}
+
+.pref-foot__right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pref-foot__hint {
+  font-size: 11px;
   color: var(--n-text-color-3);
 }
 
