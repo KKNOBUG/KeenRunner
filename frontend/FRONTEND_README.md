@@ -616,7 +616,7 @@ login / 启动 → permissionStore.generateRoutes()
 
 - 入口：页头用户头像左侧齿轮（`layout/components/header/components/PreferencesButton.vue`），抽屉组件为 `layout/components/preferences/index.vue`，`appStore.preferencesVisible` 控制显隐；顶栏隐藏时由布局层保留兜底齿轮，避免入口丢失。
 - 品牌色与主题：色板、主题模式与主题覆盖计算集中在 `settings/appearance.js`（`BRAND_PRESETS`、`buildPrimaryPalette`、`buildThemeOverrides`）；`AppProvider` 只负责把 Naive `common` 令牌同步到 `--primary-color(-hover/-pressed/-suppl)` 等 CSS 变量，UnoCSS `color-primary` 与自定义 SCSS 自动跟随，不要在新页面写死品牌色。深色下按 HSL 提亮并校验 4.5:1 对比度，极深基色（如克莱因蓝）会自动提亮。
-- 扩展色板：在 `BRAND_PRESETS` 追加 `{ key, label, color }` 即可（`key` 全局唯一，列表顺序即展示顺序）；色板超过 12 色时偏好面板默认收起并给出“展开全部”入口。
+- 扩展色板：在 `BRAND_PRESETS` 追加 `{ key, label, color }` 即可（`key` 全局唯一，列表顺序即展示顺序）；面板固定显示 3 行、其余靠容器内滚动查看，不再提供“展开全部”按钮。
 - 语义色与 HTTP 方法色：状态色统一用 `--autotest-tone-*`（success/warning/danger/info/unknown），方法色用 `utils/common/httpMethodColors.js` 的 `HTTP_METHOD_COLORS`；页面内不要再写 `#18A058`/`#2080F0` 等固定值。
 - 无障碍与区域外观：（顶栏不设吸顶开关——内容区独立滚动，顶栏本就常驻，抽屉内以只读「常驻」标记说明）`grayscale`（body 级 `filter: grayscale(1)`，弹层同源覆盖）、`header/sidebar/footer` 的 `BgColor/TextColor/Gradient`、`sidebarLogo/sidebarAccordion/sidebarActiveBgColor`、`breadcrumbIcon/breadcrumbSeparator`、`tagsIcon/tagsDraggable/tagsStyle`、`watermarkFontSize`（10~24，整数，前端夹取、后端校验）。颜色类偏好空串表示跟随主题，渐变由单个主色 + `color-mix` 派生，避免维护两个色值；区域底色与文字色通过 `--app-*-bg/--app-*-text` 注入，自定义底色时顶栏/侧栏的 Naive 文字令牌一并覆盖以保证对比度。新增偏好键必须**同时**改 `settings/appearance.js` 的 `DEFAULT_PREFERENCES` 与后端 `schemas/user_preference_schema.py` 的 `APPEARANCE_DEFAULTS`，否则保存会被后端白名单拒绝。
 - 布局尺寸变量：`.app-shell` 暴露 `--app-header-height`、`--app-tags-height`、`--app-footer-height`、`--app-sidebar-width`、`--app-sidebar-collapsed-width`，由 `settings/theme.json` 的 `header.height`/`tags.height` 与布局模式计算注入；页面级微调可在子树覆盖这些变量，不必改布局组件。

@@ -14,7 +14,6 @@
       <template #header>
         <div class="pref-head">
           <span class="pref-head__title">偏好设置</span>
-          <span class="pref-head__hint">实时生效</span>
         </div>
       </template>
 
@@ -59,36 +58,29 @@
               </div>
             </PrefSection>
 
-            <PrefSection title="主题色" desc="同步到按钮、选中态与图表。">
-              <div class="swatch-grid" role="radiogroup" aria-label="主题色">
-                <button
-                    v-for="preset in visibleBrandPresets"
-                    :key="preset.key"
-                    type="button"
-                    class="swatch"
-                    :class="{ 'is-active': isPresetActive(preset) }"
-                    :style="{ '--swatch': preset.color }"
-                    :title="`${preset.label}（${preset.color}）`"
-                    role="radio"
-                    :aria-checked="isPresetActive(preset)"
-                    @click="appStore.setPrimaryColor(preset.color)"
-                >
-                  <span class="swatch__dot" />
-                  <span class="swatch__label">{{ preset.label }}</span>
-                </button>
+            <PrefSection title="主题色调">
+              <div class="swatch-scroll overlay-scroll" role="radiogroup" aria-label="主题色调">
+                <div class="swatch-grid">
+                  <button
+                      v-for="preset in BRAND_PRESETS"
+                      :key="preset.key"
+                      type="button"
+                      class="swatch"
+                      :class="{ 'is-active': isPresetActive(preset) }"
+                      :style="{ '--swatch': preset.color }"
+                      :title="`${preset.label}（${preset.color}）`"
+                      role="radio"
+                      :aria-checked="isPresetActive(preset)"
+                      @click="appStore.setPrimaryColor(preset.color)"
+                  >
+                    <span class="swatch__dot" />
+                    <span class="swatch__label">{{ preset.label }}</span>
+                  </button>
+                </div>
               </div>
-              <button
-                  v-if="hiddenBrandPresetCount > 0"
-                  type="button"
-                  class="swatch-more"
-                  @click="showAllBrandPresets = !showAllBrandPresets"
-              >
-                {{ showAllBrandPresets ? '收起' : `展开全部 ${BRAND_PRESETS.length} 色` }}
-                <TheIcon :icon="showAllBrandPresets ? 'mdi:chevron-up' : 'mdi:chevron-down'" :size="12" />
-              </button>
             </PrefSection>
 
-            <PrefSection title="无障碍" desc="为色觉障碍与视疲劳提供显示优化。">
+            <PrefSection title="无障碍">
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">灰色模式</span>
@@ -116,7 +108,7 @@
 
           <!-- ==================== 布局 ==================== -->
           <template v-else-if="activeTab === 'layout'">
-            <PrefSection title="布局模式" desc="切换后即时重排导航与内容区。">
+            <PrefSection title="布局模式">
               <div class="layout-list" role="radiogroup" aria-label="布局模式">
                 <button
                     v-for="preset in LAYOUT_PRESETS"
@@ -146,7 +138,7 @@
             </PrefSection>
 
             <!-- ---------- 顶栏 ---------- -->
-            <PrefSection title="顶栏" desc="面包屑与工具区所在；水平布局下兼作主导航。">
+            <PrefSection title="顶栏">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -216,7 +208,7 @@
             </PrefSection>
 
             <!-- ---------- 侧边栏 ---------- -->
-            <PrefSection title="侧边栏" desc="自定义深色底时请同时调整字体色，保证对比度。">
+            <PrefSection title="侧边栏">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -327,7 +319,7 @@
             </PrefSection>
 
             <!-- ---------- 面包屑导航栏 ---------- -->
-            <PrefSection title="面包屑导航栏" desc="展示当前页面层级，可直达上级。">
+            <PrefSection title="面包屑导航栏">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -373,7 +365,7 @@
             </PrefSection>
 
             <!-- ---------- 标签栏 ---------- -->
-            <PrefSection title="标签栏" desc="多页签切换；页签较多时可开启拖拽调序。">
+            <PrefSection title="标签栏">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -430,7 +422,7 @@
             </PrefSection>
 
             <!-- ---------- 底栏 ---------- -->
-            <PrefSection title="底栏" desc="版权与环境信息；数据密集页可关闭以换取空间。">
+            <PrefSection title="底栏">
               <div class="pref-rows">
                 <div class="pref-row">
                   <div class="pref-row__main">
@@ -491,10 +483,10 @@
 
           <!-- ==================== 通用 ==================== -->
           <template v-else-if="activeTab === 'general'">
-            <PrefSection title="水印" desc="内容区平铺文字水印，用于页面级防泄露标记。">
+            <PrefSection title="水印">
               <div class="pref-row">
                 <div class="pref-row__main">
-                  <span class="pref-row__title">页面水印</span>
+                  <span class="pref-row__title">水印文案</span>
                 </div>
                 <n-switch
                     :value="appStore.watermarkEnabled"
@@ -514,7 +506,7 @@
               />
               <div class="pref-row pref-row--slider">
                 <div class="pref-row__main">
-                  <span class="pref-row__title">字号</span>
+                  <span class="pref-row__title">水印字号</span>
                   <span class="pref-row__desc">{{ appStore.watermarkFontSize }}px</span>
                 </div>
                 <n-slider
@@ -529,7 +521,7 @@
               </div>
             </PrefSection>
 
-            <PrefSection title="悬浮助手" desc="常驻右下角的快捷入口，顶栏隐藏时也能找回设置。">
+            <PrefSection title="悬浮助手">
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">显示悬浮助手</span>
@@ -542,17 +534,6 @@
               </div>
             </PrefSection>
 
-            <PrefSection title="账号同步" desc="偏好自动保存到账号，换设备登录即恢复。">
-              <div class="pref-row">
-                <div class="pref-row__main">
-                  <span class="pref-row__title">保存状态</span>
-                  <span v-if="syncNeedsHint" class="pref-row__desc">{{ syncHint }}</span>
-                </div>
-                <span class="sync-state" :class="`state-${appStore.preferenceSyncState}`">
-                  {{ syncStateLabel }}
-                </span>
-              </div>
-            </PrefSection>
           </template>
 
           <!-- ==================== 关于 ==================== -->
@@ -636,12 +617,6 @@ const TABS = [
 ]
 
 const activeTab = ref('appearance')
-/** 色板多于两行时默认收起，避免偏好面板过长 */
-const showAllBrandPresets = ref(false)
-const visibleBrandPresets = computed(() =>
-    showAllBrandPresets.value ? BRAND_PRESETS : BRAND_PRESETS.slice(0, 12),
-)
-const hiddenBrandPresetCount = computed(() => Math.max(0, BRAND_PRESETS.length - 12))
 
 const isHorizontal = computed(() => appStore.layoutMode === 'horizontal')
 const showSiderAvailable = computed(() => appStore.showSidebar && !isHorizontal.value)
@@ -655,27 +630,6 @@ const fallbackTextColor = computed(() => (appStore.isDark ? '#E5E7EB' : '#333639
 const tagsStyleHint = computed(
     () => TAGS_STYLE_OPTIONS.find((item) => item.key === appStore.tagsStyle)?.desc || '',
 )
-
-/** 账号同步状态文案：把内部状态翻译成用户能理解的一句话（同步为默认行为，不再提供开关） */
-const syncHint = computed(() => {
-    const map = {
-        syncing: '正在与账号同步…',
-        synced: appStore.preferenceRemoteUpdatedTime
-            ? `已保存到账号（账号侧更新于 ${appStore.preferenceRemoteUpdatedTime}）`
-            : '已保存到账号',
-        offline: '账号同步失败，当前改动仍已保存在本机，稍后会自动重试',
-        idle: '尚未登录或尚未拉取账号偏好，当前改动仅保存在本机',
-    }
-    return map[appStore.preferenceSyncState] || map.idle
-})
-
-/** 只在“需要用户知晓/处理”的状态下补充说明，正常已同步不再重复描述 */
-const syncNeedsHint = computed(() => appStore.preferenceSyncState !== 'synced')
-
-const syncStateLabel = computed(() => {
-    const map = { syncing: '同步中', synced: '已同步', offline: '待重试', idle: '本机' }
-    return map[appStore.preferenceSyncState] || '本机'
-})
 
 const currentThemeModeLabel = computed(
   () => THEME_MODE_OPTIONS.find((item) => item.key === appStore.themeMode)?.label || '-',
@@ -926,27 +880,33 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   font-weight: 500;
 }
 
+/* 色板滚动区：固定 3 行高度（卡片 64px × 3 + 行距 8px × 2 = 208px），
+   更多颜色通过滚动查看，避免“展开全部”这类额外交互，也不会把面板越拉越长 */
+.swatch-scroll {
+  max-height: 208px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+/* 细滚动条常显：让“还有更多颜色”这件事被看见，又不像按钮那样抢注意力 */
+.swatch-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.swatch-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--n-text-color-3) 32%, transparent);
+  border-radius: 2px;
+}
+
+.swatch-scroll:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--n-text-color-3) 55%, transparent);
+}
+
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-}
-
-.swatch-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 2px 0;
-  border: 0;
-  background: transparent;
-  color: var(--n-text-color-3);
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.swatch-more:hover {
-  color: var(--primary-color);
 }
 
 .swatch {
@@ -1216,31 +1176,6 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   border-radius: 50%;
   color: #fff;
   background: var(--primary-color);
-}
-
-.sync-state {
-  flex-shrink: 0;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  line-height: 18px;
-  color: var(--n-text-color-3);
-  background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
-}
-
-.sync-state.state-synced {
-  color: var(--autotest-tone-success);
-  background: color-mix(in srgb, var(--autotest-tone-success) 12%, transparent);
-}
-
-.sync-state.state-offline {
-  color: var(--autotest-tone-warning);
-  background: color-mix(in srgb, var(--autotest-tone-warning) 14%, transparent);
-}
-
-.sync-state.state-syncing {
-  color: var(--autotest-tone-info);
-  background: color-mix(in srgb, var(--autotest-tone-info) 12%, transparent);
 }
 
 .about-brand {
