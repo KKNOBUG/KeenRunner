@@ -288,9 +288,11 @@ import {
 import VChart from 'vue-echarts'
 
 import CommonPage from '@/components/page/CommonPage.vue'
+import { numericColumn } from '@/components/table/numericColumn'
 import { useTagsStore } from '@/store'
 import api from '@/api'
 import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downloadFile'
+import { formatCount, formatNumber, formatPercent } from '@/utils'
 import {
   buildStatTargetOptions, buildZonedMetricsOption, resolveSeriesByTarget, TOTAL_SERIES_NAME,
 } from '@/composables/usePerfMetrics'
@@ -381,8 +383,7 @@ const jobNotesBlocks = computed(() => {
 })
 
 function fmtNum(value, digits = 2) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '-'
-  return Number(value).toFixed(digits)
+  return formatNumber(value, { minDigits: digits, maxDigits: digits })
 }
 
 /** 基线差值带符号百分比（正=上升） */
@@ -404,7 +405,7 @@ function formatDuration(seconds) {
 const statCards = computed(() => [
   { label: 'RPS', value: fmtNum(report.value?.rps), suffix: 'req/s' },
   { label: '成功RPS', value: fmtNum(report.value?.success_rps), suffix: 'req/s' },
-  { label: '总请求', value: report.value?.total_requests ?? '-', suffix: '次' },
+  { label: '总请求', value: formatCount(report.value?.total_requests), suffix: '次' },
   { label: '失败率', value: fmtNum(report.value?.error_rate), suffix: '%', type: (report.value?.error_rate || 0) > 0 ? 'error' : undefined },
   { label: '平均RT', value: fmtNum(report.value?.avg_rt), suffix: 'ms' },
   { label: 'P95', value: fmtNum(report.value?.p95), suffix: 'ms' },
@@ -418,13 +419,13 @@ const targetColumns = [
   { title: '层级', key: 'scope', width: 70, render: (row) => TARGET_SCOPE_LABELS[row.scope] || row.scope },
   { title: '指标', key: 'target', width: 100, render: (row) => TARGET_METRIC_LABELS[row.target] || row.target },
   { title: '对象', key: 'api_ref', minWidth: 140, ellipsis: { tooltip: true }, render: (row) => row.api_ref || '全局' },
-  {
+  numericColumn({
     title: '判定',
     key: 'expect',
     width: 160,
     render: (row) => `${OP_SYMBOLS[row.op] || row.op} ${fmtNum(row.expect)}`,
-  },
-  { title: '实际', key: 'actual', width: 110, render: (row) => (row.skipped ? '-' : fmtNum(row.actual)) },
+  }),
+  numericColumn({ title: '实际', key: 'actual', width: 110, render: (row) => (row.skipped ? '-' : fmtNum(row.actual)) }),
   {
     title: '结论',
     key: 'passed',
@@ -455,14 +456,14 @@ const targetColumns = [
 const apiColumns = [
   { title: '接口', key: 'api_name', minWidth: 170, ellipsis: { tooltip: true } },
   { title: '方法', key: 'method', width: 70 },
-  { title: '请求数', key: 'total_requests', width: 85 },
-  { title: '失败数', key: 'failed_requests', width: 85 },
-  { title: '失败率', key: 'error_rate', width: 80, render: (row) => `${fmtNum(row.error_rate)}%` },
-  { title: '平均RT', key: 'avg_rt', width: 85, render: (row) => fmtNum(row.avg_rt) },
-  { title: 'P90', key: 'p90', width: 80, render: (row) => fmtNum(row.p90) },
-  { title: 'P95', key: 'p95', width: 80, render: (row) => fmtNum(row.p95) },
-  { title: 'P99', key: 'p99', width: 80, render: (row) => fmtNum(row.p99) },
-  { title: 'RPS', key: 'rps', width: 80, render: (row) => fmtNum(row.rps) },
+  numericColumn({ title: '请求数', key: 'total_requests', width: 85, render: (row) => formatCount(row.total_requests) }),
+  numericColumn({ title: '失败数', key: 'failed_requests', width: 85, render: (row) => formatCount(row.failed_requests) }),
+  numericColumn({ title: '失败率', key: 'error_rate', width: 80, render: (row) => formatPercent(row.error_rate, 2) }),
+  numericColumn({ title: '平均RT', key: 'avg_rt', width: 85, render: (row) => fmtNum(row.avg_rt) }),
+  numericColumn({ title: 'P90', key: 'p90', width: 80, render: (row) => fmtNum(row.p90) }),
+  numericColumn({ title: 'P95', key: 'p95', width: 80, render: (row) => fmtNum(row.p95) }),
+  numericColumn({ title: 'P99', key: 'p99', width: 80, render: (row) => fmtNum(row.p99) }),
+  numericColumn({ title: 'RPS', key: 'rps', width: 80, render: (row) => fmtNum(row.rps) }),
   {
     title: '置信',
     key: 'low_confidence',
@@ -476,11 +477,11 @@ const apiColumns = [
 
 const transactionColumns = [
   { title: '事务', key: 'name', minWidth: 180, ellipsis: { tooltip: true } },
-  { title: '圈数', key: 'rounds', width: 90 },
-  { title: '失败圈', key: 'failed', width: 90 },
-  { title: '平均RT(ms)', key: 'avg_rt', width: 110, render: (row) => fmtNum(row.avg_rt) },
-  { title: 'P95(ms)', key: 'p95', width: 100, render: (row) => fmtNum(row.p95) },
-  { title: '业务TPS', key: 'business_tps', width: 100, render: (row) => fmtNum(row.business_tps) },
+  numericColumn({ title: '圈数', key: 'rounds', width: 90, render: (row) => formatCount(row.rounds) }),
+  numericColumn({ title: '失败圈', key: 'failed', width: 90, render: (row) => formatCount(row.failed) }),
+  numericColumn({ title: '平均RT(ms)', key: 'avg_rt', width: 110, render: (row) => fmtNum(row.avg_rt) }),
+  numericColumn({ title: 'P95(ms)', key: 'p95', width: 100, render: (row) => fmtNum(row.p95) }),
+  numericColumn({ title: '业务TPS', key: 'business_tps', width: 100, render: (row) => fmtNum(row.business_tps) }),
 ]
 
 // ---------- 抽查失败样本表格 ----------
@@ -488,7 +489,7 @@ const transactionColumns = [
 const verifyFailColumns = [
   { title: '样本', key: 'name', minWidth: 160, ellipsis: { tooltip: true } },
   { title: '错误', key: 'error', minWidth: 260, ellipsis: { tooltip: true } },
-  { title: '次数', key: 'occurrences', width: 80 },
+  numericColumn({ title: '次数', key: 'occurrences', width: 80, render: (row) => formatCount(row.occurrences) }),
 ]
 
 // ---------- 错误归因表格 ----------
@@ -497,7 +498,7 @@ const errorColumns = [
   { title: '接口', key: 'api_name', minWidth: 160, ellipsis: { tooltip: true } },
   { title: '方法', key: 'method', width: 70 },
   { title: '错误', key: 'error', minWidth: 320, ellipsis: { tooltip: true } },
-  { title: '次数', key: 'occurrences', width: 90 },
+  numericColumn({ title: '次数', key: 'occurrences', width: 90, render: (row) => formatCount(row.occurrences) }),
 ]
 
 // ---------- 原始产物表格 ----------
