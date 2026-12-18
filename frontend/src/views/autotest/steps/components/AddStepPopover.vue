@@ -231,7 +231,7 @@ const handleSelectItem = (item) => {
 
 <style scoped>
 .add-step-trigger-btn {
-  font-size: 12px;
+  font-size: 13px;
   border-radius: 8px;
   width: 99%;
 }

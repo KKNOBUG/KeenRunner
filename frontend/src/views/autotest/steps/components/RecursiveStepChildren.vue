@@ -1,6 +1,8 @@
 <template>
   <div
       v-if="stepDefinitions[step.type]?.allowChildren && isStepExpanded(step.id)"
+      class="step-children"
+      :class="[`tone-${step.type}`, { 'has-branch-sections': step.type === 'if' && step.config?.branch_items?.length }]"
       @dragover.prevent.stop="handleDragOverInChildrenArea($event, step.id)"
       @dragleave.stop="handleDragLeaveInChildrenArea($event, step.id)"
   >
@@ -10,7 +12,7 @@
           v-for="(branch, bi) in step.config.branch_items"
           :key="'branch-' + bi"
           class="branch-group"
-          :class="`branch-depth-${Math.min(depth, 3)}`"
+          :class="[`tone-${branch.branch_type}`, `branch-depth-${Math.min(depth, 3)}`]"
       >
         <div class="branch-group-header">
           <span class="branch-tag" :class="`tag-${branch.branch_type}`">
@@ -47,6 +49,7 @@
                   'is-selected': selectedKeys.includes(child.id),
                   'is-skipped': !!child.step_is_skipped,
                   'is-skip-inherited': isStepSkipInherited(child.id),
+                  'is-container': isStepNodeExpandable(child),
                   'is-drag-target': dragState.draggingId && stepDefinitions[child.type]?.allowChildren
                 }"
                 draggable="true"
@@ -56,25 +59,24 @@
                 @dragleave.stop="handleDragLeaveOnChild($event, child.id)"
                 @drop.stop="handleDrop($event, child.id, step.id, getGlobalChildIndex(child.id))"
             >
-              <div class="step-item-child" :class="{ 'has-children-guide': stepDefinitions[child.type]?.allowChildren && isStepExpanded(child.id) }">
+              <div class="step-item-child">
                 <span class="step-name" :title="child.name">
+                  <span v-if="isStepNodeExpandable(child)" class="step-twist" role="button"
+                      :title="isStepNodeExpanded(child) ? '折叠' : '展开'"
+                      :aria-expanded="isStepNodeExpanded(child)"
+                      @click.stop="toggleStepNodeExpand(child, $event)">
+                    <TheIcon :icon="stepTwistIcon(isStepNodeExpanded(child))" :size="13"/>
+                  </span>
+                  <span v-else class="step-twist is-placeholder" aria-hidden="true"></span>
                   <TheIcon :icon="getStepIcon(child.type)" :size="16" class="step-icon" :class="getStepIconClass(child.type)"/>
                   <span class="step-name-text">{{ getStepDisplayName(child.name, child.id) }}</span>
+                  <span v-if="getCollapsedChildCount(child)" class="step-collapsed-count">{{ getCollapsedChildCount(child) }} 步</span>
+                  <span class="step-number">#{{ getStepNumber(child.id) }}</span>
                   <span class="step-actions">
-                    <span class="step-number">#{{ getStepNumber(child.id) }}</span>
-                    <n-button v-if="isQuoteStepType(child.type)" text size="tiny" class="action-btn"
-                        :title="isQuoteExpanded(child.id) ? '折叠引用步骤' : '展开引用步骤'"
-                        @click.stop="toggleQuoteExpand(child.id, $event)">
-                      <template #icon><TheIcon :icon="stepExpandIcon(isQuoteExpanded(child.id))" :size="14"/></template>
-                    </n-button>
                     <n-button text size="tiny" class="action-btn"
                         :title="child.step_is_skipped ? '取消注释(恢复执行)' : '注释(跳过执行)'"
                         @click.stop="toggleSkipStep(child.id, $event)">
                       <template #icon><TheIcon :icon="stepSkipIcon(child.step_is_skipped)" :size="14"/></template>
-                    </n-button>
-                    <n-button v-if="stepDefinitions[child.type]?.allowChildren" text size="tiny" class="action-btn"
-                        @click.stop="toggleStepExpand(child.id, $event)">
-                      <template #icon><TheIcon :icon="stepExpandIcon(isStepExpanded(child.id))" :size="14"/></template>
                     </n-button>
                     <n-button text size="tiny" class="action-btn" title="复制当前步骤" @click.stop="handleCopyStep(child.id)">
                       <template #icon><TheIcon :icon="STEP_TREE_ACTION_ICONS.copy" :size="14"/></template>
@@ -100,10 +102,11 @@
                           'is-selected': selectedKeys.includes(getQuoteInnerKey(child.id, idx)),
                           'is-skipped': !!item.step.step_is_skipped || !!child.step_is_skipped,
                         }"
-                        :style="{ marginLeft: (item.depth * 16) + 'px' }"
+                        :style="{ marginLeft: (item.depth * 20) + 'px' }"
                         @click.stop="handleSelect([getQuoteInnerKey(child.id, idx)])"
                     >
                       <span class="step-name">
+                        <span class="step-twist is-placeholder" aria-hidden="true"></span>
                         <TheIcon
                             :icon="getStepIcon(item.step.type)"
                             :size="16"
@@ -111,9 +114,7 @@
                             :class="getStepIconClass(item.step.type)"
                         />
                         <span class="step-name-text">{{ item.step.name || '步骤' }}</span>
-                        <span class="step-actions">
-                          <span class="step-number">#{{ idx + 1 }}</span>
-                        </span>
+                        <span class="step-number">#{{ idx + 1 }}</span>
                       </span>
                     </div>
                     <div v-if="!getQuoteStepsFlattened(quoteStepsMap[child.id] || []).length" class="quote-inner-empty">暂无步骤</div>
@@ -126,7 +127,7 @@
           </template>
           <!-- 分支为空时的拖拽区域 -->
           <div
-              v-if="getBranchChildren(bi).length === 0"
+              v-if="getBranchChildren(bi).length === 0 && dragState.draggingId"
               class="step-drop-zone branch-drop-zone"
               :class="{ 'is-drag-over': dragState.dragOverId === step.id }"
               @drop.stop="handleDrop($event, step.id, step.id, getBranchInsertIndex(bi), bi)"
@@ -143,7 +144,7 @@
     <!-- 非条件分支(LOOP等): 原有平铺渲染 -->
     <template v-else>
       <div
-          v-if="!step.children || step.children.length === 0"
+          v-if="(!step.children || step.children.length === 0) && dragState.draggingId"
           class="step-drop-zone"
           :class="{ 'is-drag-over': dragState.dragOverId === step.id }"
           @drop.stop="handleDrop($event, step.id, step.id, 0)"
@@ -159,6 +160,7 @@
               'is-selected': selectedKeys.includes(child.id),
               'is-skipped': !!child.step_is_skipped,
               'is-skip-inherited': isStepSkipInherited(child.id),
+              'is-container': isStepNodeExpandable(child),
               'is-drag-target': dragState.draggingId && stepDefinitions[child.type]?.allowChildren
             }"
             draggable="true"
@@ -168,25 +170,24 @@
             @dragleave.stop="handleDragLeaveOnChild($event, child.id)"
             @drop.stop="handleDrop($event, child.id, step.id, childIndex)"
         >
-          <div class="step-item-child" :class="{ 'has-children-guide': stepDefinitions[child.type]?.allowChildren && isStepExpanded(child.id) }">
+          <div class="step-item-child">
             <span class="step-name" :title="child.name">
+              <span v-if="isStepNodeExpandable(child)" class="step-twist" role="button"
+                  :title="isStepNodeExpanded(child) ? '折叠' : '展开'"
+                  :aria-expanded="isStepNodeExpanded(child)"
+                  @click.stop="toggleStepNodeExpand(child, $event)">
+                <TheIcon :icon="stepTwistIcon(isStepNodeExpanded(child))" :size="13"/>
+              </span>
+              <span v-else class="step-twist is-placeholder" aria-hidden="true"></span>
               <TheIcon :icon="getStepIcon(child.type)" :size="16" class="step-icon" :class="getStepIconClass(child.type)"/>
               <span class="step-name-text">{{ getStepDisplayName(child.name, child.id) }}</span>
+              <span v-if="getCollapsedChildCount(child)" class="step-collapsed-count">{{ getCollapsedChildCount(child) }} 步</span>
+              <span class="step-number">#{{ getStepNumber(child.id) }}</span>
               <span class="step-actions">
-                <span class="step-number">#{{ getStepNumber(child.id) }}</span>
-                <n-button v-if="isQuoteStepType(child.type)" text size="tiny" class="action-btn"
-                    :title="isQuoteExpanded(child.id) ? '折叠引用步骤' : '展开引用步骤'"
-                    @click.stop="toggleQuoteExpand(child.id, $event)">
-                  <template #icon><TheIcon :icon="stepExpandIcon(isQuoteExpanded(child.id))" :size="14"/></template>
-                </n-button>
                 <n-button text size="tiny" class="action-btn"
                     :title="child.step_is_skipped ? '取消注释(恢复执行)' : '注释(跳过执行)'"
                     @click.stop="toggleSkipStep(child.id, $event)">
                   <template #icon><TheIcon :icon="stepSkipIcon(child.step_is_skipped)" :size="14"/></template>
-                </n-button>
-                <n-button v-if="stepDefinitions[child.type]?.allowChildren" text size="tiny" class="action-btn"
-                    @click.stop="toggleStepExpand(child.id, $event)">
-                  <template #icon><TheIcon :icon="stepExpandIcon(isStepExpanded(child.id))" :size="14"/></template>
                 </n-button>
                 <n-button text size="tiny" class="action-btn" title="复制当前步骤" @click.stop="handleCopyStep(child.id)">
                   <template #icon><TheIcon :icon="STEP_TREE_ACTION_ICONS.copy" :size="14"/></template>
@@ -212,10 +213,11 @@
                       'is-selected': selectedKeys.includes(getQuoteInnerKey(child.id, idx)),
                       'is-skipped': !!item.step.step_is_skipped || !!child.step_is_skipped,
                     }"
-                    :style="{ marginLeft: (item.depth * 16) + 'px' }"
+                    :style="{ marginLeft: (item.depth * 20) + 'px' }"
                     @click.stop="handleSelect([getQuoteInnerKey(child.id, idx)])"
                 >
                   <span class="step-name">
+                    <span class="step-twist is-placeholder" aria-hidden="true"></span>
                     <TheIcon
                         :icon="getStepIcon(item.step.type)"
                         :size="16"
@@ -223,9 +225,7 @@
                         :class="getStepIconClass(item.step.type)"
                     />
                     <span class="step-name-text">{{ item.step.name || '步骤' }}</span>
-                    <span class="step-actions">
-                      <span class="step-number">#{{ idx + 1 }}</span>
-                    </span>
+                    <span class="step-number">#{{ idx + 1 }}</span>
                   </span>
                 </div>
                 <div v-if="!getQuoteStepsFlattened(quoteStepsMap[child.id] || []).length" class="quote-inner-empty">暂无步骤</div>
@@ -250,7 +250,7 @@ import { NButton, NPopconfirm } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import AddStepPopover from './AddStepPopover.vue'
 import { isQuoteStepType } from '@/composables/step-editor'
-import { STEP_TREE_ACTION_ICONS, stepExpandIcon, stepSkipIcon } from '../utils/stepIcons'
+import { STEP_TREE_ACTION_ICONS, stepExpandIcon, stepTwistIcon, stepSkipIcon } from '../utils/stepIcons'
 
 defineOptions({ name: 'RecursiveStepChildren' })
 
@@ -263,11 +263,13 @@ const props = defineProps({
 const {
   stepDefinitions,
   isStepExpanded,
-  toggleStepExpand,
   isBranchCollapsed,
   toggleBranchCollapse,
   isQuoteExpanded,
-  toggleQuoteExpand,
+  isStepNodeExpandable,
+  isStepNodeExpanded,
+  toggleStepNodeExpand,
+  getCollapsedChildCount,
   quoteStepsMap,
   getQuoteStepsFlattened,
   getQuoteInnerKey,
@@ -326,39 +328,74 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 </script>
 
 <style scoped>
-/* 分支组框：外左边线对齐 16px 缩进网格，组内行因框体自然内凹（容器语义）；
-   上下 margin 3px 与行 padding 3px 组成 6px 等距节奏（相邻组框 margin 折叠为 3px，形成紧凑堆叠） */
-.branch-group {
-  margin: 3px 0;
-  border-radius: 8px;
-  border: 1px dashed var(--n-border-color);
-  overflow: hidden;
+/* 子步骤区：左侧轨道标出「这些行归属于上方容器」，轨道色按容器类型区分；
+   条件分支另有分支色条，此时轨道让位，避免两条竖线并排 */
+.step-children {
+  position: relative;
 }
 
-/* 组头：背景与步骤行名称药丸共用同一浅灰 token，内容左边线与组内行对齐 */
+.step-children::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 3px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--n-border-color);
+  pointer-events: none;
+}
+
+.step-children.tone-loop::before {
+  background: color-mix(in srgb, var(--autotest-step-icon-control) 42%, transparent);
+}
+
+.step-children.tone-if::before {
+  background: color-mix(in srgb, var(--branch-color-if) 42%, transparent);
+}
+
+.step-children.has-branch-sections::before {
+  display: none;
+}
+
+/* 分支区块：左侧分支色条 + 极浅底色，圈定「同一分支下的步骤」；
+   不再使用虚线框，多层嵌套时不会出现盒子套盒子 */
+.branch-group {
+  --branch-tone: var(--n-text-color-3);
+  margin: 3px 4px 4px 10px;
+  border-left: 2px solid var(--branch-tone);
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--branch-tone) 5%, transparent);
+}
+
+.branch-group.tone-if {
+  --branch-tone: var(--branch-color-if);
+}
+
+.branch-group.tone-elif {
+  --branch-tone: var(--branch-color-elif);
+}
+
+.branch-group.tone-else {
+  --branch-tone: var(--branch-color-else);
+}
+
+/* 深层嵌套逐级降低底色浓度，避免多层色块叠加 */
+.branch-depth-2 {
+  background: color-mix(in srgb, var(--branch-tone) 4%, transparent);
+}
+
+.branch-depth-3 {
+  background: color-mix(in srgb, var(--branch-tone) 3%, transparent);
+}
+
 .branch-group-header {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 6px;
-  background: color-mix(in srgb, var(--n-border-color) 35%, transparent);
-  font-size: 12px;
-}
-
-/* 深度色阶：组头背景随层级加深渐次变淡（后退感），降低深层嵌套的视觉噪音 */
-.branch-depth-2 .branch-group-header {
-  background: color-mix(in srgb, var(--n-border-color) 28%, transparent);
-}
-
-.branch-depth-3 .branch-group-header {
-  background: color-mix(in srgb, var(--n-border-color) 22%, transparent);
-}
-
-/* 深度 ≥3：组框降级为左侧引导线，避免"盒子套盒子"的视觉堆积（层级归属由缩进参考线承担） */
-.branch-depth-3.branch-group {
-  border: none;
-  border-left: 1px solid color-mix(in srgb, var(--n-border-color) 60%, transparent);
-  border-radius: 0;
+  min-height: 30px;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 400;
 }
 
 .branch-collapse-btn {
@@ -367,7 +404,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
   flex-shrink: 0;
   cursor: pointer;
   opacity: 0.55;
-  transition: opacity 0.2s;
+  transition: opacity 0.15s ease;
 }
 
 .branch-collapse-btn:hover {
@@ -378,8 +415,8 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
   flex: 1;
   min-width: 0;
   color: var(--n-text-color-2);
-  font-family: monospace;
-  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -389,7 +426,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
   flex: 1;
   min-width: 0;
   color: var(--n-text-color-3);
-  font-size: 12px;
+  font-size: 13px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -402,10 +439,16 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 }
 
 .branch-group-body {
-  padding: 2px 6px;
+  padding: 0 4px 3px 0;
 }
 
-.branch-drop-zone {
-  min-height: 28px;
+/* 分支内的直接子步骤：分支框线(10px)+2px 边框已占 12px，此处再补 8px，
+   使「条件分支 + 子步骤」与「循环 + 子步骤」保持同一 20px 缩进节奏 */
+.branch-group-body > .step-item > .step-item-child {
+  padding-left: 8px;
+}
+
+.branch-group-body > .step-add-btn {
+  padding-left: 8px;
 }
 </style>

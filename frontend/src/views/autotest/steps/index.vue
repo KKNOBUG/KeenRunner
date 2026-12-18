@@ -58,6 +58,7 @@
                     'is-selected': selectedKeys.includes(step.id),
                     'is-skipped': !!step.step_is_skipped,
                     'is-skip-inherited': isStepSkipInherited(step.id),
+                    'is-container': isStepNodeExpandable(step),
                     'is-drag-target': dragState.draggingId && stepDefinitions[step.type]?.allowChildren, // 所有 loop/if 步骤的普通高亮
                     'is-drag-over': dragState.dragOverId === step.id && stepDefinitions[step.type]?.allowChildren // 焦点高亮
                   }"
@@ -68,85 +69,67 @@
                     @drop="handleDrop($event, step.id, null, index)"
                     @click="handleSelect([step.id])"
                 >
-                  <div class="step-item-distance" :class="{ 'has-children-guide': stepDefinitions[step.type]?.allowChildren && isStepExpanded(step.id) }">
+                  <div class="step-item-distance">
                     <!-- 父级步骤名称-->
                     <span class="step-name" :title="step.name">
-                    <TheIcon
-                        :icon="getStepIcon(step.type)"
-                        :size="16"
-                        class="step-icon"
-                        :class="getStepIconClass(step.type)"
-                    />
-                    <span class="step-name-text">{{ getStepDisplayName(step.name, step.id) }}</span>
-                    <span class="step-actions">
+                      <span
+                          v-if="isStepNodeExpandable(step)"
+                          class="step-twist"
+                          role="button"
+                          :title="isStepNodeExpanded(step) ? '折叠' : '展开'"
+                          :aria-expanded="isStepNodeExpanded(step)"
+                          @click.stop="toggleStepNodeExpand(step, $event)"
+                      >
+                        <TheIcon :icon="stepTwistIcon(isStepNodeExpanded(step))" :size="13"/>
+                      </span>
+                      <span v-else class="step-twist is-placeholder" aria-hidden="true"></span>
+                      <TheIcon
+                          :icon="getStepIcon(step.type)"
+                          :size="16"
+                          class="step-icon"
+                          :class="getStepIconClass(step.type)"
+                      />
+                      <span class="step-name-text">{{ getStepDisplayName(step.name, step.id) }}</span>
+                      <span v-if="getCollapsedChildCount(step)" class="step-collapsed-count">{{ getCollapsedChildCount(step) }} 步</span>
                       <span class="step-number">#{{ getStepNumber(step.id) }}</span>
-                      <n-button
-                          v-if="step.type === 'quote_public_script' || step.type === 'quote_public_api'"
-                          text
-                          size="tiny"
-                          @click.stop="toggleQuoteExpand(step.id, $event)"
-                          class="action-btn"
-                          :title="isQuoteExpanded(step.id) ? '折叠引用步骤' : '展开引用步骤'"
-                      >
-                        <template #icon>
-                          <TheIcon
-                              :icon="stepExpandIcon(isQuoteExpanded(step.id))"
-                              :size="14"
-                          />
-                        </template>
-                      </n-button>
-                      <n-button
-                          v-if="stepDefinitions[step.type]?.allowChildren"
-                          text
-                          size="tiny"
-                          @click.stop="toggleStepExpand(step.id, $event)"
-                          class="action-btn"
-                          :title="isStepExpanded(step.id) ? '折叠当前步骤' : '展开当前步骤'"
-                      >
-                        <template #icon>
-                          <TheIcon
-                              :icon="stepExpandIcon(isStepExpanded(step.id))"
-                              :size="14"
-                          />
-                        </template>
-                      </n-button>
-                      <n-button
-                          text
-                          size="tiny"
-                          @click.stop="toggleSkipStep(step.id, $event)"
-                          class="action-btn"
-                          :title="step.step_is_skipped ? '取消注释(恢复执行)' : '注释(跳过执行)'"
-                      >
-                        <template #icon>
-                          <TheIcon
-                              :icon="stepSkipIcon(step.step_is_skipped)"
-                              :size="14"
-                          />
-                        </template>
-                      </n-button>
-                      <n-button
-                          text
-                          size="tiny"
-                          @click.stop="handleCopyStep(step.id)"
-                          class="action-btn"
-                          title="复制当前步骤"
-                      >
-                        <template #icon>
-                          <TheIcon :icon="STEP_TREE_ACTION_ICONS.copy" :size="14"/>
-                        </template>
-                      </n-button>
-                      <n-popconfirm @positive-click="handleDeleteStep(step.id)" @click.stop>
-                        <template #trigger>
-                          <n-button text size="tiny" type="error" class="action-btn" title="删除当前步骤">
-                            <template #icon>
-                              <TheIcon :icon="STEP_TREE_ACTION_ICONS.remove" :size="14"/>
-                            </template>
-                          </n-button>
-                        </template>
-                        确认删除该步骤?
-                      </n-popconfirm>
+                      <span class="step-actions">
+                        <n-button
+                            text
+                            size="tiny"
+                            @click.stop="toggleSkipStep(step.id, $event)"
+                            class="action-btn"
+                            :title="step.step_is_skipped ? '取消注释(恢复执行)' : '注释(跳过执行)'"
+                        >
+                          <template #icon>
+                            <TheIcon
+                                :icon="stepSkipIcon(step.step_is_skipped)"
+                                :size="14"
+                            />
+                          </template>
+                        </n-button>
+                        <n-button
+                            text
+                            size="tiny"
+                            @click.stop="handleCopyStep(step.id)"
+                            class="action-btn"
+                            title="复制当前步骤"
+                        >
+                          <template #icon>
+                            <TheIcon :icon="STEP_TREE_ACTION_ICONS.copy" :size="14"/>
+                          </template>
+                        </n-button>
+                        <n-popconfirm @positive-click="handleDeleteStep(step.id)" @click.stop>
+                          <template #trigger>
+                            <n-button text size="tiny" type="error" class="action-btn" title="删除当前步骤">
+                              <template #icon>
+                                <TheIcon :icon="STEP_TREE_ACTION_ICONS.remove" :size="14"/>
+                              </template>
+                            </n-button>
+                          </template>
+                          确认删除该步骤?
+                        </n-popconfirm>
+                      </span>
                     </span>
-                  </span>
                     <RecursiveStepChildren
                         v-if="stepDefinitions[step.type]?.allowChildren"
                         :step="step"
@@ -163,10 +146,11 @@
                               'is-selected': selectedKeys.includes(getQuoteInnerKey(step.id, idx)),
                               'is-skipped': !!item.step.step_is_skipped || !!step.step_is_skipped,
                             }"
-                            :style="{ marginLeft: (item.depth * 16) + 'px' }"
+                            :style="{ marginLeft: (item.depth * 20) + 'px' }"
                             @click.stop="handleSelect([getQuoteInnerKey(step.id, idx)])"
                         >
                           <span class="step-name">
+                            <span class="step-twist is-placeholder" aria-hidden="true"></span>
                             <TheIcon
                                 :icon="getStepIcon(item.step.type)"
                                 :size="16"
@@ -174,9 +158,7 @@
                                 :class="getStepIconClass(item.step.type)"
                             />
                             <span class="step-name-text">{{ item.step.name || '步骤' }}</span>
-                            <span class="step-actions">
-                              <span class="step-number">#{{ idx + 1 }}</span>
-                            </span>
+                            <span class="step-number">#{{ idx + 1 }}</span>
                           </span>
                         </div>
                         <div v-if="!getQuoteStepsFlattened(quoteStepsMap[step.id] || []).length" class="quote-inner-empty">暂无步骤</div>
@@ -332,7 +314,7 @@ import {
 import {useUserStore, useAutotestStore, useStepEditorStore, useTagsStore, useAppStore} from '@/store'
 import { CASE_EDITOR_PATH, resolveCaseEditorKey } from '@/utils/common/caseEditorOpen'
 import { useDirtyCheck, useLeftPanelResize, useStepTreeValidation, getFixedBranchStepDisplayName, useStepTreeSerialization, assignStepNumbers, mergeStepTreeWithSuccessDetail, useStepDragDrop, useQuoteSteps, getQuoteInnerKey, getQuoteStepsFlattened, parseQuoteInnerKey, isQuoteStepType, useSourceJsonMode, useDataSourceBatch } from '@/composables/step-editor'
-import { STEP_TYPE_ICONS, getStepTypeIcon, getStepTypeIconClass, STEP_TREE_ACTION_ICONS, stepExpandIcon, stepSkipIcon, toggleAllExpandIcon } from './utils/stepIcons'
+import { STEP_TYPE_ICONS, getStepTypeIcon, getStepTypeIconClass, STEP_TREE_ACTION_ICONS, stepTwistIcon, stepSkipIcon, toggleAllExpandIcon } from './utils/stepIcons'
 
 const message = useMessage()
 /** 统一错误提示：优先全局 $message，否则 naive useMessage */
@@ -1121,6 +1103,24 @@ const isStepSkipInherited = (id) => {
     parent = findStepParent(parent.id)
   }
   return false
+}
+
+/** 节点是否含可展开内容：容器步骤（循环/条件分支）的子步骤，或引用步骤的公共用例内容 */
+const isStepNodeExpandable = (step) => !!stepDefinitions[step.type]?.allowChildren || isQuoteStepType(step.type)
+
+/** 节点展开态：引用步骤看引用展开表，容器步骤看步骤展开表 */
+const isStepNodeExpanded = (step) => (isQuoteStepType(step.type) ? isQuoteExpanded(step.id) : isStepExpanded(step.id))
+
+/** 切换节点展开态：引用步骤与容器步骤共用行首折叠箭头 */
+const toggleStepNodeExpand = (step, event) => (
+    isQuoteStepType(step.type) ? toggleQuoteExpand(step.id, event) : toggleStepExpand(step.id, event)
+)
+
+/** 折叠态下被隐藏的步骤数（引用步骤取公共用例展平后的步骤数），用于提示折叠内容规模 */
+const getCollapsedChildCount = (step) => {
+  if (!isStepNodeExpandable(step) || isStepNodeExpanded(step)) return 0
+  if (isQuoteStepType(step.type)) return getQuoteStepsFlattened(quoteStepsMap.value[step.id] || []).length
+  return (step.children || []).length
 }
 
 /** 切换步骤跳过/注释标记 */
@@ -2518,6 +2518,10 @@ provide('stepTreeContext', {
   toggleBranchCollapse,
   isQuoteExpanded,
   toggleQuoteExpand,
+  isStepNodeExpandable,
+  isStepNodeExpanded,
+  toggleStepNodeExpand,
+  getCollapsedChildCount,
   quoteStepsMap,
   getQuoteStepsFlattened,
   getQuoteInnerKey,
@@ -2739,7 +2743,7 @@ provide('stepTreeContext', {
 }
 
 .step-tree-container {
-  padding: 4px 0;
+  padding: 2px 6px 10px;
 }
 
 .step-header {
@@ -2761,19 +2765,19 @@ provide('stepTreeContext', {
 }
 
 :deep(.step-add-btn .add-step-trigger-btn) {
-  width: 99%;
-  margin-bottom: 4px;
-  border-radius: 8px;
+  width: 100%;
+  margin: 2px 0 3px;
+  border-radius: 6px;
 }
 
-/* 样式穿透：根步骤 / 子步骤 / 引用内步骤统一间距 */
+/* 步骤行：扁平行 + 悬浮底色，不再是独立卡片边框——层级由缩进与子级轨道表达，
+   容器行用浅底充当「含子步骤」的小节头（与报告明细树 ReportStepTree 同一视觉语言） */
 :deep(.step-item) {
-  border: 1px solid transparent;
-  border-radius: 8px;
-  transition: all .2s;
+  border: none;
+  border-radius: 6px;
   cursor: pointer;
-  padding: 3px 0;
-  margin: 0;
+  padding: 0;
+  margin: 1px 0;
 }
 
 :deep(.step-item.is-skipped .step-name-text),
@@ -2783,35 +2787,52 @@ provide('stepTreeContext', {
   opacity: 0.55;
 }
 
-:deep(.step-item.is-skipped),
-:deep(.step-item.is-skip-inherited) {
-  opacity: 0.85;
+:deep(.step-item.is-skipped .step-icon),
+:deep(.step-item.is-skip-inherited .step-icon) {
+  opacity: 0.55;
 }
 
-/* 选中态：虚线框 + 淡橙底（仅作用于本行的名称药丸，子步骤不联动变色——外层边框已足够标注选中范围） */
-:deep(.step-item.is-selected) {
-  border: 1px dashed #F4511E;
+/* 已注释的行常显行内操作，便于直接恢复执行 */
+:deep(.step-item.is-skipped > .step-item-distance > .step-name > .step-actions),
+:deep(.step-item.is-skipped > .step-item-child > .step-name > .step-actions) {
+  display: flex;
 }
 
+/* 容器行（循环 / 条件分支 / 引用）：浅底小节头，与普通步骤行区分（字号/字重/行高保持全树统一） */
+:deep(.step-item.is-container > .step-item-distance > .step-name),
+:deep(.step-item.is-container > .step-item-child > .step-name) {
+  background-color: color-mix(in srgb, var(--n-border-color) 45%, transparent);
+}
+
+:deep(.step-item.is-container > .step-item-distance > .step-name:hover),
+:deep(.step-item.is-container > .step-item-child > .step-name:hover) {
+  background-color: color-mix(in srgb, var(--n-text-color) 11%, transparent);
+}
+
+/* 选中：只在当前行左侧打主题色标记，不再用虚线框住整棵子树 */
 :deep(.step-item.is-selected > .step-item-distance > .step-name),
 :deep(.step-item.is-selected > .step-item-child > .step-name),
 :deep(.quote-inner-item.is-selected > .step-name) {
-  background-color: rgba(244, 81, 30, 0.1);
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 9%, transparent);
+  box-shadow: inset 2px 0 0 var(--primary-color, #F4511E);
 }
 
-/* 所有 loop/if 步骤的普通高亮（拖拽时）：outline 不参与布局，避免行高变化引起整树抖动 */
-:deep(.step-item.is-drag-target) {
-  outline: 2px solid rgba(244, 81, 30, 0.3);
-  outline-offset: -2px;
-  background-color: rgba(244, 81, 30, 0.05);
+:deep(.step-item.is-selected > .step-item-distance > .step-name:hover),
+:deep(.step-item.is-selected > .step-item-child > .step-name:hover),
+:deep(.quote-inner-item.is-selected > .step-name:hover) {
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 12%, transparent);
 }
 
-/* 焦点高亮（拖拽进入目标区域时） */
-:deep(.step-item.is-drag-over) {
-  outline: 2px solid #F4511E;
-  outline-offset: -2px;
-  background-color: rgba(244, 81, 30, 0.15);
-  box-shadow: 0 0 12px rgba(244, 81, 30, 0.4);
+/* 拖拽：可放置容器用内描边标注，命中目标用主题色强化（只描当前行，不框住子树） */
+:deep(.step-item.is-drag-target > .step-item-distance > .step-name),
+:deep(.step-item.is-drag-target > .step-item-child > .step-name) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color, #F4511E) 28%, transparent);
+}
+
+:deep(.step-item.is-drag-over > .step-item-distance > .step-name),
+:deep(.step-item.is-drag-over > .step-item-child > .step-name) {
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 12%, transparent);
+  box-shadow: inset 0 0 0 2px var(--primary-color, #F4511E);
 }
 
 /* 插入位置指示器：零布局占位，可见线条由 ::before 绝对定位绘制，显示/隐藏不再推动相邻行位移 */
@@ -2825,36 +2846,35 @@ provide('stepTreeContext', {
 :deep(.step-insert-indicator)::before {
   content: '';
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: 4px;
+  right: 4px;
   top: -1px;
   height: 2px;
-  background-color: #F4511E;
+  background-color: var(--primary-color, #F4511E);
   border-radius: 1px;
-  box-shadow: 0 0 4px rgba(244, 81, 30, 0.6);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color, #F4511E) 18%, transparent);
 }
 
 :deep(.step-item[draggable="true"]) {
   cursor: move;
 }
 
-/* 拖放目标区：1px 虚线与分支组框统一；背景色与步骤行同一灰色 token */
+/* 拖放目标区：虚线槽位，悬停到可放置状态时转主题色 */
 :deep(.step-drop-zone) {
   min-height: 28px;
+  margin: 3px 4px;
   border: 1px dashed var(--n-border-color);
-  border-radius: 8px;
-  margin: 3px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
-  background-color: color-mix(in srgb, var(--n-border-color) 35%, transparent);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  background-color: color-mix(in srgb, var(--n-text-color) 3%, transparent);
 }
 
 :deep(.step-drop-zone.is-drag-over) {
-  border-color: #F4511E;
-  background-color: rgba(244, 81, 30, 0.1);
-  box-shadow: 0 0 8px rgba(244, 81, 30, 0.3);
+  border-color: var(--primary-color, #F4511E);
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
 }
 
 :deep(.step-drop-zone-hint) {
@@ -2865,70 +2885,83 @@ provide('stepTreeContext', {
 }
 
 :deep(.step-drop-zone.is-drag-over .step-drop-zone-hint) {
-  color: #F4511E;
+  color: var(--primary-color, #F4511E);
 }
 
-/* 层次缩进的唯一机制：每层 = margin-left 8px + padding-left 8px = 16px，全树统一 */
+/* 层次缩进的唯一机制：每层 20px（左侧同时留出箭头槽与子级轨道），全树统一 */
 :deep(.step-item-child) {
-  padding-left: 8px;
-  margin-left: 8px;
+  padding-left: 20px;
   position: relative;
-}
-
-/* 缩进参考线：含展开子级的行在其父级缩进槽中央绘制 1px 竖线，贯穿整个子树高度，
-   深层嵌套时可沿竖线追踪步骤归属（同级相邻行的线段自动首尾相接形成连续参考线） */
-:deep(.step-item-child.has-children-guide)::before,
-.step-item-distance.has-children-guide::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: color-mix(in srgb, var(--n-border-color) 45%, transparent);
-  pointer-events: none;
-}
-
-:deep(.step-item-child.has-children-guide)::before {
-  left: 0;
 }
 
 .step-item-distance {
   position: relative;
 }
 
-.step-item-distance.has-children-guide::before {
-  left: 8px;
-}
-
-/* 名称药丸：浅灰底（全局唯一的浅灰面板 token），hover 文字+底色同时转主题色 */
+/* 行内容：箭头槽 + 类型图标 + 名称 + 悬浮操作 + 步骤序号，同一行内垂直居中对齐 */
 :deep(.step-name) {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex: 1;
+  gap: 6px;
+  min-height: 30px;
   font-size: 13px;
   font-weight: 400;
-  background-color: color-mix(in srgb, var(--n-border-color) 35%, transparent);
-  padding: 4px 6px;
-  border-radius: 8px;
+  color: inherit;
+  padding: 3px 6px 3px 4px;
+  border-radius: 6px;
   box-sizing: border-box;
   position: relative;
   min-width: 0;
-  transition: background-color 0.2s;
+  transition: background-color 0.12s ease;
 }
 
 :deep(.step-name:hover) {
-  color: #F4511E;
-  background-color: rgba(244, 81, 30, 0.08);
+  background-color: color-mix(in srgb, var(--n-text-color) 6%, transparent);
+}
+
+/* 折叠箭头：常显；叶子行用同宽占位保持图标列对齐 */
+:deep(.step-twist) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--n-text-color-3);
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
+}
+
+:deep(.step-twist:hover) {
+  opacity: 1;
+  background-color: color-mix(in srgb, var(--n-text-color-3) 16%, transparent);
+}
+
+:deep(.step-twist.is-placeholder) {
+  visibility: hidden;
+}
+
+/* 折叠态下提示被隐藏的步骤数 */
+:deep(.step-collapsed-count) {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--n-text-color) 6%, transparent);
+  color: var(--n-text-color-3);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 :deep(.step-name-text) {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  margin-right: auto;
-  padding-right: 4px;
+  padding-right: 2px;
   display: inline-block;
   font-size: inherit;
   font-weight: inherit;
@@ -2937,21 +2970,29 @@ provide('stepTreeContext', {
 :deep(.step-actions) {
   display: none;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
-  margin-left: auto;
-  padding-left: 8px;
 }
 
 :deep(.step-name:hover .step-actions) {
   display: flex;
 }
 
+/* 步骤序号：默认隐藏，悬停整行时与操作按钮一起出现，避免静态列表被序号占宽 */
 :deep(.step-number) {
-  font-size: 13px;
-  color: var(--n-text-color-2);
-  font-weight: 400;
-  margin-right: 2px;
+  display: none;
+  flex: 0 0 auto;
+  min-width: 24px;
+  padding-right: 2px;
+  text-align: right;
+  color: var(--n-text-color-3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+:deep(.step-name:hover .step-number) {
+  display: inline-block;
 }
 
 :deep(.step-icon) {
@@ -2963,26 +3004,27 @@ provide('stepTreeContext', {
 /* step-icon 按类型着色（icon-http/icon-loop/icon-code 等）见全局 autotest-theme.scss「步骤图标着色」，本地不再定义 */
 
 :deep(.action-btn) {
-  padding: 2px 1px;
+  padding: 1px 2px;
+  border-radius: 4px;
   opacity: 0.7;
-  transition: opacity 0.2s;
+  transition: opacity 0.12s ease, background-color 0.12s ease;
 }
 
 :deep(.action-btn:hover) {
   opacity: 1;
+  background-color: color-mix(in srgb, var(--n-text-color-3) 14%, transparent);
 }
 
 :deep(.step-add-btn) {
-  padding-top: 3px;
-  padding-left: 8px;
+  padding: 1px 0 1px 20px;
 }
 
-/* 引用步骤内嵌树：与主步骤树共用 .step-item / .step-name 样式，仅保留结构缩进与左侧引导线 */
+/* 引用步骤内容区：只读的公共用例内容，用主题色淡底 + 标题说明与可编辑步骤区分 */
 :deep(.quote-inner-steps) {
-  margin: 3px 0 3px 8px;
-  border-left: 2px solid #F4511E;
-  border-radius: 8px;
-  padding-left: 6px;
+  margin: 1px 4px 4px 10px;
+  padding: 2px 6px 4px;
+  border-radius: 6px;
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 5%, var(--n-color-embedded));
 }
 
 :deep(.quote-inner-list) {
@@ -2990,21 +3032,15 @@ provide('stepTreeContext', {
 }
 
 :deep(.quote-inner-item) {
-  padding: 3px 0;
-  margin: 0;
-  border: 1px solid transparent;
-  border-radius: 8px;
-}
-
-:deep(.quote-inner-item.is-selected) {
-  border: 1px dashed #F4511E;
+  padding: 0;
+  border-radius: 6px;
 }
 
 :deep(.quote-inner-empty) {
   font-size: 12px;
   font-weight: 400;
   color: var(--n-text-color-3);
-  padding: 4px 0;
+  padding: 4px 2px;
 }
 
 

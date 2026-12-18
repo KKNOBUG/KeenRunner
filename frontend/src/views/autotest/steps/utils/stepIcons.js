@@ -68,6 +68,8 @@ export const STEP_TREE_ACTION_ICONS = {
     toggleAll: {expanded: 'gravity-ui:chevron-up', collapsed: 'gravity-ui:chevron-down'},
     /** 单个步骤 / 引用步骤 / 分支组的展开折叠 */
     expand: {expanded: 'gravity-ui:chevron-up', collapsed: 'gravity-ui:chevron-down'},
+    /** 步骤行左侧折叠箭头：层级树通用「右开/下开」语义，与报告明细树一致 */
+    twist: {expanded: 'gravity-ui:chevron-down', collapsed: 'gravity-ui:chevron-right'},
     /** 注释(跳过执行)/恢复执行 */
     skip: {skipped: 'gravity-ui:eye', normal: 'gravity-ui:eye-slash'},
     /** 复制当前步骤 */
@@ -84,6 +86,9 @@ export const getStepTypeIconClass = (type) => STEP_TYPE_ICON_CLASSES[type] || ''
 
 /** 展开/折叠状态对应的图标名 */
 export const stepExpandIcon = (expanded) => (expanded ? STEP_TREE_ACTION_ICONS.expand.expanded : STEP_TREE_ACTION_ICONS.expand.collapsed)
+
+/** 步骤行折叠箭头图标名 */
+export const stepTwistIcon = (expanded) => (expanded ? STEP_TREE_ACTION_ICONS.twist.expanded : STEP_TREE_ACTION_ICONS.twist.collapsed)
 
 /** 注释(跳过)状态对应的图标名 */
 export const stepSkipIcon = (skipped) => (skipped ? STEP_TREE_ACTION_ICONS.skip.skipped : STEP_TREE_ACTION_ICONS.skip.normal)
