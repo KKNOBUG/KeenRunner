@@ -75,6 +75,59 @@ function toHex(channel) {
   return Math.max(0, Math.min(255, Math.round(channel))).toString(16).padStart(2, '0')
 }
 
+function hexToHsl(hex) {
+  const { r, g, b } = hexToRgb(hex)
+  const rn = r / 255
+  const gn = g / 255
+  const bn = b / 255
+  const max = Math.max(rn, gn, bn)
+  const min = Math.min(rn, gn, bn)
+  const lightness = (max + min) / 2
+  if (max === min) return { h: 0, s: 0, l: lightness }
+  const delta = max - min
+  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min)
+  let hue
+  if (max === rn) hue = (gn - bn) / delta + (gn < bn ? 6 : 0)
+  else if (max === gn) hue = (bn - rn) / delta + 2
+  else hue = (rn - gn) / delta + 4
+  return { h: (hue / 6) * 360, s: saturation, l: lightness }
+}
+
+function hslToHex(hue, saturation, lightness) {
+  const s = Math.max(0, Math.min(1, saturation))
+  const l = Math.max(0, Math.min(1, lightness))
+  const hueToRgb = (p, q, t) => {
+    let value = t
+    if (value < 0) value += 1
+    if (value > 1) value -= 1
+    if (value < 1 / 6) return p + (q - p) * 6 * value
+    if (value < 1 / 2) return q
+    if (value < 2 / 3) return p + (q - p) * (2 / 3 - value) * 6
+    return p
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s
+  const p = 2 * l - q
+  const channel = (t) => toHex(hueToRgb(p, q, t) * 255)
+  return `#${channel(hue / 360 + 1 / 3)}${channel(hue / 360)}${channel(hue / 360 - 1 / 3)}`.toUpperCase()
+}
+
+/** WCAG 相对亮度，用于校验深色底上的主色对比度 */
+function relativeLuminance(hex) {
+  const { r, g, b } = hexToRgb(hex)
+  const channel = (value) => {
+    const normalized = value / 255
+    return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4
+  }
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+}
+
+/** 深色底（#18181C）上的对比度，目标 ≥ 4.5，保证小号文字可读 */
+function contrastOnDarkSurface(hex) {
+  const foreground = relativeLuminance(hex)
+  const background = relativeLuminance('#18181C')
+  return (Math.max(foreground, background) + 0.05) / (Math.min(foreground, background) + 0.05)
+}
+
 /** 按权重把基色混向目标色（0 保持基色，1 完全变目标色） */
 export function mixHex(base, target, weight) {
   const from = hexToRgb(base)
@@ -90,11 +143,21 @@ export function mixHex(base, target, weight) {
 export function buildPrimaryPalette(primaryColor, isDark) {
   const base = normalizeHex(primaryColor)
   if (isDark) {
+    // 深色主题：按 HSL 提亮并轻微降饱和，保证深色底上的文字/边框可读（principle：越靠前的表面越亮、强调色降饱和）
+    const hsl = hexToHsl(base)
+    const saturation = Math.min(hsl.s, 0.9)
+    let lightness = Math.max(hsl.l, 0.64)
+    let lifted = hslToHex(hsl.h, saturation, lightness)
+    // 极深色（如克莱因蓝/流霞紫）再小幅提亮，直到深底对比度达标
+    while (contrastOnDarkSurface(lifted) < 4.5 && lightness < 0.82) {
+      lightness += 0.01
+      lifted = hslToHex(hsl.h, saturation, lightness)
+    }
     return {
-      primaryColor: mixHex(base, '#FFFFFF', 0.16),
-      primaryColorHover: mixHex(base, '#FFFFFF', 0.3),
-      primaryColorPressed: mixHex(base, '#FFFFFF', 0.06),
-      primaryColorSuppl: mixHex(base, '#FFFFFF', 0.26),
+      primaryColor: lifted,
+      primaryColorHover: mixHex(lifted, '#FFFFFF', 0.14),
+      primaryColorPressed: mixHex(lifted, '#000000', 0.12),
+      primaryColorSuppl: mixHex(lifted, '#FFFFFF', 0.2),
     }
   }
   return {

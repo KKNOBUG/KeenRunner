@@ -11,6 +11,7 @@
       <button
           type="button"
           class="assistant-trigger"
+          :class="{ 'has-footer': appStore.showFooter }"
           title="悬浮助手"
           aria-label="打开悬浮助手"
       >
@@ -110,6 +111,11 @@ function runAction(action) {
   box-shadow:
     0 2px 4px color-mix(in srgb, var(--n-text-color) 12%, transparent),
     0 18px 34px -18px color-mix(in srgb, var(--primary-color) 55%, transparent);
+}
+
+/* 底栏出现时抬高，避免与版权信息重叠 */
+.assistant-trigger.has-footer {
+  bottom: 46px;
 }
 
 .assistant-menu {

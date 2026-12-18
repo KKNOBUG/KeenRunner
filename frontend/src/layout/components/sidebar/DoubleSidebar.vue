@@ -29,7 +29,7 @@
     </aside>
 
     <section v-if="!appStore.collapsed" class="double-panel">
-      <div class="double-panel__head">{{ activeRoot.label || '导航菜单' }}</div>
+      <div v-if="hasSubMenus" class="double-panel__head">{{ activeRoot.label }}</div>
       <n-menu
           class="double-panel__menu overlay-scroll"
           :options="subMenuOptions"
@@ -70,6 +70,10 @@ watch(
 
 const activeRoot = computed(
     () => menuOptions.value.find((item) => item.key === activeRootKey.value) || menuOptions.value[0] || {},
+)
+
+const hasSubMenus = computed(
+    () => Array.isArray(activeRoot.value.children) && activeRoot.value.children.length > 0,
 )
 
 /** 一级项若有子菜单，面板展示子菜单；叶子项则展示自身，保证点击可达 */
@@ -203,5 +207,10 @@ html.dark .double-panel {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  padding-top: 6px;
+}
+
+.double-panel__head + .double-panel__menu {
+  padding-top: 0;
 }
 </style>
