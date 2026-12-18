@@ -26,6 +26,11 @@ const options = [
     icon: renderIcon('mdi-account-arrow-right-outline', { size: '14px' }),
   },
   {
+    label: 'GitHub',
+    key: 'github',
+    icon: renderIcon('mdi:github', { size: '14px' }),
+  },
+  {
     label: t('header.label_logout'),
     key: 'logout',
     icon: renderIcon('mdi:exit-to-app', { size: '14px' }),
@@ -35,6 +40,8 @@ const options = [
 function handleSelect(key) {
   if (key === 'profile') {
     router.push('/profile')
+  } else if (key === 'github') {
+    window.open('https://github.com/KKNOBUG/KeenRunner')
   } else if (key === 'logout') {
     $dialog.confirm({
       title: t('header.label_logout_dialog_title'),

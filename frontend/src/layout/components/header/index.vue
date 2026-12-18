@@ -5,9 +5,7 @@
     <slot name="nav" />
   </div>
   <div class="header-tools" ml-auto flex items-center flex-shrink-0>
-    <Languages />
-    <ThemeMode />
-    <GithubSite />
+    <MenuSearch />
     <FullScreen />
     <PreferencesButton />
     <UserAvatar />
@@ -19,9 +17,7 @@ import BreadCrumb from './components/BreadCrumb.vue'
 import MenuCollapse from './components/MenuCollapse.vue'
 import FullScreen from './components/FullScreen.vue'
 import UserAvatar from './components/UserAvatar.vue'
-import GithubSite from './components/GithubSite.vue'
-import ThemeMode from './components/ThemeMode.vue'
-import Languages from './components/Languages.vue'
+import MenuSearch from './components/MenuSearch.vue'
 import PreferencesButton from './components/PreferencesButton.vue'
 
 defineOptions({ name: 'AppHeader' })
