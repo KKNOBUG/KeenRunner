@@ -199,20 +199,35 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
   top: 0;
 }
 
-/* 自定义深色顶栏时，图标与文字同步提亮，避免图标仍按浅色主题渲染 */
+/* 自定义顶栏底色时，文字与图标统一跟随「默认字体颜色」：
+   Naive 的面包屑/菜单分别读 textColor2/textColor3，这里一并覆盖，避免深底深字看不清 */
 .app-header.has-custom-bg {
   --n-text-color: var(--app-header-text, #FFFFFF);
+  --n-text-color-2: var(--app-header-text, #FFFFFF);
+  --n-text-color-3: color-mix(in srgb, var(--app-header-text, #FFFFFF) 78%, transparent);
+  color: var(--app-header-text, #FFFFFF);
 }
 
 .app-header.has-custom-bg :deep(.n-icon),
 .app-header.has-custom-bg :deep(.header-action),
-.app-header.has-custom-bg :deep(.n-breadcrumb-item) {
+.app-header.has-custom-bg :deep(.n-breadcrumb-item),
+.app-header.has-custom-bg :deep(.n-breadcrumb-item__link) {
   color: var(--app-header-text, inherit);
 }
 
 .app-header.has-custom-bg :deep(.n-breadcrumb-item__link:hover) {
   color: var(--app-header-text, inherit);
   opacity: 0.8;
+}
+
+/* 水平布局：导航在顶栏内，菜单项文字同样跟随 */
+.app-header.has-custom-bg :deep(.horizontal-menu .n-menu-item-content) {
+  --n-item-text-color: var(--app-header-text, #FFFFFF);
+  --n-item-text-color-hover: var(--app-header-text, #FFFFFF);
+  --n-item-text-color-active: var(--app-header-text, #FFFFFF);
+  --n-item-icon-color: var(--app-header-text, #FFFFFF);
+  --n-item-icon-color-hover: var(--app-header-text, #FFFFFF);
+  --n-item-icon-color-active: var(--app-header-text, #FFFFFF);
 }
 
 .app-tags {

@@ -93,7 +93,18 @@
               </button>
             </PrefSection>
 
-            <PrefSection title="界面效果">
+            <PrefSection title="无障碍" desc="面向色觉障碍与视疲劳用户的显示优化，开关即时生效。">
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">灰色模式</span>
+                  <span class="pref-row__desc">整站去色，仅保留明暗层次，便于色觉障碍用户识别结构</span>
+                </div>
+                <n-switch
+                    :value="appStore.grayscale"
+                    size="small"
+                    @update:value="(value) => appStore.setPreferences({ grayscale: value })"
+                />
+              </div>
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">减少动效</span>
@@ -139,19 +150,347 @@
               </div>
             </PrefSection>
 
-            <PrefSection title="显示区域" desc="按需隐藏区域可获得更大的内容视野；入口隐藏时仍可通过浮动按钮回来。">
+            <!-- ---------- 顶栏 ---------- -->
+            <PrefSection title="顶栏" desc="承载面包屑与右侧工具区；水平布局下同时承载主导航。">
               <div class="pref-rows">
-                <div v-for="row in displayRows" :key="row.key" class="pref-row">
+                <div class="pref-row">
                   <div class="pref-row__main">
-                    <span class="pref-row__title">{{ row.title }}</span>
-                    <span class="pref-row__desc">{{ row.desc }}</span>
+                    <span class="pref-row__title">显示顶栏</span>
+                    <span class="pref-row__desc">{{ isHorizontal ? '水平布局的导航位于顶栏，需保持显示' : '关闭后由右上角悬浮按钮兜底进入设置' }}</span>
                   </div>
                   <n-switch
-                      :value="appStore[row.key]"
+                      :value="appStore.showHeader"
                       size="small"
-                      :disabled="row.disabled"
-                      @update:value="(value) => appStore.setPreferences({ [row.key]: value })"
+                      :disabled="isHorizontal"
+                      @update:value="(value) => appStore.setPreferences({ showHeader: value })"
                   />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">固定顶栏</span>
+                    <span class="pref-row__desc">内容滚动时顶栏常驻，长页面不必回顶</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.fixedHeader"
+                      size="small"
+                      :disabled="!appStore.showHeader"
+                      @update:value="(value) => appStore.setPreferences({ fixedHeader: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">背景渐变</span>
+                    <span class="pref-row__desc">在选定底色上做同色系渐变，层次更柔和</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.headerGradient"
+                      size="small"
+                      :disabled="!appStore.headerBgColor"
+                      @update:value="(value) => appStore.setPreferences({ headerGradient: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">顶栏背景</span>
+                    <span class="pref-row__desc">{{ appStore.headerBgColor || '跟随主题' }}</span>
+                  </div>
+                  <n-color-picker
+                      class="pref-color"
+                      :value="appStore.headerBgColor || fallbackSurfaceColor"
+                      size="small"
+                      :show-alpha="false"
+                      :modes="['hex']"
+                      @update:value="(value) => appStore.setPreferences({ headerBgColor: value || '' })"
+                  />
+                  <n-button text size="tiny" :disabled="!appStore.headerBgColor" @click="appStore.setPreferences({ headerBgColor: '' })">重置</n-button>
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">默认字体颜色</span>
+                    <span class="pref-row__desc">{{ appStore.headerTextColor || '跟随主题' }}</span>
+                  </div>
+                  <n-color-picker
+                      class="pref-color"
+                      :value="appStore.headerTextColor || fallbackTextColor"
+                      size="small"
+                      :show-alpha="false"
+                      :modes="['hex']"
+                      @update:value="(value) => appStore.setPreferences({ headerTextColor: value || '' })"
+                  />
+                  <n-button text size="tiny" :disabled="!appStore.headerTextColor" @click="appStore.setPreferences({ headerTextColor: '' })">重置</n-button>
+                </div>
+              </div>
+            </PrefSection>
+
+            <!-- ---------- 侧边栏 ---------- -->
+            <PrefSection title="侧边栏" desc="主导航区域；自定义深色底时请同时调整字体色，保证对比度。">
+              <div class="pref-rows">
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">显示侧边栏</span>
+                    <span class="pref-row__desc">{{ isHorizontal ? '水平布局使用顶部导航，不展示侧边栏' : '关闭后主导航不可见，请谨慎' }}</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.showSidebar"
+                      size="small"
+                      :disabled="isHorizontal"
+                      @update:value="(value) => appStore.setPreferences({ showSidebar: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">折叠侧边栏</span>
+                    <span class="pref-row__desc">只保留图标，为内容区让出宽度</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.collapsed"
+                      size="small"
+                      :disabled="!showSiderAvailable"
+                      @update:value="(value) => appStore.setSidebarCollapsed(value)"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">显示 Logo</span>
+                    <span class="pref-row__desc">关闭后侧栏顶部只保留菜单</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.sidebarLogo"
+                      size="small"
+                      :disabled="!showSiderAvailable"
+                      @update:value="(value) => appStore.setPreferences({ sidebarLogo: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">手风琴菜单</span>
+                    <span class="pref-row__desc">展开一个分组时自动收起其他分组</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.sidebarAccordion"
+                      size="small"
+                      :disabled="!showSiderAvailable"
+                      @update:value="(value) => appStore.setPreferences({ sidebarAccordion: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">背景渐变</span>
+                    <span class="pref-row__desc">在选定底色上做同色系渐变</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.sidebarGradient"
+                      size="small"
+                      :disabled="!appStore.sidebarBgColor"
+                      @update:value="(value) => appStore.setPreferences({ sidebarGradient: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">侧边栏背景</span>
+                    <span class="pref-row__desc">{{ appStore.sidebarBgColor || '跟随主题' }}</span>
+                  </div>
+                  <n-color-picker
+                      class="pref-color"
+                      :value="appStore.sidebarBgColor || fallbackSurfaceColor"
+                      size="small"
+                      :show-alpha="false"
+                      :modes="['hex']"
+                      @update:value="(value) => appStore.setPreferences({ sidebarBgColor: value || '' })"
+                  />
+                  <n-button text size="tiny" :disabled="!appStore.sidebarBgColor" @click="appStore.setPreferences({ sidebarBgColor: '' })">重置</n-button>
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">默认字体颜色</span>
+                    <span class="pref-row__desc">{{ appStore.sidebarTextColor || '跟随主题' }}</span>
+                  </div>
+                  <n-color-picker
+                      class="pref-color"
+                      :value="appStore.sidebarTextColor || fallbackTextColor"
+                      size="small"
+                      :show-alpha="false"
+                      :modes="['hex']"
+                      @update:value="(value) => appStore.setPreferences({ sidebarTextColor: value || '' })"
+                  />
+                  <n-button text size="tiny" :disabled="!appStore.sidebarTextColor" @click="appStore.setPreferences({ sidebarTextColor: '' })">重置</n-button>
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">高亮背景色</span>
+                    <span class="pref-row__desc">{{ appStore.sidebarActiveBgColor || '跟随主题（透明主色）' }}</span>
+                  </div>
+                  <n-color-picker
+                      class="pref-color"
+                      :value="appStore.sidebarActiveBgColor || appStore.primaryColor"
+                      size="small"
+                      :show-alpha="false"
+                      :modes="['hex']"
+                      @update:value="(value) => appStore.setPreferences({ sidebarActiveBgColor: value || '' })"
+                  />
+                  <n-button text size="tiny" :disabled="!appStore.sidebarActiveBgColor" @click="appStore.setPreferences({ sidebarActiveBgColor: '' })">重置</n-button>
+                </div>
+              </div>
+            </PrefSection>
+
+            <!-- ---------- 面包屑导航栏 ---------- -->
+            <PrefSection title="面包屑导航栏" desc="展示当前页面所在层级，可直达上级；层级过深时建议关闭图标腾出空间。">
+              <div class="pref-rows">
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">显示面包屑</span>
+                    <span class="pref-row__desc">关闭后顶栏只保留工具区</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.showBreadcrumb"
+                      size="small"
+                      :disabled="!appStore.showHeader || isHorizontal"
+                      @update:value="(value) => appStore.setPreferences({ showBreadcrumb: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">显示层级图标</span>
+                    <span class="pref-row__desc">与左侧菜单图标保持一致，层级更易识别</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.breadcrumbIcon"
+                      size="small"
+                      :disabled="!appStore.showBreadcrumb"
+                      @update:value="(value) => appStore.setPreferences({ breadcrumbIcon: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">链接分隔符</span>
+                    <span class="pref-row__desc">常用 / 与 &gt;；窄栏建议用 ·</span>
+                  </div>
+                  <n-radio-group
+                      :value="appStore.breadcrumbSeparator"
+                      size="small"
+                      :disabled="!appStore.showBreadcrumb"
+                      @update:value="(value) => appStore.setPreferences({ breadcrumbSeparator: value })"
+                  >
+                    <n-radio-button v-for="sep in BREADCRUMB_SEPARATORS" :key="sep" :value="sep">
+                      {{ sep }}
+                    </n-radio-button>
+                  </n-radio-group>
+                </div>
+              </div>
+            </PrefSection>
+
+            <!-- ---------- 标签栏 ---------- -->
+            <PrefSection title="标签栏" desc="多页签快速切换；页签过多时可开启拖拽调序，把常用页移到顺手的位置。">
+              <div class="pref-rows">
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">启用标签栏</span>
+                    <span class="pref-row__desc">关闭后只保留单页浏览</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.showTags"
+                      size="small"
+                      @update:value="(value) => appStore.setPreferences({ showTags: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">显示页签图标</span>
+                    <span class="pref-row__desc">与菜单图标一致，便于在多个页签间扫读</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.tagsIcon"
+                      size="small"
+                      :disabled="!appStore.showTags"
+                      @update:value="(value) => appStore.setPreferences({ tagsIcon: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">拖拽调序</span>
+                    <span class="pref-row__desc">拖动页签调整顺序，工作台始终固定在首位</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.tagsDraggable"
+                      size="small"
+                      :disabled="!appStore.showTags"
+                      @update:value="(value) => appStore.setPreferences({ tagsDraggable: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">页签风格</span>
+                    <span class="pref-row__desc">{{ tagsStyleHint }}</span>
+                  </div>
+                  <n-radio-group
+                      :value="appStore.tagsStyle"
+                      size="small"
+                      :disabled="!appStore.showTags"
+                      @update:value="(value) => appStore.setPreferences({ tagsStyle: value })"
+                  >
+                    <n-radio-button v-for="item in TAGS_STYLE_OPTIONS" :key="item.key" :value="item.key">
+                      {{ item.label }}
+                    </n-radio-button>
+                  </n-radio-group>
+                </div>
+              </div>
+            </PrefSection>
+
+            <!-- ---------- 底栏 ---------- -->
+            <PrefSection title="底栏" desc="版权与运行环境等收口信息；数据密集型页面可关闭以换取更多垂直空间。">
+              <div class="pref-rows">
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">启用底栏</span>
+                    <span class="pref-row__desc">显示版权、运行环境与内部提示</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.showFooter"
+                      size="small"
+                      @update:value="(value) => appStore.setPreferences({ showFooter: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">背景渐变</span>
+                    <span class="pref-row__desc">在选定底色上做同色系渐变</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.footerGradient"
+                      size="small"
+                      :disabled="!appStore.footerBgColor"
+                      @update:value="(value) => appStore.setPreferences({ footerGradient: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">底栏背景</span>
+                    <span class="pref-row__desc">{{ appStore.footerBgColor || '跟随主题' }}</span>
+                  </div>
+                  <n-color-picker
+                      class="pref-color"
+                      :value="appStore.footerBgColor || fallbackSurfaceColor"
+                      size="small"
+                      :show-alpha="false"
+                      :modes="['hex']"
+                      @update:value="(value) => appStore.setPreferences({ footerBgColor: value || '' })"
+                  />
+                  <n-button text size="tiny" :disabled="!appStore.footerBgColor" @click="appStore.setPreferences({ footerBgColor: '' })">重置</n-button>
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">字体颜色</span>
+                    <span class="pref-row__desc">{{ appStore.footerTextColor || '跟随主题' }}</span>
+                  </div>
+                  <n-color-picker
+                      class="pref-color"
+                      :value="appStore.footerTextColor || fallbackTextColor"
+                      size="small"
+                      :show-alpha="false"
+                      :modes="['hex']"
+                      @update:value="(value) => appStore.setPreferences({ footerTextColor: value || '' })"
+                  />
+                  <n-button text size="tiny" :disabled="!appStore.footerTextColor" @click="appStore.setPreferences({ footerTextColor: '' })">重置</n-button>
                 </div>
               </div>
             </PrefSection>
@@ -284,8 +623,10 @@ import TheIcon from '@/components/icon/TheIcon.vue'
 import { useAppStore } from '@/store'
 import {
   BRAND_PRESETS,
+  BREADCRUMB_SEPARATORS,
   LAYOUT_PRESETS,
   PREFERENCES_STORAGE_KEY,
+  TAGS_STYLE_OPTIONS,
   THEME_MODE_OPTIONS,
 } from '~/settings/appearance'
 import PrefSection from './PrefSection.vue'
@@ -321,37 +662,17 @@ const visibleBrandPresets = computed(() =>
 const hiddenBrandPresetCount = computed(() => Math.max(0, BRAND_PRESETS.length - 12))
 
 const isHorizontal = computed(() => appStore.layoutMode === 'horizontal')
+const showSiderAvailable = computed(() => appStore.showSidebar && !isHorizontal.value)
+/**
+ * 颜色选择器在“跟随主题”时需要一个具体色值，否则渲染成空棋盘格。
+ * 用当前主题的表面色/文字色做占位，文案仍标注“跟随主题”，重置按钮可恢复。
+ */
+const fallbackSurfaceColor = computed(() => (appStore.isDark ? '#18181C' : '#FFFFFF'))
+const fallbackTextColor = computed(() => (appStore.isDark ? '#E5E7EB' : '#333639'))
 
-const displayRows = computed(() => [
-  {
-    key: 'showHeader',
-    title: '顶栏',
-    desc: isHorizontal.value ? '水平布局的导航位于顶栏，需保持显示' : '品牌标识、面包屑与右侧工具区',
-    disabled: isHorizontal.value,
-  },
-  {
-    key: 'showBreadcrumb',
-    title: '面包屑导航',
-    desc: '展示当前页面所在层级',
-    disabled: !appStore.showHeader,
-  },
-  {
-    key: 'showSidebar',
-    title: '侧边栏',
-    desc: isHorizontal.value ? '水平布局使用顶部导航，不展示侧边栏' : '主导航菜单与二级菜单区域',
-    disabled: isHorizontal.value,
-  },
-  {
-    key: 'showTags',
-    title: '标签栏',
-    desc: '多页签快速切换与关闭',
-  },
-  {
-    key: 'showFooter',
-    title: '底栏',
-    desc: '版权与运行环境信息，保持页面收口',
-  },
-])
+const tagsStyleHint = computed(
+    () => TAGS_STYLE_OPTIONS.find((item) => item.key === appStore.tagsStyle)?.desc || '',
+)
 
 /** 账号同步状态文案：把内部状态翻译成用户能理解的一句话（同步为默认行为，不再提供开关） */
 const syncHint = computed(() => {
@@ -743,6 +1064,11 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 
 .swatch.is-active .swatch__label {
   color: var(--n-text-color);
+}
+
+.pref-color {
+  flex: 0 0 84px;
+  width: 84px;
 }
 
 .pref-rows {
