@@ -197,21 +197,15 @@
               </div>
             </PrefSection>
 
-            <PrefSection
-                title="账号同步"
-                desc="开启后偏好保存到账号，换设备或浏览器登录即恢复；关闭时仅存本机。"
-            >
+            <PrefSection title="账号同步" desc="登录后偏好自动保存到账号，换设备或浏览器登录即恢复；未登录时仅保存在本机。">
               <div class="pref-row">
                 <div class="pref-row__main">
-                  <span class="pref-row__title">同步到账号</span>
+                  <span class="pref-row__title">保存状态</span>
                   <span class="pref-row__desc">{{ syncHint }}</span>
                 </div>
-                <n-switch
-                    :value="appStore.syncPreferenceToAccount"
-                    size="small"
-                    :loading="appStore.preferenceSyncState === 'syncing'"
-                    @update:value="(value) => appStore.setPreferenceSync(value)"
-                />
+                <span class="sync-state" :class="`state-${appStore.preferenceSyncState}`">
+                  {{ syncStateLabel }}
+                </span>
               </div>
               <div class="storage-line">
                 <span class="storage-line__label">本机存储键</span>
@@ -342,18 +336,22 @@ const displayRows = computed(() => [
   },
 ])
 
-/** 账号同步状态文案：把内部状态翻译成用户能理解的一句话 */
+/** 账号同步状态文案：把内部状态翻译成用户能理解的一句话（同步为默认行为，不再提供开关） */
 const syncHint = computed(() => {
-    if (!appStore.syncPreferenceToAccount) return '未开启，偏好只保存在当前浏览器'
     const map = {
         syncing: '正在与账号同步…',
         synced: appStore.preferenceRemoteUpdatedTime
-            ? `已同步（账号侧更新于 ${appStore.preferenceRemoteUpdatedTime}）`
-            : '已同步到账号',
-        offline: '同步失败，当前仍使用本机偏好，稍后会自动重试',
-        idle: '已开启，下次登录会拉取账号偏好',
+            ? `已保存到账号（账号侧更新于 ${appStore.preferenceRemoteUpdatedTime}）`
+            : '已保存到账号',
+        offline: '账号同步失败，当前改动仍已保存在本机，稍后会自动重试',
+        idle: '尚未登录或尚未拉取账号偏好，当前改动仅保存在本机',
     }
     return map[appStore.preferenceSyncState] || map.idle
+})
+
+const syncStateLabel = computed(() => {
+    const map = { syncing: '同步中', synced: '已同步', offline: '待重试', idle: '本机' }
+    return map[appStore.preferenceSyncState] || '本机'
 })
 
 const watermarkHint = computed(() => {
@@ -885,6 +883,31 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   border-radius: 50%;
   color: #fff;
   background: var(--primary-color);
+}
+
+.sync-state {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--n-text-color-3);
+  background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
+}
+
+.sync-state.state-synced {
+  color: var(--autotest-tone-success);
+  background: color-mix(in srgb, var(--autotest-tone-success) 12%, transparent);
+}
+
+.sync-state.state-offline {
+  color: var(--autotest-tone-warning);
+  background: color-mix(in srgb, var(--autotest-tone-warning) 14%, transparent);
+}
+
+.sync-state.state-syncing {
+  color: var(--autotest-tone-info);
+  background: color-mix(in srgb, var(--autotest-tone-info) 12%, transparent);
 }
 
 .storage-line {

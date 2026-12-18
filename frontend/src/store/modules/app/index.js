@@ -27,8 +27,6 @@ let systemThemeWatcher = null
 let preferenceSyncTimer = null
 /** 偏好上行防抖间隔（ms） */
 const PREFERENCE_SYNC_DEBOUNCE_MS = 600
-/** 「同步到账号」开关的本地键：与偏好快照分开存，避免把开关本身同步到服务端 */
-const PREFERENCE_SYNC_STORAGE_KEY = 'krun-ui-preference-sync'
 /** 账号偏好拉取竞态标记：登录页与路由初始化都会触发，同一时刻只允许一次请求 */
 let preferencePullPromise = null
 
@@ -57,8 +55,6 @@ export const useAppStore = defineStore('app', {
       locale: currentLocale || 'en',
       /** 偏好设置抽屉显隐：页头齿轮与悬浮助手共用 */
       preferencesVisible: false,
-      /** 是否同步到账号（关闭时仅存本机 localStorage） */
-      syncPreferenceToAccount: false,
       /** 账号同步状态：idle 未尝试 / syncing 同步中 / synced 已同步 / offline 未登录或失败 */
       preferenceSyncState: 'idle',
       /** 账号侧的偏好更新时间（用于本地/服务端择新覆盖） */
@@ -118,7 +114,6 @@ export const useAppStore = defineStore('app', {
           this[key] = key === 'primaryColor' ? normalizeHex(value) : value
         }
       }
-      this.syncPreferenceToAccount = lStorage.get(PREFERENCE_SYNC_STORAGE_KEY) === true
       this.applyThemeMode()
       this.applyReduceMotion()
       if (!systemThemeWatcher) {
@@ -151,7 +146,8 @@ export const useAppStore = defineStore('app', {
       this.persistPreferences()
       if (touchedTheme) this.applyThemeMode()
       if (touchedMotion) this.applyReduceMotion()
-      this.schedulePreferenceSync()
+      // 登录会话未就绪（尚未拉取账号偏好）时只写本机，避免把上一个账号的设置写到当前账号
+      if (preferenceSyncSessionStart) this.schedulePreferenceSync()
     },
     setThemeMode(mode) {
       if (!['light', 'dark', 'auto'].includes(mode)) return
@@ -184,7 +180,7 @@ export const useAppStore = defineStore('app', {
       this.persistPreferences()
       this.applyThemeMode()
       this.applyReduceMotion()
-      if (this.syncPreferenceToAccount) this.resetPreferenceOnServer()
+      this.resetPreferenceOnServer()
     },
     openPreferences() {
       this.preferencesVisible = true
@@ -197,11 +193,8 @@ export const useAppStore = defineStore('app', {
     /**
      * 登录后拉取账号侧偏好并应用（幂等，可重复调用）。
      *
-     * 以服务端竞态标记标定，抢占成功才真正请求：登录页与路由初始化都会走动态路由，
-     * 没有标记时重复调用会被直接跳过。开关打开时，服务端尚无记录则把本机偏好上行一次（首次迁移）。
-     * 无论开关是否开启都拉取一次，便于共享浏览器里换账号时恢复该账号的偏好，且不会串号：
-     * - 开关打开：以服务端为准，应用后上行；
-     * - 开关关闭：仅当账号侧已有记录时应用该账号的偏好，未设置过的账号保留本机偏好。
+     * 同步是默认行为：登录后以账号侧偏好为准；账号尚无记录时把本机偏好上行一次（首次迁移）。
+     * 用竞态标记保证登录页与路由初始化重复调用时只请求一次，失败不阻断进入系统。
      */
     async loadPreferenceFromServer() {
       if (preferencePullPromise) return preferencePullPromise
@@ -212,12 +205,7 @@ export const useAppStore = defineStore('app', {
           const value = payload.preference_value
           const isDefault = payload.is_default || !value
           if (isDefault) {
-            if (this.syncPreferenceToAccount) await this.pushPreferenceToServer()
-            return
-          }
-          if (!this.syncPreferenceToAccount) {
-            this.applyRemotePreference(value)
-            this.preferenceRemoteUpdatedTime = payload.updated_time || null
+            await this.pushPreferenceToServer()
             return
           }
           this.preferenceSyncState = 'syncing'
@@ -226,7 +214,7 @@ export const useAppStore = defineStore('app', {
           this.preferenceSyncState = 'synced'
         } catch (e) {
           // 拦截器已提示；同步失败不影响本机偏好可用性
-          if (this.syncPreferenceToAccount) this.preferenceSyncState = 'offline'
+          this.preferenceSyncState = 'offline'
           console.error('[偏好同步] 拉取账号偏好失败', e)
         } finally {
           preferencePullPromise = null
@@ -259,9 +247,8 @@ export const useAppStore = defineStore('app', {
       if (touchedTheme) this.applyThemeMode()
       this.applyReduceMotion()
     },
-    /** 立即上行当前偏好 */
+    /** 立即上行当前偏好（调用方负责判定是否需要同步） */
     async pushPreferenceToServer() {
-      if (!this.syncPreferenceToAccount) return
       // 尚未完成本账号偏好拉取前不上行：防止把上一个账号或本机初始化前的设置写到账号上
       if (!preferenceSyncSessionStart) return
       this.preferenceSyncState = 'syncing'
@@ -277,9 +264,10 @@ export const useAppStore = defineStore('app', {
         console.error('[偏好同步] 上行账号偏好失败', e)
       }
     },
-    /** 变更后防抖上行：连续拖拽/开关只发最后一次，避免打断交互 */
+    /**
+     * 变更后防抖上行：连续拖拽/开关只发最后一次，避免打断交互。
+     */
     schedulePreferenceSync() {
-      if (!this.syncPreferenceToAccount) return
       if (preferenceSyncTimer) clearTimeout(preferenceSyncTimer)
       preferenceSyncTimer = setTimeout(() => {
         preferenceSyncTimer = null
@@ -296,13 +284,6 @@ export const useAppStore = defineStore('app', {
         this.preferenceSyncState = 'offline'
         console.error('[偏好同步] 重置账号偏好失败', e)
       }
-    },
-    /** 切换“同步到账号”开关：开启时立即上行一次，关闭时停在本机 */
-    setPreferenceSync(enabled) {
-      this.syncPreferenceToAccount = !!enabled
-      lStorage.set(PREFERENCE_SYNC_STORAGE_KEY, this.syncPreferenceToAccount)
-      if (this.syncPreferenceToAccount) this.pushPreferenceToServer()
-      else this.preferenceSyncState = 'idle'
     },
   },
 })
