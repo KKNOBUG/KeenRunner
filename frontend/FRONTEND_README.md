@@ -624,6 +624,7 @@ login / 启动 → permissionStore.generateRoutes()
 
 - 列表骨架：`CrudTable` 首屏/空数据加载时渲染 `components/table/TableSkeleton.vue`，列数与列宽取真实 `columns`，宽表在骨架内部横向滚动；已有数据的翻页/刷新保留表格 + loading 遮罩，避免内容闪烁。直接使用 `n-data-table` 的列表改用 `components/table/SkeletonDataTable.vue` 外壳（首屏骨架 + attrs/插槽透传），参考压测场景列表。
 - 历史抽屉/弹窗（任务执行历史、用例历史）同样使用 `SkeletonDataTable`，并移除外层 `NSpin`，避免骨架被 spinner 遮罩；分页与空态保留在骨架外。
+- 压测报告详情首屏使用 `components/perf/ReportDetailSkeleton.vue`（概要 / 指标卡 / 曲线 / 判定与接口表），报告返回后再按数据条件渲染真实区块；加载失败显示空态，刷新已有报告仍用 `n-spin` 遮罩。
 - 数值列：计数、耗时、速率、比例使用 `components/table/numericColumn.js` 的 `numericColumn()`，自动右对齐并启用 `tabular-nums`；ID、日期、状态、名称等不要套用。数值展示统一走 `utils/common/numberFormat.js` 的 `formatCount/formatDecimal/formatPercent`，不要在页面各自 `toFixed`。
 - 表单提交：`CrudModal` 在 `loading` 期间同时禁用保存/取消并锁定遮罩与 Esc，防止重复提交与半途关闭；自定义弹窗沿用 `:loading`，若保存回调非幂等，需在请求期间禁用重复点击。
 - 业务洞察：报告详情在明细树底部只保留一条洞察（步骤总数 / 失败数 / 最慢步骤），数值使用等宽数字；不要在多个区块重复堆叠统计文案。
