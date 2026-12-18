@@ -7,14 +7,15 @@
     :title="title"
     size="huge"
     :bordered="false"
-    :mask-closable="maskClosable"
+    :mask-closable="maskClosable && !loading"
+    :close-on-esc="!loading"
   >
     <slot />
     <template v-if="showFooter" #footer>
       <footer flex justify-end>
         <slot name="footer">
-          <n-button @click="show = false">取消</n-button>
-          <n-button :loading="loading" ml-20 type="primary" @click="emit('save')">保存</n-button>
+          <n-button :disabled="loading" @click="show = false">取消</n-button>
+          <n-button :loading="loading" :disabled="loading" ml-20 type="primary" @click="emit('save')">保存</n-button>
         </slot>
       </footer>
     </template>
