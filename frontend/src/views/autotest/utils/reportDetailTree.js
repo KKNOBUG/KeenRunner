@@ -181,6 +181,7 @@ function buildStepNodes(rawNodes, context) {
         key,
         label: self.label,
         detailId: raw.detail_id,
+        stepType: raw.step_type,
         tone: ownTone,
         branch,
       },

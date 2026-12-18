@@ -43,16 +43,22 @@
                   </template>
                   返回
                 </NButton>
-                <template v-for="(crumb, index) in breadcrumbs" :key="`${crumb.kind}-${crumb.key || index}`">
-                  <TheIcon v-if="index" icon="gravity-ui:chevron-right" :size="12" class="rpt-crumb-sep" />
-                  <button
-                      type="button"
-                      class="rpt-crumb"
-                      :class="{ 'is-current': crumb.kind === 'current' }"
-                      :title="crumb.label"
-                      @click="handleCrumb(crumb)"
-                  >{{ crumb.label }}</button>
-                </template>
+                <NBreadcrumb class="rpt-breadcrumb" separator="/">
+                  <NBreadcrumbItem
+                      v-for="(crumb, index) in breadcrumbs"
+                      :key="`${crumb.kind}-${crumb.key || index}`"
+                      class="rpt-breadcrumb-item"
+                      :class="{ 'is-current': crumb.kind === 'current', 'is-link': crumb.kind !== 'current' }"
+                      @click="crumb.kind !== 'current' && handleCrumb(crumb)"
+                  >
+                    <span class="rpt-crumb" :title="crumb.label">
+                      <span class="rpt-crumb-icon" :class="crumb.iconClass">
+                        <TheIcon :icon="crumb.icon" :size="14" />
+                      </span>
+                      <span class="rpt-crumb-label">{{ crumb.label }}</span>
+                    </span>
+                  </NBreadcrumbItem>
+                </NBreadcrumb>
               </div>
               <span v-if="detailLoading" class="rpt-detail-loading-inline">加载中…</span>
             </header>
@@ -61,23 +67,40 @@
               <NTabs type="line" animated>
                 <template #suffix>
                   <div class="rpt-tabs-actions">
-                    <NButton text size="tiny" :disabled="!prevRow" @click="navigateStep(-1)">
+                    <NButton
+                        text
+                        size="tiny"
+                        class="rpt-tab-action"
+                        :disabled="!prevRow"
+                        title="查看上一步执行详情"
+                        @click="navigateStep(-1)"
+                    >
                       <template #icon>
-                        <TheIcon icon="gravity-ui:arrow-left" :size="13" />
+                        <TheIcon icon="codicon:debug-step-out" :size="16" />
                       </template>
-                      上一步
                     </NButton>
-                    <NButton text size="tiny" :disabled="!nextRow" @click="navigateStep(1)">
-                      下一步
+                    <NButton
+                        text
+                        size="tiny"
+                        class="rpt-tab-action"
+                        :disabled="!nextRow"
+                        title="查看下一步执行详情"
+                        @click="navigateStep(1)"
+                    >
                       <template #icon>
-                        <TheIcon icon="gravity-ui:arrow-right" :size="13" />
+                        <TheIcon icon="codicon:debug-step-into" :size="16" />
                       </template>
                     </NButton>
-                    <NButton text size="tiny" @click="handleOpenCase">
+                    <NButton
+                        text
+                        size="tiny"
+                        class="rpt-tab-action"
+                        title="跳转至用例编辑页"
+                        @click="handleOpenCase"
+                    >
                       <template #icon>
-                        <TheIcon icon="gravity-ui:arrow-up-right-from-square" :size="13" />
+                        <TheIcon icon="codicon:debug-step-over" :size="16" />
                       </template>
-                      用例定位
                     </NButton>
                   </div>
                 </template>
@@ -620,6 +643,8 @@
 import { computed, h, nextTick, ref, shallowRef, watch } from 'vue'
 import {
   NButton,
+  NBreadcrumb,
+  NBreadcrumbItem,
   NCard,
   NCheckbox,
   NCode,
@@ -642,6 +667,8 @@ import api from '@/api'
 import { useApiPermission } from '@/composables'
 import { openCaseEditor } from '@/utils/common/caseEditorOpen'
 import { isCaseSuccess } from '@/views/autotest/utils/reportBatchRows'
+import { getStepTypeIcon, getStepTypeIconClass } from '@/views/autotest/steps/utils/stepIcons'
+import { backendTypeToLocal } from '@/views/autotest/steps/utils/stepTreeMap'
 import {
   branchLabel,
   branchTone,
@@ -735,12 +762,18 @@ const breadcrumbs = computed(() => {
       key: parent.key,
       label: `${isRound ? parent.label : parent.label || '步骤'}${branchText}`,
       detailId: parent.detailId,
+      // 与用例编辑页左侧步骤树保持同一套类型图标与配色
+      icon: isRound ? 'gravity-ui:arrows-rotate-right' : getStepTypeIcon(backendTypeToLocal(parent.stepType)),
+      iconClass: isRound ? 'icon-loop' : getStepTypeIconClass(backendTypeToLocal(parent.stepType)),
     }
   })
+  const currentType = row.kind === 'round' ? '循环结构' : row.node?.step_type
   crumbs.push({
     kind: 'current',
     key: row.key,
     label: row.kind === 'round' ? row.label : (row.node?.step_name || row.node?.step_type || '步骤'),
+    icon: getStepTypeIcon(backendTypeToLocal(currentType)),
+    iconClass: getStepTypeIconClass(backendTypeToLocal(currentType)),
   })
   return crumbs
 })
@@ -1507,8 +1540,6 @@ const getMethodTagType = (method) => {
   --rpt-tone-unknown: var(--autotest-tone-unknown);
   --rpt-tone-round: #7c5cff;
   --rpt-tone-danger: var(--autotest-tone-danger);
-  /* 实心底色徽标统一用深色字：warning #F0A020 等中明度底色上白字对比不足 */
-  --rpt-hero-text: #1B1B1B;
   --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
   display: flex;
   height: 100%;
@@ -1611,47 +1642,96 @@ const getMethodTagType = (method) => {
 .rpt-crumbs {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   flex: 1;
   min-width: 0;
-  gap: 1px;
   min-height: 24px;
-  font-size: 12px;
-  color: var(--n-text-color-3);
 }
 
-.rpt-crumb-sep {
-  flex-shrink: 0;
-  color: var(--n-text-color-3);
+.rpt-breadcrumb {
+  --n-font-size: 12px;
+  --n-item-text-color: var(--n-text-color-3);
+  --n-item-text-color-hover: var(--rpt-accent);
+  --n-item-text-color-pressed: var(--rpt-accent);
+  --n-item-text-color-active: var(--n-text-color);
+  --n-item-color-hover: color-mix(in srgb, var(--rpt-accent) 8%, transparent);
+  --n-item-color-pressed: color-mix(in srgb, var(--rpt-accent) 14%, transparent);
+  --n-separator-color: var(--n-border-color);
+  --n-item-border-radius: 6px;
 }
 
-.rpt-crumb {
-  border: none;
-  background: transparent;
-  padding: 2px 5px;
-  border-radius: 4px;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: inherit;
+.rpt-breadcrumb :deep(.n-breadcrumb-item) {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.rpt-breadcrumb-item.is-link :deep(.n-breadcrumb-item__link) {
   cursor: pointer;
 }
 
-.rpt-crumb:hover {
-  background: var(--n-color-embedded);
-  color: var(--n-text-color);
+.rpt-breadcrumb :deep(.n-breadcrumb-item__link) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 20px;
+  transition: background-color 0.2s;
 }
 
-.rpt-crumb.is-current {
-  color: var(--n-text-color);
-  font-weight: 600;
+.rpt-breadcrumb :deep(.n-breadcrumb-item__separator) {
+  margin: 0 2px;
+  color: var(--n-border-color);
+  font-size: 12px;
+}
+
+.rpt-breadcrumb-item.is-current :deep(.n-breadcrumb-item__link),
+.rpt-breadcrumb-item.is-current :deep(.n-breadcrumb-item__link:hover) {
+  background: transparent;
   cursor: default;
 }
 
-.rpt-crumb.is-current:hover {
-  background: transparent;
+.rpt-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: inherit;
+}
+
+.rpt-crumb-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  opacity: 0.9;
+  transition: opacity 0.2s;
+}
+
+.rpt-crumb-icon :deep(.n-icon) {
+  font-size: 14px;
+}
+
+.rpt-breadcrumb :deep(.n-breadcrumb-item__link:hover) .rpt-crumb-icon {
+  opacity: 1;
+}
+
+.rpt-crumb-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rpt-breadcrumb-item.is-current .rpt-crumb {
+  color: var(--n-text-color);
+  font-weight: 600;
+  cursor: default;
 }
 
 .rpt-back-btn {
@@ -1668,11 +1748,30 @@ const getMethodTagType = (method) => {
 .rpt-tabs-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
   margin-left: 12px;
   padding-left: 12px;
   border-left: 1px solid var(--n-border-color);
   flex-shrink: 0;
+}
+
+/* 仅图标按钮：保持 24×24 点击热区，悬浮时露出浅底，禁用时只降低透明度 */
+.rpt-tabs-actions .rpt-tab-action :deep(.n-button__content) {
+  display: inline-flex;
+}
+
+.rpt-tabs-actions .rpt-tab-action {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  color: var(--n-text-color-2);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.rpt-tabs-actions .rpt-tab-action:hover:not(.n-button--disabled) {
+  background: color-mix(in srgb, var(--rpt-accent) 10%, transparent);
+  color: var(--rpt-accent);
 }
 
 .rpt-detail-scroll {
@@ -1879,26 +1978,33 @@ const getMethodTagType = (method) => {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  height: 24px;
-  padding: 0 10px;
+  height: 20px;
+  padding: 0 8px;
   border-radius: 6px;
-  background: var(--n-text-color-3);
-  color: var(--rpt-hero-text);
-  font-size: 12px;
+  border: 1px solid var(--autotest-tone-unknown-border);
+  background: color-mix(in srgb, var(--autotest-tone-unknown) 12%, transparent);
+  color: var(--autotest-tone-unknown);
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.3px;
 }
 
 .rpt-branch-hero.tone-if .rpt-branch-hero-chip {
-  background: var(--rpt-tone-if);
+  color: var(--autotest-tone-success);
+  background: color-mix(in srgb, var(--autotest-tone-success) 12%, transparent);
+  border-color: var(--autotest-tone-success-border);
 }
 
 .rpt-branch-hero.tone-elif .rpt-branch-hero-chip {
-  background: var(--rpt-tone-elif);
+  color: var(--autotest-tone-warning);
+  background: color-mix(in srgb, var(--autotest-tone-warning) 12%, transparent);
+  border-color: var(--autotest-tone-warning-border);
 }
 
 .rpt-branch-hero.tone-else .rpt-branch-hero-chip {
-  background: var(--rpt-tone-else);
+  color: var(--autotest-tone-info);
+  background: color-mix(in srgb, var(--autotest-tone-info) 12%, transparent);
+  border-color: var(--autotest-tone-info-border);
 }
 
 .rpt-branch-hero-body {
