@@ -486,7 +486,7 @@
             <PrefSection title="水印">
               <div class="pref-row">
                 <div class="pref-row__main">
-                  <span class="pref-row__title">水印文案</span>
+                  <span class="pref-row__title">页面水印</span>
                 </div>
                 <n-switch
                     :value="appStore.watermarkEnabled"
@@ -494,30 +494,53 @@
                     @update:value="(value) => appStore.setPreferences({ watermarkEnabled: value })"
                 />
               </div>
-              <n-input
-                  class="pref-watermark-input"
-                  :value="appStore.watermarkText"
-                  size="small"
-                  maxlength="40"
-                  clearable
-                  placeholder="留空则使用「用户名 + 系统名称」"
-                  :disabled="!appStore.watermarkEnabled"
-                  @update:value="(value) => appStore.setPreferences({ watermarkText: value })"
-              />
-              <div class="pref-row pref-row--slider">
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">水印文案</span>
+                </div>
+                <n-input
+                    class="pref-inline-input"
+                    :value="appStore.watermarkText"
+                    size="small"
+                    maxlength="40"
+                    clearable
+                    placeholder="留空取「用户名 + 系统名称」"
+                    :disabled="!appStore.watermarkEnabled"
+                    @update:value="(value) => appStore.setPreferences({ watermarkText: value })"
+                />
+              </div>
+              <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">水印字号</span>
-                  <span class="pref-row__desc">{{ appStore.watermarkFontSize }}px</span>
                 </div>
-                <n-slider
-                    class="pref-slider"
-                    :value="appStore.watermarkFontSize"
-                    :min="10"
-                    :max="24"
-                    :step="1"
-                    :disabled="!appStore.watermarkEnabled"
-                    @update:value="(value) => appStore.setPreferences({ watermarkFontSize: value })"
-                />
+                <div class="pref-inline-slider">
+                  <n-slider
+                      :value="appStore.watermarkFontSize"
+                      :min="10"
+                      :max="30"
+                      :step="1"
+                      :disabled="!appStore.watermarkEnabled"
+                      @update:value="(value) => appStore.setPreferences({ watermarkFontSize: value })"
+                  />
+                  <span class="pref-inline-slider__value">{{ appStore.watermarkFontSize }}px</span>
+                </div>
+              </div>
+            </PrefSection>
+
+            <PrefSection title="语言">
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">界面语言</span>
+                </div>
+                <n-radio-group
+                    :value="appStore.locale"
+                    size="small"
+                    @update:value="handleLocaleChange"
+                >
+                  <n-radio-button v-for="item in localeOptions" :key="item.key" :value="item.key">
+                    {{ item.label }}
+                  </n-radio-button>
+                </n-radio-group>
               </div>
             </PrefSection>
 
@@ -589,6 +612,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useWindowSize } from '@vueuse/core'
+import { useI18n } from 'vue-i18n'
+import { router } from '~/src/router'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import { useAppStore } from '@/store'
 import {
@@ -604,6 +629,19 @@ defineOptions({ name: 'PreferencesDrawer' })
 
 const appStore = useAppStore()
 const saving = ref(false)
+
+/** 语言选项：取自 i18n 已注册的语言包，文案沿用各语言包里的 lang 字段 */
+const { availableLocales, t } = useI18n()
+const localeOptions = computed(() =>
+  availableLocales.map((locale) => ({ key: locale, label: t('lang', 1, { locale }) })),
+)
+
+/** 切换语言后整页重载：菜单与路由文案在启动阶段注入，热切换会留下半新半旧的界面 */
+function handleLocaleChange(locale) {
+  if (locale === appStore.locale) return
+  appStore.setLocale(locale)
+  router.go()
+}
 
 const appTitle = import.meta.env.VITE_TITLE || 'Keen Runner'
 const { width: windowWidth } = useWindowSize()
@@ -694,6 +732,8 @@ function handleReset() {
 
 <style scoped>
 .pref-head {
+  --pref-text-2: color-mix(in srgb, var(--n-text-color) 82%, transparent);
+  --pref-text-3: color-mix(in srgb, var(--n-text-color) 62%, transparent);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -707,13 +747,20 @@ function handleReset() {
   color: var(--n-text-color);
 }
 
+
 .pref-head__hint {
   font-size: 11px;
   line-height: 1.5;
-  color: var(--n-text-color-3);
+  color: var(--pref-text-3);
 }
 
+/* 抽屉在 Naive 的 n-drawer-content 内，其作用域只保证 --n-text-color 可用；
+   -2/-3 在该层未定义，深色模式下会退化成继承的黑色（主题模式图标因此看不见）。
+   这里用主文字色按透明度派生一套本地令牌，两种主题下都成立。 */
 .pref-shell {
+  --pref-text-1: var(--n-text-color);
+  --pref-text-2: color-mix(in srgb, var(--n-text-color) 82%, transparent);
+  --pref-text-3: color-mix(in srgb, var(--n-text-color) 62%, transparent);
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -742,24 +789,21 @@ function handleReset() {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--n-text-color-3);
+  color: var(--pref-text-3);
   font-size: 12px;
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .pref-tab:hover {
-  color: var(--n-text-color-2);
+  color: var(--pref-text-2);
 }
 
 .pref-tab.is-active {
-  color: var(--n-text-color);
-  background: var(--n-color);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--n-text-color) 8%, transparent);
-}
-
-html.dark .pref-tab.is-active {
-  background: var(--n-color-embedded);
+  color: var(--primary-color);
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color) 24%, transparent);
+  font-weight: 500;
 }
 
 .pref-body {
@@ -853,7 +897,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   height: 56px;
   border: 1px solid color-mix(in srgb, var(--n-text-color) 14%, transparent);
   border-radius: 8px;
-  color: var(--n-text-color-2);
+  color: var(--pref-text-2);
   background: var(--n-color);
   transition: border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -872,7 +916,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .mode-card__label {
   font-size: 12px;
   line-height: 1.4;
-  color: var(--n-text-color-2);
+  color: var(--pref-text-2);
 }
 
 .mode-card.is-active .mode-card__label {
@@ -895,12 +939,12 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 }
 
 .swatch-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--n-text-color-3) 32%, transparent);
+  background: color-mix(in srgb, var(--pref-text-3) 32%, transparent);
   border-radius: 2px;
 }
 
 .swatch-scroll:hover::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--n-text-color-3) 55%, transparent);
+  background: color-mix(in srgb, var(--pref-text-3) 55%, transparent);
 }
 
 .swatch-grid {
@@ -962,7 +1006,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   white-space: nowrap;
   font-size: 11px;
   line-height: 1.3;
-  color: var(--n-text-color-2);
+  color: var(--pref-text-2);
 }
 
 .swatch.is-active .swatch__label {
@@ -1024,21 +1068,31 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .pref-row__desc {
   font-size: 11px;
   line-height: 1.6;
-  color: var(--n-text-color-3);
+  color: var(--pref-text-3);
   text-wrap: pretty;
 }
 
-.pref-watermark-input {
-  margin-top: 12px;
+/* 与行标题同排的输入框：固定宽度，避免长输入把标题挤成多行 */
+.pref-inline-input {
+  flex: 0 0 168px;
+  width: 168px;
 }
 
-.pref-slider {
-  flex: 0 0 128px;
-  width: 128px;
+.pref-inline-slider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 168px;
+  width: 168px;
 }
 
-.pref-row--slider {
-  margin-top: 10px;
+.pref-inline-slider__value {
+  flex-shrink: 0;
+  min-width: 32px;
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--pref-text-3);
 }
 
 .layout-list {
@@ -1163,7 +1217,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .layout-card__desc {
   font-size: 11px;
   line-height: 1.6;
-  color: var(--n-text-color-3);
+  color: var(--pref-text-3);
 }
 
 .layout-card__check {
@@ -1211,7 +1265,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 
 .about-brand__desc {
   font-size: 11px;
-  color: var(--n-text-color-3);
+  color: var(--pref-text-3);
 }
 
 .about-list {
@@ -1230,12 +1284,12 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 }
 
 .about-row dt {
-  color: var(--n-text-color-3);
+  color: var(--pref-text-3);
 }
 
 .about-row dd {
   margin: 0;
-  color: var(--n-text-color-2);
+  color: var(--pref-text-2);
   font-variant-numeric: tabular-nums;
 }
 
