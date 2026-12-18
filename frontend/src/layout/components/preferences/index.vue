@@ -548,16 +548,11 @@
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">启用</span>
-                  <span class="pref-row__desc">{{ appStore.floatingAssistant ? '常驻在页面边缘' : '已隐藏，不占用任何空间' }}</span>
                 </div>
-                <n-switch
-                    :value="appStore.floatingAssistant"
-                    size="small"
-                    @update:value="(value) => appStore.setPreferences({ floatingAssistant: value })"
-                >
-                  <template #checked>常驻</template>
-                  <template #unchecked>隐藏</template>
-                </n-switch>
+                <span class="pref-note">
+                  <TheIcon icon="mdi:check-circle-outline" :size="13" />
+                  常驻
+                </span>
               </div>
               <div class="pref-row">
                 <div class="pref-row__main">
@@ -569,7 +564,6 @@
                       :min="ASSISTANT_SIZE_RANGE.min"
                       :max="ASSISTANT_SIZE_RANGE.max"
                       :step="1"
-                      :disabled="!appStore.floatingAssistant"
                       @update:value="(value) => appStore.setPreferences({ assistantSize: value })"
                   />
                   <span class="pref-inline-slider__value">{{ appStore.assistantSize }}px</span>
@@ -585,7 +579,6 @@
                       :min="ASSISTANT_OPACITY_RANGE.min"
                       :max="ASSISTANT_OPACITY_RANGE.max"
                       :step="1"
-                      :disabled="!appStore.floatingAssistant"
                       @update:value="(value) => appStore.setPreferences({ assistantOpacity: value })"
                   />
                   <span class="pref-inline-slider__value">{{ appStore.assistantOpacity }}%</span>
@@ -598,7 +591,6 @@
                 <n-radio-group
                     :value="appStore.assistantSide"
                     size="small"
-                    :disabled="!appStore.floatingAssistant"
                     @update:value="(value) => appStore.setPreferences({ assistantSide: value })"
                 >
                   <n-radio-button v-for="item in ASSISTANT_SIDE_OPTIONS" :key="item.key" :value="item.key">
@@ -616,7 +608,6 @@
                       :min="ASSISTANT_OFFSET_RANGE.min"
                       :max="ASSISTANT_OFFSET_RANGE.max"
                       :step="5"
-                      :disabled="!appStore.floatingAssistant"
                       @update:value="(value) => appStore.setPreferences({ assistantOffset: value })"
                   />
                   <span class="pref-inline-slider__value">{{ appStore.assistantOffset }}%</span>
@@ -629,7 +620,6 @@
                 <n-switch
                     :value="appStore.assistantIdleFade"
                     size="small"
-                    :disabled="!appStore.floatingAssistant"
                     @update:value="(value) => appStore.setPreferences({ assistantIdleFade: value })"
                 />
               </div>

@@ -56,7 +56,6 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
     "watermarkEnabled": False,
     "watermarkText": "",
     "watermarkFontSize": 12,
-    "floatingAssistant": False,
     "reduceMotion": False,
 }
 
@@ -64,7 +63,7 @@ BOOLEAN_PREFERENCE_KEYS: frozenset = frozenset({
     "showHeader", "showBreadcrumb", "showSidebar", "showTags", "showFooter",
     "grayscale", "headerGradient", "sidebarCollapsed", "sidebarLogo",
     "sidebarGradient", "sidebarAccordion", "breadcrumbIcon", "tagsIcon", "tagsDraggable",
-    "footerGradient", "watermarkEnabled", "floatingAssistant", "reduceMotion",
+    "footerGradient", "watermarkEnabled", "reduceMotion",
     "assistantIdleFade",
 })
 

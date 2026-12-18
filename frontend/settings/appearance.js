@@ -111,7 +111,6 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   watermarkEnabled: false,
   watermarkText: '',
   watermarkFontSize: 12,
-  floatingAssistant: false,
   reduceMotion: false,
 })
 

@@ -1,6 +1,5 @@
 <template>
   <div
-      v-if="appStore.floatingAssistant"
       ref="dockRef"
       class="assistant-dock"
       :class="[`is-${appStore.assistantSide}`, { 'is-idle': isIdle, 'is-open': menuOpen, 'is-dragging': dragging }]"
@@ -56,9 +55,6 @@
         aria-label="智能助手"
         :aria-expanded="menuOpen"
         @pointerdown="handlePointerDown"
-        @pointermove="handlePointerMove"
-        @pointerup="handlePointerUp"
-        @pointercancel="handlePointerCancel"
         @keydown.enter.prevent="toggleMenu"
         @keydown.space.prevent="toggleMenu"
         @keydown.esc="menuOpen = false"
@@ -425,6 +421,9 @@ function handlePointerLeave() {
 
 function handlePointerDown(event) {
   if (event.button !== undefined && event.button !== 0) return
+  // 阻止默认行为：否则按住拖动会先选中页面文字，接着浏览器发起原生 drag，
+  // 以 pointercancel 打断拖拽（表现为“拖一下就不动了”）
+  event.preventDefault()
   pressed.value = true
   didDrag = false
   pressedLong = false
@@ -433,7 +432,12 @@ function handlePointerDown(event) {
   const rect = dockRef.value?.getBoundingClientRect()
   if (rect) pointerOffset = { x: event.clientX - rect.left, y: event.clientY - rect.top }
 
-  ballRef.value?.setPointerCapture?.(event.pointerId)
+  // 用 window 监听而不是 setPointerCapture：捕获在元素随拖动改位时会被浏览器
+  // 以 pointercancel 撤销，导致拖一下就断。
+  window.addEventListener('pointermove', handlePointerMove, { passive: true })
+  window.addEventListener('pointerup', handlePointerUp)
+  window.addEventListener('pointercancel', handlePointerCancel)
+
   longPressTimer = setTimeout(() => {
     pressedLong = true
     if (!didDrag) menuOpen.value = true
@@ -459,10 +463,10 @@ function handlePointerMove(event) {
   dragPos.value = { x, y }
 }
 
-function handlePointerUp(event) {
+function handlePointerUp() {
   const wasDragging = didDrag
   const wasLong = pressedLong
-  releasePointer(event)
+  releasePointer()
 
   if (wasDragging) {
     snapToEdge()
@@ -472,17 +476,21 @@ function handlePointerUp(event) {
   if (!wasLong) toggleMenu()
 }
 
-function handlePointerCancel(event) {
-  releasePointer(event)
-  if (didDrag) snapToEdge()
+function handlePointerCancel() {
+  // 被系统取消（如手势冲突）时也按松手处理，避免停在半途
+  const wasDragging = didDrag
+  releasePointer()
+  if (wasDragging) snapToEdge()
 }
 
-function releasePointer(event) {
+function releasePointer() {
   pressed.value = false
   clearLongPress()
-  ballRef.value?.releasePointerCapture?.(event.pointerId)
   dragging.value = false
   pressOrigin = null
+  window.removeEventListener('pointermove', handlePointerMove)
+  window.removeEventListener('pointerup', handlePointerUp)
+  window.removeEventListener('pointercancel', handlePointerCancel)
 }
 
 function clearLongPress() {
@@ -499,12 +507,25 @@ function snapToEdge() {
   if (!position) return
   dragPos.value = null
   const side = position.x < window.innerWidth / 2 ? 'left' : 'right'
-  const offset = Math.round((position.y / window.innerHeight) * 100)
   appStore.setPreferences({
     assistantSide: side,
-    assistantOffset: clamp(offset, ASSISTANT_OFFSET_RANGE),
+    assistantOffset: resolveOffsetFromY(position.y),
   })
   resetIdle()
+}
+
+/**
+ * 把拖拽落点（球心 y）换算回「垂直位置」百分比。
+ *
+ * 必须与渲染时的轨道映射互逆：球心在 [边距 + 半径, 视口 - 边距 - 半径] 之间移动，
+ * 早前直接用 y / 视口高，导致拖到最底也只能得到约 94%，永远回不到 100%。
+ */
+function resolveOffsetFromY(centerY) {
+  const half = size.value / 2
+  const trackStart = EDGE_GAP + half
+  const trackLength = window.innerHeight - size.value - EDGE_GAP * 2
+  if (trackLength <= 0) return 0
+  return clamp(Math.round(((centerY - trackStart) / trackLength) * 100), ASSISTANT_OFFSET_RANGE)
 }
 
 function resetIdle() {
@@ -572,13 +593,6 @@ function handleWindowResize() {
 }
 
 watch(menuOpen, () => updateCardOffset())
-
-watch(
-  () => appStore.floatingAssistant,
-  (enabled) => {
-    if (enabled) resetIdle()
-  },
-)
 
 onMounted(() => {
   resetIdle()
@@ -654,6 +668,9 @@ html.dark .assistant-dock {
   opacity: var(--assistant-opacity, 1);
   cursor: grab;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
   transition:
     opacity 0.42s ease,
     transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
