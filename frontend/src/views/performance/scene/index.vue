@@ -42,7 +42,7 @@
       </QueryBarItem>
     </QueryBar>
 
-    <n-data-table
+    <SkeletonDataTable
         :remote="true"
         :loading="loading"
         :columns="columns"
@@ -61,11 +61,12 @@
 <script setup>
 import { computed, h, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { NButton, NDataTable, NDropdown, NInput, NPopconfirm, NSelect, NTag } from 'naive-ui'
+import { NButton, NDropdown, NInput, NPopconfirm, NSelect, NTag } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBar from '@/components/query-bar/QueryBar.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
+import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
 import PerfScenePrecheckModal from './components/PerfScenePrecheckModal.vue'
 
 import { formatDateTime, renderIcon } from '@/utils'
