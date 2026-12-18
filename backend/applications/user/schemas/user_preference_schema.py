@@ -23,9 +23,7 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
     "showFooter": False,
     # 无障碍：全局灰度
     "grayscale": False,
-    # 顶栏
-    "fixedHeader": False,
-    "headerBgColor": "",
+
     "headerTextColor": "",
     "headerGradient": False,
     # 侧边栏
@@ -50,13 +48,14 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
     # 通用
     "watermarkEnabled": False,
     "watermarkText": "",
+    "watermarkFontSize": 12,
     "floatingAssistant": False,
     "reduceMotion": False,
 }
 
 BOOLEAN_PREFERENCE_KEYS: frozenset = frozenset({
     "showHeader", "showBreadcrumb", "showSidebar", "showTags", "showFooter",
-    "grayscale", "fixedHeader", "headerGradient", "sidebarCollapsed", "sidebarLogo",
+    "grayscale", "headerGradient", "sidebarCollapsed", "sidebarLogo",
     "sidebarGradient", "sidebarAccordion", "breadcrumbIcon", "tagsIcon", "tagsDraggable",
     "footerGradient", "watermarkEnabled", "floatingAssistant", "reduceMotion",
 })
@@ -148,6 +147,12 @@ class UserPreferenceSave(UserPreferenceBase):
                     raise ValueError("参数[watermarkText]必须为字符串")
                 if len(item) > 40:
                     raise ValueError("参数[watermarkText]长度不能超过40")
+            elif key == "watermarkFontSize":
+                # 布尔在 Python 里是 int 的子类，需显式排除
+                if isinstance(item, bool) or not isinstance(item, int):
+                    raise ValueError("参数[watermarkFontSize]必须为整数")
+                if not 10 <= item <= 24:
+                    raise ValueError("参数[watermarkFontSize]取值范围: 10~24")
         return value
 
 

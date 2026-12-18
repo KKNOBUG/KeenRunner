@@ -43,6 +43,13 @@ const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES)
 function sanitizePreferenceValue(key, value) {
   const defaultValue = DEFAULT_PREFERENCES[key]
   if (typeof defaultValue === 'boolean') return typeof value === 'boolean' ? value : null
+  if (typeof defaultValue === 'number') {
+    // 数值型偏好（如水印字号）：只接受有限数字，越界时夹到最近边界
+    const number = Number(value)
+    if (!Number.isFinite(number)) return null
+    if (key === 'watermarkFontSize') return Math.min(24, Math.max(10, Math.round(number)))
+    return number
+  }
   if (PREFERENCE_ENUM_OPTIONS[key]) {
     return PREFERENCE_ENUM_OPTIONS[key].some((item) => item.key === value) ? value : null
   }

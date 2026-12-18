@@ -14,7 +14,8 @@ export const PREFERENCES_STORAGE_KEY = 'krun-ui-preferences'
 export const THEME_MODE_OPTIONS = [
   { key: 'light', label: '浅色', icon: 'mdi:white-balance-sunny' },
   { key: 'dark', label: '深色', icon: 'mdi:moon-waning-crescent' },
-  { key: 'auto', label: '跟随系统', icon: 'mdi:theme-light-dark' },
+  // 用“自动亮度”图标而非半明半暗图标：后者在 20px 下容易被读成“禁用/斜杠”
+  { key: 'auto', label: '跟随系统', icon: 'mdi:brightness-auto' },
 ]
 
 /**
@@ -78,7 +79,6 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   // ---------- 无障碍 ----------
   grayscale: false,
   // ---------- 顶栏 ----------
-  fixedHeader: false,
   headerBgColor: '',
   headerTextColor: '',
   headerGradient: false,
@@ -104,6 +104,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   // ---------- 通用 ----------
   watermarkEnabled: false,
   watermarkText: '',
+  watermarkFontSize: 12,
   floatingAssistant: false,
   reduceMotion: false,
 })

@@ -46,12 +46,13 @@ watchEffect(() => {
   if (!ctx) return
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const fontSize = 12
+  // 字号由偏好控制（10~24），瓦片尺寸随字号自适应，避免大字号被裁切
+  const fontSize = Math.min(24, Math.max(10, Number(appStore.watermarkFontSize) || 12))
   const fontFamily = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.font = `500 ${fontSize}px ${fontFamily}`
   const textWidth = ctx.measureText(text).width
-  const width = Math.max(240, Math.ceil(textWidth * 1.15) + 48)
-  const height = 150
+  const width = Math.max(200, Math.ceil(textWidth * 1.15) + fontSize * 4)
+  const height = Math.max(110, Math.round(fontSize * 8.5))
 
   canvas.width = Math.ceil(width * dpr)
   canvas.height = Math.ceil(height * dpr)
