@@ -31,6 +31,23 @@
               :tree-id="treeVersion"
               @select="handleSelectRow"
           />
+          <footer
+              v-if="reportInsight"
+              class="rpt-insight"
+              :class="{ 'is-failed': hasFailedSteps }"
+              :title="reportInsightText"
+          >
+            <TheIcon
+                class="rpt-insight__icon"
+                :icon="hasFailedSteps ? 'gravity-ui:circle-exclamation' : 'gravity-ui:circle-info'"
+                :size="13"
+            />
+            <span class="rpt-insight__text">
+              共 {{ reportInsight.total }} 步
+              <template v-if="reportInsight.failed"> · <span class="rpt-insight__danger">{{ reportInsight.failed }} 步失败</span></template>
+              <template v-if="reportInsight.slowestLabel"> · 最慢 {{ reportInsight.slowestLabel }} {{ reportInsight.slowestElapsed }}</template>
+            </span>
+          </footer>
         </aside>
 
         <section class="rpt-detail-pane step-tree-container">
@@ -735,6 +752,37 @@ const reportResultClass = computed(() => {
 /** 展示树：循环按轮次分组、条件分支携带命中信息，原始层级不变 */
 const displayTree = computed(() => buildReportTree(detailList.value))
 const allStepRows = computed(() => flattenAllStepRows(displayTree.value))
+const hasFailedSteps = computed(() => allStepRows.value.some((row) => isStepFailed(row.node)))
+
+/** 报告底部只保留一条最关键的业务洞察：步骤规模、失败数与最慢步骤 */
+const reportInsight = computed(() => {
+  const rows = allStepRows.value
+  if (!rows.length) return null
+  const failed = rows.filter((row) => isStepFailed(row.node)).length
+  const slowest = rows.reduce((current, row) => {
+    if (row.children?.length) return current
+    const seconds = Number.parseFloat(row.node?.step_elapsed)
+    if (!Number.isFinite(seconds)) return current
+    if (!current || seconds > current.seconds) return { seconds, label: row.label }
+    return current
+  }, null)
+  return {
+    total: rows.length,
+    failed,
+    slowestLabel: slowest?.label || '',
+    slowestElapsed: slowest ? formatElapsedText(slowest.seconds) : '',
+  }
+})
+
+const reportInsightText = computed(() => {
+  const insight = reportInsight.value
+  if (!insight) return ''
+  const parts = [`共 ${insight.total} 步`]
+  if (insight.failed) parts.push(`${insight.failed} 步失败`)
+  if (insight.slowestLabel) parts.push(`最慢 ${insight.slowestLabel} ${insight.slowestElapsed}`)
+  return parts.join(' · ')
+})
+
 const currentStepIndex = computed(() => {
   if (!selectedRow.value) return -1
   return allStepRows.value.findIndex((row) => row.key === selectedRow.value.key)
@@ -1619,6 +1667,49 @@ const getMethodTagType = (method) => {
   flex-direction: column;
   border-right: 1px solid var(--n-border-color);
   background: var(--n-color);
+}
+
+/* 步骤树让出底部一条洞察栏的高度，避免树滚动区与洞察重叠 */
+.rpt-tree-pane :deep(.rpt-tree) {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.rpt-insight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--n-border-color);
+  background: var(--n-color);
+  color: var(--n-text-color-3);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.rpt-insight__icon {
+  flex-shrink: 0;
+  color: var(--n-text-color-3);
+}
+
+.rpt-insight.is-failed .rpt-insight__icon {
+  color: var(--autotest-tone-danger);
+}
+
+.rpt-insight__danger {
+  color: var(--autotest-tone-danger);
+  font-weight: 600;
+}
+
+.rpt-insight__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .rpt-detail-pane {

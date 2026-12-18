@@ -132,3 +132,8 @@ html.reduce-motion {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* 统计卡数值：等宽数字，刷新时宽度不跳动 */
+.n-statistic .n-statistic-value__content {
+  font-variant-numeric: tabular-nums;
+}
