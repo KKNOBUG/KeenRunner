@@ -780,7 +780,6 @@ const datasetColumns = [
     <ReportDetailDrawer
       v-model:show="detailDrawerVisible"
       :report-row="detailReportRow"
-      title="报告明细"
     />
   </CommonPage>
 </template>

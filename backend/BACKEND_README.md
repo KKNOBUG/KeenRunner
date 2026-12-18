@@ -772,7 +772,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 | 执行 | `execute_case` 返回七元组且执行阶段不写库；报告/明细/用例状态由调用方同事务落库；多轮调用 `update_case_state=False`，最后由 `finalize_case_execute_state` 统一回写 |
 | 循环 | `loop_on_error`：`CONTINUE` 进入下一轮、`BREAK` 只中断循环、`STOP` 置 `stop_case_execution` 逐层上传到根循环；内层已 STOP 时无视本层策略 |
 | 明细 | 只追加，执行链不得反写步骤定义；跳过步骤不写明细、不计统计；唯一键 `(report_code, case_code, step_code, loop_cycles)` |
-| 明细树 | `/autotest/detail/search_tree` 节点附带 `parent_detail_id`、命中分支快照 `branch_items`、裁剪前全量聚合 `descendant_count/descendant_failed_count/descendant_elapsed`（子孙口径，不含自身；耗时只累计叶子步骤）；循环节点另带 `rounds`（`cycle/count/failed/elapsed/branch_types`）与 `round_count`；`only_failed` 只裁剪 `children`，汇总字段始终为完整执行口径 |
+| 明细树 | `/autotest/detail/search_tree` 节点附带命中分支快照 `branch_items`、裁剪前全量聚合 `descendant_count/descendant_failed_count`（子孙口径，不含自身）；循环节点另带 `rounds`（`cycle/count/failed/elapsed/branch_types`）与 `round_count`；`only_failed` 只裁剪 `children`，汇总字段始终为完整执行口径 |
 | 数据源 | 仅 HTTP/TCP 步骤与“用户脚本宿主下的引用公共接口壳”可挂，公共族禁止；场景键 `case_id + step_code + dataset_name`；分区键小写 `head/body/assert_head/assert_body` |
 | 环境 | `env → env_bind（应用×环境×节点类型）→ env_config`；`config_mode` 是同应用同节点跨环境的逻辑唯一键；任务 `cases_execute_config` 三级引用（任务级 `env_mode`、用例级次数/环境、步骤级 `{env_id, config_type, config_mode}`）；执行前 `preload_execute_configs` 固定两次查询 |
 | 密码 | RSA 密文即存储态，保存只校验格式，仅执行期建 DB/Redis 连接池时解密 |

@@ -9,6 +9,7 @@
 
 const LOOP_STEP_TYPE = '循环结构'
 const CONDITION_STEP_TYPE = '条件分支'
+const STRUCTURAL_STEP_TYPES = new Set(['循环结构', '条件分支', '引用公共脚本', '引用公共接口'])
 
 const BRANCH_LABELS = { if: 'IF', elif: 'ELIF', else: 'ELSE' }
 
@@ -116,14 +117,12 @@ export function summarizeNodes(nodes) {
   let failed = 0
   let elapsed = 0
   let hasElapsed = false
-  let rounds = 0
   const branchLabels = new Set()
 
   const walk = (list) => {
     for (const item of list || []) {
       if (!item) continue
       if (item.kind === 'round') {
-        rounds += 1
         walk(item.children)
         continue
       }
@@ -147,7 +146,6 @@ export function summarizeNodes(nodes) {
     count,
     failed,
     elapsed: hasElapsed ? elapsed : null,
-    rounds,
     branchLabels: [...branchLabels].filter(Boolean),
   }
 }
@@ -169,9 +167,9 @@ function buildStepNodes(rawNodes, context) {
       node: raw,
       label: raw.step_name || raw.step_type || '步骤',
       branch,
-      cycle: context.cycle,
+      failed: isStepFailed(raw),
+      isContainer: (raw.children?.length || 0) > 0 || STRUCTURAL_STEP_TYPES.has(raw.step_type),
       parents: context.parents,
-      depth: context.parents.length,
       children: [],
       hasChildren: false,
     }
@@ -185,7 +183,6 @@ function buildStepNodes(rawNodes, context) {
         detailId: raw.detail_id,
         tone: ownTone,
         branch,
-        cycle: context.cycle,
       },
     ]
 
@@ -193,10 +190,12 @@ function buildStepNodes(rawNodes, context) {
       if (isLoopStep(raw)) {
         const groups = groupChildrenByCycle(raw.children)
         const hasCycle = groups.some((group) => group.cycle != null)
+        const backendRounds = new Map((raw.rounds || []).map((round) => [round.cycle, round]))
         self.children = hasCycle
           ? groups.map((group, groupIndex) => buildRoundNode(group, raw, groupIndex, {
             ...context,
             parents: childParents,
+            backendRounds,
           }))
           : buildStepNodes(raw.children, { ...context, parents: childParents })
       } else if (isConditionStep(raw)) {
@@ -212,8 +211,6 @@ function buildStepNodes(rawNodes, context) {
       ? {
         count: raw.descendant_count ?? 0,
         failed: raw.descendant_failed_count ?? 0,
-        elapsed: raw.descendant_elapsed ?? null,
-        rounds: raw.round_count ?? 0,
         branchLabels: [],
       }
       : summarizeNodes(self.children)
@@ -233,15 +230,14 @@ function buildRoundNode(group, loopNode, index, context) {
     ...roundParents,
     { kind: 'round', key, label, cycle: group.cycle, tone: 'round' },
   ]
-  const children = buildStepNodes(group.nodes, { ...context, parents: childParents, cycle: group.cycle })
-  const backendRound = (loopNode.rounds || []).find((round) => round.cycle === group.cycle)
+  const children = buildStepNodes(group.nodes, { ...context, parents: childParents })
+  const backendRound = context.backendRounds?.get(group.cycle)
   // 后端轮次摘要按裁剪前全量计算；缺失时回落到前端对当前子树汇总
   const summary = backendRound
     ? {
       count: backendRound.count ?? 0,
       failed: backendRound.failed ?? 0,
       elapsed: backendRound.elapsed ?? null,
-      rounds: 0,
       branchLabels: (backendRound.branch_types || [])
         .map((type) => branchLabel({ type }))
         .filter(Boolean),
@@ -257,10 +253,10 @@ function buildRoundNode(group, loopNode, index, context) {
     key,
     node: null,
     label,
-    cycle: group.cycle,
     branch: null,
+    failed: summary.failed > 0,
+    isContainer: false,
     parents: roundParents,
-    depth: roundParents.length,
     children,
     hasChildren: children.length > 0,
     summary,
@@ -275,7 +271,7 @@ function buildRoundNode(group, loopNode, index, context) {
  */
 export function buildReportTree(rawNodes) {
   const list = Array.isArray(rawNodes) ? rawNodes : []
-  return buildStepNodes(list, { parents: [], cycle: null, branch: null })
+  return buildStepNodes(list, { parents: [], branch: null })
 }
 
 /** 关键词过滤：命中节点保留完整子树，未命中但后代命中的节点作为路径保留 */

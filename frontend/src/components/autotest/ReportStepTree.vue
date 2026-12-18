@@ -2,7 +2,7 @@
   <div class="rpt-tree step-tree-container">
     <div class="rpt-tree-toolbar">
       <NInput
-          v-model:value="keyword"
+          v-model:value="inputKeyword"
           size="small"
           clearable
           placeholder="搜索步骤、轮次或分支"
@@ -12,18 +12,18 @@
           <TheIcon icon="gravity-ui:magnifier" :size="14" />
         </template>
       </NInput>
-      <NButtonGroup size="tiny">
-        <NButton quaternary title="展开全部" :disabled="!!keyword.trim()" @click="expandAll">展开</NButton>
-        <NButton quaternary title="收起全部" :disabled="!!keyword.trim()" @click="collapseAll">收起</NButton>
-      </NButtonGroup>
-    </div>
-
-    <div class="rpt-tree-summary">
-      <span>报告 {{ fullSummary.count }} 步</span>
-      <span v-if="!onlyFailed && fullSummary.rounds" class="is-muted"> · {{ fullSummary.rounds }} 轮</span>
-      <span v-if="fullSummary.failed" class="is-danger"> · {{ fullSummary.failed }} 步失败</span>
-      <span v-if="onlyFailed" class="is-muted"> · 当前展示 {{ visibleStepCount }} 步</span>
-      <span v-if="keyword.trim()" class="is-muted"> · 匹配 {{ matchedStepCount }} 步</span>
+      <div class="rpt-tree-actions">
+        <NButton text size="small" title="展开所有步骤" :disabled="!!inputKeyword.trim()" @click="expandAll">
+          <template #icon>
+            <TheIcon :icon="toggleAllExpandIcon(false)" />
+          </template>
+        </NButton>
+        <NButton text size="small" title="折叠所有步骤" :disabled="!!inputKeyword.trim()" @click="collapseAll">
+          <template #icon>
+            <TheIcon :icon="toggleAllExpandIcon(true)" />
+          </template>
+        </NButton>
+      </div>
     </div>
 
     <div ref="scrollEl" class="rpt-tree-scroll">
@@ -42,6 +42,7 @@
             :data-key="row.key"
             class="rpt-row"
             :class="rowClass(row)"
+            :style="rowStyle(row)"
             role="button"
             tabindex="0"
             @click="activate(row)"
@@ -72,20 +73,19 @@
           </button>
           <span v-else class="rpt-twist is-placeholder" />
 
-          <span class="rpt-icon" :class="rowIconClass(row)">
-            <TheIcon :icon="rowIcon(row)" :size="15" />
+          <span class="rpt-icon">
+            <TheIcon
+                :icon="rowIcon(row)"
+                :size="16"
+                :class="['step-icon', rowIconClass(row)]"
+            />
           </span>
 
           <div class="rpt-main">
             <div class="rpt-line">
               <span class="rpt-name" :title="rowTitle(row)">{{ rowDisplayName(row) }}</span>
 
-              <template v-if="row.kind === 'round'">
-                <span v-if="row.summary.failed" class="rpt-badge tone-danger">
-                  {{ row.summary.failed }} 失败
-                </span>
-              </template>
-              <template v-else>
+              <template v-if="row.kind !== 'round'">
                 <template v-if="isConditionStep(row.node)">
                   <span
                       v-if="row.branch"
@@ -110,20 +110,8 @@
 
             <div v-if="row.kind === 'round'" class="rpt-sub is-round-sub">
               <span>{{ row.summary.count }} 步</span>
-              <span
-                  v-for="label in row.summary.branchLabels"
-                  :key="label"
-                  class="rpt-mini-chip"
-                  :class="`tone-${branchLabelTone(label)}`"
-              >{{ label }}</span>
               <span v-if="row.treeRange && !onlyFailed">· 序号 {{ row.treeRange }}</span>
             </div>
-            <div
-                v-else-if="rowSubText(row)"
-                class="rpt-sub"
-                :class="{ 'is-danger': isFailedRow(row) }"
-                :title="rowSubText(row)"
-            >{{ rowSubText(row) }}</div>
           </div>
 
           <div class="rpt-meta">
@@ -144,10 +132,14 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref, shallowRef, watch } from 'vue'
-import { NButton, NButtonGroup, NInput, NSpin } from 'naive-ui'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { NButton, NInput, NSpin } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
-import { getStepTypeIcon, getStepTypeIconClass } from '@/views/autotest/steps/utils/stepIcons'
+import {
+  getStepTypeIcon,
+  getStepTypeIconClass,
+  toggleAllExpandIcon,
+} from '@/views/autotest/steps/utils/stepIcons'
 import { backendTypeToLocal } from '@/views/autotest/steps/utils/stepTreeMap'
 import {
   branchLabel,
@@ -160,9 +152,22 @@ import {
   formatElapsedText,
   isConditionStep,
   isLoopStep,
-  isStepFailed,
-  summarizeNodes,
 } from '@/views/autotest/utils/reportDetailTree'
+
+const ACCENT_BY_ICON_CLASS = {
+  'icon-user_variables': 'var(--autotest-step-icon-variable)',
+  'icon-http': 'var(--autotest-step-icon-request)',
+  'icon-tcp': 'var(--autotest-step-icon-request)',
+  'icon-code': 'var(--autotest-step-icon-database)',
+  'icon-database': 'var(--autotest-step-icon-database)',
+  'icon-redis': 'var(--autotest-step-icon-database)',
+  'icon-assert': 'var(--autotest-step-icon-result)',
+  'icon-extract': 'var(--autotest-step-icon-result)',
+  'icon-quote': 'var(--autotest-step-icon-reuse-step)',
+  'icon-if': 'var(--autotest-step-icon-control)',
+  'icon-loop': 'var(--autotest-step-icon-control)',
+  'icon-wait': 'var(--autotest-step-icon-control)',
+}
 
 defineOptions({ name: 'ReportStepTree' })
 
@@ -174,54 +179,39 @@ const props = defineProps({
   selectedKey: { type: String, default: '' },
   /** 仅看失败：失败分支默认全部展开 */
   onlyFailed: { type: Boolean, default: false },
-  /** 报告全量步骤数（search_tree 的 total，裁剪前口径） */
-  reportTotal: { type: Number, default: 0 },
-  /** 报告全量失败步骤数（报告行 step_fail_count） */
-  reportFailed: { type: Number, default: null },
   /** 报告/筛选变化时递增，用于重置展开状态 */
   treeId: { type: [String, Number], default: '' },
 })
 
 const emit = defineEmits(['select'])
 
+const inputKeyword = ref('')
 const keyword = ref('')
 const expandedKeys = shallowRef(new Set())
 const scrollEl = ref(null)
+let keywordTimer = null
+
+watch(inputKeyword, (value) => {
+  if (keywordTimer) {
+    clearTimeout(keywordTimer)
+    keywordTimer = null
+  }
+  const text = String(value || '')
+  if (!text.trim()) {
+    keyword.value = ''
+    return
+  }
+  keywordTimer = setTimeout(() => {
+    keyword.value = text
+  }, 150)
+})
+
+onBeforeUnmount(() => {
+  if (keywordTimer) clearTimeout(keywordTimer)
+})
 
 const filteredNodes = computed(() => filterReportTree(props.nodes, keyword.value))
 const rows = computed(() => flattenVisibleRows(filteredNodes.value, expandedKeys.value, !!keyword.value.trim()))
-const matchedStepCount = computed(() => rows.value.filter((row) => row.kind === 'step').length)
-const visibleStepCount = computed(() => rows.value.filter((row) => row.kind === 'step').length)
-
-/** 报告全量汇总：优先使用后端裁剪前聚合，字段缺失时回落到前端递归汇总 */
-const fullSummary = computed(() => {
-  const roots = props.nodes || []
-  const fallback = roots.some((node) => node.node?.descendant_count != null)
-    ? null
-    : summarizeNodes(roots)
-  const localCount = fallback
-    ? fallback.count
-    : roots.reduce((total, node) => total + 1 + (node.node?.descendant_count || 0), 0)
-  const localFailed = fallback
-    ? fallback.failed
-    : roots.reduce(
-      (total, node) => total + (isStepFailed(node.node) ? 1 : 0) + (node.node?.descendant_failed_count || 0),
-      0,
-    )
-  return {
-    count: props.reportTotal > 0 ? props.reportTotal : localCount,
-    failed: props.reportFailed != null ? props.reportFailed : localFailed,
-    rounds: fallback ? fallback.rounds : countRounds(roots),
-  }
-})
-
-/** 递归累计全量轮次数（嵌套循环各自 round_count 均为裁剪前口径） */
-function countRounds(nodes) {
-  return (nodes || []).reduce(
-    (total, node) => total + (node.node?.round_count || 0) + countRounds(node.children),
-    0,
-  )
-}
 
 /** 默认展开：容器展开、轮次少于等于 3 轮时展开全部轮次，否则只展开含失败轮次 */
 function buildDefaultExpanded(nodes) {
@@ -229,7 +219,7 @@ function buildDefaultExpanded(nodes) {
   const walk = (list) => {
     for (const node of list || []) {
       if (node.kind === 'round') {
-        const shouldExpand = props.onlyFailed || node.summary?.failed > 0
+        const shouldExpand = props.onlyFailed || node.failed
         if (shouldExpand && node.children?.length) next.add(node.key)
         walk(node.children)
         continue
@@ -254,6 +244,11 @@ watch(
   () => [props.treeId, props.nodes.length],
   () => {
     if (!props.nodes.length) return
+    if (keywordTimer) {
+      clearTimeout(keywordTimer)
+      keywordTimer = null
+    }
+    inputKeyword.value = ''
     keyword.value = ''
     expandedKeys.value = buildDefaultExpanded(props.nodes)
     if (props.selectedKey) nextTick(() => revealKey(props.selectedKey, false))
@@ -265,21 +260,28 @@ function visibleParents(row) {
   return (row.parents || []).slice(0, 10)
 }
 
-function isFailedRow(row) {
-  if (row.kind === 'round') return row.summary?.failed > 0
-  return isStepFailed(row.node)
-}
-
 function rowClass(row) {
   return {
     'is-round': row.kind === 'round',
     'is-selected': row.key === props.selectedKey,
-    'is-failed': isFailedRow(row),
+    'is-failed': row.failed,
+    'is-container': row.isContainer,
     'is-loop': row.kind === 'step' && isLoopStep(row.node),
     'is-condition': row.kind === 'step' && isConditionStep(row.node),
     'is-in-round': (row.parents || []).some((parent) => parent.kind === 'round'),
     ...(isConditionStep(row.node) ? { [`tone-${branchTone(row.branch)}`]: true } : {}),
   }
+}
+
+/** 结构行背景色与步骤图标同色：复用全局步骤图标色板变量 */
+function rowAccentVar(row) {
+  if (row.kind === 'round') return 'var(--rpt-tone-round)'
+  return ACCENT_BY_ICON_CLASS[rowIconClass(row)] || 'var(--n-color-embedded)'
+}
+
+function rowStyle(row) {
+  if (row.kind !== 'round' && !row.isContainer) return undefined
+  return { '--rpt-step-accent': rowAccentVar(row) }
 }
 
 function rowDisplayName(row) {
@@ -295,31 +297,14 @@ function rowTitle(row) {
   return type && type !== rowDisplayName(row) ? `${rowDisplayName(row)}（${type}）` : rowDisplayName(row)
 }
 
-function rowSubText(row) {
-  if (row.kind !== 'step') return ''
-  if (isFailedRow(row) && row.node?.step_exec_except) return row.node.step_exec_except
-  if (isConditionStep(row.node)) {
-    if (!row.branch) return '所有分支条件均未命中，本步跳过执行'
-    return row.branch.desc || ''
-  }
-  return ''
-}
-
 function rowIcon(row) {
   if (row.kind === 'round') return 'gravity-ui:arrows-rotate-right'
   return getStepTypeIcon(backendTypeToLocal(row.node?.step_type))
 }
 
 function rowIconClass(row) {
-  if (row.kind === 'round') return 'rpt-icon-round'
-  return `step-icon ${getStepTypeIconClass(backendTypeToLocal(row.node?.step_type))}`.trim()
-}
-
-function branchLabelTone(label) {
-  if (label === 'IF') return 'if'
-  if (label === 'ELIF') return 'elif'
-  if (label === 'ELSE') return 'else'
-  return 'unknown'
+  if (row.kind === 'round') return 'rpt-round-icon'
+  return getStepTypeIconClass(backendTypeToLocal(row.node?.step_type))
 }
 
 function directRoundCount(row) {
@@ -328,14 +313,14 @@ function directRoundCount(row) {
 }
 
 function stateClass(row) {
-  if (isFailedRow(row)) return 'is-failed'
+  if (row.failed) return 'is-failed'
   if (row.kind === 'round') return 'is-success'
   const state = row.node?.step_state
   return state === true || state === 1 || state === 'true' || state === '1' ? 'is-success' : 'is-muted'
 }
 
 function stateIcon(row) {
-  if (isFailedRow(row)) return 'material-symbols:error'
+  if (row.failed) return 'material-symbols:error'
   if (row.kind === 'round') return 'material-symbols:check-circle'
   const state = row.node?.step_state
   return state === true || state === 1 || state === 'true' || state === '1'
@@ -434,24 +419,11 @@ defineExpose({ revealKey, revealDetail })
   min-width: 0;
 }
 
-.rpt-tree-summary {
+.rpt-tree-actions {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 2px;
-  padding: 0 14px 8px;
-  font-size: 12px;
-  color: var(--n-text-color-2);
   flex-shrink: 0;
-}
-
-.rpt-tree-summary .is-muted,
-.rpt-tree-summary .is-danger {
-  color: var(--n-text-color-3);
-}
-
-.rpt-tree-summary .is-danger {
-  color: var(--rpt-tone-danger);
 }
 
 .rpt-tree-scroll {
@@ -486,7 +458,7 @@ defineExpose({ revealKey, revealDetail })
 .rpt-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-height: 34px;
   padding: 3px 10px 3px 6px;
   border-left: 3px solid transparent;
@@ -506,15 +478,6 @@ defineExpose({ revealKey, revealDetail })
 .rpt-row.is-selected {
   background: color-mix(in srgb, var(--rpt-accent) 12%, transparent);
   border-left-color: var(--rpt-accent);
-}
-
-.rpt-row.is-container {
-  background: color-mix(in srgb, var(--n-color-embedded) 70%, transparent);
-  font-weight: 600;
-}
-
-.rpt-row.is-container:hover {
-  background: var(--n-color-embedded);
 }
 
 .rpt-row.is-loop {
@@ -555,6 +518,20 @@ defineExpose({ revealKey, revealDetail })
 
 .rpt-row.is-in-round:hover {
   background: var(--n-color-embedded);
+}
+
+.rpt-row.is-container {
+  background: color-mix(in srgb, var(--rpt-step-accent, var(--n-color-embedded)) 14%, var(--n-color));
+  font-weight: 600;
+}
+
+.rpt-row.is-container:hover {
+  background: color-mix(in srgb, var(--rpt-step-accent, var(--n-color-embedded)) 20%, var(--n-color));
+}
+
+.rpt-row.is-container.is-selected {
+  background: color-mix(in srgb, var(--rpt-accent) 14%, var(--n-color));
+  border-left-color: var(--rpt-accent);
 }
 
 .rpt-row.is-failed {
@@ -632,15 +609,15 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-icon {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 18px;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
-.rpt-icon-round {
+.rpt-round-icon {
   color: var(--rpt-tone-round);
 }
 
@@ -681,44 +658,11 @@ defineExpose({ revealKey, revealDetail })
   font-weight: 400;
 }
 
-.rpt-sub.is-danger {
-  color: var(--rpt-tone-danger);
-}
-
 .rpt-sub.is-round-sub {
   display: flex;
   align-items: center;
   gap: 4px;
   white-space: nowrap;
-}
-
-.rpt-mini-chip {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--n-text-color-3);
-  background: color-mix(in srgb, var(--n-text-color-3) 12%, transparent);
-}
-
-.rpt-mini-chip.tone-if {
-  color: var(--rpt-tone-if);
-  background: color-mix(in srgb, var(--rpt-tone-if) 13%, transparent);
-}
-
-.rpt-mini-chip.tone-elif {
-  color: var(--rpt-tone-elif);
-  background: color-mix(in srgb, var(--rpt-tone-elif) 13%, transparent);
-}
-
-.rpt-mini-chip.tone-else {
-  color: var(--rpt-tone-else);
-  background: color-mix(in srgb, var(--rpt-tone-else) 13%, transparent);
 }
 
 .rpt-badge {

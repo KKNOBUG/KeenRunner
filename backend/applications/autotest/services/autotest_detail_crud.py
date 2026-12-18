@@ -469,8 +469,6 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
 
             descendant_count = 0
             descendant_failed = 0
-            descendant_elapsed = 0.0
-            has_descendant_elapsed = False
             subtree_elapsed = 0.0
             has_subtree_elapsed = False
             branch_types: Set[str] = set()
@@ -482,8 +480,6 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
                 )
                 child_elapsed = child.get("_subtree_elapsed")
                 if child_elapsed is not None:
-                    descendant_elapsed += float(child_elapsed)
-                    has_descendant_elapsed = True
                     subtree_elapsed += float(child_elapsed)
                     has_subtree_elapsed = True
                 branch_types.update(child.get("_branch_types") or set())
@@ -501,7 +497,6 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
 
             node["descendant_count"] = descendant_count
             node["descendant_failed_count"] = descendant_failed
-            node["descendant_elapsed"] = round(descendant_elapsed, 6) if has_descendant_elapsed else None
             node["_subtree_elapsed"] = round(subtree_elapsed, 6) if has_subtree_elapsed else None
             node["_branch_types"] = branch_types
 
@@ -530,7 +525,7 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
 
         :param rows: 时间线序明细字典列表
         :param only_failed: 是否仅保留失败节点及其祖先链
-        :return: 树结构列表(每个节点含children、tree_node、parent_detail_id与全量汇总字段)
+        :return: 树结构列表(每个节点含children、tree_node与全量汇总字段)
         """
         # 组装规则：
         # - 以step_id记录"最近活跃父行"：子行归属时间上最近的同步骤容器行(兼容嵌套容器多圈多行)
@@ -545,9 +540,6 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
             parent_step_id = row.get("parent_step_id")
             parent = last_node_by_step_id.get(parent_step_id) if parent_step_id is not None else None
             if parent is not None:
-                parent_detail_id = AutoTestDetailCrud._node_detail_id(parent)
-                if parent_detail_id is not None:
-                    node["parent_detail_id"] = parent_detail_id
                 parent["children"].append(node)
             else:
                 roots.append(node)

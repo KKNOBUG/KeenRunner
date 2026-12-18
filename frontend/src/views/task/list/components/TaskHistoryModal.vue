@@ -829,7 +829,6 @@ const modalStyle = {
   <ReportDetailDrawer
     v-model:show="reportDetailVisible"
     :report-row="detailReportRow"
-    title="报告明细"
   />
 </template>
 
