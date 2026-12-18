@@ -40,8 +40,9 @@ export async function addDynamicRoutes() {
     const userStore = useUserStore()
     const permissionStore = usePermissionStore()
     !userStore.userId && (await userStore.getUserInfo())
-    // 已登录：若开启「同步到账号」，拉取账号侧偏好并应用（失败不影响进入系统）
-    await useAppStore().loadPreferenceFromServer()
+    // 账号偏好拉取放在动态路由之后：首次登录与刷新都会走到这里，不依赖路由级接口是否已下发；
+    // 函数内部有竞态标记，重复调用只请求一次，失败也不阻断进入系统
+    const appStore = useAppStore()
     try {
         const accessRoutes = await permissionStore.generateRoutes()
         await permissionStore.getAccessApis()
@@ -50,6 +51,7 @@ export async function addDynamicRoutes() {
         });
         router.hasRoute(EMPTY_ROUTE.name) && router.removeRoute(EMPTY_ROUTE.name)
         router.addRoute(NOT_FOUND_ROUTE);
+        appStore.loadPreferenceFromServer()
     } catch (error) {
         console.error('error', error)
         const userStore = useUserStore()

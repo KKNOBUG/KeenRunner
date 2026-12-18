@@ -29,6 +29,21 @@ let preferenceSyncTimer = null
 const PREFERENCE_SYNC_DEBOUNCE_MS = 600
 /** 「同步到账号」开关的本地键：与偏好快照分开存，避免把开关本身同步到服务端 */
 const PREFERENCE_SYNC_STORAGE_KEY = 'krun-ui-preference-sync'
+/** 账号偏好拉取竞态标记：登录页与路由初始化都会触发，同一时刻只允许一次请求 */
+let preferencePullPromise = null
+
+/** 本次「登录会话」起始时间戳：早于它的偏好变更来自上一个账号，不参与上行同步 */
+let preferenceSyncSessionStart = 0
+
+/** 会话清理（退出/换账号）时重置同步态，避免把上一个账号的设置写到下一个账号 */
+export function resetAppPreferenceSyncSession() {
+  preferenceSyncSessionStart = Date.now()
+  if (preferenceSyncTimer) {
+    clearTimeout(preferenceSyncTimer)
+    preferenceSyncTimer = null
+  }
+  preferencePullPromise = null
+}
 
 export const useAppStore = defineStore('app', {
   state() {
@@ -180,31 +195,52 @@ export const useAppStore = defineStore('app', {
 
     // ==================== 偏好账号同步 ====================
     /**
-     * 登录后拉取账号侧偏好并应用。
+     * 登录后拉取账号侧偏好并应用（幂等，可重复调用）。
      *
-     * 服务端有记录则以服务端为准；服务端为空则把当前本机偏好上行一次（首次迁移）。
-     * 未开启同步时不做任何请求，保持“仅本机”的既有行为。
+     * 以服务端竞态标记标定，抢占成功才真正请求：登录页与路由初始化都会走动态路由，
+     * 没有标记时重复调用会被直接跳过。开关打开时，服务端尚无记录则把本机偏好上行一次（首次迁移）。
+     * 无论开关是否开启都拉取一次，便于共享浏览器里换账号时恢复该账号的偏好，且不会串号：
+     * - 开关打开：以服务端为准，应用后上行；
+     * - 开关关闭：仅当账号侧已有记录时应用该账号的偏好，未设置过的账号保留本机偏好。
      */
     async loadPreferenceFromServer() {
-      if (!this.syncPreferenceToAccount) return
-      this.preferenceSyncState = 'syncing'
-      try {
-        const res = await api.getUserPreference({ preference_key: 'appearance' })
-        const payload = res?.data || {}
-        const value = payload.preference_value
-        if (payload.is_default || !value) {
-          // 服务端尚无记录：用本机偏好初始化账号侧，不改变当前界面
-          await this.pushPreferenceToServer()
-          return
+      if (preferencePullPromise) return preferencePullPromise
+      preferencePullPromise = (async () => {
+        try {
+          const res = await api.getUserPreference({ preference_key: 'appearance' })
+          const payload = res?.data || {}
+          const value = payload.preference_value
+          const isDefault = payload.is_default || !value
+          if (isDefault) {
+            if (this.syncPreferenceToAccount) await this.pushPreferenceToServer()
+            return
+          }
+          if (!this.syncPreferenceToAccount) {
+            this.applyRemotePreference(value)
+            this.preferenceRemoteUpdatedTime = payload.updated_time || null
+            return
+          }
+          this.preferenceSyncState = 'syncing'
+          this.applyRemotePreference(value)
+          this.preferenceRemoteUpdatedTime = payload.updated_time || null
+          this.preferenceSyncState = 'synced'
+        } catch (e) {
+          // 拦截器已提示；同步失败不影响本机偏好可用性
+          if (this.syncPreferenceToAccount) this.preferenceSyncState = 'offline'
+          console.error('[偏好同步] 拉取账号偏好失败', e)
+        } finally {
+          preferencePullPromise = null
         }
-        this.applyRemotePreference(value)
-        this.preferenceRemoteUpdatedTime = payload.updated_time || null
-        this.preferenceSyncState = 'synced'
-      } catch (e) {
-        // 拦截器已提示；同步失败不影响本机偏好可用性
-        this.preferenceSyncState = 'offline'
-        console.error('[偏好同步] 拉取账号偏好失败', e)
-      }
+      })()
+      // 拉取完成即视为本账号会话开始：此后的本地变更才允许上行
+      preferenceSyncSessionStart = Date.now()
+      return preferencePullPromise
+    },
+    /** 退出登录时重置同步会话态：下次登录重新拉取，且未开启同步时不往后端写 */
+    resetPreferenceSyncSession() {
+      resetAppPreferenceSyncSession()
+      this.preferenceRemoteUpdatedTime = null
+      this.preferenceSyncState = 'idle'
     },
     /** 应用服务端偏好：只接收已知键，非法值丢弃并保留当前值 */
     applyRemotePreference(value) {
@@ -226,6 +262,8 @@ export const useAppStore = defineStore('app', {
     /** 立即上行当前偏好 */
     async pushPreferenceToServer() {
       if (!this.syncPreferenceToAccount) return
+      // 尚未完成本账号偏好拉取前不上行：防止把上一个账号或本机初始化前的设置写到账号上
+      if (!preferenceSyncSessionStart) return
       this.preferenceSyncState = 'syncing'
       try {
         const res = await api.saveUserPreference({

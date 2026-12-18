@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { resetRouter } from '@/router'
-import { useTagsStore, usePermissionStore } from '@/store'
+import { useTagsStore, usePermissionStore, resetAppPreferenceSyncSession } from '@/store'
 import { removeToken, toLogin } from '@/utils'
 import api from '@/api'
 import {BACKEND_URL} from "~/build/constant";
@@ -89,6 +89,8 @@ export const useUserStore = defineStore('user', {
     clearSession() {
       const { resetTags } = useTagsStore()
       const { resetPermission } = usePermissionStore()
+      // 换账号/退出：重置偏好同步会话，避免上一个账号的界面设置写到下一个账号
+      resetAppPreferenceSyncSession()
       removeToken()
       resetTags()
       resetPermission()
