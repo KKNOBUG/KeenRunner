@@ -3,7 +3,7 @@
     <div flex-1>
       <!--   信息栏   -->
       <n-card rounded-10>
-        <div flex items-center justify-between>
+        <div flex flex-wrap items-center justify-between gap-10>
           <div flex items-center>
             <img rounded-full width="80" :src="userStore.avatar"/>
             <div ml-10>
@@ -105,13 +105,20 @@ const userStore = useUserStore()
   overflow-x: auto; /* 超出宽度时显示横向滚动条 */
 }
 
+/* 窄屏：统计卡片换行到问候语下方，避免挤压标题成一字一行 */
+@media (max-width: 900px) {
+  .statistic-container {
+    max-width: 100%;
+  }
+}
+
 /* 定义统计卡片的默认样式 */
 .statistic-card {
   width: 150px; /* 固定宽度 */
-  border: 1px solid #e5e5e5; /* 移除默认边框 */
+  border: 1px solid var(--n-border-color);
   border-radius: 12px; /* 圆角边框 */
   background-color: var(--n-color-embedded);
-  box-shadow: 5px 5px 5px rgba(0, 0, 0, 0.01); /* 阴影效果 */
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--n-text-color) 5%, transparent);
   padding: 5px; /* 内边距 */
   transition: border-color 0.3s; /* 过渡动画 */
   display: flex;
@@ -122,7 +129,7 @@ const userStore = useUserStore()
 
 /* 定义统计卡片的悬浮样式 */
 .statistic-card:hover {
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2); /* 悬停时阴影加深 */
-  border-color: #F4511E; /* 悬浮时的边框颜色，这里使用蓝色作为示例 */
+  box-shadow: 0 8px 16px color-mix(in srgb, var(--n-text-color) 14%, transparent);
+  border-color: var(--primary-color);
 }
 </style>
