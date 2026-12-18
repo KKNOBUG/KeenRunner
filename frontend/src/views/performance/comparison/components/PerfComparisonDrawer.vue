@@ -124,7 +124,8 @@ import {
   NText,
 } from 'naive-ui'
 
-import { formatDateTime } from '@/utils'
+import { formatCount, formatDateTime, formatNumber } from '@/utils'
+import { numericColumn } from '@/components/table/numericColumn'
 import api from '@/api'
 
 defineOptions({ name: 'PerfComparisonDrawer' })
@@ -151,8 +152,7 @@ const snapshot = computed(() => detail.value?.result_snapshot || null)
 const refs = computed(() => detail.value?.report_refs || [])
 
 function fmt(value, digits = 2) {
-  if (value === null || value === undefined || Number.isNaN(Number(value))) return '-'
-  return Number(value).toFixed(digits)
+  return formatNumber(value, { minDigits: digits, maxDigits: digits })
 }
 
 const refColumns = [
@@ -196,8 +196,8 @@ const compareColumns = [
     ]),
   },
   { title: '场景', key: 'scene_name', width: 130, ellipsis: { tooltip: true }, render: (row) => row.scene_name || '-' },
-  { title: '并发', key: 'concurrent_users', width: 65, render: (row) => row.concurrent_users ?? '-' },
-  ...METRIC_COLUMNS.map((column) => ({
+  numericColumn({ title: '并发', key: 'concurrent_users', width: 65, render: (row) => formatCount(row.concurrent_users) }),
+  ...METRIC_COLUMNS.map((column) => numericColumn({
     title: column.title,
     key: column.key,
     width: 110,
@@ -227,13 +227,13 @@ const apiColumns = [
   { title: '接口', key: 'api_code', width: 130, ellipsis: { tooltip: true } },
   { title: '名称', key: 'api_name', width: 130, ellipsis: { tooltip: true }, render: (row) => row.api_name || '-' },
   { title: '方法', key: 'method', width: 80, render: (row) => row.method || '-' },
-  { title: '总请求', key: 'total_requests', width: 90, render: (row) => fmt(row.total_requests, 0) },
-  { title: '失败', key: 'failed_requests', width: 80, render: (row) => fmt(row.failed_requests, 0) },
-  { title: '失败率(%)', key: 'error_rate', width: 90, render: (row) => fmt(row.error_rate) },
-  { title: 'RPS', key: 'rps', width: 90, render: (row) => fmt(row.rps) },
-  { title: '平均RT(ms)', key: 'avg_rt', width: 100, render: (row) => fmt(row.avg_rt) },
-  { title: 'P95(ms)', key: 'p95', width: 90, render: (row) => fmt(row.p95) },
-  { title: 'P99(ms)', key: 'p99', width: 90, render: (row) => fmt(row.p99) },
+  numericColumn({ title: '总请求', key: 'total_requests', width: 90, render: (row) => formatCount(row.total_requests) }),
+  numericColumn({ title: '失败', key: 'failed_requests', width: 80, render: (row) => formatCount(row.failed_requests) }),
+  numericColumn({ title: '失败率(%)', key: 'error_rate', width: 90, render: (row) => fmt(row.error_rate) }),
+  numericColumn({ title: 'RPS', key: 'rps', width: 90, render: (row) => fmt(row.rps) }),
+  numericColumn({ title: '平均RT(ms)', key: 'avg_rt', width: 100, render: (row) => fmt(row.avg_rt) }),
+  numericColumn({ title: 'P95(ms)', key: 'p95', width: 90, render: (row) => fmt(row.p95) }),
+  numericColumn({ title: 'P99(ms)', key: 'p99', width: 90, render: (row) => fmt(row.p99) }),
   {
     title: '置信',
     key: 'low_confidence',

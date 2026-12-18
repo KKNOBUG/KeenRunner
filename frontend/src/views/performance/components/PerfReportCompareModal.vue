@@ -71,6 +71,7 @@ import { computed, h, ref } from 'vue'
 import { NAlert, NButton, NDataTable, NModal, NSelect, NSpace, NText } from 'naive-ui'
 
 import { formatDateTime } from '@/utils'
+import { numericColumn } from '@/components/table/numericColumn'
 import api from '@/api'
 
 defineOptions({ name: 'PerfReportCompareModal' })
@@ -107,9 +108,9 @@ function fmtMetric(value) {
 
 const metricColumns = [
   { title: '指标', key: 'label', width: 140 },
-  { title: '当前报告', key: 'current', width: 160, render: (row) => fmtMetric(row.current) },
-  { title: '基线报告', key: 'baseline', width: 160, render: (row) => fmtMetric(row.baseline) },
-  {
+  numericColumn({ title: '当前报告', key: 'current', width: 160, render: (row) => fmtMetric(row.current) }),
+  numericColumn({ title: '基线报告', key: 'baseline', width: 160, render: (row) => fmtMetric(row.baseline) }),
+  numericColumn({
     title: '差异',
     key: 'delta',
     minWidth: 120,
@@ -119,7 +120,7 @@ const metricColumns = [
       const pct = ((row.current - base) / base) * 100
       return `${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%`
     },
-  },
+  }),
 ]
 
 const metricRows = computed(() => {
