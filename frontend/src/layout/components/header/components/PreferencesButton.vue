@@ -1,0 +1,33 @@
+<template>
+  <n-icon
+      class="header-action"
+      :size="18"
+      title="偏好设置"
+      role="button"
+      aria-label="打开偏好设置"
+      @click="appStore.openPreferences()"
+  >
+    <icon-mdi:cog-outline />
+  </n-icon>
+</template>
+
+<script setup>
+import { useAppStore } from '@/store'
+
+defineOptions({ name: 'PreferencesButton' })
+
+const appStore = useAppStore()
+</script>
+
+<style scoped>
+.header-action {
+  margin-right: 20px;
+  cursor: pointer;
+  color: var(--n-text-color-2);
+  transition: color 0.16s ease;
+}
+
+.header-action:hover {
+  color: var(--primary-color);
+}
+</style>

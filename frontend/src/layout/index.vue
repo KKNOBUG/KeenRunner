@@ -27,6 +27,7 @@
       </section>
     </article>
   </n-layout>
+  <PreferencesDrawer />
 </template>
 
 <script setup>
@@ -34,6 +35,7 @@ import AppHeader from './components/header/index.vue'
 import SideBar from './components/sidebar/index.vue'
 import AppMain from './components/AppMain.vue'
 import AppTags from './components/tags/index.vue'
+import PreferencesDrawer from './components/preferences/index.vue'
 import { useAppStore, useStepEditorStore } from '@/store'
 import { header, tags } from '~/settings'
 

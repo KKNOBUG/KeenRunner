@@ -8,6 +8,7 @@
     <ThemeMode />
     <GithubSite />
     <FullScreen />
+    <PreferencesButton />
     <UserAvatar />
   </div>
 </template>
@@ -20,4 +21,5 @@ import UserAvatar from './components/UserAvatar.vue'
 import GithubSite from './components/GithubSite.vue'
 import ThemeMode from './components/ThemeMode.vue'
 import Languages from './components/Languages.vue'
+import PreferencesButton from './components/PreferencesButton.vue'
 </script>
