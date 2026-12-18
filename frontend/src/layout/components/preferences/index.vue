@@ -197,9 +197,24 @@
               </div>
             </PrefSection>
 
-            <PrefSection title="偏好存储" desc="偏好写入当前浏览器的 localStorage，不随账号同步；更换设备需重新设置。">
+            <PrefSection
+                title="账号同步"
+                desc="开启后偏好保存到账号，换设备或浏览器登录即恢复；关闭时仅存本机。"
+            >
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">同步到账号</span>
+                  <span class="pref-row__desc">{{ syncHint }}</span>
+                </div>
+                <n-switch
+                    :value="appStore.syncPreferenceToAccount"
+                    size="small"
+                    :loading="appStore.preferenceSyncState === 'syncing'"
+                    @update:value="(value) => appStore.setPreferenceSync(value)"
+                />
+              </div>
               <div class="storage-line">
-                <span class="storage-line__label">存储键</span>
+                <span class="storage-line__label">本机存储键</span>
                 <code class="storage-line__value">{{ PREFERENCES_STORAGE_KEY }}</code>
               </div>
             </PrefSection>
@@ -326,6 +341,20 @@ const displayRows = computed(() => [
     desc: '版权与运行环境信息，保持页面收口',
   },
 ])
+
+/** 账号同步状态文案：把内部状态翻译成用户能理解的一句话 */
+const syncHint = computed(() => {
+    if (!appStore.syncPreferenceToAccount) return '未开启，偏好只保存在当前浏览器'
+    const map = {
+        syncing: '正在与账号同步…',
+        synced: appStore.preferenceRemoteUpdatedTime
+            ? `已同步（账号侧更新于 ${appStore.preferenceRemoteUpdatedTime}）`
+            : '已同步到账号',
+        offline: '同步失败，当前仍使用本机偏好，稍后会自动重试',
+        idle: '已开启，下次登录会拉取账号偏好',
+    }
+    return map[appStore.preferenceSyncState] || map.idle
+})
 
 const watermarkHint = computed(() => {
   if (!appStore.watermarkEnabled) return '关闭时内容区不渲染任何水印'

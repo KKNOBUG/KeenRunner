@@ -31,6 +31,12 @@ export default {
   selfUpdateUser: (data = {}) => request.post('/user/self_update', data),
   /** FormData：file —— 上传当前用户头像(PNG/JPG/GIF, ≤2MB)，返回 { avatar } */
   uploadAvatar: (formData) => request.post('/user/upload_avatar', formData),
+  /** 查询当前登录用户界面偏好：Body { preference_key? }，无记录返回默认值 */
+  getUserPreference: (data = {}) => request.post('/user/preference/get', data),
+  /** 保存当前登录用户界面偏好：Body { preference_key?, preference_value: {...} }，字段级合并 */
+  saveUserPreference: (data = {}) => request.post('/user/preference/save', data),
+  /** 重置当前登录用户界面偏好：Body { preference_key? }，删除记录并回落默认值 */
+  resetUserPreference: (data = {}) => request.post('/user/preference/reset', data),
   // 角色相关
   getRoleList: (params = {}) => request.get('/base/role/list', { params }),
   /** 角色分页搜索（支持code/name/description），Body 同后端 RoleSelect */

@@ -2,6 +2,7 @@ import { watch } from 'vue'
 import { defineStore } from 'pinia'
 import { useDark, usePreferredDark } from '@vueuse/core'
 import { lStorage } from '@/utils'
+import api from '@/api'
 import i18n from '~/i18n'
 import {
   DEFAULT_PREFERENCES,
@@ -22,6 +23,12 @@ const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES)
 
 /** 跟随系统时只需一个 watcher；多实例/热更新重复 init 不重复注册 */
 let systemThemeWatcher = null
+/** 偏好上行防抖计时器：连续拖拽/连点开关只发最后一次 */
+let preferenceSyncTimer = null
+/** 偏好上行防抖间隔（ms） */
+const PREFERENCE_SYNC_DEBOUNCE_MS = 600
+/** 「同步到账号」开关的本地键：与偏好快照分开存，避免把开关本身同步到服务端 */
+const PREFERENCE_SYNC_STORAGE_KEY = 'krun-ui-preference-sync'
 
 export const useAppStore = defineStore('app', {
   state() {
@@ -35,6 +42,12 @@ export const useAppStore = defineStore('app', {
       locale: currentLocale || 'en',
       /** 偏好设置抽屉显隐：页头齿轮与悬浮助手共用 */
       preferencesVisible: false,
+      /** 是否同步到账号（关闭时仅存本机 localStorage） */
+      syncPreferenceToAccount: false,
+      /** 账号同步状态：idle 未尝试 / syncing 同步中 / synced 已同步 / offline 未登录或失败 */
+      preferenceSyncState: 'idle',
+      /** 账号侧的偏好更新时间（用于本地/服务端择新覆盖） */
+      preferenceRemoteUpdatedTime: null,
       ...DEFAULT_PREFERENCES,
     }
   },
@@ -90,6 +103,7 @@ export const useAppStore = defineStore('app', {
           this[key] = key === 'primaryColor' ? normalizeHex(value) : value
         }
       }
+      this.syncPreferenceToAccount = lStorage.get(PREFERENCE_SYNC_STORAGE_KEY) === true
       this.applyThemeMode()
       this.applyReduceMotion()
       if (!systemThemeWatcher) {
@@ -122,6 +136,7 @@ export const useAppStore = defineStore('app', {
       this.persistPreferences()
       if (touchedTheme) this.applyThemeMode()
       if (touchedMotion) this.applyReduceMotion()
+      this.schedulePreferenceSync()
     },
     setThemeMode(mode) {
       if (!['light', 'dark', 'auto'].includes(mode)) return
@@ -154,12 +169,102 @@ export const useAppStore = defineStore('app', {
       this.persistPreferences()
       this.applyThemeMode()
       this.applyReduceMotion()
+      if (this.syncPreferenceToAccount) this.resetPreferenceOnServer()
     },
     openPreferences() {
       this.preferencesVisible = true
     },
     closePreferences() {
       this.preferencesVisible = false
+    },
+
+    // ==================== 偏好账号同步 ====================
+    /**
+     * 登录后拉取账号侧偏好并应用。
+     *
+     * 服务端有记录则以服务端为准；服务端为空则把当前本机偏好上行一次（首次迁移）。
+     * 未开启同步时不做任何请求，保持“仅本机”的既有行为。
+     */
+    async loadPreferenceFromServer() {
+      if (!this.syncPreferenceToAccount) return
+      this.preferenceSyncState = 'syncing'
+      try {
+        const res = await api.getUserPreference({ preference_key: 'appearance' })
+        const payload = res?.data || {}
+        const value = payload.preference_value
+        if (payload.is_default || !value) {
+          // 服务端尚无记录：用本机偏好初始化账号侧，不改变当前界面
+          await this.pushPreferenceToServer()
+          return
+        }
+        this.applyRemotePreference(value)
+        this.preferenceRemoteUpdatedTime = payload.updated_time || null
+        this.preferenceSyncState = 'synced'
+      } catch (e) {
+        // 拦截器已提示；同步失败不影响本机偏好可用性
+        this.preferenceSyncState = 'offline'
+        console.error('[偏好同步] 拉取账号偏好失败', e)
+      }
+    },
+    /** 应用服务端偏好：只接收已知键，非法值丢弃并保留当前值 */
+    applyRemotePreference(value) {
+      if (!value || typeof value !== 'object') return
+      let touchedTheme = false
+      for (const key of PREFERENCE_KEYS) {
+        if (!(key in value)) continue
+        const remote = value[key]
+        if (typeof DEFAULT_PREFERENCES[key] === 'boolean' && typeof remote !== 'boolean') continue
+        if (key === 'themeMode' && !THEME_MODE_OPTIONS.some((item) => item.key === remote)) continue
+        if (key === 'layoutMode' && !LAYOUT_PRESETS.some((item) => item.key === remote)) continue
+        this[key] = key === 'primaryColor' ? normalizeHex(remote) : remote
+        if (key === 'themeMode') touchedTheme = true
+      }
+      this.persistPreferences()
+      if (touchedTheme) this.applyThemeMode()
+      this.applyReduceMotion()
+    },
+    /** 立即上行当前偏好 */
+    async pushPreferenceToServer() {
+      if (!this.syncPreferenceToAccount) return
+      this.preferenceSyncState = 'syncing'
+      try {
+        const res = await api.saveUserPreference({
+          preference_key: 'appearance',
+          preference_value: this.preferenceSnapshot(),
+        })
+        this.preferenceRemoteUpdatedTime = res?.data?.updated_time || null
+        this.preferenceSyncState = 'synced'
+      } catch (e) {
+        this.preferenceSyncState = 'offline'
+        console.error('[偏好同步] 上行账号偏好失败', e)
+      }
+    },
+    /** 变更后防抖上行：连续拖拽/开关只发最后一次，避免打断交互 */
+    schedulePreferenceSync() {
+      if (!this.syncPreferenceToAccount) return
+      if (preferenceSyncTimer) clearTimeout(preferenceSyncTimer)
+      preferenceSyncTimer = setTimeout(() => {
+        preferenceSyncTimer = null
+        this.pushPreferenceToServer()
+      }, PREFERENCE_SYNC_DEBOUNCE_MS)
+    },
+    /** 账号侧重置：删除服务端记录，回到默认偏好 */
+    async resetPreferenceOnServer() {
+      try {
+        await api.resetUserPreference({ preference_key: 'appearance' })
+        this.preferenceRemoteUpdatedTime = null
+        this.preferenceSyncState = 'synced'
+      } catch (e) {
+        this.preferenceSyncState = 'offline'
+        console.error('[偏好同步] 重置账号偏好失败', e)
+      }
+    },
+    /** 切换“同步到账号”开关：开启时立即上行一次，关闭时停在本机 */
+    setPreferenceSync(enabled) {
+      this.syncPreferenceToAccount = !!enabled
+      lStorage.set(PREFERENCE_SYNC_STORAGE_KEY, this.syncPreferenceToAccount)
+      if (this.syncPreferenceToAccount) this.pushPreferenceToServer()
+      else this.preferenceSyncState = 'idle'
     },
   },
 })

@@ -2,7 +2,7 @@ import {createRouter, createWebHashHistory, createWebHistory} from 'vue-router'
 import {setupRouterGuard} from './guard'
 import {basicRoutes, EMPTY_ROUTE, NOT_FOUND_ROUTE} from './routes'
 import {getToken, isNullOrWhitespace} from '@/utils'
-import {usePermissionStore, useUserStore} from '@/store'
+import {useAppStore, usePermissionStore, useUserStore} from '@/store'
 
 const isHash = import.meta.env.VITE_USE_HASH === 'true'
 export const router = createRouter({
@@ -40,6 +40,8 @@ export async function addDynamicRoutes() {
     const userStore = useUserStore()
     const permissionStore = usePermissionStore()
     !userStore.userId && (await userStore.getUserInfo())
+    // 已登录：若开启「同步到账号」，拉取账号侧偏好并应用（失败不影响进入系统）
+    await useAppStore().loadPreferenceFromServer()
     try {
         const accessRoutes = await permissionStore.generateRoutes()
         await permissionStore.getAccessApis()
