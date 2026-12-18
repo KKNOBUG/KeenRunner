@@ -20,13 +20,14 @@ import htmlWorker from '~/node_modules/monaco-editor/esm/vs/language/html/html.w
 import tsWorker from '~/node_modules/monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 
 import {computed, onMounted, onUnmounted, reactive, ref, toRaw, watch} from 'vue'
-import {useDark} from '@vueuse/core'
+import {useAppStore} from '@/store'
 import SQLSnippets from "./core/sql.js"
 import {getJsonPath} from '@/utils/common/jsonPath'
 import commonFunction from "@/utils/common/commonFunction";
 
-/** 应用是否处于深色模式（与应用全局深/浅色模式共享状态，随其响应式变化） */
-const isDark = useDark()
+/** 应用是否处于深色模式（取全局偏好状态，深浅色切换时所有编辑器一起跟随） */
+const appStore = useAppStore()
+const isDark = computed(() => appStore.isDark)
 /** Monaco 主题跟随应用深/浅色模式：深色→vs-dark，浅色→vs（Monaco 主题全局唯一，全部编辑器统一跟随避免互相覆盖） */
 const resolvedTheme = computed(() => (isDark.value ? 'vs-dark' : 'vs'))
 

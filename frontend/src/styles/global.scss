@@ -110,3 +110,19 @@ body {
     }
   }
 }
+
+/**
+ * 减少动效（偏好设置 → 通用）：只收敛过渡与滚动平滑，保留加载态旋转指示，
+ * 避免用户开启后连“保存中”的转圈都停住、误以为界面卡死。
+ */
+html.reduce-motion {
+  scroll-behavior: auto;
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    animation-delay: 0ms !important;
+  }
+}

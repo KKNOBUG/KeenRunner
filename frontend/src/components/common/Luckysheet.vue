@@ -4,7 +4,7 @@
 
 <script setup>
 import {computed, onMounted, onUnmounted, ref, watch} from 'vue'
-import {useDark} from '@vueuse/core'
+import {useAppStore} from '@/store'
 
 /**
  * Luckysheet Vue3 封装组件
@@ -99,7 +99,8 @@ const loadStyles = () => {
   })
 }
 
-const isDark = useDark()
+const appStore = useAppStore()
+const isDark = computed(() => appStore.isDark)
 /** 受保护行背景色：跟随应用深/浅色模式（深色用深灰、浅色用浅灰） */
 const PROTECTED_ROW_BG = computed(() => (isDark.value ? '#3a3a3a' : '#f0f0f0'))
 

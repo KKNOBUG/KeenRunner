@@ -1,18 +1,12 @@
 <script setup>
 import { useAppStore } from '@/store'
-import { useDark, useToggle } from '@vueuse/core'
 
 const appStore = useAppStore()
-const isDark = useDark()
-const toggleDark = () => {
-  appStore.toggleDark()
-  useToggle(isDark)()
-}
 </script>
 
 <template>
-  <n-icon mr-20 cursor-pointer size="18" @click="toggleDark">
-    <icon-mdi-moon-waning-crescent v-if="isDark" />
+  <n-icon mr-20 cursor-pointer size="18" title="切换深浅色" @click="appStore.toggleDark()">
+    <icon-mdi-moon-waning-crescent v-if="appStore.isDark" />
     <icon-mdi-white-balance-sunny v-else />
   </n-icon>
 </template>
