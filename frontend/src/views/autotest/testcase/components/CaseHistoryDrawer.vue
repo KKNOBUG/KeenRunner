@@ -18,6 +18,7 @@ import {
 } from 'naive-ui'
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
 import { formatDateTime, renderIcon } from '@/utils'
+import { numericColumn } from '@/components/table/numericColumn'
 import api from '@/api'
 import { isCaseSuccess } from '@/views/autotest/utils/reportBatchRows'
 
@@ -229,16 +230,15 @@ const batchColumns = computed(() => [
       return h('span', '-')
     },
   },
-  {
+  numericColumn({
     title: '通过率',
     key: 'step_pass_ratio',
     width: 100,
-    align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
       return dashText(row.step_pass_ratio)
     },
-  },
+  }),
   {
     title: '执行人员',
     key: 'created_user',
@@ -258,13 +258,12 @@ const batchColumns = computed(() => [
       return h('span', row.case_st_time ? formatDateTime(row.case_st_time) : '-')
     },
   },
-  {
+  numericColumn({
     title: '执行耗时',
     key: 'case_elapsed',
     width: 100,
-    align: 'center',
     ellipsis: { tooltip: true },
-  },
+  }),
   {
     title: '数据源',
     key: 'dataset_name',
@@ -365,16 +364,15 @@ const datasetColumns = [
       return h('span', '-')
     },
   },
-  {
+  numericColumn({
     title: '通过率',
     key: 'step_pass_ratio',
     width: 100,
-    align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
       return dashText(row.step_pass_ratio)
     },
-  },
+  }),
   {
     title: '执行人员',
     key: 'created_user',
@@ -394,13 +392,12 @@ const datasetColumns = [
       return h('span', row.case_st_time ? formatDateTime(row.case_st_time) : '-')
     },
   },
-  {
+  numericColumn({
     title: '执行耗时',
     key: 'case_elapsed',
     width: 100,
-    align: 'center',
     ellipsis: { tooltip: true },
-  },
+  }),
   {
     title: '批次标识',
     key: 'batch_code',
