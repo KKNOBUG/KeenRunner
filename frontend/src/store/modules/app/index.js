@@ -40,6 +40,11 @@ const prefersDark = usePreferredDark()
 /** 偏好键集合：只接受已知键，避免脏数据写进 store */
 const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES)
 
+/** 上一次写入 localStorage 的快照串：内容未变则不重复写 */
+let lastPersistedPreferences = ''
+/** 是否已在本帧安排写入：拖滑杆这类高频变更合并成一次 */
+let persistScheduled = false
+
 /** 校验单个偏好值：类型/枚举/颜色不符时返回 null（调用方保留当前值） */
 function sanitizePreferenceValue(key, value) {
   const defaultValue = DEFAULT_PREFERENCES[key]
@@ -192,7 +197,17 @@ export const useAppStore = defineStore('app', {
       return snapshot
     },
     persistPreferences() {
-      lStorage.set(PREFERENCES_STORAGE_KEY, this.preferenceSnapshot())
+      const snapshot = this.preferenceSnapshot()
+      const serialized = JSON.stringify(snapshot)
+      // 内容没变就不写；拖滑杆这类高频变更合并到下一帧，避免每像素都落一次 localStorage
+      if (serialized === lastPersistedPreferences) return
+      lastPersistedPreferences = serialized
+      if (persistScheduled) return
+      persistScheduled = true
+      queueMicrotask(() => {
+        persistScheduled = false
+        lStorage.set(PREFERENCES_STORAGE_KEY, this.preferenceSnapshot())
+      })
     },
     /** 统一写入入口：负责持久化与主题/动效的副作用 */
     setPreferences(patch = {}) {

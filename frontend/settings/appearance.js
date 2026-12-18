@@ -64,6 +64,80 @@ export const BREADCRUMB_SEPARATORS = ['/', '>', '·', '→']
 /**
  * 默认偏好：与改造前的界面保持一致，避免升级后布局突变。
  *
+ * ==================== 偏好项对账表（设置值 → 预期效果） ====================
+ *
+ * 排查“设置没生效”时按此表逐行核对：先看值是否落库（`krun_user_preference.preference_value`），
+ * 再看是否被 `sanitizePreferenceValue` 夹取或丢弃，最后看下面的消费点是否真的读了这个键。
+ *
+ * ── 外观 ──────────────────────────────────────────────────────────────────
+ * themeMode          light/dark/auto  → html.dark 类开关；auto 跟随系统 prefers-color-scheme
+ *                                      消费点：store.applyThemeMode + AppProvider(theme 切换)
+ * primaryColor       #RRGGBB          → :root 的 --primary-color 及 hover/pressed 派生色
+ *                                      消费点：AppProvider watchEffect + buildPrimaryPalette
+ * grayscale          true/false       → body.grayscale-mode，整站 filter: grayscale(1)
+ *                                      消费点：store.applyGrayscale + styles/global.scss
+ * reduceMotion       true/false       → html.reduce-motion，停用过渡与关键帧动画
+ *                                      消费点：store.applyReduceMotion + 各处 html.reduce-motion 规则
+ *
+ * ── 布局：模式与区域显隐 ───────────────────────────────────────────────────
+ * layoutMode         vertical/double/horizontal → 侧栏形态（单列/双列/无侧栏+顶栏导航）
+ *                                      消费点：layout/index.vue isHorizontalLayout/isDoubleLayout
+ * showHeader         true/false       → 顶栏是否渲染（水平布局强制显示）
+ * showBreadcrumb     true/false       → 顶栏内面包屑是否渲染（依赖 showHeader 且非水平）
+ * showSidebar        true/false       → 侧栏是否渲染（水平布局不渲染）
+ * showTags           true/false       → 标签栏是否渲染
+ * showFooter         true/false       → 底栏是否渲染
+ *
+ * ── 布局：顶栏 ────────────────────────────────────────────────────────────
+ * headerBgColor      ''/#RRGGBB       → --app-header-bg；'' 表示跟随主题
+ * headerTextColor    ''/#RRGGBB       → --app-header-text，并覆盖顶栏内 --n-text-color/2/3
+ * headerGradient     true/false       → 顶栏底图改为 135deg 同色系渐变（需先设 headerBgColor）
+ *   固定顶栏不设偏好：内容区独立滚动，顶栏本就常驻，抽屉内仅展示只读“常驻”标记
+ *
+ * ── 布局：侧边栏 ──────────────────────────────────────────────────────────
+ * sidebarCollapsed   true/false       → 侧栏折叠（64px）；同时同步 breadcrumb 区域宽度
+ *                                      消费点：store.setCollapsed，PC 端进入时按偏好恢复
+ * sidebarLogo        true/false       → 侧栏顶部 Logo（单列与双列都生效）
+ * sidebarAccordion   true/false       → 菜单是否手风琴（展开一个即收起其它）
+ * sidebarBgColor     ''/#RRGGBB       → --app-sidebar-bg
+ * sidebarTextColor   ''/#RRGGBB       → --app-sidebar-text，覆盖菜单项文字/图标与选中态
+ * sidebarActiveBgColor ''/#RRGGBB     → --app-sidebar-active-bg，菜单项选中/悬停底色
+ * sidebarGradient    true/false       → 侧栏底图改为同色系渐变（需先设 sidebarBgColor）
+ *
+ * ── 布局：面包屑 / 标签栏 / 底栏 ──────────────────────────────────────────
+ * breadcrumbIcon     true/false       → 面包屑每级是否显示图标
+ * breadcrumbSeparator / > · →        → 面包屑分隔符（等宽短字符）
+ * tagsIcon           true/false       → 页签是否显示路由图标
+ * tagsDraggable      true/false       → 页签可拖拽调序（工作台固定首位）
+ * tagsStyle          card/line        → 页签样式：胶囊卡片 / 下划线极简
+ * footerBgColor      ''/#RRGGBB       → --app-footer-bg
+ * footerTextColor    ''/#RRGGBB       → --app-footer-text
+ * footerGradient     true/false       → 底栏底图改为同色系渐变（需先设 footerBgColor）
+ *
+ * ── 通用 ──────────────────────────────────────────────────────────────────
+ * watermarkEnabled   true/false       → 内容区是否渲染平铺水印
+ * watermarkText      ''/≤40 字        → 水印文案；'' 时取“用户名 · 系统名”
+ * watermarkFontSize  10~30 整数       → 水印字号；瓦片尺寸按字号自适应，避免大字号被裁
+ *                                      消费点：layout/components/Watermark.vue 离屏 canvas 重绘
+ * locale             由 i18n 维护     → 界面语言；切换后整页重载（菜单文案启动时注入）
+ *                                      注：语言不在偏好 JSON 内，存 localStorage 的 locale 键
+ *
+ * ── 智能悬浮球（常驻，不可关闭） ──────────────────────────────────────────
+ * assistantSize      45~120 整数      → 球体直径（px）；默认 80
+ * assistantOpacity   50~100 整数      → 球体基础不透明度（%）；默认 90
+ * assistantSide      left/right       → 贴左/贴右（拖拽松手按屏幕中线自动改写）
+ * assistantOffset    0~100 整数       → 纵向位置：0%=贴顶、100%=贴底；默认 95
+ *                                      球心在 [边距+半径, 视口-边距-半径] 内线性映射，
+ *                                      展开卡片由 JS 测量高度后自行避让视口上下边界
+ * assistantIdleFade  true/false       → 4s 无交互渐隐到 50% 透明度，光标靠近 72px 即恢复
+ *
+ * ── 校验与容错（三处同口径） ──────────────────────────────────────────────
+ * 读取/写入/远端同步都过 `sanitizePreferenceValue`：布尔只收布尔、枚举只收白名单、
+ * 颜色只收 #RRGGBB（'' 表跟随主题）、数值按上述区间夹取（越界取最近边界）。
+ * 后端 `schemas/user_preference_schema.py` 的 APPEARANCE_DEFAULTS 与本表逐键同序，
+ * 新增键必须两边同批，否则保存会因“不支持的偏好项”整单失败。
+ * ========================================================================
+ *
  * 颜色类偏好统一用 '' 表示“跟随主题”，避免把品牌色写死进偏好；
  * 渐变只需一个主色 + 布尔开关，渐变终点由主色按 CSS color-mix 派生。
  */

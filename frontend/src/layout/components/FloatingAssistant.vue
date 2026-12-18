@@ -2,7 +2,10 @@
   <div
       ref="dockRef"
       class="assistant-dock"
-      :class="[`is-${appStore.assistantSide}`, { 'is-idle': isIdle, 'is-open': menuOpen, 'is-dragging': dragging }]"
+      :class="[
+        `is-${appStore.assistantSide}`,
+        { 'is-idle': isIdle, 'is-open': menuOpen, 'is-dragging': dragging, 'is-suspended': appStore.preferencesVisible },
+      ]"
       :style="dockStyle"
       @pointerenter="handlePointerEnter"
       @pointerleave="handlePointerLeave"
@@ -438,9 +441,10 @@ function handlePointerDown(event) {
 
   // 用 window 监听而不是 setPointerCapture：捕获在元素随拖动改位时会被浏览器
   // 以 pointercancel 撤销，导致拖一下就断。
-  window.addEventListener('pointermove', handlePointerMove, { passive: true })
-  window.addEventListener('pointerup', handlePointerUp)
-  window.addEventListener('pointercancel', handlePointerCancel)
+  // 捕获阶段监听：拖动途中可能有组件在冒泡阶段 stopPropagation，会导致拖拽卡住
+  window.addEventListener('pointermove', handlePointerMove, { passive: true, capture: true })
+  window.addEventListener('pointerup', handlePointerUp, { capture: true })
+  window.addEventListener('pointercancel', handlePointerCancel, { capture: true })
 
   longPressTimer = setTimeout(() => {
     pressedLong = true
@@ -452,6 +456,13 @@ function handlePointerDown(event) {
 
 function handlePointerMove(event) {
   if (!pressed.value || !pressOrigin) return
+  // 鼠标已抬起（例如抬起发生在窗口外、没收到 pointerup）时自愈，避免一直卡在拖拽态
+  if (event.buttons === 0) {
+    const wasDragging = didDrag
+    releasePointer()
+    if (wasDragging) snapToEdge()
+    return
+  }
   const dx = event.clientX - pressOrigin.x
   const dy = event.clientY - pressOrigin.y
   if (!didDrag && Math.hypot(dx, dy) < DRAG_THRESHOLD) return
@@ -492,9 +503,9 @@ function releasePointer() {
   clearLongPress()
   dragging.value = false
   pressOrigin = null
-  window.removeEventListener('pointermove', handlePointerMove)
-  window.removeEventListener('pointerup', handlePointerUp)
-  window.removeEventListener('pointercancel', handlePointerCancel)
+  window.removeEventListener('pointermove', handlePointerMove, { capture: true })
+  window.removeEventListener('pointerup', handlePointerUp, { capture: true })
+  window.removeEventListener('pointercancel', handlePointerCancel, { capture: true })
 }
 
 function clearLongPress() {
@@ -575,6 +586,14 @@ function handleWindowPointerMove(event) {
   }
 }
 
+/** 窗口失焦（切标签页、点到其它应用）时强制结束拖拽，防止动画停在暂停态 */
+function handleWindowBlur() {
+  if (!pressed.value) return
+  const wasDragging = didDrag
+  releasePointer()
+  if (wasDragging) snapToEdge()
+}
+
 function handleWindowPointerDown(event) {
   if (!menuOpen.value) return
   if (dockRef.value?.contains(event.target)) return
@@ -591,6 +610,14 @@ watch(
   () => resetIdle(),
 )
 
+// 抽屉关闭后恢复计时，避免暂停期间把空闲态算进去
+watch(
+  () => appStore.preferencesVisible,
+  (visible) => {
+    if (!visible) resetIdle()
+  },
+)
+
 // 视口变化时重算卡片位置：球已经贴底/贴顶时最容易碰到边界
 function handleWindowResize() {
   if (menuOpen.value) updateCardOffset()
@@ -604,6 +631,7 @@ onMounted(() => {
   window.addEventListener('pointermove', handleWindowPointerMove, { passive: true })
   window.addEventListener('resize', handleWindowResize)
   window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('blur', handleWindowBlur)
 })
 
 onBeforeUnmount(() => {
@@ -613,6 +641,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointermove', handleWindowPointerMove)
   window.removeEventListener('resize', handleWindowResize)
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('blur', handleWindowBlur)
 })
 </script>
 
@@ -879,6 +908,21 @@ html.dark .assistant-dock {
 @keyframes cheer-leg-right {
   0%, 100% { transform: rotate(0deg); }
   52% { transform: rotate(-14deg); }
+}
+
+/* 偏好抽屉打开时暂停：球在抽屉下方，继续跑动画只会让合成层持续重算模糊，
+   连带拖慢抽屉里的开关操作 */
+.assistant-dock.is-suspended .robot,
+.assistant-dock.is-suspended .robot-head,
+.assistant-dock.is-suspended .robot-arm--left,
+.assistant-dock.is-suspended .robot-arm--right,
+.assistant-dock.is-suspended .robot-leg--left,
+.assistant-dock.is-suspended .robot-leg--right,
+.assistant-dock.is-suspended .robot-shadow,
+.assistant-dock.is-suspended .robot-eyes,
+.assistant-dock.is-suspended .glyph-lt,
+.assistant-dock.is-suspended .glyph-dash {
+  animation-play-state: paused;
 }
 
 /* 拖拽时定格：停掉欢跳，摆出“被抓起来”的惊讶姿态 */
