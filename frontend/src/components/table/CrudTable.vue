@@ -27,7 +27,14 @@
       <n-button text type="primary" style="margin-left: 8px;" @click="handleQuery">重新加载</n-button>
     </n-alert>
 
+    <TableSkeleton
+        v-if="showSkeleton"
+        :columns="columns"
+        :row-count="skeletonRows"
+        :scroll-x="scrollX"
+    />
     <n-data-table
+        v-else
         :remote="remote"
         :loading="loading"
         :columns="columns"
@@ -50,6 +57,7 @@
 
 <script setup>
 import QueryBar from "@/components/query-bar/QueryBar.vue";
+import TableSkeleton from "@/components/table/TableSkeleton.vue";
 
 const props = defineProps({
   /**
@@ -117,6 +125,15 @@ const props = defineProps({
     type: Array,
     default: undefined,
   },
+  /** 首次加载（无数据）时展示与真实表格同构的骨架屏 */
+  skeleton: {
+    type: Boolean,
+    default: true,
+  },
+  skeletonRows: {
+    type: Number,
+    default: 8,
+  },
 })
 
 const emit = defineEmits([
@@ -136,6 +153,11 @@ const initQuery = { ...props.queryItems }
 const tableData = ref([])
 /** 加载失败态：区分无权限/服务异常，持久展示直到重新加载成功 */
 const loadError = ref(null)
+
+/** 仅首屏/空数据加载时用骨架屏；已有数据的翻页/刷新保留表格 + loading 遮罩，避免内容闪烁 */
+const showSkeleton = computed(
+    () => props.skeleton && loading.value && tableData.value.length === 0 && !loadError.value,
+)
 
 function resolveLoadError(error) {
   // 拦截器失败分支透传业务 code（如 400403）或 axios/HTTP 状态码，按此区分无权限与服务异常
