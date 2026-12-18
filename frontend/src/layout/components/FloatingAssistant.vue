@@ -58,158 +58,190 @@
     >
       <span class="assistant-ball__bubble" aria-hidden="true" />
 
-      <svg class="assistant-robot" viewBox="0 0 96 96" aria-hidden="true">
+      <svg class="assistant-robot" viewBox="0 0 128 128" aria-hidden="true">
         <defs>
-          <!-- 渐变统一用 userSpaceOnUse：各部件共享同一光源方向，云朵不会出现逐圆球的接缝 -->
-          <radialGradient :id="gradId('head')" gradientUnits="userSpaceOnUse" cx="35" cy="20" r="52">
+          <!-- 渐变统一 userSpaceOnUse：所有部件共享同一光源，云朵不会出现逐圆接缝 -->
+          <radialGradient :id="gradId('head')" gradientUnits="userSpaceOnUse" cx="44" cy="20" r="78">
             <stop offset="0%" stop-color="var(--assistant-brand-glow)" />
-            <stop offset="46%" stop-color="var(--assistant-brand-light)" />
-            <stop offset="100%" stop-color="var(--assistant-brand-deep)" />
+            <stop offset="38%" stop-color="var(--assistant-brand-light)" />
+            <stop offset="76%" stop-color="var(--assistant-brand-deep)" />
+            <stop offset="100%" stop-color="var(--assistant-brand-shade)" />
           </radialGradient>
-          <linearGradient :id="gradId('screen')" gradientUnits="userSpaceOnUse" x1="30" y1="25" x2="66" y2="48">
-            <stop offset="0%" stop-color="#2A3858" />
-            <stop offset="46%" stop-color="#16203A" />
-            <stop offset="100%" stop-color="#0A1120" />
+          <linearGradient :id="gradId('screen')" gradientUnits="userSpaceOnUse" x1="35" y1="30" x2="93" y2="67">
+            <stop offset="0%" stop-color="#2B3A5C" />
+            <stop offset="42%" stop-color="#16203A" />
+            <stop offset="100%" stop-color="#080E1C" />
           </linearGradient>
-          <linearGradient :id="gradId('glass')" gradientUnits="userSpaceOnUse" x1="0" y1="25" x2="0" y2="38">
-            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
+          <linearGradient :id="gradId('glass')" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="49">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.16" />
             <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
           </linearGradient>
-          <linearGradient :id="gradId('body')" gradientUnits="userSpaceOnUse" x1="34" y1="55" x2="64" y2="82">
+          <linearGradient :id="gradId('body')" gradientUnits="userSpaceOnUse" x1="44" y1="68" x2="88" y2="110">
             <stop offset="0%" stop-color="var(--assistant-brand-light)" />
-            <stop offset="55%" stop-color="var(--assistant-brand-deep)" />
-            <stop offset="100%" stop-color="var(--assistant-brand-dark)" />
+            <stop offset="46%" stop-color="var(--assistant-brand-deep)" />
+            <stop offset="100%" stop-color="var(--assistant-brand-shade)" />
           </linearGradient>
-          <linearGradient :id="gradId('limb')" gradientUnits="userSpaceOnUse" x1="26" y1="52" x2="70" y2="84">
+          <linearGradient :id="gradId('limb')" gradientUnits="userSpaceOnUse" x1="26" y1="76" x2="102" y2="122">
             <stop offset="0%" stop-color="var(--assistant-brand-light)" />
-            <stop offset="100%" stop-color="var(--assistant-brand-deep)" />
+            <stop offset="62%" stop-color="var(--assistant-brand-deep)" />
+            <stop offset="100%" stop-color="var(--assistant-brand-shade)" />
           </linearGradient>
-          <radialGradient :id="gradId('gem')" gradientUnits="userSpaceOnUse" cx="46.5" cy="68" r="5.5">
-            <stop offset="0%" stop-color="#FFC2E6" />
-            <stop offset="60%" stop-color="#FF74B8" />
-            <stop offset="100%" stop-color="#D94A92" />
+          <linearGradient :id="gradId('joint')" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="0" y2="126">
+            <stop offset="0%" stop-color="#2A3856" />
+            <stop offset="100%" stop-color="#111A2C" />
+          </linearGradient>
+          <linearGradient :id="gradId('gem')" gradientUnits="userSpaceOnUse" x1="56" y1="86" x2="72" y2="94">
+            <stop offset="0%" stop-color="#FFC7EE" />
+            <stop offset="48%" stop-color="#C87BFF" />
+            <stop offset="100%" stop-color="#8B4BD8" />
+          </linearGradient>
+          <radialGradient :id="gradId('shell')" gradientUnits="userSpaceOnUse" cx="44" cy="18" r="46">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5" />
+            <stop offset="52%" stop-color="#FFFFFF" stop-opacity="0.08" />
+            <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
           </radialGradient>
-          <radialGradient :id="gradId('shell')" gradientUnits="userSpaceOnUse" cx="34" cy="18" r="34">
-            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42" />
-            <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0.06" />
+          <radialGradient :id="gradId('softLight')" gradientUnits="userSpaceOnUse" cx="64" cy="92" r="26">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34" />
             <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
           </radialGradient>
 
           <filter :id="gradId('soft')" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="2.4" />
+            <feGaussianBlur stdDeviation="2.6" />
           </filter>
 
           <clipPath :id="gradId('headClip')">
-            <circle cx="48" cy="32" r="21" />
-            <circle cx="29" cy="38" r="14" />
-            <circle cx="67" cy="38" r="14" />
-            <circle cx="35" cy="20" r="13" />
-            <circle cx="61" cy="20" r="13" />
-            <circle cx="48" cy="17" r="12" />
+            <circle cx="64" cy="44" r="30" />
+            <circle cx="37" cy="51" r="19" />
+            <circle cx="91" cy="51" r="19" />
+            <circle cx="46" cy="27" r="18" />
+            <circle cx="82" cy="27" r="18" />
+            <circle cx="64" cy="23" r="17" />
           </clipPath>
           <clipPath :id="gradId('screenClip')">
-            <rect x="30.5" y="25.5" width="35" height="22" rx="8" />
+            <rect x="35.5" y="30.5" width="57" height="36" rx="13" />
+          </clipPath>
+          <clipPath :id="gradId('bodyClip')">
+            <ellipse cx="64" cy="90" rx="21" ry="20" />
           </clipPath>
         </defs>
 
-        <!-- 落地投影：让玩偶“站”在气泡上，而不是浮在空气里 -->
+        <!-- 落地投影：让玩偶“站”在气泡上而不是漂浮 -->
         <ellipse
             class="robot-shadow"
-            cx="48" cy="87" rx="18" ry="3.6"
+            cx="64" cy="120" rx="24" ry="4.4"
             fill="#0B1020" opacity="0.18"
             :filter="`url(#${gradId('soft')})`"
         />
 
         <g class="robot">
-          <!-- 腿：胶囊 + 深色关节 + 外八脚掌 -->
+          <!-- 腿：髋关节球 + 大腿 + 膝关节球 + 脚掌，双段结构与参考图一致 -->
           <g class="robot-legs">
             <g class="robot-leg robot-leg--left">
-              <rect x="39" y="67" width="7" height="15" rx="3.5" :fill="`url(#${gradId('limb')})`" />
-              <rect x="39.5" y="68.6" width="2.6" height="4.6" rx="1.3" fill="#FFFFFF" opacity="0.36" />
-              <circle cx="42.5" cy="70.4" r="2.9" fill="#151E32" />
-              <ellipse cx="38.4" cy="84" rx="5.8" ry="3.5" :fill="`url(#${gradId('limb')})`" />
-              <ellipse cx="37" cy="83" rx="2.2" ry="1.2" fill="#FFFFFF" opacity="0.4" />
+              <circle cx="53" cy="101" r="6.4" :fill="`url(#${gradId('joint')})`" />
+              <rect x="47.5" y="101" width="11" height="12" rx="5.5" :fill="`url(#${gradId('limb')})`" />
+              <circle cx="52" cy="113" r="4.6" :fill="`url(#${gradId('joint')})`" />
+              <ellipse cx="50.5" cy="120" rx="8.4" ry="5.4" :fill="`url(#${gradId('limb')})`" />
+              <ellipse cx="47.6" cy="118.4" rx="3" ry="1.8" fill="#FFFFFF" opacity="0.45" />
             </g>
             <g class="robot-leg robot-leg--right">
-              <rect x="50" y="67" width="7" height="15" rx="3.5" :fill="`url(#${gradId('limb')})`" />
-              <rect x="50.5" y="68.6" width="2.6" height="4.6" rx="1.3" fill="#FFFFFF" opacity="0.32" />
-              <circle cx="53.5" cy="70.4" r="2.9" fill="#151E32" />
-              <ellipse cx="57.6" cy="84" rx="5.8" ry="3.5" :fill="`url(#${gradId('limb')})`" />
-              <ellipse cx="56.2" cy="83" rx="2.2" ry="1.2" fill="#FFFFFF" opacity="0.36" />
+              <circle cx="75" cy="101" r="6.4" :fill="`url(#${gradId('joint')})`" />
+              <rect x="69.5" y="101" width="11" height="12" rx="5.5" :fill="`url(#${gradId('limb')})`" />
+              <circle cx="76" cy="113" r="4.6" :fill="`url(#${gradId('joint')})`" />
+              <ellipse cx="77.5" cy="120" rx="8.4" ry="5.4" :fill="`url(#${gradId('limb')})`" />
+              <ellipse cx="74.6" cy="118.4" rx="3" ry="1.8" fill="#FFFFFF" opacity="0.42" />
             </g>
           </g>
 
-          <!-- 手臂：先画，肩部被身体压住形成插接 -->
+          <!-- 手臂：肩球 + 上臂 + 肘球 + 手部胶囊 -->
           <g class="robot-arms">
             <g class="robot-arm robot-arm--left">
-              <rect x="26" y="60" width="14" height="8" rx="4" :fill="`url(#${gradId('limb')})`" />
-              <rect x="27" y="61.2" width="5" height="2.6" rx="1.3" fill="#FFFFFF" opacity="0.36" />
-              <circle cx="39.5" cy="64" r="3.4" fill="#151E32" />
-              <circle cx="26.6" cy="64.6" r="5" :fill="`url(#${gradId('limb')})`" />
-              <circle cx="25.2" cy="62.8" r="1.7" fill="#FFFFFF" opacity="0.46" />
+              <circle cx="45" cy="83" r="5.6" :fill="`url(#${gradId('joint')})`" />
+              <rect x="26" y="79" width="20" height="9" rx="4.5" :fill="`url(#${gradId('limb')})`" />
+              <circle cx="27" cy="83.5" r="4.4" :fill="`url(#${gradId('joint')})`" />
+              <ellipse cx="17.5" cy="83" rx="9" ry="6.2" :fill="`url(#${gradId('limb')})`" />
+              <ellipse cx="14.6" cy="80.8" rx="3.2" ry="1.9" fill="#FFFFFF" opacity="0.5" />
             </g>
             <g class="robot-arm robot-arm--right">
-              <rect x="56" y="60" width="14" height="8" rx="4" :fill="`url(#${gradId('limb')})`" />
-              <rect x="57" y="61.2" width="5" height="2.6" rx="1.3" fill="#FFFFFF" opacity="0.32" />
-              <circle cx="56.5" cy="64" r="3.4" fill="#151E32" />
-              <circle cx="69.4" cy="64.6" r="5" :fill="`url(#${gradId('limb')})`" />
-              <circle cx="68" cy="62.8" r="1.7" fill="#FFFFFF" opacity="0.44" />
+              <circle cx="83" cy="83" r="5.6" :fill="`url(#${gradId('joint')})`" />
+              <rect x="82" y="79" width="20" height="9" rx="4.5" :fill="`url(#${gradId('limb')})`" />
+              <circle cx="101" cy="83.5" r="4.4" :fill="`url(#${gradId('joint')})`" />
+              <ellipse cx="110.5" cy="83" rx="9" ry="6.2" :fill="`url(#${gradId('limb')})`" />
+              <ellipse cx="107.6" cy="80.8" rx="3.2" ry="1.9" fill="#FFFFFF" opacity="0.46" />
             </g>
           </g>
 
-          <!-- 身体：蛋形 + 顶部高光 + 粉色宝石 -->
+          <!-- 颈：加一段柔和过渡，把头和身体连起来（先前留有空隙，看起来像断开） -->
+          <g class="robot-neck">
+            <rect x="53" y="56" width="22" height="28" rx="11" :fill="`url(#${gradId('limb')})`" />
+            <ellipse cx="64" cy="72" rx="13" ry="5" fill="var(--assistant-brand-shade)" opacity="0.3" />
+            <ellipse cx="64" cy="69" rx="10" ry="3.4" fill="#FFFFFF" opacity="0.22" />
+            <ellipse cx="64" cy="76" rx="15" ry="6" :fill="`url(#${gradId('joint')})`" opacity="0.28" :filter="`url(#${gradId('soft')})`" />
+          </g>
+
+          <!-- 身体：蛋形 + 顶部柔光 + 胸口宝石胶囊 -->
           <g class="robot-body">
-            <ellipse cx="48" cy="65" rx="12" ry="10.5" :fill="`url(#${gradId('body')})`" />
-            <ellipse cx="43.6" cy="59" rx="6.6" ry="4" fill="#FFFFFF" opacity="0.28" transform="rotate(-20 43.6 59)" />
-            <ellipse cx="48" cy="66.6" rx="4" ry="2.9" :fill="`url(#${gradId('gem')})`" />
-            <ellipse cx="46.6" cy="65.5" rx="1.3" ry="0.85" fill="#FFFFFF" opacity="0.6" />
+            <ellipse cx="64" cy="90" rx="21" ry="20" :fill="`url(#${gradId('body')})`" />
+            <g :clip-path="`url(#${gradId('bodyClip')})`">
+              <ellipse cx="64" cy="86" rx="23" ry="18" :fill="`url(#${gradId('softLight')})`" />
+              <ellipse cx="64" cy="112" rx="24" ry="10" fill="#0B1020" opacity="0.16" />
+              <ellipse cx="54" cy="78" rx="9" ry="4.4" fill="#FFFFFF" opacity="0.3" transform="rotate(-22 54 78)" />
+            </g>
+            <rect x="56" y="86" width="16" height="8" rx="4" :fill="`url(#${gradId('gem')})`" />
+            <rect x="58" y="87.4" width="7" height="2" rx="1" fill="#FFFFFF" opacity="0.5" />
           </g>
 
           <!-- 云朵头 -->
           <g class="robot-head">
             <g>
-              <circle cx="48" cy="32" r="21" :fill="`url(#${gradId('head')})`" />
-              <circle cx="29" cy="38" r="14" :fill="`url(#${gradId('head')})`" />
-              <circle cx="67" cy="38" r="14" :fill="`url(#${gradId('head')})`" />
-              <circle cx="35" cy="20" r="13" :fill="`url(#${gradId('head')})`" />
-              <circle cx="61" cy="20" r="13" :fill="`url(#${gradId('head')})`" />
-              <circle cx="48" cy="17" r="12" :fill="`url(#${gradId('head')})`" />
+              <circle cx="64" cy="44" r="30" :fill="`url(#${gradId('head')})`" />
+              <circle cx="37" cy="51" r="19" :fill="`url(#${gradId('head')})`" />
+              <circle cx="91" cy="51" r="19" :fill="`url(#${gradId('head')})`" />
+              <circle cx="46" cy="27" r="18" :fill="`url(#${gradId('head')})`" />
+              <circle cx="82" cy="27" r="18" :fill="`url(#${gradId('head')})`" />
+              <circle cx="64" cy="23" r="17" :fill="`url(#${gradId('head')})`" />
             </g>
 
-            <!-- 高光与暗部裁进头形内：球面感来自这两层 -->
+            <!-- 云朵受光面 / 底部环境光遮蔽：球面体积感的来源 -->
             <g :clip-path="`url(#${gradId('headClip')})`">
-              <ellipse cx="38" cy="20" rx="26" ry="18" :fill="`url(#${gradId('shell')})`" />
-              <ellipse cx="56" cy="58" rx="30" ry="12" fill="#0B1020" opacity="0.08" />
-              <ellipse cx="33" cy="17" rx="7" ry="3.6" fill="#FFFFFF" opacity="0.45" transform="rotate(-26 33 17)" />
+              <ellipse cx="52" cy="18" rx="38" ry="26" :fill="`url(#${gradId('shell')})`" />
+              <ellipse cx="72" cy="80" rx="44" ry="20" fill="#0B1020" opacity="0.18" />
+              <!-- 高光：一条沿云朵顶部的柔光带 + 一个锐利小点，避免多个白斑被读成“气泡” -->
+              <ellipse
+                  cx="62" cy="17" rx="27" ry="6.5"
+                  fill="#FFFFFF" opacity="0.34" transform="rotate(-8 62 17)"
+                  :filter="`url(#${gradId('soft')})`"
+              />
+              <ellipse cx="47" cy="13" rx="6.5" ry="3" fill="#FFFFFF" opacity="0.62" transform="rotate(-26 47 13)" />
+              <ellipse cx="88" cy="30" rx="4.6" ry="2.4" fill="#FFFFFF" opacity="0.3" transform="rotate(28 88 30)" />
             </g>
 
-            <!-- 屏幕脸：深色玻璃 + 顶部反光 + 青色描边 -->
-            <rect x="30.5" y="25.5" width="35" height="22" rx="8" :fill="`url(#${gradId('screen')})`" />
+            <!-- 屏幕脸：深色玻璃 + 顶部反光 + 青色描边 + 屏幕外沿高光 -->
+            <rect x="35.5" y="30.5" width="57" height="36" rx="13" :fill="`url(#${gradId('screen')})`" />
             <g :clip-path="`url(#${gradId('screenClip')})`">
-              <rect x="30.5" y="25.5" width="35" height="11" :fill="`url(#${gradId('glass')})`" />
+              <rect x="38" y="32" width="52" height="15" :fill="`url(#${gradId('glass')})`" />
             </g>
             <rect
-                x="31" y="26" width="34" height="21" rx="7.5"
-                fill="none" stroke="#37E6C6" stroke-opacity="0.28" stroke-width="0.9"
+                x="38.6" y="32.6" width="50.8" height="31.8" rx="11.4"
+                fill="none" stroke="#37E6C6" stroke-opacity="0.26" stroke-width="1.1"
             />
 
             <g class="robot-eyes">
               <!-- 终端表情：>_ -->
-              <g class="face face-terminal" fill="none" stroke="#3BF0CE" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M38.6 32 L43.6 36.5 L38.6 41" />
-                <path d="M48.6 41 L56.4 41" />
+              <g class="face face-terminal" fill="none" stroke="#3BF0CE" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M44.5 42 L54 49.5 L44.5 57" />
+                <path d="M62 57.5 L78 57.5" />
               </g>
-              <!-- 开心表情：弯眼 -->
-              <g class="face face-happy" fill="none" stroke="#3BF0CE" stroke-width="2.4" stroke-linecap="round">
-                <path d="M38.4 38 Q41.4 33.4 44.4 38" />
-                <path d="M51.6 38 Q54.6 33.4 57.6 38" />
+              <!-- 开心表情：弯月眼 -->
+              <g class="face face-happy" fill="none" stroke="#3BF0CE" stroke-width="4.4" stroke-linecap="round">
+                <path d="M43 52 Q50 41 57 52" />
+                <path d="M71 52 Q78 41 85 52" />
               </g>
               <!-- 惊讶表情：圆眼 -->
               <g class="face face-wide">
-                <circle cx="41.6" cy="36" r="3.1" fill="#3BF0CE" />
-                <circle cx="54.4" cy="36" r="3.1" fill="#3BF0CE" />
-                <circle cx="40.6" cy="35" r="1" fill="#FFFFFF" opacity="0.8" />
-                <circle cx="53.4" cy="35" r="1" fill="#FFFFFF" opacity="0.8" />
+                <circle cx="49.5" cy="48.5" r="4.6" fill="#3BF0CE" />
+                <circle cx="78.5" cy="48.5" r="4.6" fill="#3BF0CE" />
+                <circle cx="48" cy="46.8" r="1.5" fill="#FFFFFF" opacity="0.85" />
+                <circle cx="77" cy="46.8" r="1.5" fill="#FFFFFF" opacity="0.85" />
               </g>
             </g>
           </g>
@@ -439,10 +471,23 @@ function resetIdle() {
   if (idleTimer) clearTimeout(idleTimer)
   idleTimer = null
   isIdle.value = false
+  scheduleIdle(IDLE_FADE_MS)
+}
+
+/**
+ * 排一次淡出检查。若到点时正在展开菜单/拖拽/悬停，不直接放弃，
+ * 而是隔一小段再检查一次——否则这几秒内交互结束后会永远停在“不淡出”的状态。
+ */
+function scheduleIdle(delay) {
   if (!appStore.assistantIdleFade) return
   idleTimer = setTimeout(() => {
-    if (!menuOpen.value && !dragging.value && !hovering.value) isIdle.value = true
-  }, IDLE_FADE_MS)
+    idleTimer = null
+    if (menuOpen.value || dragging.value || hovering.value) {
+      scheduleIdle(1200)
+      return
+    }
+    isIdle.value = true
+  }, delay)
 }
 
 /** 光标靠近时唤醒；离开感应圈后复位悬停态（pointerleave 在滚动/失焦等场景可能不触发） */
@@ -469,6 +514,7 @@ function handleWindowPointerDown(event) {
   if (!menuOpen.value) return
   if (dockRef.value?.contains(event.target)) return
   menuOpen.value = false
+  resetIdle()
 }
 
 function handleKeydown(event) {
@@ -509,6 +555,7 @@ onBeforeUnmount(() => {
   --assistant-brand-light: color-mix(in srgb, var(--primary-color) 78%, #FFFFFF);
   --assistant-brand-deep: var(--primary-color);
   --assistant-brand-dark: color-mix(in srgb, var(--primary-color) 62%, #0B1020);
+  --assistant-brand-shade: color-mix(in srgb, var(--primary-color) 82%, #05070E);
   /* 悬浮球自带表面/文字令牌：layout 作用域没有 Naive 组件的 --n-color/--n-text-color */
   --assistant-surface: rgba(255, 255, 255, 0.78);
   --assistant-surface-strong: rgba(255, 255, 255, 0.92);
@@ -615,139 +662,153 @@ html.dark .assistant-dock {
 }
 
 /* ---------- 玩偶动效 ---------- */
-/* 呼吸式弹跳：上浮时轻微拉长、落下时压扁，形成“有重量”的弹跳感 */
+/* 自由蹦跳：一圈里朝左下、右上、左上、右下各跳一次，落地压扁、腾空拉长，
+   位移用 userSpaceOnUse 的 viewBox 单位（128 画布），缩放随球体尺寸自动等比 */
 .robot {
   transform-box: fill-box;
-  transform-origin: 50% 92%;
-  animation: robot-bounce 2.2s cubic-bezier(0.34, 1.4, 0.5, 1) infinite;
+  transform-origin: 50% 94%;
+  animation: robot-hop 7.6s cubic-bezier(0.37, 1.3, 0.5, 1) infinite;
 }
 
-@keyframes robot-bounce {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  18% { transform: translateY(-2%) scale(1.03, 0.97); }
-  42% { transform: translateY(-9%) scale(0.98, 1.03); }
-  58% { transform: translateY(-9%) scale(0.99, 1.02); }
-  80% { transform: translateY(-1%) scale(1.03, 0.97); }
+@keyframes robot-hop {
+  0%                      { transform: translate(0, 0) scale(1, 1); }
+  4%                      { transform: translate(0, 1.5px) scale(1.05, 0.94); }
+  11%                     { transform: translate(-6px, -13px) scale(0.96, 1.05) rotate(-3.5deg); }
+  17%                     { transform: translate(-8px, 0.5px) scale(1.06, 0.93) rotate(-1deg); }
+  23%                     { transform: translate(-8px, 0) scale(1, 1) rotate(0deg); }
+  28%                     { transform: translate(-7px, 1.5px) scale(1.05, 0.94); }
+  35%                     { transform: translate(5px, -16px) scale(0.95, 1.06) rotate(4deg); }
+  42%                     { transform: translate(9px, 0.5px) scale(1.06, 0.93) rotate(1.5deg); }
+  47%                     { transform: translate(9px, 0) scale(1, 1) rotate(0deg); }
+  52%                     { transform: translate(8px, 1.5px) scale(1.04, 0.95); }
+  59%                     { transform: translate(-4px, -18px) scale(0.94, 1.07) rotate(-4.5deg); }
+  66%                     { transform: translate(-9px, 0.5px) scale(1.06, 0.93) rotate(-1.5deg); }
+  71%                     { transform: translate(-9px, 0) scale(1, 1) rotate(0deg); }
+  76%                     { transform: translate(-8px, 1.5px) scale(1.05, 0.94); }
+  83%                     { transform: translate(4px, -11px) scale(0.97, 1.04) rotate(3deg); }
+  89%                     { transform: translate(6px, 0.5px) scale(1.05, 0.94) rotate(1deg); }
+  94%                     { transform: translate(6px, 0.5px) scale(1.02, 0.98) rotate(0deg); }
+  100%                    { transform: translate(0, 0) scale(1, 1); }
 }
 
-/* 左右轻摆：与弹跳错开周期，避免机械同步 */
+/* 左右轻摆：与蹦跳错开周期，避免机械同步 */
 .robot-head {
   transform-box: fill-box;
-  transform-origin: 50% 80%;
-  animation: robot-sway 3.6s ease-in-out infinite;
+  transform-origin: 50% 82%;
+  animation: robot-sway 3.9s ease-in-out infinite;
 }
 
 @keyframes robot-sway {
-  0%, 100% { transform: translateX(-0.8%) rotate(-0.9deg); }
-  50% { transform: translateX(0.8%) rotate(0.9deg); }
+  0%, 100% { transform: translateX(-0.6%) rotate(-1.1deg); }
+  50% { transform: translateX(0.6%) rotate(1.1deg); }
 }
 
 .robot-arm--left {
   transform-box: fill-box;
-  transform-origin: 92% 50%;
-  transform: rotate(-22deg);
-  animation: arm-left 2.2s ease-in-out infinite;
+  transform-origin: 74% 52%;
+  transform: rotate(26deg);
+  animation: arm-left 1.9s ease-in-out infinite;
 }
 
 .robot-arm--right {
   transform-box: fill-box;
-  transform-origin: 8% 50%;
-  transform: rotate(22deg);
-  animation: arm-right 2.2s ease-in-out infinite;
+  transform-origin: 26% 52%;
+  transform: rotate(-26deg);
+  animation: arm-right 1.9s ease-in-out infinite;
 }
 
 @keyframes arm-left {
-  0%, 100% { transform: rotate(-22deg); }
-  45% { transform: rotate(-12deg); }
+  0%, 100% { transform: rotate(26deg); }
+  45% { transform: rotate(14deg); }
 }
 
 @keyframes arm-right {
-  0%, 100% { transform: rotate(22deg); }
-  45% { transform: rotate(12deg); }
+  0%, 100% { transform: rotate(-26deg); }
+  45% { transform: rotate(-14deg); }
 }
 
 .robot-leg--left {
   transform-box: fill-box;
-  transform-origin: 50% 6%;
+  transform-origin: 46% 8%;
   transform: rotate(2deg);
-  animation: leg-left 2.2s ease-in-out infinite;
+  animation: leg-left 1.9s ease-in-out infinite;
 }
 
 .robot-leg--right {
   transform-box: fill-box;
-  transform-origin: 50% 6%;
+  transform-origin: 54% 8%;
   transform: rotate(-2deg);
-  animation: leg-right 2.2s ease-in-out infinite;
+  animation: leg-right 1.9s ease-in-out infinite;
 }
 
 @keyframes leg-left {
   0%, 100% { transform: rotate(2deg); }
-  42% { transform: rotate(-6deg); }
+  42% { transform: rotate(-7deg); }
 }
 
 @keyframes leg-right {
   0%, 100% { transform: rotate(-2deg); }
-  42% { transform: rotate(7deg); }
+  42% { transform: rotate(8deg); }
 }
 
-/* 落地投影随弹跳收缩，强调腾空 */
+/* 落地投影随腾空收缩，强调离地高度 */
 .robot-shadow {
   transform-box: fill-box;
   transform-origin: 50% 50%;
-  animation: robot-shadow 2.2s cubic-bezier(0.34, 1.4, 0.5, 1) infinite;
+  animation: robot-shadow 7.6s cubic-bezier(0.37, 1.3, 0.5, 1) infinite;
 }
 
 @keyframes robot-shadow {
-  0%, 100% { transform: scale(1, 1); opacity: 0.16; }
-  42%, 58% { transform: scale(0.78, 0.72); opacity: 0.08; }
+  0%, 23%, 47%, 71%, 100% { transform: scale(1, 1); opacity: 0.18; }
+  11%, 35%, 59%, 83% { transform: scale(0.74, 0.64); opacity: 0.08; }
 }
 
-/* 悬停欢呼：整只跳起、手臂上举、双腿蹬开，连跳三下后回到轻摆 */
+/* 悬停欢呼：节奏放缓、幅度收敛，活泼但不躁 */
 .assistant-ball:hover .robot {
-  animation: robot-cheer 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  animation: robot-cheer 1.15s cubic-bezier(0.36, 1.35, 0.5, 1) infinite;
 }
 
 @keyframes robot-cheer {
-  0%, 100% { transform: translateY(0) scale(1.04, 0.94); }
-  22% { transform: translateY(-4%) scale(0.94, 1.08); }
-  55% { transform: translateY(-16%) scale(0.97, 1.05) rotate(-2deg); }
-  78% { transform: translateY(-9%) scale(0.99, 1.02) rotate(2deg); }
+  0%, 100% { transform: translate(0, 0) scale(1.05, 0.93); }
+  26% { transform: translate(0, -3px) scale(0.96, 1.06); }
+  52% { transform: translate(0, -13px) scale(0.99, 1.02) rotate(-2deg); }
+  74% { transform: translate(0, -5px) scale(1.02, 0.98) rotate(1.5deg); }
 }
 
 .assistant-ball:hover .robot-arm--left {
-  animation: cheer-arm-left 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  animation: cheer-arm-left 1.15s cubic-bezier(0.36, 1.35, 0.5, 1) infinite;
 }
 
 .assistant-ball:hover .robot-arm--right {
-  animation: cheer-arm-right 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+  animation: cheer-arm-right 1.15s cubic-bezier(0.36, 1.35, 0.5, 1) infinite;
 }
 
 @keyframes cheer-arm-left {
-  0%, 100% { transform: rotate(-24deg); }
-  45% { transform: rotate(-58deg) translateY(-3px); }
+  0%, 100% { transform: rotate(24deg); }
+  52% { transform: rotate(-42deg) translateY(-2px); }
 }
 
 @keyframes cheer-arm-right {
-  0%, 100% { transform: rotate(24deg); }
-  45% { transform: rotate(58deg) translateY(-3px); }
+  0%, 100% { transform: rotate(-24deg); }
+  52% { transform: rotate(42deg) translateY(-2px); }
 }
 
 .assistant-ball:hover .robot-leg--left {
-  animation: cheer-leg-left 0.9s ease-in-out infinite;
+  animation: cheer-leg-left 1.15s ease-in-out infinite;
 }
 
 .assistant-ball:hover .robot-leg--right {
-  animation: cheer-leg-right 0.9s ease-in-out infinite;
+  animation: cheer-leg-right 1.15s ease-in-out infinite;
 }
 
 @keyframes cheer-leg-left {
   0%, 100% { transform: rotate(0deg); }
-  45% { transform: rotate(16deg); }
+  52% { transform: rotate(14deg); }
 }
 
 @keyframes cheer-leg-right {
   0%, 100% { transform: rotate(0deg); }
-  45% { transform: rotate(-16deg); }
+  52% { transform: rotate(-14deg); }
 }
 
 /* 拖拽时定格：停掉欢跳，摆出“被抓起来”的惊讶姿态 */
@@ -756,7 +817,8 @@ html.dark .assistant-dock {
 .assistant-dock.is-dragging .robot-arm--right,
 .assistant-dock.is-dragging .robot-leg--left,
 .assistant-dock.is-dragging .robot-leg--right,
-.assistant-dock.is-dragging .robot-head {
+.assistant-dock.is-dragging .robot-head,
+.assistant-dock.is-dragging .robot-shadow {
   animation-play-state: paused;
 }
 
@@ -799,7 +861,7 @@ html.dark .assistant-dock {
 }
 
 .assistant-dock.is-idle .robot {
-  animation-duration: 3.4s;
+  animation-duration: 11s;
 }
 
 /* ---------- 展开卡片 ---------- */
