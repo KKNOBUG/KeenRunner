@@ -1,6 +1,6 @@
 <template>
   <n-drawer
-      :show="appStore.preferencesVisible"
+      v-model:show="appStore.preferencesVisible"
       :width="drawerWidth"
       placement="right"
       :auto-focus="false"
@@ -389,31 +389,36 @@ function isPresetActive(preset) {
   return String(appStore.primaryColor || '').toLowerCase() === preset.color.toLowerCase()
 }
 
-/** 抽屉关闭（完成 / × / 遮罩 / Esc）统一入口：先保存一次变更，再关闭 */
+/** 抽屉关闭（完成 / × / 遮罩 / Esc）统一入口：先立即关闭抽屉，再在后台保存一次变更 */
 async function closeWithSave() {
   if (saving.value) return
+  // 先关闭：v-model 回写 preferencesVisible=false，Naive 走关闭动画；保存失败也不影响关闭
+  appStore.closePreferences()
   saving.value = true
   try {
     const saved = await appStore.savePreferencesOnClose()
     if (saved) window.$message?.success('偏好设置已保存')
     else if (appStore.preferenceSyncState === 'offline') window.$message?.warning('账号同步失败，已保存在本机')
+  } catch (e) {
+    console.error('[偏好设置] 关闭保存失败', e)
   } finally {
     saving.value = false
-    appStore.closePreferences()
   }
 }
 
+/**
+ * 抽屉显隐回写（Naive 的 v-model 事件）：
+ * - 打开时同步 store；
+ * - 关闭（× / 遮罩 / Esc）时由 v-model 直接置 false，这里补一次保存。
+ * 不能只写 store 而不回写：否则关闭请求永远无法传播到 :show 上，表现为“关不掉”。
+ */
 function handleShowUpdate(show) {
-  if (show) {
-    appStore.openPreferences()
-    return
-  }
-  // Naive 抽屉已先行隐藏，这里只负责落库；closePreferences 幂等
-  appStore.savePreferencesOnClose()
+  appStore.preferencesVisible = show
+  if (!show) appStore.savePreferencesOnClose()
 }
 
-async function handleComplete() {
-  await closeWithSave()
+function handleComplete() {
+  closeWithSave()
 }
 
 function handleReset() {
