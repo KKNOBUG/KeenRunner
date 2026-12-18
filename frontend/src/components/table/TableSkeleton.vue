@@ -1,32 +1,34 @@
 <template>
-  <div
-      class="table-skeleton"
-      :style="{ minWidth: `${scrollX}px` }"
-      aria-busy="true"
-      aria-label="列表加载中"
-  >
-    <div class="table-skeleton__head" :style="{ gridTemplateColumns }">
-      <span
-          v-for="(column, index) in skeletonColumns"
-          :key="`head-${index}`"
-          class="table-skeleton__cell"
-      >
-        <i class="skeleton-block" :style="{ width: headerWidth(column, index) }" />
-      </span>
-    </div>
+  <div class="table-skeleton-scroll">
     <div
-        v-for="row in rowCount"
-        :key="`row-${row}`"
-        class="table-skeleton__row"
-        :style="{ gridTemplateColumns }"
+        class="table-skeleton"
+        :style="{ minWidth: `${scrollX}px` }"
+        aria-busy="true"
+        aria-label="列表加载中"
     >
-      <span
-          v-for="(column, index) in skeletonColumns"
-          :key="`cell-${row}-${index}`"
-          class="table-skeleton__cell"
+      <div class="table-skeleton__head" :style="{ gridTemplateColumns }">
+        <span
+            v-for="(column, index) in skeletonColumns"
+            :key="`head-${index}`"
+            class="table-skeleton__cell"
+        >
+          <i class="skeleton-block" :style="{ width: headerWidth(column, index) }" />
+        </span>
+      </div>
+      <div
+          v-for="row in rowCount"
+          :key="`row-${row}`"
+          class="table-skeleton__row"
+          :style="{ gridTemplateColumns }"
       >
-        <i class="skeleton-block" :style="{ width: cellWidth(column, row, index) }" />
-      </span>
+        <span
+            v-for="(column, index) in skeletonColumns"
+            :key="`cell-${row}-${index}`"
+            class="table-skeleton__cell"
+        >
+          <i class="skeleton-block" :style="{ width: cellWidth(column, row, index) }" />
+        </span>
+      </div>
     </div>
   </div>
 </template>
@@ -70,6 +72,11 @@ function cellWidth(column, row, index) {
 </script>
 
 <style scoped>
+.table-skeleton-scroll {
+  overflow-x: auto;
+  border-radius: 8px;
+}
+
 .table-skeleton {
   --skeleton-base: color-mix(in srgb, var(--n-text-color) 7%, transparent);
   --skeleton-shine: color-mix(in srgb, var(--n-color) 80%, transparent);
