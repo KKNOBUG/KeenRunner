@@ -719,7 +719,7 @@ defineExpose({
 }
 
 .case-field-input:hover {
-  border-color: #F4511E;
+  border-color: var(--primary-color, #F4511E);
 }
 
 @media (max-width: 768px) {
@@ -744,7 +744,7 @@ defineExpose({
 }
 
 .tag-mode-selected {
-  background-color: rgba(244, 81, 30, 0.1);
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
   font-weight: 500;
 }
 
@@ -768,7 +768,7 @@ defineExpose({
 }
 
 .tag-name-selected {
-  background-color: rgba(244, 81, 30, 0.1);
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
   font-weight: 500;
 }
 
@@ -797,7 +797,7 @@ defineExpose({
   flex-shrink: 0;
   width: 16px;
   text-align: center;
-  color: #F4511E;
+  color: var(--primary-color, #F4511E);
   font-weight: bold;
 }
 
@@ -814,6 +814,6 @@ defineExpose({
 }
 
 :deep(.n-list-item:hover) {
-  background-color: rgba(244, 81, 30, 0.1);
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
 }
 </style>

@@ -619,7 +619,7 @@ const columns = computed(() => {
 
 <style scoped>
 .tag-mode-selected {
-  background-color: rgba(244, 81, 30, 0.1);
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
   font-weight: 500;
 }
 
@@ -643,7 +643,7 @@ const columns = computed(() => {
 }
 
 .tag-name-selected {
-  background-color: rgba(244, 81, 30, 0.1);
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
   font-weight: 500;
 }
 
@@ -672,7 +672,7 @@ const columns = computed(() => {
   flex-shrink: 0;
   width: 16px;
   text-align: center;
-  color: #F4511E;
+  color: var(--primary-color, #F4511E);
   font-weight: bold;
 }
 
@@ -689,6 +689,6 @@ const columns = computed(() => {
 }
 
 :deep(.n-list.item:hover) {
-  background-color: rgba(244, 81, 30, 0.1);
+  background-color: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
 }
 </style>

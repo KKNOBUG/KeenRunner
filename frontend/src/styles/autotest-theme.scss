@@ -21,7 +21,7 @@
   --step-editor-font-size: 13px;
   --step-editor-title-size: 13px;
   --step-editor-meta-size: 12px;
-  --step-editor-accent: rgba(244, 81, 30, 0.92);
+  --step-editor-accent: color-mix(in srgb, var(--primary-color, #F4511E) 92%, transparent);
   --step-editor-card-radius: 12px;
   --step-editor-card-margin: 8px 0;
   --step-editor-card-shadow: 0 0 15px color-mix(in srgb, var(--n-border-color) 45%, transparent);

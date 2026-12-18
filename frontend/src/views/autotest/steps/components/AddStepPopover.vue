@@ -270,7 +270,7 @@ const handleSelectItem = (item) => {
 }
 
 .add-step-item:hover:not(.is-disabled) .add-step-item-title {
-  color: #F4511E;
+  color: var(--primary-color, #F4511E);
 }
 
 .add-step-item.is-disabled {

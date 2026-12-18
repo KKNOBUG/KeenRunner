@@ -130,7 +130,7 @@ async function handleContextMenu(e, tagItem) {
 
 /* 用例编辑页签脏标记圆点：主题色，与标题文本对齐 */
 .case-editor-dirty-dot {
-  color: #F4511E;
+  color: var(--primary-color, #F4511E);
   font-size: 10px;
   margin-right: 4px;
   line-height: 1;

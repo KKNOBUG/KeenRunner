@@ -2676,23 +2676,23 @@ provide('stepTreeContext', {
 .steps-split-resizer:hover .steps-split-resizer__line,
 .steps-split-resizer.is-resizing .steps-split-resizer__line {
   width: 1px;
-  background: var(--n-primary-color, #F4511E);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--n-primary-color, #F4511E) 18%, transparent);
+  background: var(--primary-color, #F4511E);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color, #F4511E) 18%, transparent);
 }
 
 .steps-split-resizer:hover .steps-split-resizer__handle,
 .steps-split-resizer.is-resizing .steps-split-resizer__handle {
   opacity: 1;
   transform: scale(1);
-  color: var(--n-primary-color, #F4511E);
-  border-color: color-mix(in srgb, var(--n-primary-color, #F4511E) 45%, transparent);
-  background: color-mix(in srgb, var(--n-primary-color, #F4511E) 8%, var(--n-color, #fff));
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--n-primary-color, #F4511E) 16%, transparent);
+  color: var(--primary-color, #F4511E);
+  border-color: color-mix(in srgb, var(--primary-color, #F4511E) 45%, transparent);
+  background: color-mix(in srgb, var(--primary-color, #F4511E) 8%, var(--n-color, #fff));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--primary-color, #F4511E) 16%, transparent);
 }
 
 /* 拖拽进行中：分隔条主题色 */
 .steps-split-resizer.is-resizing {
-  color: var(--n-primary-color, #F4511E);
+  color: var(--primary-color, #F4511E);
 }
 
 /* 折叠后：不占布局宽度，浮在左侧边缘中间 */
@@ -2718,8 +2718,8 @@ provide('stepTreeContext', {
 }
 
 .steps-split-expand:hover {
-  color: var(--n-primary-color, #F4511E);
-  background: color-mix(in srgb, var(--n-primary-color, #F4511E) 14%, transparent);
+  color: var(--primary-color, #F4511E);
+  background: color-mix(in srgb, var(--primary-color, #F4511E) 14%, transparent);
 }
 
 /* 左侧列：步骤树统一字号与字重 */

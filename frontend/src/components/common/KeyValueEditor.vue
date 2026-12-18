@@ -582,8 +582,8 @@ const confirmAssociationValue = (index) => {
 }
 
 .upload-button:hover {
-  border-color: #F4511E;
-  color: #F4511E;
+  border-color: var(--primary-color, #F4511E);
+  color: var(--primary-color, #F4511E);
 }
 
 .upload-button:active {
@@ -638,14 +638,14 @@ const confirmAssociationValue = (index) => {
 }
 
 .association-sidebar-item:hover {
-  color: #F4511E;
+  color: var(--primary-color, #F4511E);
   background: var(--n-color-hover);
 }
 
 .association-sidebar-item.active {
-  color: #F4511E;
+  color: var(--primary-color, #F4511E);
   font-weight: 500;
-  border-left-color: #F4511E;
+  border-left-color: var(--primary-color, #F4511E);
   background: var(--n-color-hover);
 }
 
@@ -673,7 +673,7 @@ const confirmAssociationValue = (index) => {
 
 .association-list-item:hover .association-list-item-name,
 .association-list-item.selected .association-list-item-name {
-  color: #F4511E;
+  color: var(--primary-color, #F4511E);
 }
 
 .association-list-item-name {
