@@ -1,5 +1,5 @@
 <template>
-  <ScrollX ref="scrollXRef" class="bg-white dark:bg-dark!">
+  <ScrollX ref="scrollXRef" class="app-tags-bar">
     <!-- 工作台页签不展示右侧 X 关闭按钮（closable=false），其余页签在多于 1 个时可关闭 -->
     <n-tag
         v-for="tag in tagsStore.tags"
@@ -144,5 +144,11 @@ async function handleContextMenu(e, tagItem) {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
+}
+
+/* 页签栏高度由布局变量驱动，底色跟随主题令牌（换肤时不再残留固定深色底） */
+.app-tags-bar {
+  height: var(--app-tags-height, 50px);
+  background-color: var(--n-color);
 }
 </style>

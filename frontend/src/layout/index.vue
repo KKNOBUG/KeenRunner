@@ -1,5 +1,5 @@
 <template>
-  <n-layout has-sider wh-full>
+  <n-layout has-sider wh-full class="app-shell" :style="layoutCssVars">
     <n-layout-sider
         v-if="showSider"
         class="app-sider"
@@ -17,7 +17,6 @@
       <header
           v-if="appStore.showHeader"
           class="app-header flex items-center px-15"
-          :style="`height: ${header.height}px`"
       >
         <AppHeader
             :show-collapse="!isHorizontalLayout"
@@ -29,7 +28,7 @@
         </AppHeader>
       </header>
       <section v-if="appStore.showTags" class="app-tags" hidden sm:block>
-        <AppTags :style="{ height: `${tags.height}px` }" />
+        <AppTags />
       </section>
       <section class="app-content" flex-1 overflow-hidden>
         <AppMain />
@@ -98,6 +97,18 @@ const isPC = breakpoints.greater('md')
 const isHorizontalLayout = computed(() => appStore.layoutMode === 'horizontal')
 const isDoubleLayout = computed(() => appStore.layoutMode === 'double')
 const showSider = computed(() => appStore.showSidebar && !isHorizontalLayout.value)
+
+/**
+ * 布局尺寸全部由 CSS 变量驱动（AppPage 上覆盖即可做页面级微调，无需改组件）：
+ * --app-header-height / --app-tags-height / --app-footer-height / --app-sidebar-width / --app-sidebar-collapsed-width
+ */
+const layoutCssVars = computed(() => ({
+  '--app-header-height': `${header.height}px`,
+  '--app-tags-height': `${tags.height}px`,
+  '--app-footer-height': '32px',
+  '--app-sidebar-width': isDoubleLayout.value ? '264px' : '220px',
+  '--app-sidebar-collapsed-width': '64px',
+}))
 const siderWidth = computed(() => (isDoubleLayout.value ? 264 : 220))
 
 watchEffect(() => {
@@ -132,8 +143,17 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
 
 <style scoped>
 /* 以柔和阴影替代硬描边：切换深浅色底色时边界自然过渡 */
+.app-shell {
+  --app-header-height: 60px;
+  --app-tags-height: 50px;
+  --app-footer-height: 32px;
+  --app-sidebar-width: 220px;
+  --app-sidebar-collapsed-width: 64px;
+}
+
 .app-header {
   flex-shrink: 0;
+  height: var(--app-header-height);
   background: var(--n-color);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--n-text-color) 8%, transparent);
   position: relative;
@@ -142,6 +162,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
 
 .app-tags {
   flex-shrink: 0;
+  height: var(--app-tags-height);
   background: var(--n-color);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--n-text-color) 6%, transparent);
 }
@@ -171,7 +192,7 @@ html.dark .app-content {
   justify-content: space-between;
   gap: 12px;
   flex-shrink: 0;
-  height: 32px;
+  height: var(--app-footer-height);
   padding: 0 16px;
   font-size: 11px;
   line-height: 1;
@@ -202,6 +223,8 @@ html.dark .app-content {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* 垂直居中于顶栏：顶栏隐藏/高度调整时跟随 */
+  top: calc((var(--app-header-height, 60px) - 34px) / 2);
   width: 34px;
   height: 34px;
   padding: 0;
