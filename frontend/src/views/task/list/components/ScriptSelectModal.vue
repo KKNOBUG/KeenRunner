@@ -543,7 +543,7 @@ defineExpose({ collapse })
 .tag-checkbox {
   flex-shrink: 0;
   width: 16px;
-  color: #18A058;
+  color: var(--autotest-tone-success);
   font-weight: bold;
 }
 
@@ -571,13 +571,13 @@ defineExpose({ collapse })
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
-  color: #2080f0;
+  color: var(--primary-color);
   text-decoration: underline;
   cursor: pointer;
 }
 
 :deep(.case-name-link:hover) {
-  color: #4098fc;
+  color: var(--primary-color-hover);
 }
 
 :deep(.case-tags-more) {

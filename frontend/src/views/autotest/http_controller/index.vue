@@ -520,6 +520,7 @@ import StepExtractPanel from '@/components/autotest/StepExtractPanel.vue'
 import StepAssertPanel from '@/components/autotest/StepAssertPanel.vue'
 import StepDataSourcePanel from '@/components/autotest/StepDataSourcePanel.vue'
 import CopyablePre from '@/components/common/CopyablePre.vue'
+import { HTTP_METHOD_COLORS } from '@/utils/common/httpMethodColors'
 import {
   ASSERT_MODE_RESPONSE,
   buildAssertListFromDict,
@@ -739,10 +740,10 @@ const toggleResponseCardCollapsed = () => {
 
 // 请求方式下拉框
 const methodOptions = [
-  {label: 'GET', value: 'GET', color: '#2080F0'},
-  {label: 'POST', value: 'POST', color: '#18A058'},
+  {label: 'GET', value: 'GET', color: HTTP_METHOD_COLORS.GET},
+  {label: 'POST', value: 'POST', color: HTTP_METHOD_COLORS.POST},
   {label: 'PUT', value: 'PUT', color: '#FCA130'},
-  {label: 'DELETE', value: 'DELETE', color: '#F4511E'}
+  {label: 'DELETE', value: 'DELETE', color: HTTP_METHOD_COLORS.DELETE}
 ]
 const renderMethodLabel = (option) => {
   return h(
@@ -1290,7 +1291,7 @@ const sizeTagType = computed(() => {
 /** 方法标签颜色对齐 Request 面板请求方式下拉（methodOptions 四色口径） */
 const methodColor = computed(() => {
   const method = (requestInfo.value.method || '').toUpperCase()
-  return { GET: '#2080F0', POST: '#18A058', PUT: '#FCA130', DELETE: '#F4511E' }[method] || '#999'
+  return HTTP_METHOD_COLORS[method] || 'var(--autotest-tone-unknown)'
 })
 
 

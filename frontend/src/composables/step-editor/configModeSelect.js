@@ -33,5 +33,5 @@ export const buildConfigModeOptions = (pairs, currentMode) => {
 export const renderConfigModeLabel = (option) => {
     const label = String(option?.label ?? '')
     if (!label.startsWith(CONFIG_MODE_INVALID_LABEL)) return option?.label
-    return h('span', { style: 'color: #d03050' }, label)
+    return h('span', { style: 'color: var(--autotest-tone-danger)' }, label)
 }

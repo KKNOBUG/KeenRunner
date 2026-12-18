@@ -348,6 +348,7 @@ import StepAssertPanel from '@/components/autotest/StepAssertPanel.vue'
 import StepExtractPanel from '@/components/autotest/StepExtractPanel.vue'
 
 import { countDictKeys, validateAssertList, validateExtractList } from '@/utils/autotestExtractAssert'
+import { HTTP_METHOD_COLORS } from '@/utils/common/httpMethodColors'
 import {
   buildPerfAssertListFromDict,
   buildPerfExtractListFromDict,
@@ -374,10 +375,10 @@ const apiRow = ref(null)
 
 /** 与后端 AutoTestReqArgsType / HTTPMethod 取值一致（方式下拉沿用 http_controller 四色口径） */
 const methodOptions = [
-  { label: 'GET', value: 'GET', color: '#2080F0' },
-  { label: 'POST', value: 'POST', color: '#18A058' },
+  { label: 'GET', value: 'GET', color: HTTP_METHOD_COLORS.GET },
+  { label: 'POST', value: 'POST', color: HTTP_METHOD_COLORS.POST },
   { label: 'PUT', value: 'PUT', color: '#FCA130' },
-  { label: 'DELETE', value: 'DELETE', color: '#F4511E' },
+  { label: 'DELETE', value: 'DELETE', color: HTTP_METHOD_COLORS.DELETE },
 ]
 const monacoBodyOptions = {
   minimap: { enabled: false },

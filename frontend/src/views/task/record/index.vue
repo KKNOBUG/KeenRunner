@@ -421,7 +421,7 @@ const columns = [
 
 <style>
 .json-cell-trigger {
-  color: #2080f0;
+  color: var(--primary-color);
   cursor: pointer;
   word-break: break-all;
 }

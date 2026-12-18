@@ -207,6 +207,7 @@ import {
 import TheIcon from '@/components/icon/TheIcon.vue'
 import MonacoEditor from '@/components/monaco/index.vue'
 import CopyablePre from '@/components/common/CopyablePre.vue'
+import { HTTP_METHOD_COLORS } from '@/utils/common/httpMethodColors'
 
 const props = defineProps({
   /** 协议类型：'HTTP请求' | 'TCP请求'（与 form.step_type 取值一致） */
@@ -458,7 +459,7 @@ const sizeTagType = computed(() => {
 /** 方法标签颜色对齐 Request 面板请求方式下拉（methodOptions 四色口径） */
 const methodColor = computed(() => {
   const method = (props.debugResult?.request_info?.method || '').toUpperCase()
-  return { GET: '#2080F0', POST: '#18A058', PUT: '#FCA130', DELETE: '#F4511E' }[method] || '#999'
+  return HTTP_METHOD_COLORS[method] || 'var(--autotest-tone-unknown)'
 })
 
 // =================== 归一化提取/断言数据 ===================

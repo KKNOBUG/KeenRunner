@@ -12,12 +12,13 @@ import { DataZoomComponent, GridComponent, LegendComponent, TooltipComponent } f
 
 use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent, DataZoomComponent])
 
-/** 指标元数据：中文名/单位/颜色/轴（rps|users 类左轴计数，latency 右轴毫秒，rate 百分比，host 施压机资源） */
+/** 指标元数据：中文名/单位/颜色/轴（rps|users 类左轴计数，latency 右轴毫秒，rate 百分比，host 施压机资源）
+ *  语义指标（RPS/并发/失败率/延迟）取语义色板变量，换主题与深浅色时曲线自动跟随；其余为固定区分色 */
 export const PERF_METRIC_META = {
-  krun_perf_rps: { label: 'RPS', unit: 'req/s', color: '#18a058', axis: 'count' },
-  krun_perf_current_users: { label: '并发用户', unit: '人', color: '#2080f0', axis: 'count' },
-  krun_perf_failure_rate: { label: '失败率', unit: '%', color: '#d03050', axis: 'rate' },
-  krun_perf_avg_latency_ms: { label: '平均延迟', unit: 'ms', color: '#f0a020', axis: 'latency' },
+  krun_perf_rps: { label: 'RPS', unit: 'req/s', color: 'var(--autotest-tone-success)', axis: 'count' },
+  krun_perf_current_users: { label: '并发用户', unit: '人', color: 'var(--autotest-tone-info)', axis: 'count' },
+  krun_perf_failure_rate: { label: '失败率', unit: '%', color: 'var(--autotest-tone-danger)', axis: 'rate' },
+  krun_perf_avg_latency_ms: { label: '平均延迟', unit: 'ms', color: 'var(--autotest-tone-warning)', axis: 'latency' },
   krun_perf_p95_latency_ms: { label: 'P95 延迟', unit: 'ms', color: '#722ed1', axis: 'latency' },
   krun_perf_requests_total: { label: '累计请求', unit: '次', color: '#0fa3a3', axis: 'count' },
   krun_perf_failures_total: { label: '累计失败', unit: '次', color: '#c2255c', axis: 'count' },

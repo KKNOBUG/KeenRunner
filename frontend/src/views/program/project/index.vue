@@ -310,7 +310,7 @@ const columns = computed(() => {
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
-                color: '#2080f0',
+                color: 'var(--primary-color)',
                 textDecoration: 'underline',
                 cursor: 'pointer',
               },

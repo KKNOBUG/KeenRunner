@@ -171,7 +171,7 @@ const columns = [
       const name = row.scene_name || ''
       return h('a', {
         href: 'javascript:void(0)', title: name,
-        style: { display: 'inline-block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#2080f0', textDecoration: 'underline', cursor: 'pointer' },
+        style: { display: 'inline-block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--primary-color)', textDecoration: 'underline', cursor: 'pointer' },
         onClick: (e) => { e.preventDefault(); goEdit(row) },
       }, name)
     },

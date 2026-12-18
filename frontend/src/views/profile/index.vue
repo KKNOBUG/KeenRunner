@@ -289,15 +289,15 @@ onMounted(() => {
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  color: #0c7a43;
-  background: rgba(24, 160, 88, 0.14);
+  color: var(--autotest-tone-success);
+  background: color-mix(in srgb, var(--autotest-tone-success) 14%, transparent);
 }
 
 .tag-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #18A058;
+  background: var(--autotest-tone-success);
 }
 
 .identity-divider {
@@ -380,13 +380,13 @@ onMounted(() => {
 }
 
 .stat-icon-green {
-  color: #18A058;
-  background: rgba(24, 160, 88, 0.12);
+  color: var(--autotest-tone-success);
+  background: color-mix(in srgb, var(--autotest-tone-success) 12%, transparent);
 }
 
 .stat-icon-blue {
-  color: #2080f0;
-  background: rgba(32, 128, 240, 0.12);
+  color: var(--autotest-tone-info);
+  background: color-mix(in srgb, var(--autotest-tone-info) 12%, transparent);
 }
 
 .stat-icon-purple {
@@ -437,8 +437,8 @@ onMounted(() => {
   pointer-events: none;
 }
 
-.stat-deco-green { color: #18A058; }
-.stat-deco-blue { color: #2080f0; }
+.stat-deco-green { color: var(--autotest-tone-success); }
+.stat-deco-blue { color: var(--autotest-tone-info); }
 .stat-deco-purple { color: #8b5cf6; }
 .stat-deco-cyan { color: #0891b2; }
 

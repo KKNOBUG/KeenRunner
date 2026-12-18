@@ -781,7 +781,7 @@ const columns = computed(() => {
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
-                color: '#2080f0',
+                color: 'var(--primary-color)',
                 textDecoration: 'underline',
                 cursor: 'pointer',
               },
@@ -1476,7 +1476,7 @@ const columns = computed(() => {
   flex-shrink: 0;
   width: 16px;
   text-align: center;
-  color: #18A058;
+  color: var(--autotest-tone-success);
   font-weight: bold;
 }
 

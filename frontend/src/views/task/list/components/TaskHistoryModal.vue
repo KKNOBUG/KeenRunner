@@ -341,7 +341,7 @@ function renderPassRateBar(ratioNum) {
         style: {
           height: '100%',
           width: `${passRatio}%`,
-          backgroundColor: '#18A058',
+          backgroundColor: 'var(--autotest-tone-success)',
           transition: 'width 0.3s ease',
           minWidth: '1px',
         },
@@ -354,7 +354,7 @@ function renderPassRateBar(ratioNum) {
         style: {
           height: '100%',
           width: `${failRatio}%`,
-          backgroundColor: '#F4511E',
+          backgroundColor: 'var(--autotest-tone-danger)',
           transition: 'width 0.3s ease',
           minWidth: '1px',
         },
@@ -371,7 +371,7 @@ function renderPassRateBar(ratioNum) {
           height: '8px',
           borderRadius: '10px',
           overflow: 'hidden',
-          backgroundColor: '#F4511E',
+          backgroundColor: 'var(--autotest-tone-danger)',
         },
       },
       children,

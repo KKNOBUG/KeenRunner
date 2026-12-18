@@ -421,13 +421,13 @@ const columns = computed(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: bottom;
-  color: #2080f0;
+  color: var(--primary-color);
   text-decoration: underline;
   cursor: pointer;
 }
 
 :deep(.case-name-link:hover) {
-  color: #4098fc;
+  color: var(--primary-color-hover);
 }
 
 :deep(.case-tags-more) {
@@ -459,7 +459,7 @@ const columns = computed(() => {
 }
 
 :deep(.execute-count-help:hover) {
-  color: #18A058;
+  color: var(--autotest-tone-success);
 }
 
 :deep(.execute-count-cell) {
@@ -475,7 +475,7 @@ const columns = computed(() => {
 }
 
 :deep(.execute-count-cell:hover) {
-  background: rgba(24, 160, 88, 0.1);
-  color: #18A058;
+  background: color-mix(in srgb, var(--autotest-tone-success) 10%, transparent);
+  color: var(--autotest-tone-success);
 }
 </style>
