@@ -1,7 +1,7 @@
 <template>
   <n-drawer
       :show="appStore.preferencesVisible"
-      :width="400"
+      :width="drawerWidth"
       placement="right"
       :auto-focus="false"
       @update:show="handleShowUpdate"
@@ -178,7 +178,7 @@
               <div class="pref-row">
                 <div class="pref-row__main">
                   <span class="pref-row__title">显示悬浮助手</span>
-                  <span class="pref-row__desc">提供偏好设置、主题切换、回到顶部与页面刷新</span>
+                  <span class="pref-row__desc">提供偏好设置、主题切换、侧栏折叠与页面刷新</span>
                 </div>
                 <n-switch
                     :value="appStore.floatingAssistant"
@@ -252,6 +252,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { useWindowSize } from '@vueuse/core'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import { useAppStore } from '@/store'
 import {
@@ -266,6 +267,8 @@ defineOptions({ name: 'PreferencesDrawer' })
 
 const appStore = useAppStore()
 const appTitle = import.meta.env.VITE_TITLE || 'Keen Runner'
+const { width: windowWidth } = useWindowSize()
+const drawerWidth = computed(() => Math.min(400, Math.max(320, windowWidth.value - 24)))
 
 const TABS = [
   { key: 'appearance', label: '外观', icon: 'mdi:palette-outline' },
@@ -282,7 +285,8 @@ const displayRows = computed(() => [
   {
     key: 'showHeader',
     title: '顶栏',
-    desc: '品牌标识、面包屑与右侧工具区',
+    desc: isHorizontal.value ? '水平布局的导航位于顶栏，需保持显示' : '品牌标识、面包屑与右侧工具区',
+    disabled: isHorizontal.value,
   },
   {
     key: 'showBreadcrumb',

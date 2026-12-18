@@ -5,7 +5,9 @@ import { lStorage } from '@/utils'
 import i18n from '~/i18n'
 import {
   DEFAULT_PREFERENCES,
+  LAYOUT_PRESETS,
   PREFERENCES_STORAGE_KEY,
+  THEME_MODE_OPTIONS,
   normalizeHex,
 } from '~/settings/appearance'
 
@@ -83,6 +85,8 @@ export const useAppStore = defineStore('app', {
           const value = saved[key]
           if (value === undefined || value === null) continue
           if (typeof DEFAULT_PREFERENCES[key] === 'boolean' && typeof value !== 'boolean') continue
+          if (key === 'themeMode' && !THEME_MODE_OPTIONS.some((item) => item.key === value)) continue
+          if (key === 'layoutMode' && !LAYOUT_PRESETS.some((item) => item.key === value)) continue
           this[key] = key === 'primaryColor' ? normalizeHex(value) : value
         }
       }
@@ -127,7 +131,10 @@ export const useAppStore = defineStore('app', {
       this.setPreferences({ primaryColor: color })
     },
     setLayoutMode(mode) {
-      this.setPreferences({ layoutMode: mode })
+      // 水平布局的导航在顶栏，隐藏顶栏会让系统失去导航入口，切换时自动恢复顶栏
+      const patch = { layoutMode: mode }
+      if (mode === 'horizontal' && !this.showHeader) patch.showHeader = true
+      this.setPreferences(patch)
     },
     /** 依据当前主题模式把 isDark 同步到 html.dark（useDark 负责类名与存储） */
     applyThemeMode() {
