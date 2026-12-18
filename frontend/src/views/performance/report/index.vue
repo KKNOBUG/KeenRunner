@@ -49,6 +49,7 @@ import { NButton, NDropdown, NInput, NSelect, NTag } from 'naive-ui'
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
+import { numericColumn } from '@/components/table/numericColumn'
 import PerfReportCompareModal from '../components/PerfReportCompareModal.vue'
 
 import { formatDateTime, renderIcon } from '@/utils'
@@ -135,7 +136,7 @@ const columns = [
     render: (row) => h(NTag, { size: 'small', type: row.run_mode === 'mixed' ? 'warning' : 'info', round: true },
         { default: () => RUN_MODE_LABELS[row.run_mode] || row.run_mode || '-' }),
   },
-  { title: '并发', key: 'concurrent_users', width: 70, align: 'center' },
+  numericColumn({ title: '并发', key: 'concurrent_users', width: 70 }),
   {
     title: '状态',
     key: 'status',
@@ -144,16 +145,15 @@ const columns = [
     render: (row) => h(NTag, { size: 'small', type: STATUS_TAG_TYPES[row.status] || 'default', round: true },
         { default: () => STATUS_LABELS[row.status] || row.status }),
   },
-  { title: '总请求', key: 'total_requests', width: 90, align: 'center' },
-  { title: 'RPS', key: 'rps', width: 80, align: 'center', render: (row) => fmtNum(row.rps) },
-  {
+  numericColumn({ title: '总请求', key: 'total_requests', width: 90 }),
+  numericColumn({ title: 'RPS', key: 'rps', width: 80, render: (row) => fmtNum(row.rps) }),
+  numericColumn({
     title: '失败率',
     key: 'error_rate',
     width: 80,
-    align: 'center',
     render: (row) => `${fmtNum(row.error_rate)}%`,
-  },
-  { title: '平均RT(ms)', key: 'avg_rt', width: 100, align: 'center', render: (row) => fmtNum(row.avg_rt) },
+  }),
+  numericColumn({ title: '平均RT(ms)', key: 'avg_rt', width: 100, render: (row) => fmtNum(row.avg_rt) }),
   {
     title: '开始时间',
     key: 'started_time',

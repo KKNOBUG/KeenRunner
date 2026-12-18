@@ -126,3 +126,9 @@ html.reduce-motion {
     animation-delay: 0ms !important;
   }
 }
+
+/* 表格数值列：等宽数字 + 右对齐（列定义使用 components/table/numericColumn.js 的 numericColumn） */
+.n-data-table .table-cell--numeric {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

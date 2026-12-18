@@ -18,6 +18,7 @@ import {
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
+import { numericColumn } from '@/components/table/numericColumn'
 import TextPreviewModal from '@/components/common/TextPreviewModal.vue'
 import TaskFormModal from '@/views/task/list/components/TaskFormModal.vue'
 import TaskHistoryModal from '@/views/task/list/components/TaskHistoryModal.vue'
@@ -185,7 +186,7 @@ const logRecordColumns = [
   { title: '调度ID', key: 'celery_id', width: 200, ellipsis: { tooltip: true } },
   { title: '开始时间', key: 'celery_start_time', width: 180, align: 'center', render: (row) => h('span', formatDateTime(row.celery_start_time) || '-') },
   { title: '结束时间', key: 'celery_end_time', width: 180, align: 'center', render: (row) => h('span', formatDateTime(row.celery_end_time) || '-') },
-  { title: '耗时', key: 'celery_elapsed', width: 80, align: 'center', ellipsis: { tooltip: true } },
+  numericColumn({ title: '耗时', key: 'celery_elapsed', width: 80, ellipsis: { tooltip: true } }),
 ]
 
 // 历史/日志弹窗样式

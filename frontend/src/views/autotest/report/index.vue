@@ -21,6 +21,7 @@ import {
   NTag,
 } from 'naive-ui'
 import CommonPage from '@/components/page/CommonPage.vue'
+import { numericColumn } from '@/components/table/numericColumn'
 import QueryBar from '@/components/query-bar/QueryBar.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
@@ -350,16 +351,15 @@ const batchColumns = computed(() => [
       return h('span', '-')
     },
   },
-  {
+  numericColumn({
     title: '通过率',
     key: 'step_pass_ratio',
     width: 100,
-    align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
       return dashText(row.step_pass_ratio)
     },
-  },
+  }),
   {
     title: '执行人员',
     key: 'created_user',
@@ -379,13 +379,12 @@ const batchColumns = computed(() => [
       return h('span', row.case_st_time ? formatDateTime(row.case_st_time) : '-')
     },
   },
-  {
+  numericColumn({
     title: '执行耗时',
     key: 'case_elapsed',
     width: 100,
-    align: 'center',
     ellipsis: { tooltip: true },
-  },
+  }),
   {
     title: '数据源',
     key: 'dataset_name',
@@ -518,16 +517,15 @@ const datasetColumns = [
       return h('span', '-')
     },
   },
-  {
+  numericColumn({
     title: '通过率',
     key: 'step_pass_ratio',
     width: 100,
-    align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
       return dashText(row.step_pass_ratio)
     },
-  },
+  }),
   {
     title: '执行人员',
     key: 'created_user',
@@ -547,13 +545,12 @@ const datasetColumns = [
       return h('span', row.case_st_time ? formatDateTime(row.case_st_time) : '-')
     },
   },
-  {
+  numericColumn({
     title: '执行耗时',
     key: 'case_elapsed',
     width: 100,
-    align: 'center',
     ellipsis: { tooltip: true },
-  },
+  }),
   {
     title: '批次标识',
     key: 'batch_code',

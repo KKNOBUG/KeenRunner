@@ -113,6 +113,7 @@ import { NButton, NDropdown, NInput, NSelect, NTag } from 'naive-ui'
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
+import { numericColumn } from '@/components/table/numericColumn'
 import TextPreviewModal from '@/components/common/TextPreviewModal.vue'
 
 import api from '@/api'
@@ -371,7 +372,7 @@ const columns = [
     align: 'center',
     render: renderAttachmentCell,
   },
-  { title: '执行耗时', key: 'celery_elapsed', width: 90, align: 'center', ellipsis: { tooltip: true } },
+  numericColumn({ title: '执行耗时', key: 'celery_elapsed', width: 90, ellipsis: { tooltip: true } }),
   {
     title: '错误信息',
     key: 'task_error',

@@ -86,6 +86,7 @@ import { NInput, NSelect, NTag } from 'naive-ui'
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
+import { numericColumn } from '@/components/table/numericColumn'
 
 import api from '@/api'
 import { useApiPermission, useBatchDeleteGuard } from '@/composables'
@@ -200,7 +201,7 @@ const columns = [
   { title: '步骤名称', key: 'step_name', width: 220, align: 'center', ellipsis: { tooltip: true } },
   { title: '步骤类型', key: 'step_type', width: 140, align: 'center', ellipsis: { tooltip: true } },
   { title: '执行状态', key: 'step_state', width: 90, align: 'center', render: renderStepState },
-  { title: '执行耗时(s)', key: 'step_elapsed', width: 100, align: 'center', render: renderElapsed },
+  numericColumn({ title: '执行耗时(s)', key: 'step_elapsed', width: 100, render: renderElapsed }),
   { title: '错误信息', key: 'step_exec_except', width: 240, align: 'center', ellipsis: { tooltip: true } },
   { title: '数据集', key: 'dataset_name', width: 140, align: 'center', ellipsis: { tooltip: true } },
   { title: '执行环境', key: 'request_env_name', width: 140, align: 'center', ellipsis: { tooltip: true } },
