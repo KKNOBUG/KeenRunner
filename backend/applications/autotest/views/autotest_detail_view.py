@@ -229,7 +229,8 @@ async def get_step_detail(
             },
             replace_fields={"id": "detail_id"}
         )
-        return SuccessResponse(message="查询成功", data=data, total=1)
+        # 明细详情字段已排除时间戳/归属列，payload为JSON原生类型，走orjson快通道
+        return SuccessResponse(message="查询成功", data=data, total=1, use_orjson=True)
     except NoPermissionException:  # 归属校验失败需向上抛出，交由全局处理器返回403
         raise
     except NotFoundException as e:
@@ -332,7 +333,8 @@ async def search_step_detail_tree(
         for row in instances:
             row["detail_id"] = row.pop("id")
         data = services.detail_curd.build_detail_tree(instances, only_failed=detail_in.only_failed)
-        return SuccessResponse(message="查询成功", data=data, total=total)
+        # 明细树字段均为 JSON 原生类型，走 orjson 快通道，跳过 jsonable_encoder 的重复编码
+        return SuccessResponse(message="查询成功", data=data, total=total, use_orjson=True)
     except ParameterException as e:
         return ParameterResponse(message=str(e.message))
     except Exception as e:

@@ -6,6 +6,8 @@
 @Module  : autotest_detail_crud
 @DateTime: 2025/11/27 14:25
 """
+import json
+import math
 import traceback
 from typing import Any, Dict, Optional, List, Tuple, Set
 
@@ -28,7 +30,10 @@ from backend.core.exceptions import (
     DataBaseStorageException,
     NoPermissionException,
 )
+from backend.enums import AutoTestStepType
 from backend.services import DataScope
+
+BRANCH_TYPE_ORDER = {"if": 0, "elif": 1, "else": 2}
 
 
 class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate, AutoTestDetailUpdate]):
@@ -40,6 +45,8 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
         "response_elapsed", "request_env_name", "request_config_name", "request_config_mode", "database_operates",
         "step_st_time", "created_user",
     )
+    # 明细树专用列：在轻量列基础上补命中分支快照，仅树接口使用，列表接口保持原列不变
+    DETAIL_TREE_COLUMNS: Tuple[str, ...] = DETAIL_LIGHT_COLUMNS + ("branch_items",)
 
     def __init__(self):
         """绑定明细模型，供基类通用CRUD复用。"""
@@ -342,22 +349,179 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
 
     async def select_tree_details(self, search: Q, order: List[str]) -> Tuple[int, List[Dict[str, Any]]]:
         """
-        查询明细树数据源：全量轻量列不分页，与select_details同列清单；返回平铺行非树，供build_detail_tree组装。
+        查询明细树数据源：全量轻量列 + 命中分支快照，不分页；返回平铺行非树，供build_detail_tree组装。
 
         :param search: Tortoise Q查询条件
         :param order: 排序字段列表(固定执行时间线序, 保证父行先于子行)
-        :return: (总条数, 全量轻量列字典列表)
+        :return: (总条数, 明细树列字典列表)
         :raises ParameterException: 查询/排序字段不被ORM支持
         """
         try:
             query = self.model.filter(search)
             order_fields = self.normalize_order_fields(order)
-            rows = await query.order_by(*order_fields).values(*self.DETAIL_LIGHT_COLUMNS)
+            rows = await query.order_by(*order_fields).values(*self.DETAIL_TREE_COLUMNS)
             return len(rows), rows
         except FieldError as e:
             error_message: str = "查询明细树失败, 查询或排序条件包含不支持的字段"
             LOGGER.error(f"{error_message}\n{traceback.format_exc()}")
             raise ParameterException(message=error_message) from e
+
+    @staticmethod
+    def _node_detail_id(node: Dict[str, Any]) -> Optional[int]:
+        """取节点明细ID，兼容视图已改名detail_id与调用方仍传id两种形态。"""
+        detail_id = node.get("detail_id", node.get("id"))
+        return detail_id if isinstance(detail_id, int) else None
+
+    @staticmethod
+    def _is_failed(node: Dict[str, Any]) -> bool:
+        """明细执行状态是否为失败，保持与既有only_failed口径一致。"""
+        return node.get("step_state") in (False, 0)
+
+    @staticmethod
+    def _to_seconds(value: Any) -> Optional[float]:
+        """耗时字段转秒，空值/非法值/非有限值返回None。"""
+        if value is None or value == "":
+            return None
+        try:
+            seconds = float(value)
+        except (TypeError, ValueError):
+            return None
+        return seconds if math.isfinite(seconds) else None
+
+    @staticmethod
+    def _first_branch_type(branch_items: Any) -> Optional[str]:
+        """从命中分支快照取分支类型；明细快照通常只有命中项一条。"""
+        if not branch_items:
+            return None
+        item = branch_items
+        if isinstance(item, str):
+            try:
+                item = json.loads(item)
+            except (TypeError, ValueError):
+                return None
+        if isinstance(item, list):
+            item = item[0] if item else None
+        if not isinstance(item, dict):
+            return None
+        branch_type = item.get("branch_type")
+        return branch_type if branch_type in ("if", "elif", "else") else None
+
+    @staticmethod
+    def _build_rounds(loop_node: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """
+        按loop_cycles把循环节点的直接子行切分为轮次，并在裁剪前计算每轮全量摘要。
+
+        :param loop_node: 已完成后序汇总的循环节点
+        :return: 轮次摘要列表(含内部_direct_ids，裁剪后清理)
+        """
+        groups: List[Dict[str, Any]] = []
+        for child in loop_node.get("children") or []:
+            cycle = child.get("loop_cycles")
+            if groups and groups[-1]["cycle"] == cycle:
+                groups[-1]["children"].append(child)
+            else:
+                groups.append({"cycle": cycle, "children": [child]})
+
+        # 没有任何轮次标记时不平铺分组，与前端既有降级口径一致
+        if not groups or not any(group["cycle"] is not None for group in groups):
+            return []
+
+        rounds: List[Dict[str, Any]] = []
+        for group in groups:
+            count = 0
+            failed = 0
+            elapsed = 0.0
+            has_elapsed = False
+            branch_types: Set[str] = set()
+            direct_ids: Set[Optional[int]] = set()
+            for child in group["children"]:
+                count += 1 + int(child.get("descendant_count") or 0)
+                failed += (1 if AutoTestDetailCrud._is_failed(child) else 0) + int(
+                    child.get("descendant_failed_count") or 0
+                )
+                child_elapsed = child.get("_subtree_elapsed")
+                if child_elapsed is not None:
+                    elapsed += float(child_elapsed)
+                    has_elapsed = True
+                branch_types.update(child.get("_branch_types") or set())
+                direct_ids.add(AutoTestDetailCrud._node_detail_id(child))
+            rounds.append({
+                "cycle": group["cycle"],
+                "count": count,
+                "failed": failed,
+                "elapsed": round(elapsed, 6) if has_elapsed else None,
+                "branch_types": sorted(branch_types, key=lambda item: BRANCH_TYPE_ORDER.get(item, 99)),
+                "_direct_ids": direct_ids,
+            })
+        return rounds
+
+    @staticmethod
+    def _decorate_full_tree(nodes: List[Dict[str, Any]]) -> None:
+        """
+        对完整明细树做后序汇总：子节点数/失败数/叶子耗时、命中分支类型、循环轮次。
+
+        汇总必须在only_failed裁剪前完成，否则父节点与轮次只能看到被裁剪后的子集。
+        descendant_* 均为“子孙节点”口径(不含节点自身)；耗时只累计叶子步骤，避免容器重复计时。
+        """
+        for node in nodes:
+            children = node.get("children") or []
+            AutoTestDetailCrud._decorate_full_tree(children)
+
+            descendant_count = 0
+            descendant_failed = 0
+            descendant_elapsed = 0.0
+            has_descendant_elapsed = False
+            subtree_elapsed = 0.0
+            has_subtree_elapsed = False
+            branch_types: Set[str] = set()
+
+            for child in children:
+                descendant_count += 1 + int(child.get("descendant_count") or 0)
+                descendant_failed += (1 if AutoTestDetailCrud._is_failed(child) else 0) + int(
+                    child.get("descendant_failed_count") or 0
+                )
+                child_elapsed = child.get("_subtree_elapsed")
+                if child_elapsed is not None:
+                    descendant_elapsed += float(child_elapsed)
+                    has_descendant_elapsed = True
+                    subtree_elapsed += float(child_elapsed)
+                    has_subtree_elapsed = True
+                branch_types.update(child.get("_branch_types") or set())
+
+            # 叶子步骤用自己的耗时填充子树耗时；容器只累计子步骤，避免重复计时
+            if not children:
+                own_seconds = AutoTestDetailCrud._to_seconds(node.get("step_elapsed"))
+                if own_seconds is not None:
+                    subtree_elapsed = own_seconds
+                    has_subtree_elapsed = True
+
+            own_branch_type = AutoTestDetailCrud._first_branch_type(node.get("branch_items"))
+            if own_branch_type:
+                branch_types.add(own_branch_type)
+
+            node["descendant_count"] = descendant_count
+            node["descendant_failed_count"] = descendant_failed
+            node["descendant_elapsed"] = round(descendant_elapsed, 6) if has_descendant_elapsed else None
+            node["_subtree_elapsed"] = round(subtree_elapsed, 6) if has_subtree_elapsed else None
+            node["_branch_types"] = branch_types
+
+            if node.get("step_type") == AutoTestStepType.LOOP.value:
+                rounds = AutoTestDetailCrud._build_rounds(node)
+                node["rounds"] = rounds
+                # 全量轮次数在裁剪后仍保留，供前端展示“报告共N轮”
+                node["round_count"] = len(rounds)
+
+    @staticmethod
+    def _clean_internal_fields(node: Dict[str, Any]) -> None:
+        """清理仅用于汇总的内部字段，避免进入接口响应。"""
+        node.pop("_subtree_elapsed", None)
+        node.pop("_branch_types", None)
+        rounds = node.get("rounds")
+        if rounds:
+            node["rounds"] = [
+                {key: value for key, value in round_info.items() if key != "_direct_ids"}
+                for round_info in rounds
+            ]
 
     @staticmethod
     def build_detail_tree(rows: List[Dict[str, Any]], only_failed: bool = False) -> List[Dict[str, Any]]:
@@ -366,13 +530,14 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
 
         :param rows: 时间线序明细字典列表
         :param only_failed: 是否仅保留失败节点及其祖先链
-        :return: 树结构列表(每个节点含children与tree_node)
+        :return: 树结构列表(每个节点含children、tree_node、parent_detail_id与全量汇总字段)
         """
         # 组装规则：
         # - 以step_id记录"最近活跃父行"：子行归属时间上最近的同步骤容器行(兼容嵌套容器多圈多行)
         # - parent_step_id为NULL或父行缺失(存量报告/孤儿明细)时归为根节点，宁降级不丢行
         # - 生成层级路径序号tree_node(1、1.1、2.1)供前端展示；children恒输出，无子记录时为空列表
-        # - only_failed=True时仅保留失败步骤及其祖先链
+        # - 汇总(子节点数/失败数/耗时/轮次)在裁剪前完成，保证only_failed下统计仍为完整执行口径
+        # - only_failed=True时仅保留失败步骤及其祖先链，循环轮次只保留裁剪后仍有子节点的轮次
         last_node_by_step_id: Dict[int, Dict[str, Any]] = {}
         roots: List[Dict[str, Any]] = []
         for row in rows:
@@ -380,11 +545,16 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
             parent_step_id = row.get("parent_step_id")
             parent = last_node_by_step_id.get(parent_step_id) if parent_step_id is not None else None
             if parent is not None:
+                parent_detail_id = AutoTestDetailCrud._node_detail_id(parent)
+                if parent_detail_id is not None:
+                    node["parent_detail_id"] = parent_detail_id
                 parent["children"].append(node)
             else:
                 roots.append(node)
             # 登记当前行作为该 step_id 的“最近活跃父行”，供后续同容器子行挂载
             last_node_by_step_id[row.get("step_id")] = node
+
+        AutoTestDetailCrud._decorate_full_tree(roots)
 
         def walk(nodes: List[Dict[str, Any]], prefix: str) -> List[Dict[str, Any]]:
             """自底向上生成tree_node并按only_failed裁剪保留祖先链：children恒输出，无子为空列表。"""
@@ -392,9 +562,17 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
             for index, node in enumerate(nodes):
                 node["tree_node"] = f"{prefix}.{index + 1}" if prefix else str(index + 1)
                 children = walk(node["children"], node["tree_node"]) if node["children"] else []
-                is_failed = node.get("step_state") in (False, 0)
+                is_failed = AutoTestDetailCrud._is_failed(node)
                 if not only_failed or is_failed or children:
                     node["children"] = children
+                    # 裁剪后只保留仍有子节点存活的轮次；摘要仍为裁剪前全量口径
+                    if node.get("step_type") == AutoTestStepType.LOOP.value and node.get("rounds"):
+                        kept_ids = {AutoTestDetailCrud._node_detail_id(child) for child in children}
+                        node["rounds"] = [
+                            round_info for round_info in node["rounds"]
+                            if round_info.get("_direct_ids", set()) & kept_ids
+                        ]
+                    AutoTestDetailCrud._clean_internal_fields(node)
                     kept.append(node)
             return kept
 

@@ -756,7 +756,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
         └─ 执行配置（ExecConfigModal + ExecConfigPanelBody）
               │ 执行 / 调试
               ▼
-报告（views/autotest/report）→ 同批次列表抽屉 → 明细抽屉（ReportDetailDrawer）
+报告（views/autotest/report）→ 同批次列表抽屉 → 执行明细工作台（ReportDetailDrawer：左侧步骤树 + 右侧步骤详情）
 执行明细（views/autotest/detail）
 ```
 
@@ -796,12 +796,12 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | 页面/组件 | 接口 | 说明 |
 |-----------|------|------|
 | `views/autotest/report` | `/autotest/report/search`、`/search_batch_reports`、删除（单/批） | 一行 = 一次执行（批次代表行）；`has_multiple_dataset` 决定是否展开批次抽屉；任务维度的历史在任务列表的历史弹窗里看 |
-| `components/autotest/ReportDetailDrawer` | `/autotest/detail/search_tree`、`/autotest/detail/get` | 右侧 40% 抽屉是明细列表（步骤树，可勾“仅看失败”）；点行后左侧 60% 抽屉展示步骤详情（基本信息含日志、请求信息、响应信息、数据提取、断言结果） |
+| `components/autotest/ReportDetailDrawer` | `/autotest/detail/search_tree`、`/autotest/detail/get` | 单个大抽屉左右分栏：左侧 `ReportStepTree` 步骤树（循环按 `loop_cycles` 分轮、条件分支读取后端 `branch_items` 标注实际命中的 IF/ELIF/ELSE，支持搜索、展开/收起、仅看失败），右侧联动步骤详情（面包屑、上一步/下一步、循环轮次与命中分支卡片）；`search_tree` 同时返回 `parent_detail_id`、裁剪前全量聚合（`descendant_count`/`descendant_failed_count`/`descendant_elapsed`）与循环 `rounds`/`round_count`，前端不再补拉 `detail/get` 解析分支，`only_failed` 下轮次与容器统计仍为完整执行口径 |
 | `views/task/list/components/TaskHistoryModal` | `/report/search_task_batches`、`/search_batch_scripts`、`/search_script_round_reports` | 任务历史三段式：批次 → 脚本 → 轮次报告，逐层服务端分页 |
 | `views/autotest/detail` | `/autotest/detail/search`、批量删除 | 明细列表，查询 `case_id` 为字符串输入需转数值 |
 
 - 报告/明细的删除权限同样以后端注入的 `can_delete` 为准；批量删除先过滤再发请求。
-- 明细树由服务端组装，前端只渲染；不要在前端按 `parent_step_id` 自行重建层级。
+- 明细树由服务端组装，前端只渲染；不要在前端按 `parent_step_id` 自行重建层级。循环分轮仍由前端按 `loop_cycles` 组装展示节点，但轮次摘要、容器失败数读取后端裁剪前全量字段；`only_failed` 下不要用可见子树重新统计轮次或容器规模。
 
 ### 11.2 performance — 性能压测
 

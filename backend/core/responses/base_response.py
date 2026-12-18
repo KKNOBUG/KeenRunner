@@ -23,13 +23,17 @@ class BaseResponse(JSONResponse):
     data: Optional[Union[str, List, Dict[str, Any]]] = None
     total: Optional[int] = None
 
-    def __init__(self,
-                 http_status_code: Optional[int] = None,
-                 code: Optional[Code] = None,
-                 status: Optional[Status] = None,
-                 message: Optional[str] = None,
-                 data: Optional[dict] = None,
-                 total: Optional[int] = None, **kwargs):
+    def __init__(
+            self,
+            http_status_code: Optional[int] = None,
+            code: Optional[Code] = None,
+            status: Optional[Status] = None,
+            message: Optional[str] = None,
+            data: Optional[dict] = None,
+            total: Optional[int] = None,
+            use_orjson: bool = False,
+            **kwargs
+    ):
 
         if http_status_code and isinstance(http_status_code, int):
             self.http_status_code = http_status_code
@@ -60,8 +64,19 @@ class BaseResponse(JSONResponse):
             total=total
         )
 
+        # use_orjson 快通道：仅用于已确认 payload 为 JSON 原生类型的读接口，跳过 jsonable_encoder，避免与 JSONResponse.render 的 json.dumps 重复编码。
+        self._use_orjson = use_orjson
         super(BaseResponse, self).__init__(
             status_code=self.http_status_code,
-            content=jsonable_encoder(resp),
+            content=resp if use_orjson else jsonable_encoder(resp),
             **kwargs
         )
+
+    def render(self, content: Any) -> bytes:
+        """优先使用 orjson 渲染；遇到非原生类型时回退到统一 jsonable_encoder 链路。"""
+        if self._use_orjson:
+            try:
+                return orjson.dumps(content, default=jsonable_encoder)
+            except TypeError:
+                return super().render(jsonable_encoder(content))
+        return super().render(content)

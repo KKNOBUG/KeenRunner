@@ -1,39 +1,134 @@
 <template>
-  <!-- 报告明细抽屉 -->
-  <NDrawer v-model:show="listDrawerVisible" placement="left" width="45%">
-    <NDrawerContent :title="title">
+  <!-- 报告执行明细工作台：左侧按轮次/分支分组的步骤树，右侧联动步骤详情 -->
+  <NDrawer v-model:show="listDrawerVisible" placement="left" width="min(1560px, 95vw)">
+    <NDrawerContent
+        closable
+        :native-scrollbar="false"
+        body-style="padding: 0; overflow: hidden"
+        body-content-style="height: 100%; min-height: 0; display: flex; flex-direction: column"
+    >
       <template #header>
-        <div style="display: flex; align-items: center; justify-content: flex-end; width: 100%;">
-          <NCheckbox v-model:checked="onlyShowFailed">仅看失败步骤</NCheckbox>
+        <div class="rpt-drawer-head">
+          <div class="rpt-drawer-head-main">
+            <div class="rpt-drawer-title-line">
+              <span class="rpt-drawer-title">{{ title || '执行报告明细' }}</span>
+              <NTag v-if="reportResult !== null" :type="reportResult ? 'success' : 'error'" size="small" round>
+                {{ reportResult ? '执行成功' : '执行失败' }}
+              </NTag>
+            </div>
+            <div class="rpt-drawer-sub">
+              <span v-if="reportMeta.caseId">用例 #{{ reportMeta.caseId }}</span>
+              <span v-if="reportMeta.caseName" class="rpt-drawer-case" :title="reportMeta.caseName">
+                {{ reportMeta.caseName }}
+              </span>
+              <span v-if="reportMeta.stTime">{{ formatDateTime(reportMeta.stTime) }}</span>
+              <span v-if="reportMeta.reportCode" class="rpt-drawer-code" :title="reportMeta.reportCode">
+                报告 {{ reportMeta.reportCode }}
+              </span>
+            </div>
+          </div>
+          <div class="rpt-drawer-actions">
+            <NCheckbox v-model:checked="onlyShowFailed">仅看失败步骤</NCheckbox>
+          </div>
         </div>
       </template>
-      <NDataTable
-          :columns="detailColumns"
-          :data="detailList"
-          :loading="loading"
-          :row-key="(row) => row.detail_id"
-          default-expand-all
-          :scroll-x="1200"
-          :single-line="false"
-          striped
-      />
-    </NDrawerContent>
-  </NDrawer>
 
-  <!-- 步骤详情抽屉 -->
-  <NDrawer v-model:show="detailDrawerVisible" placement="right" width="55%">
-    <NDrawerContent>
-      <NCard v-if="currentDetail" :bordered="false" style="width: 100%;">
-        <template #header-extra>
-          <NSpace align="center">
-            <NTag :type="currentDetail.step_state ? 'success' : 'error'" round size="small">
-              {{ currentDetail.step_state ? '成功' : '失败' }}
-            </NTag>
-            <NTag round size="small">类型: {{ currentDetail.step_type }}</NTag>
-            <NTag round size="small">耗时: {{ currentDetail.step_elapsed || '-' }}s</NTag>
-          </NSpace>
-        </template>
-        <NTabs type="line" animated>
+      <div class="rpt-workbench" :class="{ 'has-selection': !!selectedRow, 'is-mobile-detail': mobileDetail }">
+        <aside class="rpt-tree-pane">
+          <ReportStepTree
+              ref="treeRef"
+              :nodes="displayTree"
+              :loading="loading"
+              :selected-key="selectedRow?.key || ''"
+              :only-failed="onlyShowFailed"
+              :report-total="detailTotal"
+              :report-failed="reportFailureCount"
+              :tree-id="treeVersion"
+              @select="handleSelectRow"
+          />
+        </aside>
+
+        <section class="rpt-detail-pane step-tree-container">
+          <template v-if="selectedRow && currentDetail">
+            <header class="rpt-detail-head">
+              <div class="rpt-crumbs">
+                <NButton class="rpt-back-btn" text size="tiny" @click="mobileDetail = false">
+                  <template #icon>
+                    <TheIcon icon="gravity-ui:arrow-left" :size="14" />
+                  </template>
+                  返回
+                </NButton>
+                <template v-for="(crumb, index) in breadcrumbs" :key="`${crumb.kind}-${crumb.key || index}`">
+                  <TheIcon v-if="index" icon="gravity-ui:chevron-right" :size="12" class="rpt-crumb-sep" />
+                  <button
+                      type="button"
+                      class="rpt-crumb"
+                      :class="{ 'is-current': crumb.kind === 'current' }"
+                      :title="crumb.label"
+                      @click="handleCrumb(crumb)"
+                  >{{ crumb.label }}</button>
+                </template>
+              </div>
+
+              <div class="rpt-detail-title-row">
+                <span class="rpt-detail-icon" :class="detailIconClass">
+                  <TheIcon :icon="detailIcon" :size="18" />
+                </span>
+                <h3 class="rpt-detail-title">{{ currentDetail?.step_name || '步骤详情' }}</h3>
+                <NTag :type="detailStateOk ? 'success' : 'error'" size="small" round>
+                  {{ detailStateText }}
+                </NTag>
+                <NTag
+                    v-if="currentDetail?.step_type && currentDetail.step_type !== currentDetail.step_name"
+                    size="small"
+                    round
+                >{{ currentDetail.step_type }}</NTag>
+                <span class="rpt-detail-elapsed">耗时 {{ formatElapsedText(currentDetail?.step_elapsed) }}</span>
+                <span v-if="detailLoading" class="rpt-detail-loading-inline">加载中…</span>
+                <div class="rpt-detail-nav">
+                  <NButton text size="tiny" :disabled="!prevRow" @click="navigateStep(-1)">
+                    <template #icon>
+                      <TheIcon icon="gravity-ui:arrow-left" :size="13" />
+                    </template>
+                    上一步
+                  </NButton>
+                  <NButton text size="tiny" :disabled="!nextRow" @click="navigateStep(1)">
+                    下一步
+                    <template #icon>
+                      <TheIcon icon="gravity-ui:arrow-right" :size="13" />
+                    </template>
+                  </NButton>
+                  <NButton text size="tiny" @click="handleOpenCase">
+                    <template #icon>
+                      <TheIcon icon="gravity-ui:arrow-up-right-from-square" :size="13" />
+                    </template>
+                    用例定位
+                  </NButton>
+                </div>
+              </div>
+
+              <div
+                  v-if="selectedContext.cycle != null || detailBranch || currentDetail?.dataset_name || selectedChildFailedCount"
+                  class="rpt-detail-context"
+              >
+                <span v-if="selectedContext.cycle != null" class="rpt-context-chip tone-cycle">
+                  第 {{ selectedContext.cycle }} 轮
+                </span>
+                <span v-if="detailBranch" class="rpt-context-chip" :class="`tone-${detailBranchTone}`">
+                  {{ detailBranchChipText }}
+                </span>
+                <span v-if="detailBranch?.desc" class="rpt-context-desc">{{ detailBranch.desc }}</span>
+                <span v-if="currentDetail?.dataset_name" class="rpt-context-chip tone-dataset">
+                  数据集 {{ currentDetail.dataset_name }}
+                </span>
+                <span v-if="selectedChildFailedCount" class="rpt-context-chip tone-danger">
+                  含 {{ selectedChildFailedCount }} 步失败
+                </span>
+              </div>
+            </header>
+
+            <div class="rpt-detail-scroll">
+              <NTabs type="line" animated>
           <!-- 基本信息 -->
           <NTabPane name="basic" tab="基本信息">
             <NSpace vertical :size="16">
@@ -68,8 +163,8 @@
                   <div class="step-info-row">
                     <div class="step-info-label">步骤状态：</div>
                     <div class="step-info-value">
-                      <NTag :type="currentDetail.step_state ? 'success' : 'error'">
-                        {{ currentDetail.step_state ? '成功' : '失败' }}
+                      <NTag :type="detailStateOk ? 'success' : 'error'">
+                        {{ detailStateText }}
                       </NTag>
                     </div>
                   </div>
@@ -85,22 +180,74 @@
                       <NTag type="info">{{ currentDetail.step_type || '-' }}</NTag>
                     </div>
                   </div>
-                  <div class="step-info-row" v-if="currentDetail.loop_cycles">
-                    <div class="step-info-label">循环次数：</div>
+                  <div class="step-info-row" v-if="selectedContext.cycle != null">
+                    <div class="step-info-label">所属轮次：</div>
                     <div class="step-info-value">
-                      <NTag type="warning">第 {{ currentDetail.loop_cycles }} 次循环</NTag>
+                      <NTag type="warning" size="small">第 {{ selectedContext.cycle }} 轮</NTag>
                     </div>
                   </div>
-                  <div class="step-info-row" v-if="currentDetail.branch_index != null">
-                    <div class="step-info-label">所属分支序号：</div>
-                    <div class="step-info-value">
-                      <NTag type="info" size="small">{{ currentDetail.branch_index }}</NTag>
+                  <div class="step-info-row" v-if="detailBranch && !isConditionDetail">
+                    <div class="step-info-label">所属分支：</div>
+                    <div class="step-info-value rpt-inline-branch">
+                      <span class="rpt-inline-chip" :class="`tone-${detailBranchTone}`">
+                        {{ detailBranchLabel }}
+                      </span>
+                      <span v-if="detailBranch.desc" class="rpt-inline-desc">{{ detailBranch.desc }}</span>
                     </div>
                   </div>
                 </div>
               </NCard>
 
-              <NCard v-if="currentDetail.step_type === '循环结构'" title="循环结构配置" size="small" :bordered="false">
+              <NCard
+                  v-if="isLoopDetail"
+                  :title="loopRoundTotal
+                    ? `循环轮次（共 ${loopRoundTotal} 轮${loopFailedRounds ? `，${loopFailedRounds} 轮失败` : ''}）`
+                    : '循环轮次'"
+                  size="small"
+                  :bordered="false"
+              >
+                <div v-if="loopRounds.length" class="rpt-round-list">
+                  <div v-if="loopRoundTotal > loopRounds.length" class="rpt-round-hint">
+                    仅看失败模式：仅列出含失败轮次，完整执行共 {{ loopRoundTotal }} 轮
+                  </div>
+                  <button
+                      v-for="round in loopRounds"
+                      :key="round.key"
+                      type="button"
+                      class="rpt-round-item"
+                      :class="{ 'is-failed': round.summary.failed }"
+                      @click="revealRound(round)"
+                  >
+                    <span class="rpt-round-no">{{ round.label }}</span>
+                    <span class="rpt-round-state" :class="round.summary.failed ? 'is-failed' : 'is-success'">
+                      {{ round.summary.failed ? '失败' : '成功' }}
+                    </span>
+                    <span class="rpt-round-meta">
+                      {{ round.summary.count }} 步
+                      <template v-if="round.summary.failed"> · {{ round.summary.failed }} 失败</template>
+                      <template v-if="round.summary.elapsed != null">
+                        · {{ formatElapsedText(round.summary.elapsed) }}
+                      </template>
+                    </span>
+                    <span v-if="round.summary.branchLabels.length" class="rpt-round-branches">
+                      <span
+                          v-for="label in round.summary.branchLabels"
+                          :key="label"
+                          class="rpt-mini-chip"
+                      >{{ label }}</span>
+                    </span>
+                    <TheIcon icon="gravity-ui:chevron-right" :size="14" class="rpt-round-arrow" />
+                  </button>
+                </div>
+                <div v-else class="rpt-round-empty">
+                  <template v-if="selectedRow?.children?.length">
+                    当前明细未按轮次记录，左侧已按原始执行顺序展示 {{ selectedRow.summary?.count || 0 }} 步
+                  </template>
+                  <template v-else>本步未产生轮次明细</template>
+                </div>
+              </NCard>
+
+              <NCard v-if="isLoopDetail" title="循环结构配置" size="small" :bordered="false">
                 <div class="step-info-grid">
                   <div class="step-info-row">
                     <div class="step-info-label">循环模式：</div>
@@ -151,34 +298,42 @@
                 </div>
               </NCard>
 
-              <NCard v-if="currentDetail.step_type === '条件分支'" title="条件分支配置" size="small" :bordered="false">
-                <div v-if="detailMatchedBranchSnapshot" class="step-info-grid" style="margin-bottom: 12px;">
-                  <div class="step-info-row">
-                    <div class="step-info-label">命中分支序号：</div>
-                    <div class="step-info-value">
-                      <NTag v-if="currentDetail.branch_match != null" type="success" size="small">
-                        {{ currentDetail.branch_match }}
-                      </NTag>
-                      <span v-else style="color: var(--n-text-color-3)">未命中</span>
+              <NCard v-if="isConditionDetail" title="本次命中分支" size="small" :bordered="false">
+                <div
+                    v-if="detailBranchMatched"
+                    class="rpt-branch-hero"
+                    :class="`tone-${detailBranchTone}`"
+                >
+                  <span class="rpt-branch-hero-chip">{{ detailBranchLabel }}</span>
+                  <div class="rpt-branch-hero-body">
+                    <div class="rpt-branch-hero-desc">
+                      {{ detailBranchDesc || '未填写分支描述' }}
+                    </div>
+                    <div v-if="detailBranchConditionText" class="rpt-branch-hero-cond">
+                      <span class="rpt-branch-hero-cond-label">判断条件</span>
+                      <code>{{ detailBranchConditionText }}</code>
                     </div>
                   </div>
-                  <div class="step-info-row">
-                    <div class="step-info-label">分支描述：</div>
-                    <div class="step-info-value">{{ detailMatchedBranchSnapshot.branch_desc || '-' }}</div>
-                  </div>
-                </div>
-                <div v-if="detailMatchedBranchSnapshot">
-                  <MonacoEditor
-                      :value="formatJson(detailMatchedBranchSnapshot)"
-                      :options="monacoEditorOptions(true)"
-                      style="min-height: 200px; height: auto;"
-                  />
                 </div>
                 <NEmpty
                     v-else
-                    :description="currentDetail.branch_match == null ? '本次未命中任何分支' : '本步明细未记录命中分支快照'"
+                    description="所有分支条件均未命中，本步跳过执行"
                     size="small"
                 />
+
+                <NCollapse
+                    v-if="detailBranchMatched && detailMatchedBranchSnapshot"
+                    style="margin-top: 12px"
+                    arrow-placement="right"
+                >
+                  <NCollapseItem title="命中分支快照">
+                    <MonacoEditor
+                        :value="formatJson(detailMatchedBranchSnapshot)"
+                        :options="monacoEditorOptions(true)"
+                        style="min-height: 160px; height: auto;"
+                    />
+                  </NCollapseItem>
+                </NCollapse>
               </NCard>
 
               <NCard v-if="currentDetail.step_type === '等待控制'" title="等待控制配置" size="small" :bordered="false">
@@ -496,15 +651,28 @@
                 formatJson(currentDetail.session_variables)
               }}</pre>
           </NTabPane>
-        </NTabs>
-      </NCard>
-      <NEmpty v-else description="暂无详情数据" />
+              </NTabs>
+            </div>
+          </template>
+
+          <div v-else class="rpt-detail-empty">
+            <span class="rpt-detail-empty-icon">
+              <TheIcon icon="gravity-ui:layout-cells" :size="34" />
+            </span>
+            <div class="rpt-detail-empty-title">选择左侧步骤查看执行详情</div>
+            <div class="rpt-detail-empty-hint">
+              循环结构按轮次分组，条件分支标注实际命中的 IF / ELIF / ELSE；
+              含失败的轮次会自动展开并定位到失败步骤。
+            </div>
+          </div>
+        </section>
+      </div>
     </NDrawerContent>
   </NDrawer>
 </template>
 
 <script setup>
-import { computed, h, ref, watch } from 'vue'
+import { computed, h, nextTick, ref, shallowRef, watch } from 'vue'
 import {
   NButton,
   NCard,
@@ -522,12 +690,32 @@ import {
   NTag,
   NText,
 } from 'naive-ui'
+import ReportStepTree from '@/components/autotest/ReportStepTree.vue'
+import TheIcon from '@/components/icon/TheIcon.vue'
 import MonacoEditor from '@/components/monaco/index.vue'
 import api from '@/api'
+import { useApiPermission } from '@/composables'
+import { formatDateTime } from '@/utils'
 import { openCaseEditor } from '@/utils/common/caseEditorOpen'
+import { isCaseSuccess } from '@/views/autotest/utils/reportBatchRows'
+import { getStepTypeIcon, getStepTypeIconClass } from '@/views/autotest/steps/utils/stepIcons'
+import { backendTypeToLocal } from '@/views/autotest/steps/utils/stepTreeMap'
+import {
+  branchLabel,
+  branchTone,
+  buildReportTree,
+  findFirstFailedRow,
+  findRowByDetailId,
+  flattenAllStepRows,
+  formatBranchCondition,
+  formatElapsedText,
+  isConditionStep,
+  isLoopStep,
+  isStepFailed,
+} from '@/views/autotest/utils/reportDetailTree'
 
 const props = defineProps({
-  /** v-model 控制报告明细抽屉（右侧）的显示 */
+  /** v-model 控制报告执行明细抽屉的显示 */
   show: { type: Boolean, default: false },
   /** 当前选中的报告行，需包含 case_id、report_code，用于请求步骤明细 */
   reportRow: { type: Object, default: null },
@@ -542,11 +730,101 @@ const listDrawerVisible = computed({
   set: (v) => emit('update:show', v),
 })
 
-const detailList = ref([])
+const detailList = shallowRef([])
+const detailTotal = ref(0)
 const loading = ref(false)
 const onlyShowFailed = ref(false)
-const detailDrawerVisible = ref(false)
-const currentDetail = ref(null)
+const currentDetail = shallowRef(null)
+const selectedRow = shallowRef(null)
+const detailLoading = ref(false)
+const treeVersion = ref(0)
+const treeRef = ref(null)
+const mobileDetail = ref(false)
+const { hasApiPermission } = useApiPermission()
+
+/** 明细详情接口权限：无权限时不主动预拉右侧详情，避免打开报告即出现失败提示 */
+const canReadDetail = () => hasApiPermission('get', '/autotest/detail/get')
+
+/** 明细详情缓存：选中行与分支元数据补拉共用，避免重复请求 */
+const detailCache = new Map()
+const detailPending = new Map()
+let activeDetailId = null
+let activeReportKey = ''
+let fetchSeq = 0
+
+const reportMeta = computed(() => {
+  const row = props.reportRow || {}
+  return {
+    caseId: row.case_id ?? null,
+    caseName: row.case_name || '',
+    stTime: row.case_st_time || '',
+    reportCode: row.report_code || '',
+  }
+})
+
+const reportResult = computed(() => {
+  const state = props.reportRow?.case_state
+  if (state == null || state === '') return null
+  return isCaseSuccess(state)
+})
+const reportFailureCount = computed(() => {
+  const value = Number(props.reportRow?.step_fail_count)
+  return Number.isFinite(value) ? value : null
+})
+
+/** 展示树：循环按轮次分组、条件分支携带命中信息，原始层级不变 */
+const displayTree = computed(() => buildReportTree(detailList.value))
+const allStepRows = computed(() => flattenAllStepRows(displayTree.value))
+const currentStepIndex = computed(() => {
+  if (!selectedRow.value) return -1
+  return allStepRows.value.findIndex((row) => row.key === selectedRow.value.key)
+})
+const prevRow = computed(() => (currentStepIndex.value > 0 ? allStepRows.value[currentStepIndex.value - 1] : null))
+const nextRow = computed(() => {
+  if (currentStepIndex.value < 0) return null
+  return allStepRows.value[currentStepIndex.value + 1] || null
+})
+
+const selectedContext = computed(() => {
+  const row = selectedRow.value
+  if (!row) return { cycle: null, branch: null }
+  const round = (row.parents || []).find((parent) => parent.kind === 'round')
+  return {
+    cycle: round?.cycle ?? row.node?.loop_cycles ?? null,
+    branch: row.branch || null,
+  }
+})
+const selectedChildFailedCount = computed(() => selectedRow.value?.summary?.failed || 0)
+
+const breadcrumbs = computed(() => {
+  const row = selectedRow.value
+  if (!row) return []
+  const crumbs = (row.parents || []).map((parent) => {
+    const isRound = parent.kind === 'round'
+    const branchText = !isRound && parent.branch ? ` · ${branchLabel(parent.branch)}` : ''
+    return {
+      kind: isRound ? 'round' : 'step',
+      key: parent.key,
+      label: `${isRound ? parent.label : parent.label || '步骤'}${branchText}`,
+      detailId: parent.detailId,
+    }
+  })
+  crumbs.push({
+    kind: 'current',
+    key: row.key,
+    label: row.kind === 'round' ? row.label : (row.node?.step_name || row.node?.step_type || '步骤'),
+  })
+  return crumbs
+})
+
+const isConditionDetail = computed(() => isConditionStep(currentDetail.value))
+const isLoopDetail = computed(() => isLoopStep(currentDetail.value))
+const loopRounds = computed(() => {
+  if (!isLoopDetail.value) return []
+  return (selectedRow.value?.children || []).filter((child) => child.kind === 'round')
+})
+const loopRoundTotal = computed(() => currentDetail.value?.round_count ?? loopRounds.value.length)
+const loopFailedRounds = computed(() => loopRounds.value.filter((round) => round.summary?.failed > 0).length)
 
 /** 明细表 code：本次执行使用的 Python 代码快照 */
 const reportPythonCodeFromDetail = computed(() => {
@@ -558,11 +836,64 @@ const reportPythonCodeFromDetail = computed(() => {
 
 /** 本次命中的条件分支快照（明细表 branch_items 仅存命中项） */
 const detailMatchedBranchSnapshot = computed(() => {
-  const items = currentDetail.value?.branch_items
+  let items = currentDetail.value?.branch_items
+  if (typeof items === 'string') {
+    try {
+      items = JSON.parse(items)
+    } catch {
+      return null
+    }
+  }
   if (Array.isArray(items) && items.length) return items[0]
   if (items && typeof items === 'object' && !Array.isArray(items)) return items
   return null
 })
+
+/** 条件分支上下文：条件步骤取本次命中项，分支内子步骤继承上级命中信息 */
+const detailBranch = computed(() => {
+  const snapshot = detailMatchedBranchSnapshot.value
+  if (snapshot) {
+    return {
+      index: currentDetail.value?.branch_match ?? null,
+      matched: true,
+      type: snapshot.branch_type || snapshot.type || null,
+      desc: snapshot.branch_desc || snapshot.desc || '',
+      conditions: snapshot.branch_conditions || snapshot.conditions || null,
+    }
+  }
+  return selectedRow.value?.branch || null
+})
+
+const detailBranchMatched = computed(() => {
+  if (!isConditionDetail.value) return !!detailBranch.value
+  return currentDetail.value?.branch_match != null || detailBranch.value?.matched === true
+})
+const detailBranchLabel = computed(() => {
+  if (detailBranch.value) return branchLabel(detailBranch.value)
+  return isConditionDetail.value ? '未命中' : ''
+})
+const detailBranchTone = computed(() => branchTone(detailBranch.value))
+const detailBranchChipText = computed(() => {
+  if (!detailBranch.value) return ''
+  const label = detailBranchLabel.value
+  return detailBranch.value.type ? `${label} 分支` : label
+})
+const detailBranchDesc = computed(() => detailBranch.value?.desc || '')
+const detailBranchConditionText = computed(() => formatBranchCondition(detailBranch.value))
+
+const detailState = computed(() => {
+  const state = currentDetail.value?.step_state
+  if (state === true || state === 1 || state === 'true' || state === '1') return true
+  if (isStepFailed(currentDetail.value)) return false
+  return null
+})
+const detailStateOk = computed(() => detailState.value !== false)
+const detailStateText = computed(() => {
+  if (detailState.value === null) return '-'
+  return detailState.value ? '成功' : '失败'
+})
+const detailIcon = computed(() => getStepTypeIcon(backendTypeToLocal(currentDetail.value?.step_type)))
+const detailIconClass = computed(() => `step-icon ${getStepTypeIconClass(backendTypeToLocal(currentDetail.value?.step_type))}`.trim())
 
 /** 普通执行日志：后端落库为换行文本，兼容 list[str] */
 const normalizeLoggerLines = (raw) => {
@@ -585,8 +916,42 @@ const hasAnyExecutionLogLines = computed(
         executionNormalLines.value.length > 0
 )
 
-// 拉取报告明细：建树/层级序号/失败祖先链裁剪均由后端/tree接口完成，前端仅接收渲染
+async function loadDetail(detailId) {
+  if (detailCache.has(detailId)) {
+    return detailCache.get(detailId)
+  }
+  if (detailPending.has(detailId)) return detailPending.get(detailId)
+  const pending = api.getApiDetail({ detail_id: detailId }).then((res) => {
+    const data = res?.data ?? null
+    if (data) {
+      detailCache.set(detailId, data)
+    }
+    return data
+  })
+  detailPending.set(detailId, pending)
+  try {
+    return await pending
+  } finally {
+    detailPending.delete(detailId)
+  }
+}
+
+function resetReportState() {
+  fetchSeq += 1
+  detailList.value = []
+  detailTotal.value = 0
+  selectedRow.value = null
+  currentDetail.value = null
+  detailCache.clear()
+  detailPending.clear()
+  detailLoading.value = false
+  activeDetailId = null
+  treeVersion.value += 1
+}
+
+// 拉取报告明细：建树/层级序号/失败祖先链裁剪均由后端接口完成，前端只做展示分组
 const fetchDetailList = async (row) => {
+  const seq = ++fetchSeq
   loading.value = true
   try {
     const res = await api.getApiDetailTree({
@@ -595,14 +960,131 @@ const fetchDetailList = async (row) => {
       only_failed: onlyShowFailed.value,
       state: 0,
     })
+    if (seq !== fetchSeq) return
     detailList.value = res?.data ?? []
+    detailTotal.value = Number(res?.total) || 0
+    treeVersion.value += 1
+
+    const previous = selectedRow.value
+    const nextSelected = previous ? findRowByDetailId(displayTree.value, previous.node?.detail_id) : null
+    if (nextSelected) {
+      selectedRow.value = nextSelected
+    } else if (previous) {
+      selectedRow.value = null
+      currentDetail.value = null
+    }
+    if (!selectedRow.value) {
+      const firstFailed = findFirstFailedRow(displayTree.value)
+      if (firstFailed) selectRow(firstFailed, { focus: false, fetchDetail: canReadDetail() })
+    }
   } catch (e) {
-    window.$message?.error?.(e?.message || e?.data?.message || '查询明细失败')
+    if (seq !== fetchSeq) return
+    // 接口异常已由拦截器提示，这里只回退页面状态
+    console.error('查询明细树失败', e)
     detailList.value = []
+    detailTotal.value = 0
+    selectedRow.value = null
+    currentDetail.value = null
   } finally {
-    loading.value = false
+    if (seq === fetchSeq) loading.value = false
   }
 }
+
+function selectRow(row, { reveal = true, focus = true, fetchDetail = true } = {}) {
+  if (!row || row.kind !== 'step') return
+  const detailId = row.node?.detail_id
+  if (focus) mobileDetail.value = true
+  if (selectedRow.value?.key === row.key && detailId != null && currentDetail.value?.detail_id === detailId) {
+    selectedRow.value = row
+    return
+  }
+  selectedRow.value = row
+  activeDetailId = detailId
+  currentDetail.value = row.node
+  if (detailId == null) return
+
+  const cached = detailCache.get(detailId)
+  if (cached) {
+    currentDetail.value = { ...row.node, ...cached }
+    detailLoading.value = false
+  } else if (fetchDetail) {
+    detailLoading.value = true
+    loadDetail(detailId)
+        .then((data) => {
+          if (activeDetailId !== detailId || !data) return
+          currentDetail.value = { ...row.node, ...data }
+        })
+        .catch((e) => {
+          // 接口异常已由拦截器提示，轻量字段仍可展示
+          console.error('查询明细详情失败', e)
+        })
+        .finally(() => {
+          if (activeDetailId === detailId) detailLoading.value = false
+        })
+  } else {
+    detailLoading.value = false
+  }
+  if (reveal) nextTick(() => treeRef.value?.revealDetail(detailId))
+}
+
+function handleSelectRow(row) {
+  selectRow(row)
+}
+
+function navigateStep(offset) {
+  const index = currentStepIndex.value
+  if (index < 0) return
+  const target = allStepRows.value[index + offset]
+  if (target) selectRow(target)
+}
+
+function revealRound(round) {
+  mobileDetail.value = false
+  nextTick(() => treeRef.value?.revealKey(round.key))
+}
+
+function handleCrumb(crumb) {
+  if (crumb.kind === 'round') {
+    revealRound({ key: crumb.key })
+    return
+  }
+  if (crumb.kind !== 'step' || crumb.detailId == null) return
+  const row = allStepRows.value.find((item) => item.node?.detail_id === crumb.detailId)
+  if (row) selectRow(row)
+}
+
+function handleOpenCase() {
+  const caseId = currentDetail.value?.case_id ?? props.reportRow?.case_id
+  if (caseId) openCaseEditor({ caseId })
+}
+
+// 分支元数据补齐后展示树会重建，重新绑定选中行，保证右侧上下文同步
+watch(displayTree, (tree) => {
+  if (!selectedRow.value) return
+  const next = findRowByDetailId(tree, selectedRow.value.node?.detail_id)
+  if (next) selectedRow.value = next
+})
+
+// show/报告/仅看失败变化时刷新；关闭抽屉时释放缓存与选中态
+watch(
+    () => [props.show, props.reportRow?.case_id, props.reportRow?.report_code, onlyShowFailed.value],
+    async ([show, caseId, reportCode]) => {
+      if (!show || !caseId || !reportCode) {
+        if (!show) {
+          activeReportKey = ''
+          resetReportState()
+        }
+        return
+      }
+      const reportKey = `${caseId}:${reportCode}`
+      if (reportKey !== activeReportKey) {
+        activeReportKey = reportKey
+        resetReportState()
+      }
+      await fetchDetailList(props.reportRow)
+    },
+    { immediate: true },
+)
 
 const formatJson = (data) => {
   if (!data) return ''
@@ -1102,120 +1584,566 @@ const getMethodTagType = (method) => {
   return 'default'
 }
 
-// 明细表格列定义
-const detailColumns = [
-  {
-    title: '步骤序号',
-    key: 'tree_node',
-    width: 60,
-    align: 'center',
-  },
-  {
-    title: '步骤名称',
-    key: 'step_name',
-    width: 150,
-    align: 'center',
-    ellipsis: {tooltip: true},
-  },
-  {
-    title: '步骤类型',
-    key: 'step_type',
-    width: 60,
-    align: 'center',
-  },
-  {
-    title: '步骤状态',
-    key: 'step_state',
-    width: 40,
-    align: 'center',
-    render(row) {
-      if (row.step_state === true || row.step_state === 'true') {
-        return h(NTag, {type: 'success'}, {default: () => '成功'})
-      } else if (row.step_state === false || row.step_state === 'false') {
-        return h(NTag, {type: 'error'}, {default: () => '失败'})
-      }
-      return h('span', '-')
-    },
-  },
-  {
-    title: '步骤消耗时间',
-    key: 'step_elapsed',
-    width: 60,
-    align: 'center',
-    render(row) {
-      const elapsed = row.step_elapsed
-      if (elapsed) {
-        const elapsedNum = parseFloat(elapsed)
-        if (!isNaN(elapsedNum)) {
-          return h('span', elapsedNum.toFixed(2))
-        }
-      }
-      return h('span', '-')
-    },
-  },
-  {
-    title: '步骤错误信息',
-    key: 'step_exec_except',
-    width: 200,
-    ellipsis: {tooltip: true},
-    render(row) {
-      return h('span', row.step_exec_except || '-')
-    },
-  },
-  {
-    title: '操作',
-    key: 'actions',
-    width: 30,
-    align: 'center',
-    fixed: 'right',
-    render(row) {
-      return h(NSpace, {size: 'small'}, [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          onClick: () => openDetail(row)
-        }, {default: () => '详情'}),
-        h(NButton, {
-          size: 'small',
-          type: 'warning',
-          onClick: () => openCaseEditor({ caseId: row.case_id })
-        }, {default: () => '跳转'})
-      ])
-    },
-  },
-]
-
-// 打开单条明细详情：列表为轻量列，报文/变量等大字段按行从详情接口补拉，失败时保留轻量字段展示
-const openDetail = async (row) => {
-  currentDetail.value = row
-  detailDrawerVisible.value = true
-  try {
-    const res = await api.getApiDetail({ detail_id: row.detail_id })
-    if (res?.data) currentDetail.value = { ...row, ...res.data }
-  } catch (e) {
-    window.$message?.error?.(e?.message || e?.data?.message || '查询明细详情失败')
-  }
-}
-
-// show/reportRow变化打开抽屉；仅看失败开关切换时重新请求，裁剪由后端完成
-watch(
-    () => [props.show, props.reportRow, onlyShowFailed.value],
-    async ([show, row]) => {
-      if (!show || !row?.case_id || !row?.report_code) {
-        if (!show) {
-          detailList.value = []
-          currentDetail.value = null
-          detailDrawerVisible.value = false
-        }
-        return
-      }
-      await fetchDetailList(row)
-    },
-    { immediate: true }
-)
 </script>
 
 <style scoped>
+.rpt-workbench {
+  --rpt-tone-if: #18a058;
+  --rpt-tone-elif: #b45309;
+  --rpt-tone-else: #2080f0;
+  --rpt-tone-round: #7c5cff;
+  --rpt-tone-danger: #d03050;
+  --rpt-hero-text: #fff;
+  --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  background: var(--n-color);
+}
+
+:global(html.dark) .rpt-workbench {
+  --rpt-tone-if: #63e2b7;
+  --rpt-tone-elif: #f2c97d;
+  --rpt-tone-else: #70c0ff;
+  --rpt-tone-round: #b49bff;
+  --rpt-tone-danger: #ff8a9b;
+  --rpt-hero-text: #1b1b1b;
+}
+
+.rpt-drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+  padding-right: 8px;
+}
+
+:deep(.n-drawer-header__main) {
+  flex: 1;
+  min-width: 0;
+}
+
+.rpt-drawer-head-main {
+  min-width: 0;
+}
+
+.rpt-drawer-title-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rpt-drawer-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rpt-drawer-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--n-text-color-3);
+}
+
+.rpt-drawer-sub > span {
+  white-space: nowrap;
+}
+
+.rpt-drawer-case,
+.rpt-drawer-code {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rpt-drawer-code {
+  max-width: 280px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.rpt-drawer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.rpt-tree-pane {
+  width: 44%;
+  min-width: 400px;
+  max-width: 760px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--n-border-color);
+  background: var(--n-color);
+}
+
+.rpt-detail-pane {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--n-color);
+}
+
+.rpt-detail-head {
+  flex-shrink: 0;
+  padding: 12px 18px 10px;
+  border-bottom: 1px solid var(--n-border-color);
+}
+
+.rpt-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1px;
+  min-height: 24px;
+  font-size: 12px;
+  color: var(--n-text-color-3);
+}
+
+.rpt-crumb-sep {
+  flex-shrink: 0;
+  color: var(--n-text-color-3);
+}
+
+.rpt-crumb {
+  border: none;
+  background: transparent;
+  padding: 2px 5px;
+  border-radius: 4px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.rpt-crumb:hover {
+  background: var(--n-color-embedded);
+  color: var(--n-text-color);
+}
+
+.rpt-crumb.is-current {
+  color: var(--n-text-color);
+  font-weight: 600;
+  cursor: default;
+}
+
+.rpt-crumb.is-current:hover {
+  background: transparent;
+}
+
+.rpt-back-btn {
+  display: none;
+  margin-right: 4px;
+}
+
+.rpt-detail-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.rpt-detail-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.rpt-detail-title {
+  margin: 0;
+  max-width: 58%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rpt-detail-elapsed {
+  font-size: 12px;
+  color: var(--n-text-color-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.rpt-detail-loading-inline {
+  font-size: 12px;
+  color: var(--n-text-color-3);
+}
+
+.rpt-detail-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.rpt-detail-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 7px;
+  font-size: 12px;
+}
+
+.rpt-context-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rpt-context-chip.tone-cycle {
+  color: var(--rpt-tone-round);
+  background: color-mix(in srgb, var(--rpt-tone-round) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rpt-tone-round) 30%, transparent);
+}
+
+.rpt-context-chip.tone-if {
+  color: var(--rpt-tone-if);
+  background: color-mix(in srgb, var(--rpt-tone-if) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rpt-tone-if) 30%, transparent);
+}
+
+.rpt-context-chip.tone-elif {
+  color: var(--rpt-tone-elif);
+  background: color-mix(in srgb, var(--rpt-tone-elif) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rpt-tone-elif) 30%, transparent);
+}
+
+.rpt-context-chip.tone-else {
+  color: var(--rpt-tone-else);
+  background: color-mix(in srgb, var(--rpt-tone-else) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rpt-tone-else) 30%, transparent);
+}
+
+.rpt-context-chip.tone-unknown,
+.rpt-context-chip.tone-dataset {
+  color: var(--n-text-color-3);
+  background: color-mix(in srgb, var(--n-text-color-3) 10%, transparent);
+  border-color: color-mix(in srgb, var(--n-text-color-3) 24%, transparent);
+}
+
+.rpt-context-chip.tone-danger {
+  color: var(--rpt-tone-danger);
+  background: color-mix(in srgb, var(--rpt-tone-danger) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rpt-tone-danger) 30%, transparent);
+}
+
+.rpt-context-desc {
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--n-text-color-3);
+}
+
+.rpt-detail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 4px 18px 24px;
+}
+
+.rpt-detail-scroll :deep(.n-tabs-nav) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-top: 4px;
+  background: var(--n-color);
+}
+
+.rpt-detail-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px;
+  text-align: center;
+  color: var(--n-text-color-3);
+}
+
+.rpt-detail-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--n-color-embedded);
+  color: var(--n-text-color-3);
+}
+
+.rpt-detail-empty-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--n-text-color-2);
+}
+
+.rpt-detail-empty-hint {
+  max-width: 420px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.rpt-inline-branch {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rpt-inline-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rpt-inline-chip.tone-if {
+  color: var(--rpt-tone-if);
+  background: color-mix(in srgb, var(--rpt-tone-if) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rpt-tone-if) 30%, transparent);
+}
+
+.rpt-inline-chip.tone-elif {
+  color: var(--rpt-tone-elif);
+  background: color-mix(in srgb, var(--rpt-tone-elif) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rpt-tone-elif) 30%, transparent);
+}
+
+.rpt-inline-chip.tone-else {
+  color: var(--rpt-tone-else);
+  background: color-mix(in srgb, var(--rpt-tone-else) 12%, transparent);
+  border-color: color-mix(in srgb, var(--rpt-tone-else) 30%, transparent);
+}
+
+.rpt-inline-chip.tone-unknown {
+  color: var(--n-text-color-3);
+  background: color-mix(in srgb, var(--n-text-color-3) 10%, transparent);
+  border-color: color-mix(in srgb, var(--n-text-color-3) 24%, transparent);
+}
+
+.rpt-inline-desc {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--n-text-color-3);
+}
+
+.rpt-round-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 300px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.rpt-round-hint {
+  padding: 0 2px 6px;
+  font-size: 12px;
+  color: var(--n-text-color-3);
+}
+
+.rpt-round-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 6px;
+  background: var(--n-color-embedded);
+  color: var(--n-text-color);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rpt-round-item:hover {
+  background: color-mix(in srgb, var(--rpt-accent) 9%, var(--n-color-embedded));
+}
+
+.rpt-round-item.is-failed {
+  background: color-mix(in srgb, var(--rpt-tone-danger) 7%, var(--n-color-embedded));
+}
+
+.rpt-round-no {
+  min-width: 66px;
+  font-weight: 600;
+}
+
+.rpt-round-state {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rpt-round-state.is-success {
+  color: var(--rpt-tone-if);
+}
+
+.rpt-round-state.is-failed {
+  color: var(--rpt-tone-danger);
+}
+
+.rpt-round-meta {
+  color: var(--n-text-color-3);
+}
+
+.rpt-round-branches {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.rpt-mini-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--n-text-color-2);
+  background: color-mix(in srgb, var(--n-text-color-3) 12%, transparent);
+}
+
+.rpt-round-arrow {
+  flex-shrink: 0;
+  margin-left: 4px;
+  color: var(--n-text-color-3);
+}
+
+.rpt-round-empty {
+  padding: 12px 4px;
+  font-size: 12px;
+  color: var(--n-text-color-3);
+}
+
+.rpt-branch-hero {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--n-border-color);
+  border-left: 3px solid var(--n-text-color-3);
+  border-radius: 8px;
+  background: var(--n-color-embedded);
+}
+
+.rpt-branch-hero.tone-if {
+  border-left-color: var(--rpt-tone-if);
+  background: color-mix(in srgb, var(--rpt-tone-if) 7%, var(--n-color));
+}
+
+.rpt-branch-hero.tone-elif {
+  border-left-color: var(--rpt-tone-elif);
+  background: color-mix(in srgb, var(--rpt-tone-elif) 7%, var(--n-color));
+}
+
+.rpt-branch-hero.tone-else {
+  border-left-color: var(--rpt-tone-else);
+  background: color-mix(in srgb, var(--rpt-tone-else) 7%, var(--n-color));
+}
+
+.rpt-branch-hero.tone-unknown {
+  border-left-color: var(--n-text-color-3);
+}
+
+.rpt-branch-hero-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--n-text-color-3);
+  color: var(--rpt-hero-text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.rpt-branch-hero.tone-if .rpt-branch-hero-chip {
+  background: var(--rpt-tone-if);
+}
+
+.rpt-branch-hero.tone-elif .rpt-branch-hero-chip {
+  background: var(--rpt-tone-elif);
+}
+
+.rpt-branch-hero.tone-else .rpt-branch-hero-chip {
+  background: var(--rpt-tone-else);
+}
+
+.rpt-branch-hero-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rpt-branch-hero-desc {
+  font-size: 13px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.rpt-branch-hero-cond {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--n-text-color-3);
+}
+
+.rpt-branch-hero-cond-label {
+  flex-shrink: 0;
+}
+
+.rpt-branch-hero-cond code {
+  padding: 1px 6px;
+  border: 1px solid var(--n-border-color);
+  border-radius: 4px;
+  background: var(--n-color);
+  color: var(--n-text-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
 .step-info-grid {
   display: flex;
   flex-direction: column;
@@ -1244,5 +2172,45 @@ watch(
    错误日志字体固定红色（此处取不到主题的 --n-color-error 变量，需本地显式声明） */
 .autotest-error-log-pre {
   color: #d03050;
+}
+
+@media (max-width: 1180px) {
+  .rpt-tree-pane {
+    width: 42%;
+    min-width: 360px;
+  }
+}
+
+@media (max-width: 900px) {
+  .rpt-tree-pane {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    border-right: none;
+  }
+
+  .rpt-detail-pane {
+    display: none;
+  }
+
+  .rpt-workbench.has-selection.is-mobile-detail .rpt-detail-pane {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    background: var(--n-color);
+  }
+
+  .rpt-back-btn {
+    display: inline-flex;
+  }
+
+  .rpt-detail-title {
+    max-width: 100%;
+  }
+
+  .rpt-drawer-code {
+    display: none;
+  }
 }
 </style>

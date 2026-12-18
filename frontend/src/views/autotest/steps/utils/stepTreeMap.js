@@ -24,7 +24,7 @@ let seed = 1000
 const genId = () => `step-${seed++}`
 
 /** 后端 step_type 枚举文案 → 前端本地 type */
-const backendTypeToLocal = (step_type) => {
+export const backendTypeToLocal = (step_type) => {
   switch (step_type) {
     case '用户变量':
       return 'user_variables'
