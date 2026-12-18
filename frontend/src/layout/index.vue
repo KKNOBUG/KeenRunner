@@ -253,7 +253,7 @@ html.dark .app-content {
   background: var(--app-sidebar-bg);
 }
 
-.app-sider.has-custom-bg :deep(.side-menu .n-menu-item-content) {
+.app-sider.has-custom-bg :deep(.n-menu .n-menu-item-content) {
   --n-item-text-color: var(--app-sidebar-text, rgba(255, 255, 255, 0.78));
   --n-item-text-color-hover: var(--app-sidebar-text, #FFFFFF);
   --n-item-text-color-active: var(--app-sidebar-text, #FFFFFF);
@@ -264,8 +264,8 @@ html.dark .app-content {
   color: var(--app-sidebar-text, inherit);
 }
 
-.app-sider.has-custom-bg :deep(.side-menu .n-menu-item-content--selected::before),
-.app-sider.has-custom-bg :deep(.side-menu .n-menu-item-content:hover::before) {
+.app-sider.has-custom-bg :deep(.n-menu .n-menu-item-content--selected::before),
+.app-sider.has-custom-bg :deep(.n-menu .n-menu-item-content:hover::before) {
   background-color: var(--app-sidebar-active-bg, color-mix(in srgb, var(--primary-color) 16%, transparent));
 }
 

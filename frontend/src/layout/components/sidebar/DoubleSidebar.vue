@@ -1,7 +1,13 @@
 <template>
   <div class="double-sidebar">
     <aside class="double-rail">
-      <router-link class="double-logo" to="/" title="返回工作台" aria-label="返回工作台">
+      <router-link
+          v-if="appStore.sidebarLogo"
+          class="double-logo"
+          to="/"
+          title="返回工作台"
+          aria-label="返回工作台"
+      >
         <icon-custom-logo-new class="double-logo__icon" />
       </router-link>
       <div class="double-rail__list">
