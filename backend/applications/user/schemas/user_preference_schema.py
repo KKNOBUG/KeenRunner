@@ -23,7 +23,8 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
     "showFooter": False,
     # 无障碍：全局灰度
     "grayscale": False,
-
+    # 顶栏
+    "headerBgColor": "",
     "headerTextColor": "",
     "headerGradient": False,
     # 侧边栏
