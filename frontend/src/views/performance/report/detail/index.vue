@@ -19,7 +19,7 @@
           </n-tag>
         </div>
         <div class="report-header-right">
-          <n-button size="small" secondary type="primary" :loading="exporting" :disabled="!reportCode" @click="handleExport">
+          <n-button size="small" secondary type="primary" :loading="exporting" :disabled="!reportCode || !report" @click="handleExport">
             导出报告
           </n-button>
           <n-button size="small" secondary :disabled="!report" @click="configSnapshotShow = true">
@@ -30,6 +30,15 @@
     </template>
 
     <n-empty v-if="!reportCode" description="缺少报告编码，无法加载报告详情" style="margin-top: 80px" />
+
+    <!-- 首屏：报告未返回前先给出与真实页面同构的骨架，避免整页只有转圈 -->
+    <ReportDetailSkeleton
+        v-else-if="loading && !report"
+        :target-columns="targetColumns"
+        :api-columns="apiColumns"
+    />
+
+    <n-empty v-else-if="!report" description="报告不存在或加载失败" style="margin-top: 80px" />
 
     <n-spin v-else :show="loading">
       <n-space vertical :size="16">
@@ -289,6 +298,7 @@ import VChart from 'vue-echarts'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import { numericColumn } from '@/components/table/numericColumn'
+import ReportDetailSkeleton from '@/components/perf/ReportDetailSkeleton.vue'
 import { useTagsStore } from '@/store'
 import api from '@/api'
 import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downloadFile'
