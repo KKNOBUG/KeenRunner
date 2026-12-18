@@ -32,6 +32,20 @@ export const PERF_METRIC_META = {
 export const TOTAL_SERIES_NAME = 'total'
 
 /**
+ * 把主题 CSS 变量（如 var(--autotest-tone-success)）解析为当前生效的颜色值。
+ * ECharts 基于 canvas 绘制，内部颜色解析器不认 var()，直接传变量会导致整条曲线不可见，
+ * 因此构建 option 前统一解析一次；非变量颜色原样返回。
+ */
+function resolveCssColor(color) {
+  if (typeof color !== 'string' || !color.startsWith('var(') || typeof document === 'undefined') return color
+  const start = color.indexOf('(') + 1
+  const end = color.lastIndexOf(')')
+  const variable = color.slice(start, end).split(',')[0].trim()
+  const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim()
+  return value || color
+}
+
+/**
  * 归一化后端序列为 echarts 折线数据点。
  * @param {Array<{time:number, value:number}>} points 后端 series 元素（time 为 Unix 秒）
  * @returns {Array<[number, number]>} [毫秒时间戳, 数值]（NaN 转为 null 断线显示）
@@ -84,6 +98,7 @@ export function buildZonedMetricsOption(series = {}) {
       const meta = PERF_METRIC_META[name]
       const points = series[name]
       if (!meta || !Array.isArray(points)) return
+      const color = resolveCssColor(meta.color)
       legendData.push(meta.label)
       seriesList.push({
         name: meta.label,
@@ -92,8 +107,8 @@ export function buildZonedMetricsOption(series = {}) {
         yAxisIndex: zoneIndex,
         showSymbol: false,
         smooth: true,
-        lineStyle: { width: 1.5, color: meta.color },
-        itemStyle: { color: meta.color },
+        lineStyle: { width: 1.5, color },
+        itemStyle: { color },
         data: toChartPoints(points),
       })
     })
