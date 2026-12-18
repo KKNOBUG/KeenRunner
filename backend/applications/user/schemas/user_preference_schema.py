@@ -152,8 +152,8 @@ class UserPreferenceSave(UserPreferenceBase):
                 # 布尔在 Python 里是 int 的子类，需显式排除
                 if isinstance(item, bool) or not isinstance(item, int):
                     raise ValueError("参数[watermarkFontSize]必须为整数")
-                if not 10 <= item <= 24:
-                    raise ValueError("参数[watermarkFontSize]取值范围: 10~24")
+                if not 10 <= item <= 30:
+                    raise ValueError("参数[watermarkFontSize]取值范围: 10~30")
         return value
 
 

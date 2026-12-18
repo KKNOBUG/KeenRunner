@@ -47,7 +47,7 @@ function sanitizePreferenceValue(key, value) {
     // 数值型偏好（如水印字号）：只接受有限数字，越界时夹到最近边界
     const number = Number(value)
     if (!Number.isFinite(number)) return null
-    if (key === 'watermarkFontSize') return Math.min(24, Math.max(10, Math.round(number)))
+    if (key === 'watermarkFontSize') return Math.min(30, Math.max(10, Math.round(number)))
     return number
   }
   if (PREFERENCE_ENUM_OPTIONS[key]) {
@@ -197,9 +197,11 @@ export const useAppStore = defineStore('app', {
       let touchedGrayscale = false
       for (const key of PREFERENCE_KEYS) {
         if (!(key in patch)) continue
+        // 统一走同一套校验：颜色归一化、数值夹取、枚举与类型不符直接丢弃，避免脏值进入状态
         const value = key === 'primaryColor' ? normalizeHex(patch[key]) : patch[key]
-        if (this[key] === value) continue
-        this[key] = value
+        const safe = sanitizePreferenceValue(key, value)
+        if (safe === null || this[key] === safe) continue
+        this[key] = safe
         if (key === 'themeMode') touchedTheme = true
         if (key === 'reduceMotion') touchedMotion = true
         if (key === 'grayscale') touchedGrayscale = true

@@ -6,7 +6,14 @@
     "label_logout": "Logout",
     "label_logout_dialog_title": "Hint",
     "text_logout_confirm": "Logout confirm",
-    "text_logout_success": "Logout success"
+    "text_logout_success": "Logout success",
+    "search_placeholder": "Search menus and pages…",
+    "search_empty": "No matching menu",
+    "search_hint": "Type to search menus and pages",
+    "search_nav_confirm": "Select",
+    "search_nav_move": "Navigate",
+    "search_nav_close": "Close",
+    "label_search": "Search"
   },
   "views": {
     "login": {
