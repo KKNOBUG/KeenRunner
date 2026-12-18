@@ -620,6 +620,7 @@ login / 启动 → permissionStore.generateRoutes()
 - 语义色与 HTTP 方法色：状态色统一用 `--autotest-tone-*`（success/warning/danger/info/unknown），方法色用 `utils/common/httpMethodColors.js` 的 `HTTP_METHOD_COLORS`；页面内不要再写 `#18A058`/`#2080F0` 等固定值。
 - 布局尺寸变量：`.app-shell` 暴露 `--app-header-height`、`--app-tags-height`、`--app-footer-height`、`--app-sidebar-width`、`--app-sidebar-collapsed-width`，由 `settings/theme.json` 的 `header.height`/`tags.height` 与布局模式计算注入；页面级微调可在子树覆盖这些变量，不必改布局组件。
 - 偏好持久化：`appStore` 以 `krun-ui-preferences` 写入 `localStorage`，`themeMode` 支持 `light/dark/auto`；切换布局/显示区域/水印/悬浮助手/减少动效均实时生效，`resetPreferences()` 一键恢复默认。
+- 账号同步（可选）：偏好抽屉「通用 → 账号同步」开关开启后，`krun-ui-preference-sync` 记录开关状态；登录成功后 `addDynamicRoutes` 调用 `loadPreferenceFromServer()` 拉取并应用账号偏好（账号为空则把本机偏好上行一次），本地变更 600ms 防抖上行 `/user/preference/save`；关闭时完全退回本机存储。同步失败只影响同步状态文案，不影响本机偏好。
 - 布局：`layout/index.vue` 按 `layoutMode` 渲染三种壳（vertical 侧栏+顶栏 / double 图标主栏+二级面板 / horizontal 顶部导航），区域显隐由 `showHeader/showBreadcrumb/showSidebar/showTags/showFooter` 控制；菜单树统一由 `layout/components/sidebar/useMenuOptions.js` 构建，新增布局请复用，不要复制路径拼接逻辑。双列模式的二级面板在 `collapsed` 时折叠为纯图标栏。
 - 通用能力：水印 `layout/components/Watermark.vue`（canvas 平铺，随深浅色/文案重绘）、悬浮助手 `layout/components/FloatingAssistant.vue`（偏好、主题、侧栏、刷新）、`html.reduce-motion` 全局收敛过渡与入场动画（保留加载旋转）。
 

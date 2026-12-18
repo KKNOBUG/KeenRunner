@@ -547,6 +547,7 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 | 角色 | `krun_role` + `krun_role_menus` + `krun_role_routers` | 管理员 / 普通用户 / 访客用户三个内置角色及其数据范围、菜单与路由绑定 |
 | 部门 | `krun_dept` + `krun_dept_nest` | `SYSTEM_DEPT`、`AUTOTEST_DEPT` 与闭包表 |
 | 用户 | `krun_user` + `krun_user_role` | `admin`（超管）、`tester`、`guest`，初始密码 `KFuser01@!`，首次登录后请立即修改 |
+| 用户偏好 | `krun_user_preference` | 不灌入种子：按需在用户保存界面偏好时创建，读取无记录回落默认值 |
 
 角色已存在时不会重建，但会把管理员角色的数据范围校正为 `ALL`；用户为空而角色/部门未就绪时会报错并跳过，需确认前面的初始化是否成功。
 
@@ -903,6 +904,20 @@ except Exception as e:
 - 审计记录包含资源族（`request_tags`）、summary、方法、路径、客户端、请求头、参数与响应摘要。
 
 ### 13.4 认证与白名单
+
+#### 用户界面偏好接口（仅认证，无 RBAC）
+
+`applications/user/views/user_preference_view.py` 挂在 `user_preference_self` 路由上，与 `user_self` 同级（`DependAuth + DependLoginUser`），只读写当前登录用户自身数据，不参与权限契约与角色授权：
+
+| 方法 | 路径 | 用途 |
+|------|------|------|
+| `POST` | `/user/preference/get` | 查询界面偏好，无记录返回默认值（`is_default=true`） |
+| `POST` | `/user/preference/save` | 字段级保存：只落库白名单键，未提交的键保持原值 |
+| `POST` | `/user/preference/reset` | 物理删除该用户该分组记录，读取回落默认值 |
+
+- 表 `krun_user_preference`：`user_id + preference_key` 唯一，`preference_value` 为 JSON、`preference_version` 记录结构版本；一人一组，按 `preference_key` 预留后续分组（如编辑器、通知）。
+- 偏好键白名单与默认值在 `schemas/user_preference_schema.py`（`APPEARANCE_DEFAULTS`）；新增偏好项只改白名单 + 前端默认值，历史行缺键由默认值补齐，不需要迁移。
+- 偏好属于个人界面配置，重置为物理删除、不写审计；`created_user/updated_user` 由登录上下文自动回填。
 
 令牌放在请求头 `token`（不是 `Authorization: Bearer`）。公开白名单（`auth_middleware.PUBLIC_WHITELIST`）：
 
