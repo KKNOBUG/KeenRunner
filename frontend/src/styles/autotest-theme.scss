@@ -121,7 +121,7 @@
  * ========== 自动化测试语义色板（单一色源，主题抽离只需改本区块） ==========
  * success { color: #18A058; border-color: rgba(24,160,88,.28); }
  * warning { color: #F0A020; border-color: rgba(240,160,32,.3); }
- * danger  { color: #D03050; border-color: rgba(208,48,80,.28); }
+ * danger  { color: #D03050/F4511E; border-color: rgba(208,48,80,.28); }
  * info    { color: #2080F0; border-color: rgba(32,128,240,.28); }
  * unknown { color: #9CA3AF; border-color: rgba(156,163,175,.28); }
  * 条件分支映射：IF=success、ELIF=warning、ELSE=info、未知分支=unknown。
@@ -131,8 +131,8 @@
   --autotest-tone-success: #18A058;
   --autotest-tone-success-border: color-mix(in srgb, var(--autotest-tone-success) 28%, transparent);
   --autotest-tone-warning: #F0A020;
-  --autotest-tone-warning-border: color-mix(in srgb, var(--autotest-tone-warning) 30%, transparent);
-  --autotest-tone-danger: #D03050;
+  --autotest-tone-warning-border: color-mix(in srgb, var(--autotest-tone-warning) 28%, transparent);
+  --autotest-tone-danger: #F4511E;
   --autotest-tone-danger-border: color-mix(in srgb, var(--autotest-tone-danger) 28%, transparent);
   --autotest-tone-info: #2080F0;
   --autotest-tone-info-border: color-mix(in srgb, var(--autotest-tone-info) 28%, transparent);
@@ -196,7 +196,7 @@ html.dark {
   --autotest-step-icon-database: #2080F0;   /* 脚本与数据库类：代码 / 数据库 / Redis */
   --autotest-step-icon-result: #BA55D3;  /* 结果类：提取 / 断言 */
   --autotest-step-icon-reuse-step: #F4511E;   /* 复用步骤类：引用公共脚本 / 引用公共接口 / 复制指定脚本 */
-  --autotest-step-icon-control: #2080F0;  /* 控制类：等待控制 / 条件分支 / 循环结构 */
+  --autotest-step-icon-control: #18A058;  /* 控制类：等待控制 / 条件分支 / 循环结构 */
   --autotest-step-icon-datasource: #BA55D3;  /* 上传下载类： 数据源动作(datasource) */
 }
 
