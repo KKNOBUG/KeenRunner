@@ -12,15 +12,14 @@ import {
   NCard,
   NCollapse,
   NCollapseItem,
-  NDataTable,
   NDrawer,
   NDrawerContent,
   NModal,
   NPagination,
-  NSpin,
   NTag,
 } from 'naive-ui'
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
+import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
 import { renderIcon } from '@/utils'
 import api from '@/api'
 
@@ -717,60 +716,58 @@ const modalStyle = {
     :style="modalStyle"
     @close="modalVisible = false"
   >
-    <NSpin :show="loading">
-      <div v-if="batchRows.length" class="history-table-wrap">
-        <NDataTable
-          :columns="batchColumns"
-          :data="batchRows"
-          :row-key="(row) => row._key"
-          :scroll-x="1600"
-          :single-line="true"
-          size="small"
-        />
-      </div>
-      <div v-else class="history-empty">暂无任务执行历史</div>
-      <div v-if="pagination.itemCount > 0" class="history-pagination">
-        <NPagination
-          v-model:page="pagination.page"
-          :item-count="pagination.itemCount"
-          :page-size="pagination.pageSize"
-          :page-sizes="pagination.pageSizes"
-          show-size-picker
-          :prefix="pagination.prefix"
-          @update:page="onPageChange"
-          @update:page-size="onPageSizeChange"
-        />
-      </div>
-    </NSpin>
+    <div v-if="batchRows.length || loading" class="history-table-wrap">
+      <SkeletonDataTable
+        :loading="loading"
+        :columns="batchColumns"
+        :data="batchRows"
+        :row-key="(row) => row._key"
+        :scroll-x="1600"
+        :single-line="true"
+        size="small"
+      />
+    </div>
+    <div v-else class="history-empty">暂无任务执行历史</div>
+    <div v-if="pagination.itemCount > 0" class="history-pagination">
+      <NPagination
+        v-model:page="pagination.page"
+        :item-count="pagination.itemCount"
+        :page-size="pagination.pageSize"
+        :page-sizes="pagination.pageSizes"
+        show-size-picker
+        :prefix="pagination.prefix"
+        @update:page="onPageChange"
+        @update:page-size="onPageSizeChange"
+      />
+    </div>
   </NModal>
 
   <NDrawer v-model:show="scriptDrawerVisible" placement="left" width="60%" :trap-focus="false">
     <NDrawerContent title="脚本执行列表" closable :native-scrollbar="false">
-      <NSpin :show="scriptLoading">
-        <div v-if="scriptRows.length" class="script-table-wrap">
-          <NDataTable
-            :columns="scriptColumns"
-            :data="scriptRows"
-            :row-key="(row) => row.case_id ?? row.case_name"
-            :scroll-x="1400"
-            :single-line="true"
-            size="small"
-          />
-        </div>
-        <div v-else class="history-empty">该批次暂无脚本报告</div>
-        <div v-if="scriptPagination.itemCount > 0" class="history-pagination">
-          <NPagination
-            v-model:page="scriptPagination.page"
-            :item-count="scriptPagination.itemCount"
-            :page-size="scriptPagination.pageSize"
-            :page-sizes="scriptPagination.pageSizes"
-            show-size-picker
-            :prefix="scriptPagination.prefix"
-            @update:page="onScriptPageChange"
-            @update:page-size="onScriptPageSizeChange"
-          />
-        </div>
-      </NSpin>
+      <div v-if="scriptRows.length || scriptLoading" class="script-table-wrap">
+        <SkeletonDataTable
+          :loading="scriptLoading"
+          :columns="scriptColumns"
+          :data="scriptRows"
+          :row-key="(row) => row.case_id ?? row.case_name"
+          :scroll-x="1400"
+          :single-line="true"
+          size="small"
+        />
+      </div>
+      <div v-else class="history-empty">该批次暂无脚本报告</div>
+      <div v-if="scriptPagination.itemCount > 0" class="history-pagination">
+        <NPagination
+          v-model:page="scriptPagination.page"
+          :item-count="scriptPagination.itemCount"
+          :page-size="scriptPagination.pageSize"
+          :page-sizes="scriptPagination.pageSizes"
+          show-size-picker
+          :prefix="scriptPagination.prefix"
+          @update:page="onScriptPageChange"
+          @update:page-size="onScriptPageSizeChange"
+        />
+      </div>
     </NDrawerContent>
   </NDrawer>
 
@@ -789,28 +786,27 @@ const modalStyle = {
               </div>
             </template>
             <NCard size="small" :bordered="false" class="script-run-card">
-              <NSpin :show="round.loading">
-                <NDataTable
-                  :columns="buildRoundColumns(round)"
-                  :data="round.rows"
-                  :row-key="(r) => r.report_code ?? r.report_id"
-                  :scroll-x="1400"
-                  :single-line="true"
-                  size="small"
+              <SkeletonDataTable
+                :loading="round.loading"
+                :columns="buildRoundColumns(round)"
+                :data="round.rows"
+                :row-key="(r) => r.report_code ?? r.report_id"
+                :scroll-x="1400"
+                :single-line="true"
+                size="small"
+              />
+              <div v-if="round.row_count > 0" class="history-pagination round-pagination">
+                <NPagination
+                  :page="round.page"
+                  :item-count="round.row_count"
+                  :page-size="round.pageSize"
+                  :page-sizes="ROUND_PAGE_SIZES"
+                  show-size-picker
+                  :prefix="() => `共 ${round.row_count} 条`"
+                  @update:page="(page) => onRoundPageChange(round, page)"
+                  @update:page-size="(size) => onRoundPageSizeChange(round, size)"
                 />
-                <div v-if="round.row_count > 0" class="history-pagination round-pagination">
-                  <NPagination
-                    :page="round.page"
-                    :item-count="round.row_count"
-                    :page-size="round.pageSize"
-                    :page-sizes="ROUND_PAGE_SIZES"
-                    show-size-picker
-                    :prefix="() => `共 ${round.row_count} 条`"
-                    @update:page="(page) => onRoundPageChange(round, page)"
-                    @update:page-size="(size) => onRoundPageSizeChange(round, size)"
-                  />
-                </div>
-              </NSpin>
+              </div>
             </NCard>
           </NCollapseItem>
         </NCollapse>

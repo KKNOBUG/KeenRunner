@@ -8,15 +8,14 @@
 import { computed, h, reactive, ref, watch } from 'vue'
 import {
   NButton,
-  NDataTable,
   NDrawer,
   NDrawerContent,
   NPagination,
-  NSpin,
   NTag,
   NTooltip,
 } from 'naive-ui'
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
+import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
 import { formatDateTime, renderIcon } from '@/utils'
 import { numericColumn } from '@/components/table/numericColumn'
 import api from '@/api'
@@ -466,32 +465,31 @@ const datasetColumns = [
         </div>
       </template>
 
-      <NSpin :show="loading">
-        <div v-if="reportRows.length || loading" class="case-history-table-wrap">
-          <NDataTable
-            :columns="batchColumns"
-            :data="reportRows"
-            :row-key="(r) => r.report_code || r.report_id"
-            :scroll-x="1800"
-            :single-line="true"
-            size="small"
-            striped
-          />
-        </div>
-        <div v-else class="case-history-empty">暂无历史记录</div>
-        <div v-if="pagination.itemCount > 0" class="case-history-pagination">
-          <NPagination
-            v-model:page="pagination.page"
-            v-model:page-size="pagination.pageSize"
-            :item-count="pagination.itemCount"
-            :page-sizes="pagination.pageSizes"
-            show-size-picker
-            :prefix="pagination.prefix"
-            @update:page="onPageChange"
-            @update:page-size="onPageSizeChange"
-          />
-        </div>
-      </NSpin>
+      <div v-if="reportRows.length || loading" class="case-history-table-wrap">
+        <SkeletonDataTable
+          :loading="loading"
+          :columns="batchColumns"
+          :data="reportRows"
+          :row-key="(r) => r.report_code || r.report_id"
+          :scroll-x="1800"
+          :single-line="true"
+          size="small"
+          striped
+        />
+      </div>
+      <div v-else class="case-history-empty">暂无历史记录</div>
+      <div v-if="pagination.itemCount > 0" class="case-history-pagination">
+        <NPagination
+          v-model:page="pagination.page"
+          v-model:page-size="pagination.pageSize"
+          :item-count="pagination.itemCount"
+          :page-sizes="pagination.pageSizes"
+          show-size-picker
+          :prefix="pagination.prefix"
+          @update:page="onPageChange"
+          @update:page-size="onPageSizeChange"
+        />
+      </div>
     </NDrawerContent>
   </NDrawer>
 
@@ -504,31 +502,30 @@ const datasetColumns = [
     :trap-focus="false"
   >
     <NDrawerContent title="执行报告" closable :native-scrollbar="false">
-      <NSpin :show="batchLoading">
-        <NDataTable
-          v-if="batchReports.length"
-          :columns="datasetColumns"
-          :data="batchReports"
-          :row-key="(r) => r.report_code || r.report_id"
-          :scroll-x="1800"
-          :single-line="true"
-          size="small"
-          striped
+      <SkeletonDataTable
+        v-if="batchReports.length || batchLoading"
+        :loading="batchLoading"
+        :columns="datasetColumns"
+        :data="batchReports"
+        :row-key="(r) => r.report_code || r.report_id"
+        :scroll-x="1800"
+        :single-line="true"
+        size="small"
+        striped
+      />
+      <div v-else class="case-history-empty">该次执行暂无报告</div>
+      <div v-if="batchPagination.itemCount > 0" class="case-history-pagination">
+        <NPagination
+          v-model:page="batchPagination.page"
+          v-model:page-size="batchPagination.pageSize"
+          :item-count="batchPagination.itemCount"
+          :page-sizes="batchPagination.pageSizes"
+          show-size-picker
+          :prefix="batchPagination.prefix"
+          @update:page="onBatchPageChange"
+          @update:page-size="onBatchPageSizeChange"
         />
-        <div v-else class="case-history-empty">该次执行暂无报告</div>
-        <div v-if="batchPagination.itemCount > 0" class="case-history-pagination">
-          <NPagination
-            v-model:page="batchPagination.page"
-            v-model:page-size="batchPagination.pageSize"
-            :item-count="batchPagination.itemCount"
-            :page-sizes="batchPagination.pageSizes"
-            show-size-picker
-            :prefix="batchPagination.prefix"
-            @update:page="onBatchPageChange"
-            @update:page-size="onBatchPageSizeChange"
-          />
-        </div>
-      </NSpin>
+      </div>
     </NDrawerContent>
   </NDrawer>
 
