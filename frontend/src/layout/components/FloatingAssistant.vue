@@ -823,18 +823,28 @@ html.dark .assistant-dock {
 }
 
 /* ---------- 表情 ---------- */
+/* 眨眼与蹦跳同周期（7.6s），并落在“落地”的瞬间：17% / 42% / 66% / 89%。
+   落地时眨眼比随机眨更贴合动作节奏，看起来像跳一下顺便眨个眼。 */
 .robot-eyes {
   transform-box: fill-box;
   transform-origin: 50% 50%;
-  animation: robot-blink 5.4s steps(1, end) infinite;
+  animation: robot-blink 7.6s steps(1, end) infinite;
 }
 
 @keyframes robot-blink {
-  0%, 86% { transform: scaleY(1); }
-  88% { transform: scaleY(0.08); }
-  90%, 92% { transform: scaleY(1); }
-  94% { transform: scaleY(0.08); }
-  96%, 100% { transform: scaleY(1); }
+  0%, 16% { transform: scaleY(1); }
+  17% { transform: scaleY(0.08); }
+  18% { transform: scaleY(1); }
+  /* 第二跳落地连眨两下，制造一点随机感 */
+  41% { transform: scaleY(1); }
+  42% { transform: scaleY(0.08); }
+  43% { transform: scaleY(1); }
+  44.5% { transform: scaleY(0.08); }
+  45.5%, 65% { transform: scaleY(1); }
+  66% { transform: scaleY(0.08); }
+  67%, 88% { transform: scaleY(1); }
+  89% { transform: scaleY(0.08); }
+  90%, 100% { transform: scaleY(1); }
 }
 
 .face {
@@ -851,18 +861,10 @@ html.dark .assistant-dock {
   opacity: 1;
 }
 
-/* 开心态眼睛再眨得勤一些，形成“雀跃”的情绪 */
-.pose-happy .robot-eyes {
-  animation-duration: 1.6s;
-}
-
 .assistant-ball:hover .robot-eyes {
   animation: none;
 }
 
-.assistant-dock.is-idle .robot {
-  animation-duration: 11s;
-}
 
 /* ---------- 展开卡片 ---------- */
 .assistant-card {
