@@ -8,36 +8,43 @@
       @pointerenter="handlePointerEnter"
       @pointerleave="handlePointerLeave"
   >
-    <transition name="assistant-card">
-      <div v-if="menuOpen" class="assistant-card" role="menu" @pointerdown.stop>
-        <div class="assistant-card__head">
-          <span class="assistant-card__avatar" aria-hidden="true">
-            <TheIcon icon="mdi:robot-happy-outline" :size="14" />
-          </span>
-          <div class="assistant-card__title">
-            <span class="assistant-card__name">智能助手</span>
-            <span class="assistant-card__hint">快捷操作与偏好入口</span>
+    <div
+        v-if="menuOpen"
+        ref="slotRef"
+        class="assistant-card-slot"
+        :style="cardSlotStyle"
+    >
+      <transition name="assistant-card">
+        <div class="assistant-card" role="menu" @pointerdown.stop>
+          <div class="assistant-card__head">
+            <span class="assistant-card__avatar" aria-hidden="true">
+              <TheIcon icon="mdi:robot-happy-outline" :size="14" />
+            </span>
+            <div class="assistant-card__title">
+              <span class="assistant-card__name">智能助手</span>
+              <span class="assistant-card__hint">快捷操作与偏好入口</span>
+            </div>
+          </div>
+          <div class="assistant-card__list">
+            <button
+                v-for="(action, index) in actions"
+                :key="action.key"
+                type="button"
+                class="assistant-action"
+                role="menuitem"
+                :style="{ '--enter-delay': `${index * 28}ms` }"
+                @click="runAction(action)"
+            >
+              <span class="assistant-action__icon" :class="`tone-${action.tone}`">
+                <TheIcon :icon="action.icon" :size="14" />
+              </span>
+              <span class="assistant-action__label">{{ action.label }}</span>
+              <kbd v-if="action.kbd" class="assistant-action__kbd">{{ action.kbd }}</kbd>
+            </button>
           </div>
         </div>
-        <div class="assistant-card__list">
-          <button
-              v-for="(action, index) in actions"
-              :key="action.key"
-              type="button"
-              class="assistant-action"
-              role="menuitem"
-              :style="{ '--enter-delay': `${index * 28}ms` }"
-              @click="runAction(action)"
-          >
-            <span class="assistant-action__icon" :class="`tone-${action.tone}`">
-              <TheIcon :icon="action.icon" :size="14" />
-            </span>
-            <span class="assistant-action__label">{{ action.label }}</span>
-            <kbd v-if="action.kbd" class="assistant-action__kbd">{{ action.kbd }}</kbd>
-          </button>
-        </div>
-      </div>
-    </transition>
+      </transition>
+    </div>
 
     <button
         ref="ballRef"
@@ -252,7 +259,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import { useAppStore } from '@/store'
 import {
@@ -276,6 +283,7 @@ const appStore = useAppStore()
 
 const dockRef = ref(null)
 const ballRef = ref(null)
+const slotRef = ref(null)
 const menuOpen = ref(false)
 const dragging = ref(false)
 const pressed = ref(false)
@@ -284,6 +292,10 @@ const isIdle = ref(false)
 
 /** 拖拽过程中的临时坐标（px），松手后回落到「左右贴边 + 纵向百分比」的偏好 */
 const dragPos = ref(null)
+/** 卡片槽位相对 dock 顶部的偏移（px）：展开时测量卡片高度后计算，保证不被视口裁切 */
+const cardOffset = ref(0)
+
+const CARD_MARGIN = 12
 
 let longPressTimer = null
 let idleTimer = null
@@ -304,17 +316,25 @@ const dockStyle = computed(() => {
   if (dragPos.value) {
     return { left: `${dragPos.value.x}px`, top: `${dragPos.value.y}px`, right: 'auto', transform: 'translate(-50%, -50%)' }
   }
-  // 用 clamp 给上下留出卡片高度：极端位置展开时不会被视口裁掉
+  // 垂直位置按「可用轨道」线性映射：球心在 [边距+半径, 视口-边距-半径] 之间移动，
+  // 0% 贴顶、100% 贴底，两端都完整可见；展开卡片由 cardOffset 单独避让
+  const half = size.value / 2
+  const top = EDGE_GAP + half
+  const track = `100vh - ${size.value + EDGE_GAP * 2}px`
   return {
-    top: `clamp(130px, ${offsetPercent.value}%, calc(100vh - 130px))`,
+    top: `calc(${top}px + (${track}) * ${(offsetPercent.value / 100).toFixed(3)})`,
     transform: 'translateY(-50%)',
   }
 })
 
+const cardSlotStyle = computed(() => ({
+  top: `${cardOffset.value}px`,
+}))
+
 const ballStyle = computed(() => ({
   '--assistant-size': `${size.value}px`,
-  // 空闲时保留可辨识度：不低于基础透明度的 68%，且不低于 0.55
-  '--assistant-opacity': String(isIdle.value ? Math.max(0.55, baseOpacity.value * 0.68) : baseOpacity.value),
+  // 空闲渐隐到 50% 透明度（低于基础值时以基础值为准，避免“越调越亮”）
+  '--assistant-opacity': String(isIdle.value ? Math.min(baseOpacity.value, 0.5) : baseOpacity.value),
 }))
 
 /** 表情姿态：拖拽时惊讶、菜单展开或悬停时开心，其余为终端眨眼 */
@@ -365,6 +385,26 @@ function dispatchSearch() {
 function toggleMenu() {
   menuOpen.value = !menuOpen.value
   resetIdle()
+}
+
+/** 展开后按卡片实际高度把它挪进视口：球贴到最底时卡片自动上移，而不是被截断 */
+async function updateCardOffset() {
+  if (!menuOpen.value) {
+    cardOffset.value = 0
+    return
+  }
+  await nextTick()
+  const ball = ballRef.value?.getBoundingClientRect()
+  const card = slotRef.value?.firstElementChild?.getBoundingClientRect()
+  if (!ball || !card) return
+  // 卡片默认与球心对齐，靠近视口上下边界时向内收，避免被截断
+  const centerY = ball.top + ball.height / 2
+  const desiredCenter = Math.min(
+    Math.max(centerY, CARD_MARGIN + card.height / 2),
+    window.innerHeight - CARD_MARGIN - card.height / 2,
+  )
+  // 槽位是 dock 的绝对定位子元素，其中心 = dock 顶部 + 偏移，故偏移 = 目标中心 - dock 顶部
+  cardOffset.value = Math.round(desiredCenter - ball.top)
 }
 
 function runAction(action) {
@@ -526,6 +566,13 @@ watch(
   () => resetIdle(),
 )
 
+// 视口变化时重算卡片位置：球已经贴底/贴顶时最容易碰到边界
+function handleWindowResize() {
+  if (menuOpen.value) updateCardOffset()
+}
+
+watch(menuOpen, () => updateCardOffset())
+
 watch(
   () => appStore.floatingAssistant,
   (enabled) => {
@@ -537,6 +584,7 @@ onMounted(() => {
   resetIdle()
   document.addEventListener('pointerdown', handleWindowPointerDown, true)
   window.addEventListener('pointermove', handleWindowPointerMove, { passive: true })
+  window.addEventListener('resize', handleWindowResize)
   window.addEventListener('keydown', handleKeydown)
 })
 
@@ -545,6 +593,7 @@ onBeforeUnmount(() => {
   if (idleTimer) clearTimeout(idleTimer)
   document.removeEventListener('pointerdown', handleWindowPointerDown, true)
   window.removeEventListener('pointermove', handleWindowPointerMove)
+  window.removeEventListener('resize', handleWindowResize)
   window.removeEventListener('keydown', handleKeydown)
 })
 </script>
@@ -867,6 +916,19 @@ html.dark .assistant-dock {
 
 
 /* ---------- 展开卡片 ---------- */
+/* 槽位负责定位（含视口避让），卡片只负责入场动画，二者互不干扰 */
+.assistant-card-slot {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.assistant-dock.is-left .assistant-card-slot {
+  right: auto;
+  left: calc(100% + 10px);
+}
+
 .assistant-card {
   width: 184px;
   padding: 8px;

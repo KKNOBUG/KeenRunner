@@ -47,10 +47,10 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
     "footerTextColor": "",
     "footerGradient": False,
     # 智能悬浮球
-    "assistantSize": 72,
-    "assistantOpacity": 100,
-    "assistantSide": "right",
-    "assistantOffset": 62,
+    "assistantSize": 80,
+    "assistantOpacity": 90,
+    "assistantSide": "left",
+    "assistantOffset": 95,
     "assistantIdleFade": True,
     # 通用
     "watermarkEnabled": False,
@@ -84,9 +84,9 @@ ASSISTANT_SIDE_VALUES: frozenset = frozenset({"left", "right"})
 
 # 悬浮球数值偏好：键 -> (下限, 上限)，与前端 ASSISTANT_*_RANGE 同口径
 ASSISTANT_NUMERIC_RANGES: Dict[str, tuple] = {
-    "assistantSize": (48, 120),
-    "assistantOpacity": (60, 100),
-    "assistantOffset": (8, 92),
+    "assistantSize": (45, 120),
+    "assistantOpacity": (50, 100),
+    "assistantOffset": (0, 100),
 }
 BREADCRUMB_SEPARATOR_VALUES: frozenset = frozenset({"/", ">", "·", "→"})
 

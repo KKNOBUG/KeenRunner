@@ -547,13 +547,17 @@
             <PrefSection title="智能悬浮球">
               <div class="pref-row">
                 <div class="pref-row__main">
-                  <span class="pref-row__title">显示悬浮球</span>
+                  <span class="pref-row__title">启用</span>
+                  <span class="pref-row__desc">{{ appStore.floatingAssistant ? '常驻在页面边缘' : '已隐藏，不占用任何空间' }}</span>
                 </div>
                 <n-switch
                     :value="appStore.floatingAssistant"
                     size="small"
                     @update:value="(value) => appStore.setPreferences({ floatingAssistant: value })"
-                />
+                >
+                  <template #checked>常驻</template>
+                  <template #unchecked>隐藏</template>
+                </n-switch>
               </div>
               <div class="pref-row">
                 <div class="pref-row__main">
@@ -564,7 +568,7 @@
                       :value="appStore.assistantSize"
                       :min="ASSISTANT_SIZE_RANGE.min"
                       :max="ASSISTANT_SIZE_RANGE.max"
-                      :step="2"
+                      :step="1"
                       :disabled="!appStore.floatingAssistant"
                       @update:value="(value) => appStore.setPreferences({ assistantSize: value })"
                   />
@@ -580,7 +584,7 @@
                       :value="appStore.assistantOpacity"
                       :min="ASSISTANT_OPACITY_RANGE.min"
                       :max="ASSISTANT_OPACITY_RANGE.max"
-                      :step="2"
+                      :step="1"
                       :disabled="!appStore.floatingAssistant"
                       @update:value="(value) => appStore.setPreferences({ assistantOpacity: value })"
                   />
@@ -611,7 +615,7 @@
                       :value="appStore.assistantOffset"
                       :min="ASSISTANT_OFFSET_RANGE.min"
                       :max="ASSISTANT_OFFSET_RANGE.max"
-                      :step="1"
+                      :step="5"
                       :disabled="!appStore.floatingAssistant"
                       @update:value="(value) => appStore.setPreferences({ assistantOffset: value })"
                   />

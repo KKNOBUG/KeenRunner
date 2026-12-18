@@ -49,9 +49,9 @@ function sanitizePreferenceValue(key, value) {
     const number = Number(value)
     if (!Number.isFinite(number)) return null
     if (key === 'watermarkFontSize') return Math.min(30, Math.max(10, Math.round(number)))
-    if (key === 'assistantSize') return Math.min(120, Math.max(48, Math.round(number)))
-    if (key === 'assistantOpacity') return Math.min(100, Math.max(60, Math.round(number)))
-    if (key === 'assistantOffset') return Math.min(92, Math.max(8, Math.round(number)))
+    if (key === 'assistantSize') return Math.min(120, Math.max(45, Math.round(number)))
+    if (key === 'assistantOpacity') return Math.min(100, Math.max(50, Math.round(number)))
+    if (key === 'assistantOffset') return Math.min(100, Math.max(0, Math.round(number)))
     return number
   }
   if (PREFERENCE_ENUM_OPTIONS[key]) {
