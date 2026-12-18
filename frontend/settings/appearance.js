@@ -49,7 +49,23 @@ export const LAYOUT_PRESETS = [
   { key: 'horizontal', label: '水平模式', desc: '顶部导航，内容区更宽' },
 ]
 
-/** 默认偏好：与改造前的界面保持一致，避免升级后布局突变 */
+const HEX_PATTERN = /^#?([0-9a-fA-F]{6})$/
+
+/** 标签栏风格：card 胶囊卡片（默认）/ line 下划线极简 */
+export const TAGS_STYLE_OPTIONS = [
+  { key: 'card', label: '卡片', desc: '胶囊页签，选中填色' },
+  { key: 'line', label: '线条', desc: '仅下划线标识当前页，更克制' },
+]
+
+/** 面包屑分隔符候选：全部为等宽短字符，窄栏也不会换行 */
+export const BREADCRUMB_SEPARATORS = ['/', '>', '·', '→']
+
+/**
+ * 默认偏好：与改造前的界面保持一致，避免升级后布局突变。
+ *
+ * 颜色类偏好统一用 '' 表示“跟随主题”，避免把品牌色写死进偏好；
+ * 渐变只需一个主色 + 布尔开关，渐变终点由主色按 CSS color-mix 派生。
+ */
 export const DEFAULT_PREFERENCES = Object.freeze({
   themeMode: 'auto',
   primaryColor: '#F4511E',
@@ -59,13 +75,55 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   showSidebar: true,
   showTags: true,
   showFooter: false,
+  // ---------- 无障碍 ----------
+  grayscale: false,
+  // ---------- 顶栏 ----------
+  fixedHeader: false,
+  headerBgColor: '',
+  headerTextColor: '',
+  headerGradient: false,
+  // ---------- 侧边栏 ----------
+  sidebarCollapsed: false,
+  sidebarLogo: true,
+  sidebarBgColor: '',
+  sidebarTextColor: '',
+  sidebarActiveBgColor: '',
+  sidebarGradient: false,
+  sidebarAccordion: true,
+  // ---------- 面包屑 ----------
+  breadcrumbIcon: true,
+  breadcrumbSeparator: '/',
+  // ---------- 标签栏 ----------
+  tagsIcon: false,
+  tagsDraggable: false,
+  tagsStyle: 'card',
+  // ---------- 底栏 ----------
+  footerBgColor: '',
+  footerTextColor: '',
+  footerGradient: false,
+  // ---------- 通用 ----------
   watermarkEnabled: false,
   watermarkText: '',
   floatingAssistant: false,
   reduceMotion: false,
 })
 
-const HEX_PATTERN = /^#?([0-9a-fA-F]{6})$/
+/** 颜色类偏好键：统一按 #RRGGBB 校验，空串表示跟随主题 */
+export const COLOR_PREFERENCE_KEYS = Object.freeze([
+  'headerBgColor',
+  'headerTextColor',
+  'sidebarBgColor',
+  'sidebarTextColor',
+  'sidebarActiveBgColor',
+  'footerBgColor',
+  'footerTextColor',
+])
+
+/** 是否合法颜色（空串代表跟随主题，视为合法） */
+export function isPreferenceColor(value) {
+  if (value === '') return true
+  return HEX_PATTERN.test(String(value || '').trim())
+}
 
 /** 归一化为 #RRGGBB（非法色值回落到品牌橙红，避免主题变量为空导致组件失色） */
 export function normalizeHex(color, fallback = DEFAULT_PREFERENCES.primaryColor) {

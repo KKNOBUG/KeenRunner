@@ -21,6 +21,33 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
     "showSidebar": True,
     "showTags": True,
     "showFooter": False,
+    # 无障碍：全局灰度
+    "grayscale": False,
+    # 顶栏
+    "fixedHeader": False,
+    "headerBgColor": "",
+    "headerTextColor": "",
+    "headerGradient": False,
+    # 侧边栏
+    "sidebarCollapsed": False,
+    "sidebarLogo": True,
+    "sidebarBgColor": "",
+    "sidebarTextColor": "",
+    "sidebarActiveBgColor": "",
+    "sidebarGradient": False,
+    "sidebarAccordion": True,
+    # 面包屑
+    "breadcrumbIcon": True,
+    "breadcrumbSeparator": "/",
+    # 标签栏
+    "tagsIcon": False,
+    "tagsDraggable": False,
+    "tagsStyle": "card",
+    # 底栏
+    "footerBgColor": "",
+    "footerTextColor": "",
+    "footerGradient": False,
+    # 通用
     "watermarkEnabled": False,
     "watermarkText": "",
     "floatingAssistant": False,
@@ -29,12 +56,24 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
 
 BOOLEAN_PREFERENCE_KEYS: frozenset = frozenset({
     "showHeader", "showBreadcrumb", "showSidebar", "showTags", "showFooter",
-    "watermarkEnabled", "floatingAssistant", "reduceMotion",
+    "grayscale", "fixedHeader", "headerGradient", "sidebarCollapsed", "sidebarLogo",
+    "sidebarGradient", "sidebarAccordion", "breadcrumbIcon", "tagsIcon", "tagsDraggable",
+    "footerGradient", "watermarkEnabled", "floatingAssistant", "reduceMotion",
+})
+
+# 颜色类偏好键：空串表示跟随主题，其余按 #RRGGBB 校验
+COLOR_PREFERENCE_KEYS: frozenset = frozenset({
+    "primaryColor",
+    "headerBgColor", "headerTextColor",
+    "sidebarBgColor", "sidebarTextColor", "sidebarActiveBgColor",
+    "footerBgColor", "footerTextColor",
 })
 
 # 枚举型偏好的合法取值（与前端 THEME_MODE_OPTIONS / LAYOUT_PRESETS 同口径）
 THEME_MODE_VALUES: frozenset = frozenset({"light", "dark", "auto"})
 LAYOUT_MODE_VALUES: frozenset = frozenset({"vertical", "double", "horizontal"})
+TAGS_STYLE_VALUES: frozenset = frozenset({"card", "line"})
+BREADCRUMB_SEPARATOR_VALUES: frozenset = frozenset({"/", ">", "·", "→"})
 
 
 class UserPreferenceBase(BaseModel):
@@ -88,10 +127,20 @@ class UserPreferenceSave(UserPreferenceBase):
             elif key == "layoutMode":
                 if item not in LAYOUT_MODE_VALUES:
                     raise ValueError(f"参数[layoutMode]取值范围: {'/'.join(sorted(LAYOUT_MODE_VALUES))}")
-            elif key == "primaryColor":
+            elif key == "tagsStyle":
+                if item not in TAGS_STYLE_VALUES:
+                    raise ValueError(f"参数[tagsStyle]取值范围: {'/'.join(sorted(TAGS_STYLE_VALUES))}")
+            elif key == "breadcrumbSeparator":
+                if item not in BREADCRUMB_SEPARATOR_VALUES:
+                    raise ValueError(f"参数[breadcrumbSeparator]取值范围: {'/'.join(sorted(BREADCRUMB_SEPARATOR_VALUES))}")
+            elif key in COLOR_PREFERENCE_KEYS:
+                # 空串表示跟随主题：允许清空自定义色，其余必须是 #RRGGBB
                 text = str(item or "").strip().upper()
+                if text == "":
+                    value[key] = ""
+                    continue
                 if len(text) != 7 or not text.startswith("#"):
-                    raise ValueError("参数[primaryColor]必须为 #RRGGBB 格式")
+                    raise ValueError(f"参数[{key}]必须为空或 #RRGGBB 格式")
                 int(text[1:], 16)
                 value[key] = text
             elif key == "watermarkText":
