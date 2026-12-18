@@ -268,9 +268,8 @@
                 size="small"
                 :loading="saving"
                 :disabled="saving"
-                @click="handleSave"
-            >保存</n-button>
-            <n-button size="small" @click="appStore.closePreferences()">完成</n-button>
+                @click="handleComplete"
+            >完成</n-button>
           </div>
         </footer>
       </div>
@@ -296,11 +295,11 @@ defineOptions({ name: 'PreferencesDrawer' })
 const appStore = useAppStore()
 const saving = ref(false)
 
-/** 底部提示：区分「已自动保存」与「未就绪只存本机」，避免重复点击保存 */
+/** 底部提示：明确“关闭抽屉即保存”，并区分同步失败/未登录两种情况 */
 const footerHint = computed(() => {
-    if (appStore.preferenceSyncState === 'offline') return '账号同步失败，已保存在本机'
-    if (appStore.preferenceSyncState === 'syncing') return '正在保存…'
-    return '改动会自动保存到账号'
+    if (appStore.preferenceSyncState === 'offline') return '上次保存失败，下次关闭时会重试'
+    if (!appStore.hasUnsavedPreferenceChanges) return '改动将在关闭后保存到账号'
+    return '关闭后自动保存到账号'
 })
 const appTitle = import.meta.env.VITE_TITLE || 'Keen Runner'
 const { width: windowWidth } = useWindowSize()
@@ -390,20 +389,31 @@ function isPresetActive(preset) {
   return String(appStore.primaryColor || '').toLowerCase() === preset.color.toLowerCase()
 }
 
-function handleShowUpdate(show) {
-  if (show) appStore.openPreferences()
-  else appStore.closePreferences()
-}
-
-async function handleSave() {
+/** 抽屉关闭（完成 / × / 遮罩 / Esc）统一入口：先保存一次变更，再关闭 */
+async function closeWithSave() {
   if (saving.value) return
   saving.value = true
   try {
-    const ok = await appStore.savePreferencesNow()
-    if (ok) window.$message?.success('偏好已保存到账号')
+    const saved = await appStore.savePreferencesOnClose()
+    if (saved) window.$message?.success('偏好设置已保存')
+    else if (appStore.preferenceSyncState === 'offline') window.$message?.warning('账号同步失败，已保存在本机')
   } finally {
     saving.value = false
+    appStore.closePreferences()
   }
+}
+
+function handleShowUpdate(show) {
+  if (show) {
+    appStore.openPreferences()
+    return
+  }
+  // Naive 抽屉已先行隐藏，这里只负责落库；closePreferences 幂等
+  appStore.savePreferencesOnClose()
+}
+
+async function handleComplete() {
+  await closeWithSave()
 }
 
 function handleReset() {

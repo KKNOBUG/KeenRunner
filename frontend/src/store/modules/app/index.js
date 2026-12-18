@@ -23,10 +23,9 @@ const PREFERENCE_KEYS = Object.keys(DEFAULT_PREFERENCES)
 
 /** 跟随系统时只需一个 watcher；多实例/热更新重复 init 不重复注册 */
 let systemThemeWatcher = null
-/** 偏好上行防抖计时器：连续拖拽/连点开关只发最后一次 */
-let preferenceSyncTimer = null
-/** 偏好上行防抖间隔（ms）：连续拖拽/连点同控件的多次变更合并为一次保存 */
-const PREFERENCE_SYNC_DEBOUNCE_MS = 800
+/** 账号侧已保存偏好快照（JSON 串）：抽屉关闭时与当前值比对，只在确有变化时保存一次 */
+let preferenceSavedBaseline = ''
+
 /** 账号偏好拉取竞态标记：登录页与路由初始化都会触发，同一时刻只允许一次请求 */
 let preferencePullPromise = null
 
@@ -39,10 +38,7 @@ let preferenceSessionActive = false
 /** 会话清理（退出/换账号）时重置同步态，避免把上一个账号的设置写到下一个账号 */
 export function resetAppPreferenceSyncSession() {
   preferenceSessionActive = false
-  if (preferenceSyncTimer) {
-    clearTimeout(preferenceSyncTimer)
-    preferenceSyncTimer = null
-  }
+  preferenceSavedBaseline = ''
   preferencePullPromise = null
 }
 
@@ -64,6 +60,15 @@ export const useAppStore = defineStore('app', {
       preferenceRemoteUpdatedTime: null,
       ...DEFAULT_PREFERENCES,
     }
+  },
+  getters: {
+    /** 是否存在尚未保存到账号的偏好改动（抽屉关闭/页面卸载前提示用） */
+    hasUnsavedPreferenceChanges: (state) => {
+      if (!preferenceSessionActive) return false
+      const snapshot = {}
+      for (const key of PREFERENCE_KEYS) snapshot[key] = state[key]
+      return JSON.stringify(snapshot) !== preferenceSavedBaseline
+    },
   },
   actions: {
     async reloadPage() {
@@ -149,8 +154,7 @@ export const useAppStore = defineStore('app', {
       this.persistPreferences()
       if (touchedTheme) this.applyThemeMode()
       if (touchedMotion) this.applyReduceMotion()
-      // 账号偏好尚未拉取成功时只写本机，避免把上一个账号或旧值写到当前账号
-      if (preferenceSessionActive) this.schedulePreferenceSync()
+      // 变更只写本机：账号侧在抽屉关闭（完成/×/遮罩）时统一保存一次，避免逐项请求
     },
     setThemeMode(mode) {
       if (!['light', 'dark', 'auto'].includes(mode)) return
@@ -179,7 +183,6 @@ export const useAppStore = defineStore('app', {
       document.documentElement.classList.toggle('reduce-motion', !!this.reduceMotion)
     },
     resetPreferences() {
-      this.cancelPendingPreferenceSync()
       for (const key of PREFERENCE_KEYS) this[key] = DEFAULT_PREFERENCES[key]
       this.persistPreferences()
       this.applyThemeMode()
@@ -214,6 +217,7 @@ export const useAppStore = defineStore('app', {
             this.preferenceRemoteUpdatedTime = null
             this.preferenceSyncState = 'synced'
             preferenceSessionActive = true
+            preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
             return
           }
           this.preferenceSyncState = 'syncing'
@@ -221,6 +225,7 @@ export const useAppStore = defineStore('app', {
           this.preferenceRemoteUpdatedTime = payload.updated_time || null
           this.preferenceSyncState = 'synced'
           preferenceSessionActive = true
+          preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
         } catch (e) {
           // 拦截器已提示；同步失败不影响本机偏好可用性，且不开启上行避免写回陈旧数据
           this.preferenceSyncState = 'offline'
@@ -266,38 +271,26 @@ export const useAppStore = defineStore('app', {
         })
         this.preferenceRemoteUpdatedTime = res?.data?.updated_time || null
         this.preferenceSyncState = 'synced'
+        preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
       } catch (e) {
         this.preferenceSyncState = 'offline'
         console.error('[偏好同步] 上行账号偏好失败', e)
       }
     },
     /**
-     * 变更后防抖上行：用户连续点选多个配置项时，只在最后一次操作后的空闲窗口保存一次。
+     * 偏好抽屉关闭（完成 / × / 遮罩 / Esc）时统一保存。
+     *
+     * 只有当前值与账号侧已保存值不同才发一次请求：点「完成」后不再重复保存，
+     * 未改任何项时也不会产生空保存。
+     *
+     * @returns {Promise<boolean>} 是否已保存到账号（未登录/无变更/失败时返回 false）
      */
-    schedulePreferenceSync() {
-      if (preferenceSyncTimer) clearTimeout(preferenceSyncTimer)
-      preferenceSyncTimer = setTimeout(() => {
-        preferenceSyncTimer = null
-        this.pushPreferenceToServer()
-      }, PREFERENCE_SYNC_DEBOUNCE_MS)
-    },
-    /** 手动保存：立即把当前偏好写入账号（抽屉「保存」按钮），不再等待防抖窗口 */
-    async savePreferencesNow() {
-      this.cancelPendingPreferenceSync()
+    async savePreferencesOnClose() {
       this.persistPreferences()
-      if (!preferenceSessionActive) {
-        window.$message?.warning?.('当前未登录或账号偏好尚未就绪，已暂时保存在本机')
-        return false
-      }
+      if (!preferenceSessionActive) return false
+      if (JSON.stringify(this.preferenceSnapshot()) === preferenceSavedBaseline) return false
       await this.pushPreferenceToServer()
       return this.preferenceSyncState === 'synced'
-    },
-    /** 丢弃尚未发出的待保存变更（恢复默认后由服务端结果接管，避免旧快照被再写回） */
-    cancelPendingPreferenceSync() {
-      if (preferenceSyncTimer) {
-        clearTimeout(preferenceSyncTimer)
-        preferenceSyncTimer = null
-      }
     },
     /** 账号侧重置：删除服务端记录，并以服务端返回的默认值覆盖本地 */
     async resetPreferenceOnServer() {
@@ -307,6 +300,7 @@ export const useAppStore = defineStore('app', {
         this.applyRemotePreference(payload.preference_value || DEFAULT_PREFERENCES)
         this.preferenceRemoteUpdatedTime = null
         this.preferenceSyncState = 'synced'
+        preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
       } catch (e) {
         this.preferenceSyncState = 'offline'
         console.error('[偏好同步] 重置账号偏好失败', e)

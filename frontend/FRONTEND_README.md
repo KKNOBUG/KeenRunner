@@ -620,7 +620,7 @@ login / 启动 → permissionStore.generateRoutes()
 - 语义色与 HTTP 方法色：状态色统一用 `--autotest-tone-*`（success/warning/danger/info/unknown），方法色用 `utils/common/httpMethodColors.js` 的 `HTTP_METHOD_COLORS`；页面内不要再写 `#18A058`/`#2080F0` 等固定值。
 - 布局尺寸变量：`.app-shell` 暴露 `--app-header-height`、`--app-tags-height`、`--app-footer-height`、`--app-sidebar-width`、`--app-sidebar-collapsed-width`，由 `settings/theme.json` 的 `header.height`/`tags.height` 与布局模式计算注入；页面级微调可在子树覆盖这些变量，不必改布局组件。
 - 偏好持久化：`appStore` 以 `krun-ui-preferences` 写入 `localStorage`，`themeMode` 支持 `light/dark/auto`；切换布局/显示区域/水印/悬浮助手/减少动效均实时生效，`resetPreferences()` 一键恢复默认。
-- 账号同步（默认行为，无需开关）：登录成功且动态路由就绪后，`addDynamicRoutes` 调用 `loadPreferenceFromServer()` 以账号偏好为准——账号**无记录即恢复默认并覆盖本机**（表被删后不会被本机旧值回填）；本地变更走 800ms 防抖合并为一次 `/user/preference/save`，抽屉底部「保存」按钮可立即落库（`savePreferencesNow()`），「完成」只关闭抽屉。未登录时只写本机 `localStorage`；退出/换账号由 `resetAppPreferenceSyncSession()` 关闭上行闸门，避免串号；拉取失败时保持本机可用但不上行，状态胶囊显示「待重试」。
+- 账号同步（默认行为，无需开关）：登录成功且动态路由就绪后，`addDynamicRoutes` 调用 `loadPreferenceFromServer()` 以账号偏好为准——账号**无记录即恢复默认并覆盖本机**（表被删后不会被本机旧值回填）。抽屉内的改动只写本机并即时预览，**关闭抽屉（完成 / × / 遮罩 / Esc）时统一调用 `savePreferencesOnClose()`**：与账号侧已保存快照比对，确有变化才发一次 `/user/preference/save`，未修改则不请求。未登录时只写本机 `localStorage`；退出/换账号由 `resetAppPreferenceSyncSession()` 关闭上行闸门，避免串号；拉取失败时保持本机可用但不上行，状态胶囊显示「待重试」。
 - 布局：`layout/index.vue` 按 `layoutMode` 渲染三种壳（vertical 侧栏+顶栏 / double 图标主栏+二级面板 / horizontal 顶部导航），区域显隐由 `showHeader/showBreadcrumb/showSidebar/showTags/showFooter` 控制；菜单树统一由 `layout/components/sidebar/useMenuOptions.js` 构建，新增布局请复用，不要复制路径拼接逻辑。双列模式的二级面板在 `collapsed` 时折叠为纯图标栏。
 - 通用能力：水印 `layout/components/Watermark.vue`（canvas 平铺，随深浅色/文案重绘）、悬浮助手 `layout/components/FloatingAssistant.vue`（偏好、主题、侧栏、刷新）、`html.reduce-motion` 全局收敛过渡与入场动画（保留加载旋转）。
 
