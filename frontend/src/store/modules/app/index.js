@@ -21,6 +21,7 @@ const PREFERENCE_ENUM_OPTIONS = {
   layoutMode: LAYOUT_PRESETS,
   tagsStyle: TAGS_STYLE_OPTIONS,
   breadcrumbSeparator: BREADCRUMB_SEPARATORS.map((item) => ({ key: item })),
+  assistantSide: [{ key: 'left' }, { key: 'right' }],
 }
 
 /** 颜色类偏好的键：空串=跟随主题，其余归一化为 #RRGGBB */
@@ -48,6 +49,9 @@ function sanitizePreferenceValue(key, value) {
     const number = Number(value)
     if (!Number.isFinite(number)) return null
     if (key === 'watermarkFontSize') return Math.min(30, Math.max(10, Math.round(number)))
+    if (key === 'assistantSize') return Math.min(96, Math.max(44, Math.round(number)))
+    if (key === 'assistantOpacity') return Math.min(100, Math.max(40, Math.round(number)))
+    if (key === 'assistantOffset') return Math.min(92, Math.max(8, Math.round(number)))
     return number
   }
   if (PREFERENCE_ENUM_OPTIONS[key]) {

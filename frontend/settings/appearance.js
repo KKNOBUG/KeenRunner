@@ -101,6 +101,12 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   footerBgColor: '',
   footerTextColor: '',
   footerGradient: false,
+  // ---------- 智能悬浮球 ----------
+  assistantSize: 56,
+  assistantOpacity: 92,
+  assistantSide: 'right',
+  assistantOffset: 62,
+  assistantIdleFade: true,
   // ---------- 通用 ----------
   watermarkEnabled: false,
   watermarkText: '',
@@ -119,6 +125,16 @@ export const COLOR_PREFERENCE_KEYS = Object.freeze([
   'footerBgColor',
   'footerTextColor',
 ])
+
+/** 悬浮球停靠方向与数值边界：与后端 schema 同口径 */
+export const ASSISTANT_SIDE_OPTIONS = [
+  { key: 'left', label: '靠左' },
+  { key: 'right', label: '靠右' },
+]
+
+export const ASSISTANT_SIZE_RANGE = Object.freeze({ min: 44, max: 96 })
+export const ASSISTANT_OPACITY_RANGE = Object.freeze({ min: 40, max: 100 })
+export const ASSISTANT_OFFSET_RANGE = Object.freeze({ min: 8, max: 92 })
 
 /** 是否合法颜色（空串代表跟随主题，视为合法） */
 export function isPreferenceColor(value) {

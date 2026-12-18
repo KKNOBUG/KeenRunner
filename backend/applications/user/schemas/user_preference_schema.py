@@ -46,6 +46,12 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
     "footerBgColor": "",
     "footerTextColor": "",
     "footerGradient": False,
+    # 智能悬浮球
+    "assistantSize": 56,
+    "assistantOpacity": 92,
+    "assistantSide": "right",
+    "assistantOffset": 62,
+    "assistantIdleFade": True,
     # 通用
     "watermarkEnabled": False,
     "watermarkText": "",
@@ -59,6 +65,7 @@ BOOLEAN_PREFERENCE_KEYS: frozenset = frozenset({
     "grayscale", "headerGradient", "sidebarCollapsed", "sidebarLogo",
     "sidebarGradient", "sidebarAccordion", "breadcrumbIcon", "tagsIcon", "tagsDraggable",
     "footerGradient", "watermarkEnabled", "floatingAssistant", "reduceMotion",
+    "assistantIdleFade",
 })
 
 # 颜色类偏好键：空串表示跟随主题，其余按 #RRGGBB 校验
@@ -73,6 +80,14 @@ COLOR_PREFERENCE_KEYS: frozenset = frozenset({
 THEME_MODE_VALUES: frozenset = frozenset({"light", "dark", "auto"})
 LAYOUT_MODE_VALUES: frozenset = frozenset({"vertical", "double", "horizontal"})
 TAGS_STYLE_VALUES: frozenset = frozenset({"card", "line"})
+ASSISTANT_SIDE_VALUES: frozenset = frozenset({"left", "right"})
+
+# 悬浮球数值偏好：键 -> (下限, 上限)，与前端 ASSISTANT_*_RANGE 同口径
+ASSISTANT_NUMERIC_RANGES: Dict[str, tuple] = {
+    "assistantSize": (44, 96),
+    "assistantOpacity": (40, 100),
+    "assistantOffset": (8, 92),
+}
 BREADCRUMB_SEPARATOR_VALUES: frozenset = frozenset({"/", ">", "·", "→"})
 
 
@@ -148,6 +163,15 @@ class UserPreferenceSave(UserPreferenceBase):
                     raise ValueError("参数[watermarkText]必须为字符串")
                 if len(item) > 40:
                     raise ValueError("参数[watermarkText]长度不能超过40")
+            elif key == "assistantSide":
+                if item not in ASSISTANT_SIDE_VALUES:
+                    raise ValueError(f"参数[assistantSide]取值范围: {'/'.join(sorted(ASSISTANT_SIDE_VALUES))}")
+            elif key in ASSISTANT_NUMERIC_RANGES:
+                if isinstance(item, bool) or not isinstance(item, int):
+                    raise ValueError(f"参数[{key}]必须为整数")
+                low, high = ASSISTANT_NUMERIC_RANGES[key]
+                if not low <= item <= high:
+                    raise ValueError(f"参数[{key}]取值范围: {low}~{high}")
             elif key == "watermarkFontSize":
                 # 布尔在 Python 里是 int 的子类，需显式排除
                 if isinstance(item, bool) or not isinstance(item, int):

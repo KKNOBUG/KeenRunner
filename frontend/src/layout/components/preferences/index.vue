@@ -544,15 +544,89 @@
               </div>
             </PrefSection>
 
-            <PrefSection title="悬浮助手">
+            <PrefSection title="智能悬浮球">
               <div class="pref-row">
                 <div class="pref-row__main">
-                  <span class="pref-row__title">显示悬浮助手</span>
+                  <span class="pref-row__title">显示悬浮球</span>
                 </div>
                 <n-switch
                     :value="appStore.floatingAssistant"
                     size="small"
                     @update:value="(value) => appStore.setPreferences({ floatingAssistant: value })"
+                />
+              </div>
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">大小</span>
+                </div>
+                <div class="pref-inline-slider">
+                  <n-slider
+                      :value="appStore.assistantSize"
+                      :min="ASSISTANT_SIZE_RANGE.min"
+                      :max="ASSISTANT_SIZE_RANGE.max"
+                      :step="2"
+                      :disabled="!appStore.floatingAssistant"
+                      @update:value="(value) => appStore.setPreferences({ assistantSize: value })"
+                  />
+                  <span class="pref-inline-slider__value">{{ appStore.assistantSize }}px</span>
+                </div>
+              </div>
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">透明度</span>
+                </div>
+                <div class="pref-inline-slider">
+                  <n-slider
+                      :value="appStore.assistantOpacity"
+                      :min="ASSISTANT_OPACITY_RANGE.min"
+                      :max="ASSISTANT_OPACITY_RANGE.max"
+                      :step="2"
+                      :disabled="!appStore.floatingAssistant"
+                      @update:value="(value) => appStore.setPreferences({ assistantOpacity: value })"
+                  />
+                  <span class="pref-inline-slider__value">{{ appStore.assistantOpacity }}%</span>
+                </div>
+              </div>
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">停靠位置</span>
+                </div>
+                <n-radio-group
+                    :value="appStore.assistantSide"
+                    size="small"
+                    :disabled="!appStore.floatingAssistant"
+                    @update:value="(value) => appStore.setPreferences({ assistantSide: value })"
+                >
+                  <n-radio-button v-for="item in ASSISTANT_SIDE_OPTIONS" :key="item.key" :value="item.key">
+                    {{ item.label }}
+                  </n-radio-button>
+                </n-radio-group>
+              </div>
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">垂直位置</span>
+                </div>
+                <div class="pref-inline-slider">
+                  <n-slider
+                      :value="appStore.assistantOffset"
+                      :min="ASSISTANT_OFFSET_RANGE.min"
+                      :max="ASSISTANT_OFFSET_RANGE.max"
+                      :step="1"
+                      :disabled="!appStore.floatingAssistant"
+                      @update:value="(value) => appStore.setPreferences({ assistantOffset: value })"
+                  />
+                  <span class="pref-inline-slider__value">{{ appStore.assistantOffset }}%</span>
+                </div>
+              </div>
+              <div class="pref-row">
+                <div class="pref-row__main">
+                  <span class="pref-row__title">空闲渐隐</span>
+                </div>
+                <n-switch
+                    :value="appStore.assistantIdleFade"
+                    size="small"
+                    :disabled="!appStore.floatingAssistant"
+                    @update:value="(value) => appStore.setPreferences({ assistantIdleFade: value })"
                 />
               </div>
             </PrefSection>
@@ -617,6 +691,10 @@ import { router } from '~/src/router'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import { useAppStore } from '@/store'
 import {
+  ASSISTANT_OFFSET_RANGE,
+  ASSISTANT_OPACITY_RANGE,
+  ASSISTANT_SIDE_OPTIONS,
+  ASSISTANT_SIZE_RANGE,
   BRAND_PRESETS,
   BREADCRUMB_SEPARATORS,
   LAYOUT_PRESETS,
