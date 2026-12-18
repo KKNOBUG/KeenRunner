@@ -20,6 +20,7 @@ import {
 } from 'naive-ui'
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
 import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
+import { numericColumn } from '@/components/table/numericColumn'
 import { renderIcon } from '@/utils'
 import api from '@/api'
 
