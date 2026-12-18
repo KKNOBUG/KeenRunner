@@ -22,11 +22,15 @@ export const THEME_MODE_OPTIONS = [
  * 冷色（浅蓝/克莱因蓝/深蓝）适合长时间阅读，紫/橙用于强调，灰色适合沉稳的政企场景。
  */
 export const BRAND_PRESETS = [
+  { key: 'blue', label: '蓝色', color: '#2080F0' },
   { key: 'azure', label: '浅蓝', color: '#2080F0' },
   { key: 'klein', label: '克莱因蓝', color: '#002FA7' },
   { key: 'deep-blue', label: '深蓝', color: '#1E40AF' },
   { key: 'violet', label: '流霞紫', color: '#7C5CFF' },
+  { key: 'tomato', label: '西红柿', color: '#FF6347' },
+  { key: 'coral', label: '珊瑚', color: '#FF7F50' },
   { key: 'orange', label: '橙红', color: '#F4511E' },
+  { key: 'pink', label: '粉色', color: '#FF69B4' },
   { key: 'slate', label: '中性灰', color: '#6B7280' },
 ]
 

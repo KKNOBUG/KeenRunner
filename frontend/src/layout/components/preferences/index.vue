@@ -65,7 +65,7 @@
             <PrefSection title="主题色" desc="同步到按钮、选中态、链接与图表强调色；深色下自动提亮，保持可读。">
               <div class="swatch-grid" role="radiogroup" aria-label="主题色">
                 <button
-                    v-for="preset in BRAND_PRESETS"
+                    v-for="preset in visibleBrandPresets"
                     :key="preset.key"
                     type="button"
                     class="swatch"
@@ -82,6 +82,15 @@
                   <span class="swatch__label">{{ preset.label }}</span>
                 </button>
               </div>
+              <button
+                  v-if="hiddenBrandPresetCount > 0"
+                  type="button"
+                  class="swatch-more"
+                  @click="showAllBrandPresets = !showAllBrandPresets"
+              >
+                {{ showAllBrandPresets ? '收起' : `展开全部 ${BRAND_PRESETS.length} 色` }}
+                <TheIcon :icon="showAllBrandPresets ? 'mdi:chevron-up' : 'mdi:chevron-down'" :size="12" />
+              </button>
             </PrefSection>
 
             <PrefSection title="界面效果">
@@ -278,6 +287,12 @@ const TABS = [
 ]
 
 const activeTab = ref('appearance')
+/** 色板多于两行时默认收起，避免偏好面板过长 */
+const showAllBrandPresets = ref(false)
+const visibleBrandPresets = computed(() =>
+    showAllBrandPresets.value ? BRAND_PRESETS : BRAND_PRESETS.slice(0, 12),
+)
+const hiddenBrandPresetCount = computed(() => Math.max(0, BRAND_PRESETS.length - 12))
 
 const isHorizontal = computed(() => appStore.layoutMode === 'horizontal')
 
@@ -588,6 +603,23 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
+}
+
+.swatch-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--n-text-color-3);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.swatch-more:hover {
+  color: var(--primary-color);
 }
 
 .swatch {
