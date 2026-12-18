@@ -18,7 +18,7 @@
       <header
           v-if="appStore.showHeader"
           class="app-header flex items-center px-15"
-          :class="{ 'is-fixed': appStore.fixedHeader, 'has-custom-bg': hasHeaderBg }"
+          :class="{ 'has-custom-bg': hasHeaderBg }"
       >
         <AppHeader
             :show-collapse="!isHorizontalLayout"
@@ -191,12 +191,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
   position: relative;
   z-index: 2;
   transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-/* 固定顶栏：内容滚动时顶栏常驻，标签栏跟随其后一起吸顶 */
-.app-header.is-fixed {
-  position: sticky;
-  top: 0;
 }
 
 /* 自定义顶栏底色时，文字与图标统一跟随「默认字体颜色」：
