@@ -49,8 +49,8 @@ function sanitizePreferenceValue(key, value) {
     const number = Number(value)
     if (!Number.isFinite(number)) return null
     if (key === 'watermarkFontSize') return Math.min(30, Math.max(10, Math.round(number)))
-    if (key === 'assistantSize') return Math.min(96, Math.max(44, Math.round(number)))
-    if (key === 'assistantOpacity') return Math.min(100, Math.max(40, Math.round(number)))
+    if (key === 'assistantSize') return Math.min(120, Math.max(48, Math.round(number)))
+    if (key === 'assistantOpacity') return Math.min(100, Math.max(60, Math.round(number)))
     if (key === 'assistantOffset') return Math.min(92, Math.max(8, Math.round(number)))
     return number
   }
