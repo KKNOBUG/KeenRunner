@@ -61,6 +61,14 @@ let preferenceSavedBaseline = ''
 
 /** 账号偏好拉取竞态标记：登录页与路由初始化都会触发，同一时刻只允许一次请求 */
 let preferencePullPromise = null
+/**
+ * 「本机已与账号同步过」的归属账号键。
+ *
+ * 用途：区分「账号侧为空」的两种含义——
+ * - 该账号曾同步过，现在记录没了 => 被删除，应恢复默认；
+ * - 该账号从未同步成功（首次使用、后端未就绪）=> 账号侧为空不代表默认，保留本机设置。
+ */
+const PREFERENCE_SYNC_OWNER_KEY = 'krun-ui-preference-synced-owner'
 
 /**
  * 本账号会话是否有效：拉取账号偏好成功（不论账号侧有无记录）后才置真。
@@ -91,6 +99,8 @@ export const useAppStore = defineStore('app', {
       preferenceSyncState: 'idle',
       /** 账号侧的偏好更新时间（用于本地/服务端择新覆盖） */
       preferenceRemoteUpdatedTime: null,
+      /** 当前登录账号（拉取时由路由层写入，用于判断「账号侧为空」的归属） */
+      preferenceOwner: '',
       ...DEFAULT_PREFERENCES,
     }
   },
@@ -263,12 +273,21 @@ export const useAppStore = defineStore('app', {
           const payload = res?.data || {}
           const value = payload.preference_value
           if (payload.is_default || !value) {
-            // 账号侧没有记录 = 偏好为默认：本机残留的旧偏好必须清掉，否则删库后永远回不到默认
-            this.applyRemotePreference(DEFAULT_PREFERENCES)
-            this.preferenceRemoteUpdatedTime = null
-            this.preferenceSyncState = 'synced'
+            const owner = String(lStorage.get(PREFERENCE_SYNC_OWNER_KEY) || '').toUpperCase()
+            const currentUser = String(this.preferenceOwner || '').toUpperCase()
+            if (owner && currentUser && owner === currentUser) {
+              // 该账号此前同步过、记录已不存在 => 视为被删除：恢复默认并清除本机残留
+              this.applyRemotePreference(DEFAULT_PREFERENCES)
+              this.preferenceRemoteUpdatedTime = null
+              this.preferenceSyncState = 'synced'
+              preferenceSessionActive = true
+              preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
+              return
+            }
+            // 从未同步成功（首次使用 / 后端未就绪）：保留本机设置并尝试上行，避免每次刷新把本地设置冲掉
             preferenceSessionActive = true
-            preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
+            this.preferenceSyncState = 'idle'
+            await this.pushPreferenceToServer()
             return
           }
           this.preferenceSyncState = 'syncing'
@@ -286,6 +305,10 @@ export const useAppStore = defineStore('app', {
         }
       })()
       return preferencePullPromise
+    },
+    /** 由路由层在拿到用户信息后写入当前账号，供偏好归属判断使用 */
+    setPreferenceOwner(username) {
+      this.preferenceOwner = String(username || '')
     },
     /** 退出登录时重置同步会话态：下次登录重新拉取，且未开启同步时不往后端写 */
     resetPreferenceSyncSession() {
@@ -308,6 +331,8 @@ export const useAppStore = defineStore('app', {
       if (touchedTheme) this.applyThemeMode()
       this.applyReduceMotion()
       this.applyGrayscale()
+      // 折叠态是布局状态而非纯展示值，需同步给侧边栏
+      this.setCollapsed(!!this.sidebarCollapsed)
     },
     /** 立即上行当前偏好（调用方负责判定是否需要同步） */
     async pushPreferenceToServer() {
@@ -322,6 +347,7 @@ export const useAppStore = defineStore('app', {
         this.preferenceRemoteUpdatedTime = res?.data?.updated_time || null
         this.preferenceSyncState = 'synced'
         preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
+        if (this.preferenceOwner) lStorage.set(PREFERENCE_SYNC_OWNER_KEY, String(this.preferenceOwner).toUpperCase())
       } catch (e) {
         this.preferenceSyncState = 'offline'
         console.error('[偏好同步] 上行账号偏好失败', e)

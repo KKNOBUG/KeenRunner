@@ -51,6 +51,7 @@ export async function addDynamicRoutes() {
         });
         router.hasRoute(EMPTY_ROUTE.name) && router.removeRoute(EMPTY_ROUTE.name)
         router.addRoute(NOT_FOUND_ROUTE);
+        appStore.setPreferenceOwner(userStore.username)
         appStore.loadPreferenceFromServer()
     } catch (error) {
         console.error('error', error)
