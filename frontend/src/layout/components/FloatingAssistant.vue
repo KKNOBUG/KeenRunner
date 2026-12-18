@@ -232,7 +232,11 @@
               <!-- 终端表情：>_ -->
               <g class="face face-terminal" fill="none" stroke="#3BF0CE" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M44.5 42 L54 49.5 L44.5 57" />
-                <path d="M62 57.5 L78 57.5" />
+                <!-- 右眼两种字形：向右跳时由 "_" 换成 "<"，落地后换回 -->
+                <g class="eye-right">
+                  <path class="glyph-dash" d="M62 57.5 L78 57.5" />
+                  <path class="glyph-lt" d="M76 46 L66 52 L76 58" />
+                </g>
               </g>
               <!-- 开心表情：弯月眼 -->
               <g class="face face-happy" fill="none" stroke="#3BF0CE" stroke-width="4.4" stroke-linecap="round">
@@ -918,6 +922,33 @@ html.dark .assistant-dock {
   transition: opacity 0.18s ease;
 }
 
+/* 右眼朝跳向变化：与蹦跳同为 7.6s 周期，在两次向右腾空时显示 "<"，其余时间回到 "_" */
+.glyph-lt {
+  opacity: 0;
+  animation: eye-glyph-lt 7.6s linear infinite;
+}
+
+.glyph-dash {
+  opacity: 1;
+  animation: eye-glyph-dash 7.6s linear infinite;
+}
+
+@keyframes eye-glyph-lt {
+  0%, 28% { opacity: 0; }
+  29%, 42% { opacity: 1; }
+  43%, 76% { opacity: 0; }
+  77%, 89% { opacity: 1; }
+  90%, 100% { opacity: 0; }
+}
+
+@keyframes eye-glyph-dash {
+  0%, 28% { opacity: 1; }
+  29%, 42% { opacity: 0; }
+  43%, 76% { opacity: 1; }
+  77%, 89% { opacity: 0; }
+  90%, 100% { opacity: 1; }
+}
+
 .pose-idle .face-terminal {
   opacity: 1;
 }
@@ -1107,7 +1138,9 @@ html.reduce-motion .robot-arm--right,
 html.reduce-motion .robot-leg--left,
 html.reduce-motion .robot-leg--right,
 html.reduce-motion .robot-shadow,
-html.reduce-motion .robot-eyes {
+html.reduce-motion .robot-eyes,
+html.reduce-motion .glyph-lt,
+html.reduce-motion .glyph-dash {
   animation: none !important;
 }
 
