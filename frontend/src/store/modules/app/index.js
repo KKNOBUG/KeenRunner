@@ -68,6 +68,8 @@ let preferenceSavedBaseline = ''
 
 /** 账号偏好拉取竞态标记：登录页与路由初始化都会触发，同一时刻只允许一次请求 */
 let preferencePullPromise = null
+/** 偏好保存进行中的 Promise：抽屉「完成」与 v-model 关闭事件可能同时触发，合并为一次请求 */
+let preferenceSavePromise = null
 /**
  * 「本机已与账号同步过」的归属账号键。
  *
@@ -345,20 +347,27 @@ export const useAppStore = defineStore('app', {
     async pushPreferenceToServer() {
       // 本账号偏好尚未成功拉取前不上行：防止把上一个账号或本机旧值写到账号上
       if (!preferenceSessionActive) return
+      // 已有保存在进行中：复用同一个请求，避免「完成」与关闭事件各发一次
+      if (preferenceSavePromise) return preferenceSavePromise
       this.preferenceSyncState = 'syncing'
-      try {
-        const res = await api.saveUserPreference({
-          preference_key: 'appearance',
-          preference_value: this.preferenceSnapshot(),
-        })
-        this.preferenceRemoteUpdatedTime = res?.data?.updated_time || null
-        this.preferenceSyncState = 'synced'
-        preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
-        if (this.preferenceOwner) lStorage.set(PREFERENCE_SYNC_OWNER_KEY, String(this.preferenceOwner).toUpperCase())
-      } catch (e) {
-        this.preferenceSyncState = 'offline'
-        console.error('[偏好同步] 上行账号偏好失败', e)
-      }
+      preferenceSavePromise = (async () => {
+        try {
+          const res = await api.saveUserPreference({
+            preference_key: 'appearance',
+            preference_value: this.preferenceSnapshot(),
+          })
+          this.preferenceRemoteUpdatedTime = res?.data?.updated_time || null
+          this.preferenceSyncState = 'synced'
+          preferenceSavedBaseline = JSON.stringify(this.preferenceSnapshot())
+          if (this.preferenceOwner) lStorage.set(PREFERENCE_SYNC_OWNER_KEY, String(this.preferenceOwner).toUpperCase())
+        } catch (e) {
+          this.preferenceSyncState = 'offline'
+          console.error('[偏好同步] 上行账号偏好失败', e)
+        } finally {
+          preferenceSavePromise = null
+        }
+      })()
+      return preferenceSavePromise
     },
     /**
      * 偏好抽屉关闭（完成 / × / 遮罩 / Esc）时统一保存。
