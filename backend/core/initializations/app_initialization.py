@@ -258,6 +258,7 @@ def register_routers(app: FastAPI) -> None:
     from backend.applications.base.views.security_view import security_public
     from backend.applications.department.views.department_view import dept
     from backend.applications.user.views.user_view import user_public, user_self, user_secure
+    from backend.applications.user.views.user_preference_view import user_preference_self
     from backend.applications.user.views.accept_user_view import accept_user_secure
     from backend.applications.toolbox.views import toolbox
     from backend.applications.autotest.views import autotest, autotest_public
@@ -273,6 +274,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(router=security_public, prefix="/base/security", tags=[ResourceTag.SECURITY.desc])
     app.include_router(router=user_public, prefix="/user", tags=["系统管理:用户"])
     app.include_router(router=user_self, prefix="/user", tags=["系统管理:用户"], dependencies=[DependAuth, DependLoginUser])
+    app.include_router(router=user_preference_self, prefix="/user", tags=["系统管理:用户"], dependencies=[DependAuth, DependLoginUser])
     app.include_router(router=user_secure, prefix="/user", tags=["系统管理:用户"], dependencies=[DependPermission])
     app.include_router(router=accept_user_secure, prefix="/user", tags=["系统管理:用户"], dependencies=[DependPermission, DependSuperUser])
     app.include_router(router=dept, prefix="/dept", tags=[ResourceTag.DEPT.desc], dependencies=[DependPermission])
