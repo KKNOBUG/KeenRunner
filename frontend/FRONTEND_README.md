@@ -616,6 +616,9 @@ login / 启动 → permissionStore.generateRoutes()
 
 - 入口：页头用户头像左侧齿轮（`layout/components/header/components/PreferencesButton.vue`），抽屉组件为 `layout/components/preferences/index.vue`，`appStore.preferencesVisible` 控制显隐；顶栏隐藏时由布局层保留兜底齿轮，避免入口丢失。
 - 品牌色与主题：色板、主题模式与主题覆盖计算集中在 `settings/appearance.js`（`BRAND_PRESETS`、`buildPrimaryPalette`、`buildThemeOverrides`）；`AppProvider` 只负责把 Naive `common` 令牌同步到 `--primary-color(-hover/-pressed/-suppl)` 等 CSS 变量，UnoCSS `color-primary` 与自定义 SCSS 自动跟随，不要在新页面写死品牌色。深色下按 HSL 提亮并校验 4.5:1 对比度，极深基色（如克莱因蓝）会自动提亮。
+- 扩展色板：在 `BRAND_PRESETS` 追加 `{ key, label, color }` 即可（`key` 全局唯一，列表顺序即展示顺序）；色板超过 12 色时偏好面板默认收起并给出“展开全部”入口。
+- 语义色与 HTTP 方法色：状态色统一用 `--autotest-tone-*`（success/warning/danger/info/unknown），方法色用 `utils/common/httpMethodColors.js` 的 `HTTP_METHOD_COLORS`；页面内不要再写 `#18A058`/`#2080F0` 等固定值。
+- 布局尺寸变量：`.app-shell` 暴露 `--app-header-height`、`--app-tags-height`、`--app-footer-height`、`--app-sidebar-width`、`--app-sidebar-collapsed-width`，由 `settings/theme.json` 的 `header.height`/`tags.height` 与布局模式计算注入；页面级微调可在子树覆盖这些变量，不必改布局组件。
 - 偏好持久化：`appStore` 以 `krun-ui-preferences` 写入 `localStorage`，`themeMode` 支持 `light/dark/auto`；切换布局/显示区域/水印/悬浮助手/减少动效均实时生效，`resetPreferences()` 一键恢复默认。
 - 布局：`layout/index.vue` 按 `layoutMode` 渲染三种壳（vertical 侧栏+顶栏 / double 图标主栏+二级面板 / horizontal 顶部导航），区域显隐由 `showHeader/showBreadcrumb/showSidebar/showTags/showFooter` 控制；菜单树统一由 `layout/components/sidebar/useMenuOptions.js` 构建，新增布局请复用，不要复制路径拼接逻辑。双列模式的二级面板在 `collapsed` 时折叠为纯图标栏。
 - 通用能力：水印 `layout/components/Watermark.vue`（canvas 平铺，随深浅色/文案重绘）、悬浮助手 `layout/components/FloatingAssistant.vue`（偏好、主题、侧栏、刷新）、`html.reduce-motion` 全局收敛过渡与入场动画（保留加载旋转）。
