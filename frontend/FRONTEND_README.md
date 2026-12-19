@@ -1329,11 +1329,19 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 | 间距 | `--kc-space-*` | 1=4 / 2=8 / 3=12 / 4=16 / 5=24 / 6=32（4px 栅格）；等距时取更小档位（B 端密度优先）；1–2px 发丝线与 220/360 等布局尺寸不并入 |
 | 表面/文字 | `--kc-surface`、`--kc-surface-subtle`、`--kc-border`、`--kc-text-1/2/3` | `html.dark` 成对覆盖，自定义元素（非 Naive 组件）只准用这组 |
 | 投影 | `--kc-shadow-pop` | **只用于浮层**（抽屉、浮标、下拉），卡片不用 |
-| 过渡时长 | `--kc-dur-fast` 0.15s / `--kc-dur-base` 0.2s / `--kc-dur-slow` 0.3s | 微交互 / 展开切换 / 抽屉显隐；不再写 0.14/0.16/0.24 等碎片值 |
+| 过渡时长 | `--kc-dur-hover` 0.08s / `--kc-dur-fast` 0.15s / `--kc-dur-base` 0.2s / `--kc-dur-slow` 0.3s | 悬浮高亮 / 微交互 / 展开切换 / 抽屉显隐；不再写 0.14/0.16/0.24 等碎片值 |
 | 层级 | `--kc-z-base` 1 / `--kc-z-sticky` 10 / `--kc-z-dropdown` 100 / `--kc-z-overlay` 9999 | 覆盖 Naive 弹层的第三方网格浮层用 overlay（+1/+2 递增），不写 10000/10001 魔法数 |
 
 原语：`.kc-card`（描边 + 表面 + 12px 圆角，无投影）、`.kc-card--subtle`（浅/深底内嵌卡片）、`.kc-card--hover`（悬浮描边向主色靠拢 + 1px 上抬）、`.kc-section`（弹窗内分区卡：16px squircle + 语义色描边 + `NAlert` header，`--kc-accent` 换色）。 弹窗外壳由全局 `.n-card.n-modal`（26px squircle）统一，普通 `n-card` 统一 12px（`.n-card` 规则），新组件不要再自己写 `border-radius` 或用 `rounded-*` 覆盖卡片圆角。
 工具类：`.kc-title-card`、`.kc-title-section`、`.kc-text-body`、`.kc-text-secondary`、`.kc-ellipsis`、`.kc-clamp-2`。
+
+**悬浮反馈性能红线（2026-12-19 排查）**
+
+浏览器里「划过菜单/表格一卡一卡」的根因不是样式写法，而是**每次鼠标移动都在强制重排**。已修的三处，后续不得回退：
+
+1. **`pointermove` 里禁止读布局**：`getBoundingClientRect()` / `offsetWidth` / `getComputedStyle()` 会同步触发重排。全站监听 `pointermove` 时必须用缓存值（参考 `FloatingAssistant` 的 `cachedBallRect`，在挂载 / 尺寸 / 侧别 / 拖拽结束时刷新）。
+2. **悬浮只过渡绘制属性**：菜单项、表格行只允许 `background-color` / `color`，不允许把 `padding-left`、`border-color` 放进 `transition`（Naive 默认带 `padding-left`，每次悬浮都重排）。时长用 `--kc-dur-hover`（0.08s），超过 100ms 时快速划过高亮跟不上光标。
+3. **常驻动画要可暂停**：悬浮球的跳跃、摆臂等无限关键帧作用在 SVG 上会持续引发整页重排，非交互状态必须 `animation-play-state: paused`。
 
 **卡片定级结论（2026-12-19 审计）**：剩余 10 处无 `title`/`header` 的 `n-card`（工具箱生成页、性能报告详情、场景编辑器、个人中心、任务历史脚本卡等）**保持 `n-card` 不改 `.kc-card`**——它们依赖 `n-card` 自带的内边距与边框；圆角已由全局 `.n-card` 规则统一为 12px，视觉上不存在分叉。新增纯容器优先 `.kc-card`，需要内边距时用 `--kc-space-*` 自写。
 
