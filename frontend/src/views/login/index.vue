@@ -57,6 +57,7 @@ import { computed } from 'vue'
 import {lStorage, setToken} from '@/utils'
 import {clearPublicKeyCache, encryptPassword} from '@/utils/crypto'
 import bgImg from '@/assets/images/login_bg.webp'
+import bgImgDark from '@/assets/images/login_bg_dark.webp'
 import api from '@/api'
 import {addDynamicRoutes} from '@/router'
 import {useI18n} from 'vue-i18n'
@@ -74,17 +75,12 @@ const loginInfo = ref({
 })
 
 /**
- * 登录页背景：浅色直接铺原图；深色在图上叠一层深色渐变，
- * 既保留六边形纹理，又避免整页发白刺眼（原图是浅色插画，不叠加无法适配深色）。
+ * 登录页背景：浅色/深色各用一套同构插画（login_bg.webp / login_bg_dark.webp），
+ * 深色图为浅色图的暗色版本，保留相同构图与六边形纹理，不叠加遮罩。
  */
-const loginBackgroundStyle = computed(() => {
-  const image = `url(${bgImg})`
-  if (!appStore.isDark) return { backgroundImage: image }
-  return {
-    backgroundImage: `linear-gradient(180deg, rgba(18, 18, 18, 0.84), rgba(18, 18, 18, 0.94)), ${image}`,
-    backgroundColor: '#121212',
-  }
-})
+const loginBackgroundStyle = computed(() => ({
+  backgroundImage: `url(${appStore.isDark ? bgImgDark : bgImg})`,
+}))
 
 initLoginInfo()
 
