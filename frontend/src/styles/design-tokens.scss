@@ -174,6 +174,11 @@ html.dark {
   corner-shape: squircle;
   overflow: hidden;
   border-color: color-mix(in srgb, var(--kc-accent, var(--primary-color)) 22%, var(--n-border-color));
+  /*
+   * 全站卡片「只描边不投影」，.kc-section 是唯一例外：
+   * 它悬浮在弹窗内容面上、与弹窗同底色，仅靠描边不足以区分层级，故保留一层极淡投影（18% 边框色）。
+   * 新增卡片请勿照抄这一行。
+   */
   box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
 }
 

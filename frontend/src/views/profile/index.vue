@@ -217,7 +217,8 @@ onMounted(() => {
   border-radius: var(--kc-radius-lg);
   corner-shape: squircle;
   overflow: hidden;
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
+  /* 页面卡片只靠描边分层，不投影 */
+  box-shadow: none;
 }
 
 .profile-body {

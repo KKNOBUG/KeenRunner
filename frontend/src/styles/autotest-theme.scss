@@ -22,7 +22,7 @@
   --step-editor-title-size: 13px;
   --step-editor-meta-size: 12px;
   --step-editor-accent: color-mix(in srgb, var(--primary-color, #F4511E) 92%, transparent);
-  --step-editor-card-radius: var(--kc-radius-md);
+  --step-editor-card-radius: var(--kc-radius-md); /* 卡片圆角：走令牌档位 */
   --step-editor-card-margin: var(--kc-space-2) 0;
   --step-editor-gap: var(--kc-space-2);
 }
