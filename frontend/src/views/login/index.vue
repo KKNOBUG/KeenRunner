@@ -10,10 +10,10 @@
       </div>
 
       <div w-320 flex-col px-20 py-35>
-        <h5 class="login-title" f-c-c text-24 font-normal>
-          <icon-custom-logo-new mr-10 text-50 color-primary/>
-          {{ $t('app_name') }}
-        </h5>
+        <div class="login-brand">
+          <icon-custom-logo-new class="login-brand__logo"/>
+          <span class="login-brand__name">{{ $t('app_name') }}</span>
+        </div>
         <div mt-30>
           <n-input
               v-model:value="loginInfo.username"
@@ -151,6 +151,16 @@ async function handleLogin() {
 }
 
 /*
+ * 深色卡片：card-shadow 是浅色投影（黑），在深底上几乎看不见，卡片会显得"贴"在背景上。
+ * 改用 1px 内描边界定边界 + 柔和大范围外投影做悬浮感；都是 box-shadow，不占布局、不影响任何元素位置。
+ */
+html.dark .card-shadow {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 24px 60px -28px rgba(0, 0, 0, 0.85);
+}
+
+/*
  * 插画自带一块近白色的地面椭圆（#fafafa 内联填充）：浅色卡片上它和背景几乎同色、看不出边界，
  * 深色卡片上却会变成一块突兀的白盘，让插画看起来比浅色版更大。
  * 深色下把它置为透明，两版的插画视觉占位保持一致。内联样式需要 !important 才能覆盖。
@@ -159,12 +169,32 @@ html.dark .login-illustration #freepik--floor--inject-266 {
   fill: transparent !important;
 }
 
-/* 标题用主题适配色：浅色沿用原灰，深色提亮，避免在深色卡片上发灰看不清 */
-.login-title {
+/*
+ * 品牌行：固定 50px 行高 + flex 居中 + line-height:1，
+ * 深浅色下几何完全一致（不受字体行高与主题差异影响）。
+ */
+.login-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 50px;
+}
+
+.login-brand__logo {
+  font-size: 50px;
+  line-height: 1;
+  color: var(--primary-color);
+}
+
+.login-brand__name {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 400;
   color: #6a6a6a;
 }
 
-html.dark .login-title {
-  color: #d7d8dc;
+html.dark .login-brand__name {
+  color: #e7e9ee;
 }
 </style>
