@@ -17,7 +17,7 @@ use([CanvasRenderer, LineChart, GridComponent, TooltipComponent, LegendComponent
 export const PERF_METRIC_META = {
   krun_perf_rps: { label: 'RPS', unit: 'req/s', color: 'var(--autotest-tone-success)', axis: 'count' },
   krun_perf_current_users: { label: '并发用户', unit: '人', color: 'var(--autotest-tone-info)', axis: 'count' },
-  krun_perf_failure_rate: { label: '失败率', unit: '%', color: 'var(--autotest-tone-danger)', axis: 'rate' },
+  krun_perf_failure_rate: { label: '失败率', unit: '%', color: 'var(--autotest-tone-error)', axis: 'rate' },
   krun_perf_avg_latency_ms: { label: '平均延迟', unit: 'ms', color: 'var(--autotest-tone-warning)', axis: 'latency' },
   krun_perf_p95_latency_ms: { label: 'P95 延迟', unit: 'ms', color: '#722ed1', axis: 'latency' },
   krun_perf_requests_total: { label: '累计请求', unit: '次', color: '#0fa3a3', axis: 'count' },

@@ -73,6 +73,7 @@ import { h, ref, watch } from 'vue'
 import { NAlert, NButton, NDataTable, NModal, NSelect, NSpace, NTag, NText } from 'naive-ui'
 
 import api from '@/api'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 defineOptions({ name: 'PerfScenePrecheckModal' })
 
@@ -87,7 +88,8 @@ const summary = ref(null)
 const items = ref([])
 
 const ROLE_LABELS = { measured: '被测', prepare: '准备', verify: '抽查' }
-const ROLE_TAG_TYPES = { measured: 'info', prepare: 'default', verify: 'warning' }
+/** 预检角色 → 语义色调 */
+const ROLE_TONES = { measured: 'info', prepare: 'unknown', verify: 'warning' }
 
 const columns = [
   { title: '序号', key: 'seq', width: 60 },
@@ -96,8 +98,8 @@ const columns = [
     title: '角色',
     key: 'role',
     width: 70,
-    render: (row) => h(NTag, { size: 'small', type: ROLE_TAG_TYPES[row.role] || 'default', bordered: false },
-        { default: () => ROLE_LABELS[row.role] || row.role || '-' }),
+    render: (row) => renderToneTag(h, ROLE_TONES[row.role] || 'unknown',
+        ROLE_LABELS[row.role] || row.role || '-'),
   },
   {
     title: '连通',
@@ -106,7 +108,7 @@ const columns = [
     render: (row) => {
       if (row.skipped) return h(NText, { depth: 3 }, { default: () => '—' })
       const ok = row.connected
-      return h(NTag, { size: 'small', type: ok ? 'success' : 'error' }, { default: () => (ok ? '连通' : '不通') })
+      return renderToneTag(h, ok ? 'success' : 'error', ok ? '连通' : '不通')
     },
   },
   {
@@ -116,7 +118,7 @@ const columns = [
     render: (row) => {
       if (row.skipped) return h(NText, { depth: 3 }, { default: () => '—' })
       const ok = row.success
-      return h(NTag, { size: 'small', type: ok ? 'success' : 'error' }, { default: () => (ok ? '通过' : '未过') })
+      return renderToneTag(h, ok ? 'success' : 'error', ok ? '通过' : '未过')
     },
   },
   {

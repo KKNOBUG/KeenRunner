@@ -48,7 +48,7 @@
 
 <script setup>
 import { h, onUnmounted, ref } from 'vue'
-import { NButton, NInput, NPopconfirm, NSelect, NSpace, NTag, NTooltip } from 'naive-ui'
+import { NButton, NInput, NPopconfirm, NSelect, NSpace, NTooltip } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
@@ -56,15 +56,18 @@ import CrudTable from '@/components/table/CrudTable.vue'
 import PerfJobForm from './components/PerfJobForm.vue'
 
 import { formatDateTime } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import api from '@/api'
 
 // 组件名需与菜单管理中页面项 name 一致（KeepAlive include 按 componentName 匹配）
 defineOptions({ name: '数据作业' })
 
 const JOB_TYPE_LABELS = { prepare: '造数', verify: '校验', cleanup: '清理' }
-const JOB_TYPE_TAG_TYPES = { prepare: 'warning', verify: 'info', cleanup: 'default' }
+/** 作业类型 → 语义色调 */
+const JOB_TYPE_TONES = { prepare: 'warning', verify: 'info', cleanup: 'unknown' }
 const STATUS_LABELS = { pending: '排队中', running: '执行中', success: '成功', failed: '失败' }
-const STATUS_TAG_TYPES = { pending: 'info', running: 'warning', success: 'success', failed: 'error' }
+/** 作业状态 → 语义色调 */
+const STATUS_TONES = { pending: 'info', running: 'warning', success: 'success', failed: 'error' }
 
 const queryBarProps = {
   addReset: true,
@@ -125,8 +128,7 @@ const columns = [
     title: '类型',
     key: 'job_type',
     width: 80,
-    render: (row) => h(NTag, { size: 'small', type: JOB_TYPE_TAG_TYPES[row.job_type] || 'default' },
-        { default: () => JOB_TYPE_LABELS[row.job_type] || row.job_type }),
+    render: (row) => renderToneTag(h, JOB_TYPE_TONES[row.job_type] || 'unknown', JOB_TYPE_LABELS[row.job_type] || row.job_type),
   },
   { title: '脚本用例', key: 'quote_case_name', width: 160, ellipsis: { tooltip: true } },
   {
@@ -153,8 +155,7 @@ const columns = [
     title: '执行状态',
     key: 'status',
     width: 90,
-    render: (row) => h(NTag, { size: 'small', type: STATUS_TAG_TYPES[row.status] || 'default' },
-        { default: () => STATUS_LABELS[row.status] || row.status || '-' }),
+    render: (row) => renderToneTag(h, STATUS_TONES[row.status] || 'unknown', STATUS_LABELS[row.status] || row.status || '-'),
   },
   {
     title: '产出',

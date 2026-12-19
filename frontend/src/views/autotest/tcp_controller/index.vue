@@ -480,6 +480,7 @@ import {
 } from '@/utils/autotestExtractAssert'
 import { useStepEditorForm } from '@/composables/step-editor'
 import { buildConfigModeOptions, renderConfigModeLabel } from '@/composables/step-editor/configModeSelect'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 const props = defineProps({
   config: { type: Object, default: () => ({}) },
@@ -1384,11 +1385,7 @@ const extractColumns = [
     key: 'success',
     width: 120,
     render: (row) => {
-      return h(NTag, {
-        type: row.success ? 'success' : 'error',
-        round: true,
-        size: 'small'
-      }, {default: () => row.success ? 'pass' : 'fail'})
+      return renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
     }
   },
   {
@@ -1466,11 +1463,7 @@ const validatorColumns = [
     key: 'success',
     width: 120,
     render: (row) => {
-      return h(NTag, {
-        type: row.success ? 'success' : 'error',
-        round: true,
-        size: 'small'
-      }, {default: () => row.success ? 'pass' : 'fail'})
+      return renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
     }
   },
   {

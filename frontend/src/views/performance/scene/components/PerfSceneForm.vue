@@ -291,6 +291,7 @@ import {
   PERF_TARGET_SCOPE_OPTIONS, PERF_TARGET_SEVERITY_OPTIONS,
 } from '@/constants/perfApi'
 import api from '@/api'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 defineOptions({ name: 'PerfSceneForm' })
 
@@ -457,7 +458,7 @@ const pickedColumns = [
     title: '类型',
     key: 'step_type',
     width: 70,
-    render: (row) => h(NTag, { size: 'small', type: row.step_type === 'TCP请求' ? 'warning' : 'info' },
+    render: (row) => renderToneTag(h, row.step_type === 'TCP请求' ? 'warning' : 'info',
         { default: () => (row.step_type === 'TCP请求' ? 'TCP' : 'HTTP') }),
   },
   { title: '地址', key: 'request_url', minWidth: 220, ellipsis: { tooltip: true } },

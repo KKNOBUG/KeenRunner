@@ -70,6 +70,7 @@ import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
 import PerfScenePrecheckModal from './components/PerfScenePrecheckModal.vue'
 
 import { formatDateTime, renderIcon } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import api from '@/api'
 
 // 组件名需与菜单管理中页面项 name 一致（KeepAlive include 按 componentName 匹配）
@@ -78,7 +79,8 @@ defineOptions({ name: '压测场景' })
 const router = useRouter()
 
 const RUN_MODE_LABELS = { single: '单接口', mixed: '混合流量', journey: '业务链路' }
-const RUN_MODE_TAG_TYPES = { single: 'info', mixed: 'warning', journey: 'error' }
+/** 施压模式 → 语义色调 */
+const RUN_MODE_TONES = { single: 'info', mixed: 'warning', journey: 'error' }
 const ASSERT_MODE_LABELS = { all: '逐请求', sample_ratio: '抽样' }
 
 const runModeFilterOptions = [
@@ -183,8 +185,8 @@ const columns = [
   },
   {
     title: '施压模式', key: 'run_mode', width: 100, align: 'center',
-    render: (row) => h(NTag, { size: 'small', type: RUN_MODE_TAG_TYPES[row.run_mode] || 'default', round: true },
-        { default: () => RUN_MODE_LABELS[row.run_mode] || row.run_mode }),
+    render: (row) => renderToneTag(h, RUN_MODE_TONES[row.run_mode] || 'unknown',
+        RUN_MODE_LABELS[row.run_mode] || row.run_mode),
   },
   { title: '接口数量', key: 'item_count', width: 90, align: 'center' },
   {

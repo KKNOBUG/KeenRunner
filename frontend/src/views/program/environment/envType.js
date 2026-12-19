@@ -23,11 +23,12 @@ export const ENV_TYPE_LABEL = {
   [ENV_TYPE.REDIS]: 'REDIS',
 }
 
-export const ENV_TYPE_TAG = {
-  [ENV_TYPE.APP]: 'success',
-  [ENV_TYPE.FILE]: 'warning',
-  [ENV_TYPE.DB]: 'info',
+/** 节点类型 → 语义色调：APP 蓝、DB 绿、REDIS 红、FILE 黄 */
+export const ENV_TYPE_TONE = {
+  [ENV_TYPE.APP]: 'info',
+  [ENV_TYPE.DB]: 'success',
   [ENV_TYPE.REDIS]: 'error',
+  [ENV_TYPE.FILE]: 'warning',
 }
 
 /** 路由路径中的 app 段对应 APP 类型配置，非枚举值 */

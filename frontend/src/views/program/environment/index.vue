@@ -1,12 +1,13 @@
 <script setup>
 import { computed, h, onMounted, ref, resolveDirective, withDirectives } from 'vue'
-import { NButton, NInput, NPopconfirm, NSelect, NSpace, NTag } from 'naive-ui'
+import { NButton, NInput, NPopconfirm, NSelect, NSpace } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
 
 import { apiPermissionKey, renderIcon } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import { useApiPermission } from '@/composables'
 import api from '@/api'
 import { useUserStore } from '@/store'
@@ -18,7 +19,7 @@ import {
   ENV_TYPE,
   ENV_TYPE_LABEL,
   ENV_TYPE_OPTIONS,
-  ENV_TYPE_TAG,
+  ENV_TYPE_TONE,
 } from './envType'
 
 defineOptions({ name: '环境管理' })
@@ -173,7 +174,7 @@ const columns = computed(() => {
       align: 'center',
       render(row) {
         const t = row.env_type
-        return h(NTag, { type: ENV_TYPE_TAG[t] || 'default', size: 'small' }, { default: () => ENV_TYPE_LABEL[t] || row.env_type })
+        return renderToneTag(h, ENV_TYPE_TONE[t] || 'unknown', ENV_TYPE_LABEL[t] || row.env_type)
       },
     },
     {

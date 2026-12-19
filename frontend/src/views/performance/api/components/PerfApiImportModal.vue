@@ -179,6 +179,7 @@ import {
 } from 'naive-ui'
 
 import { formatDateTime } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import api from '@/api'
 
 defineOptions({ name: 'PerfApiImportModal' })
@@ -244,7 +245,7 @@ const stepColumns = [
   { title: '步骤名称', key: 'name', minWidth: 140, ellipsis: { tooltip: true } },
   {
     title: '类型', key: 'type', width: 80,
-    render: (row) => h(NTag, { size: 'small', type: row.type === 'TCP请求' ? 'warning' : 'info' },
+    render: (row) => renderToneTag(h, row.type === 'TCP请求' ? 'warning' : 'info',
         { default: () => (row.type === 'TCP请求' ? 'TCP' : 'HTTP') }),
   },
   { title: '地址', key: 'request_url', minWidth: 160, ellipsis: { tooltip: true } },

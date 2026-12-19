@@ -11,7 +11,6 @@ import {
   NRadioGroup,
   NSelect,
   NSwitch,
-  NTag,
   NTreeSelect,
 } from 'naive-ui'
 
@@ -25,6 +24,7 @@ import TheIcon from '@/components/icon/TheIcon.vue'
 import { apiPermissionKey, formatDateTime, renderIcon } from '@/utils'
 import {useApiPermission, useCRUD} from '@/composables'
 import api from '@/api'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 defineOptions({name: '菜单管理'})
 
@@ -103,32 +103,10 @@ const columns = [
     align: 'center',
     ellipsis: {tooltip: true},
     render(row) {
-      let round = false
-      let bordered = false
-      if (row.menu_type === 'catalog') {
-        bordered = true
-        round = false
-      } else if (row.menu_type === 'menu') {
-        bordered = false
-        round = true
-      }
-      return h(
-          NTag,
-          {type: 'primary', round: round, bordered: bordered},
-          {default: () => (row.menu_type === 'catalog' ? '目录' : '菜单')}
-      )
+      // 菜单类型统一蓝色标签：目录/菜单两种取值，文案沿用原实现
+      return renderToneTag(h, 'info', row.menu_type === 'catalog' ? '目录' : '菜单')
     },
   },
-  {
-    title: '图标',
-    key: 'icon',
-    width: 100,
-    align: 'center',
-    render(row) {
-      return h(TheIcon, {icon: row.icon, size: 20})
-    },
-  },
-  {title: '排序', key: 'order', width: 100, ellipsis: {tooltip: true}, align: 'center'},
   {
     title: '菜单名称',
     key: 'name',
@@ -136,7 +114,8 @@ const columns = [
     align: 'center',
     ellipsis: {tooltip: true},
     render(row) {
-      return h(NTag, {type: 'info'}, {default: () => row.name})
+      // 取消徽章，按普通文本展示
+      return h('span', row.name || '-')
     },
   },
   {title: '访问路径', key: 'path', width: 100, ellipsis: {tooltip: true}, align: 'center'},

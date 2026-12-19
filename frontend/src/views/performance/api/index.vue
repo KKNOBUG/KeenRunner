@@ -51,7 +51,7 @@
 import { computed, h, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  NButton, NDropdown, NInput, NPopconfirm, NSelect, NTag,
+  NButton, NDropdown, NInput, NPopconfirm, NSelect,
 } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
@@ -62,6 +62,7 @@ import PerfApiDebugDrawer from './components/PerfApiDebugDrawer.vue'
 import PerfApiImportModal from './components/PerfApiImportModal.vue'
 
 import { formatDateTime, renderIcon } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import api from '@/api'
 
 // 组件名需与菜单管理中页面项 name 一致（KeepAlive include 按 componentName 匹配）
@@ -73,7 +74,8 @@ const router = useRouter()
 const DRAFT_QUEUE_KEY = 'perf_api_draft_queue'
 
 const DEBUG_STATE_LABELS = { never: '未调试', success: '成功', failed: '失败' }
-const DEBUG_STATE_TAG_TYPES = { success: 'success', failed: 'error' }
+/** 调试状态 → 语义色调 */
+const DEBUG_STATE_TONES = { success: 'success', failed: 'error' }
 
 const queryBarProps = {
   addReset: true,
@@ -150,8 +152,7 @@ const columns = [
     width: 100,
     align: 'center',
     ellipsis: { tooltip: true },
-    render: (row) => h(NTag, { type: row.step_type === 'tcp' ? 'warning' : 'info', round: true, bordered: true },
-        { default: () => (row.step_type === 'tcp' ? 'TCP' : 'HTTP') }),
+    render: (row) => renderToneTag(h, row.step_type === 'tcp' ? 'warning' : 'info', row.step_type === 'tcp' ? 'TCP' : 'HTTP'),
   },
   {
     title: '接口名称',
@@ -213,8 +214,7 @@ const columns = [
     key: 'debug_state',
     width: 110,
     align: 'center',
-    render: (row) => h(NTag, { type: DEBUG_STATE_TAG_TYPES[row.debug_state] || 'default', round: true, bordered: true },
-        { default: () => DEBUG_STATE_LABELS[row.debug_state] || row.debug_state || '未调试' }),
+    render: (row) => renderToneTag(h, DEBUG_STATE_TONES[row.debug_state] || 'unknown', DEBUG_STATE_LABELS[row.debug_state] || row.debug_state || '未调试'),
   },
   {
     title: '更新人员',

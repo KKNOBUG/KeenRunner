@@ -49,13 +49,15 @@ import PerfComparisonCreateModal from './components/PerfComparisonCreateModal.vu
 import PerfComparisonDrawer from './components/PerfComparisonDrawer.vue'
 
 import { formatDateTime } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import api from '@/api'
 
 // 组件名需与菜单管理中页面项 name 一致（KeepAlive include 按 componentName 匹配）
 defineOptions({ name: '多记录对比' })
 
 const MODE_LABELS = { compare: '横向对比', merge: '汇总合并', hybrid: '对比+汇总' }
-const MODE_TAG_TYPES = { compare: 'info', merge: 'success', hybrid: 'warning' }
+/** 对比模式 → 语义色调 */
+const MODE_TAG_TONES = { compare: 'info', merge: 'success', hybrid: 'warning' }
 
 const modeOptions = [
   { label: '横向对比', value: 'compare' },
@@ -108,8 +110,8 @@ const columns = [
     title: '模式',
     key: 'comparison_mode',
     width: 100,
-    render: (row) => h(NTag, { size: 'small', type: MODE_TAG_TYPES[row.comparison_mode] || 'default' },
-        { default: () => MODE_LABELS[row.comparison_mode] || row.comparison_mode }),
+    render: (row) => renderToneTag(h, MODE_TAG_TONES[row.comparison_mode] || 'unknown',
+        MODE_LABELS[row.comparison_mode] || row.comparison_mode),
   },
   { title: '报告数', key: 'report_count', width: 80 },
   { title: '备注', key: 'comparison_desc', minWidth: 160, ellipsis: { tooltip: true }, render: (row) => row.comparison_desc || '-' },

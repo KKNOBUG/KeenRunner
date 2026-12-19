@@ -87,6 +87,7 @@ import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
 import { numericColumn } from '@/components/table/numericColumn'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 import api from '@/api'
 import { useApiPermission, useBatchDeleteGuard } from '@/composables'
@@ -172,10 +173,10 @@ async function handleBatchDelete() {
 
 const renderStepState = (row) => {
   if (row.step_state === true) {
-    return h(NTag, { type: 'success', size: 'small', round: true }, () => '成功')
+    return renderToneTag(h, 'success', '成功')
   }
   if (row.step_state === false) {
-    return h(NTag, { type: 'error', size: 'small', round: true }, () => '失败')
+    return renderToneTag(h, 'error', '失败')
   }
   return h('span', '-')
 }

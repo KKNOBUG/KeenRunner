@@ -108,12 +108,13 @@
 
 <script setup>
 import { h, ref, computed } from 'vue'
-import { NButton, NDropdown, NInput, NSelect, NTag } from 'naive-ui'
+import { NButton, NDropdown, NInput, NSelect } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
 import { numericColumn } from '@/components/table/numericColumn'
+import { renderToneTag, resultTone } from '@/utils/common/toneTag'
 import TextPreviewModal from '@/components/common/TextPreviewModal.vue'
 
 import api from '@/api'
@@ -312,12 +313,9 @@ const columns = [
     width: 100,
     align: 'center',
     render(row) {
-      const typeMap = { 手动执行: 'info', 定时执行: 'warning' }
-      return h(
-        NTag,
-        { type: typeMap[row.trigger_type] || 'default', size: 'small', round: true },
-        () => row.trigger_type || '-',
-      )
+      // 触发来源：手动=蓝、定时=黄，未登记灰
+      const toneMap = { 手动执行: 'info', 定时执行: 'warning' }
+      return renderToneTag(h, toneMap[row.trigger_type] || 'unknown', row.trigger_type || '-')
     },
   },
   {
@@ -337,12 +335,8 @@ const columns = [
     width: 100,
     align: 'center',
     render(row) {
-      const typeMap = { 等待执行: 'default', 正在执行: 'warning', 成功: 'success', 失败: 'error', 部分成功: 'warning' }
-      return h(
-        NTag,
-        { type: typeMap[row.celery_status] || 'default', size: 'small', round: true },
-        () => row.celery_status || '-',
-      )
+      // 执行状态：成功绿 / 失败红 / 部分成功黄 / 等待执行灰 / 正在执行蓝
+      return renderToneTag(h, resultTone(row.celery_status), row.celery_status || '-')
     },
   },
   {

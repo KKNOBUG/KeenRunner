@@ -537,6 +537,7 @@ import { useStepEditorForm } from '@/composables/step-editor'
 import { buildConfigModeOptions, renderConfigModeLabel } from '@/composables/step-editor/configModeSelect'
 import {useUserStore} from '@/store';
 import {useRoute} from 'vue-router'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 /**
  * HTTP 控制器组件 Props
@@ -1590,11 +1591,7 @@ const extractColumns = [
     key: 'success',
     width: 120,
     render: (row) => {
-      return h(NTag, {
-        type: row.success ? 'success' : 'error',
-        round: true,
-        size: 'small'
-      }, {default: () => row.success ? 'pass' : 'fail'})
+      return renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
     }
   },
   {
@@ -1676,11 +1673,7 @@ const validatorColumns = [
     key: 'success',
     width: 100,
     render: (row) => {
-      return h(NTag, {
-        type: row.success ? 'success' : 'error',
-        round: true,
-        size: 'small'
-      }, {default: () => row.success ? 'pass' : 'fail'})
+      return renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
     }
   },
   {

@@ -549,6 +549,22 @@ login / 启动 → permissionStore.generateRoutes()
 - `storage` 事件不会在写入页签自身触发，天然满足“编辑页广播、订阅方刷新”的单向语义；值里带时间戳是为了让连续两次保存也能触发。
 - 任务抽屉用锚点新页签打开用例编辑（`resolveCaseEditorHref`），当用例编辑路由未授权时返回 `null`，渲染为纯文本而不是死链。
 
+
+### 表格语义标签（统一色板）
+
+所有数据表格里的「状态 / 类型 / 属性 / 结果」类标签统一走 `--autotest-tone-*` 六色板，落地为 `.tone-tag.tone-*`（`styles/autotest-theme.scss`），渲染入口 `utils/common/toneTag.js` 的 `renderToneTag(h, tone, text)`。页面禁止再写 `h(NTag, { type: 'success' })` 或自定义色值。
+
+| 色调 | 令牌 | 语义示例 |
+|---|---|---|
+| success | `--autotest-tone-success` #18A058 | 成功、正案例、公共接口、已上线、启用、DB |
+| warning | `--autotest-tone-warning` #F0A020 | 部分成功、公共脚本、定时执行、FILE |
+| error | `--autotest-tone-error` #D03050 | 失败、反案例、禁用、维护中/已下线、REDIS |
+| danger | `--autotest-tone-danger` #F4511E | 品牌橙（HTTP DELETE 方法色、失败率曲线等）；**不再承担失败语义** |
+| info | `--autotest-tone-info` #2080F0 | 用户脚本、所属角色、超级用户、菜单类型、路由方式、APP、开发中/测试中 |
+| unknown | `--autotest-tone-unknown` #9CA3AF | 规划中、等待执行、未登记取值 |
+
+共享映射：`CASE_TYPE_TONE`、`CASE_ATTR_TONE`、`RESULT_TONE` + `resultTone()`；其余页面级映射（应用状态、节点类型、对比模式等）就近定义并注释取值口径。深色主题下 success/warning/info/error 会自动提亮（`html.dark` 覆盖），border 由 `color-mix` 跟随基色。
+
 ## 9. 主题、样式与国际化
 
 ### 9.1 主题令牌

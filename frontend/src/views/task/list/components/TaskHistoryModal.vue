@@ -21,6 +21,7 @@ import {
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
 import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
 import { numericColumn } from '@/components/table/numericColumn'
+import { renderToneTag } from '@/utils/common/toneTag'
 import { renderIcon } from '@/utils'
 import api from '@/api'
 
@@ -108,10 +109,10 @@ function renderScriptResultTag(row) {
 
 function renderCaseStateTag(state) {
   if (isCaseSuccess(state)) {
-    return h(NTag, { type: 'success', size: 'small', round: true }, { default: () => '成功' })
+    return renderToneTag(h, 'success', '成功')
   }
   if (state === false || state === 'false') {
-    return h(NTag, { type: 'error', size: 'small', round: true }, { default: () => '失败' })
+    return renderToneTag(h, 'error', '失败')
   }
   return h('span', '-')
 }
@@ -355,7 +356,7 @@ function renderPassRateBar(ratioNum) {
         style: {
           height: '100%',
           width: `${failRatio}%`,
-          backgroundColor: 'var(--autotest-tone-danger)',
+          backgroundColor: 'var(--autotest-tone-error)',
           transition: 'width 0.3s ease',
           minWidth: '1px',
         },
@@ -372,7 +373,7 @@ function renderPassRateBar(ratioNum) {
           height: '8px',
           borderRadius: '10px',
           overflow: 'hidden',
-          backgroundColor: 'var(--autotest-tone-danger)',
+          backgroundColor: 'var(--autotest-tone-error)',
         },
       },
       children,
@@ -615,7 +616,7 @@ function buildRoundColumns(round) {
       if (!row.dataset_name) {
         return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
       }
-      return h(NTag, { size: 'small', type: 'warning', bordered: false }, { default: () => row.dataset_name })
+      return renderToneTag(h, 'info', row.dataset_name)
     },
   },
   {

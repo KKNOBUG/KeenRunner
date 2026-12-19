@@ -20,6 +20,7 @@ import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import { formatDateTime } from '@/utils'
 import { resolveCaseEditorHref } from '@/utils/common/caseEditorSync'
 import api from '@/api'
+import { renderToneTag, CASE_TYPE_TONE, CASE_ATTR_TONE } from '@/utils/common/toneTag'
 
 const props = defineProps({
   defaultProjectId: { type: [Number, String], default: null },
@@ -162,7 +163,7 @@ function renderCaseTagsCompact(row) {
       },
     },
     [
-      h(NTag, { type: 'info', size: 'small', bordered: true }, { default: () => tags[0].tag_name }),
+      h('span', tags.map((tag) => tag.tag_name).join('、')),
       tags.length > 1 ? h('span', { class: 'case-tags-more' }, `+${tags.length - 1}`) : null,
     ].filter(Boolean),
   )
@@ -174,7 +175,7 @@ function renderCaseTagsCompact(row) {
         'div',
         { class: 'case-tags-tooltip-inner' },
         tags.map((tag) =>
-          h(NTag, { type: 'info', size: 'small', bordered: true, style: { margin: '2px' } }, { default: () => tag.tag_name }),
+          h('span', tag.tag_name),
         ),
       ),
   })
@@ -201,9 +202,7 @@ const columns = computed(() => {
       width: 100,
       align: 'center',
       render(row) {
-        const typeColorMap = { '公共脚本': 'warning', '公共接口': 'success' }
-        const mode = typeColorMap[row.case_type] || 'info'
-        return h(NTag, { type: mode, round: true, bordered: true }, { default: () => row.case_type })
+        return renderToneTag(h, CASE_TYPE_TONE[row.case_type] || 'unknown', row.case_type)
       },
     },
     {
@@ -222,8 +221,7 @@ const columns = computed(() => {
       width: 100,
       align: 'center',
       render(row) {
-        const mode = row.case_attr === '反案例' ? 'primary' : 'success'
-        return h(NTag, { type: mode, round: true, bordered: true }, { default: () => row.case_attr || '-' })
+        return renderToneTag(h, CASE_ATTR_TONE[row.case_attr] || 'unknown', row.case_attr || '-')
       },
     },
     {

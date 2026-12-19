@@ -9,6 +9,7 @@ import { NButton, NCollapse, NCollapseItem, NInputNumber, NTag, NTooltip } from 
 import CrudTable from '@/components/table/CrudTable.vue'
 import { formatDateTime, renderIcon } from '@/utils'
 import { resolveCaseEditorHref } from '@/utils/common/caseEditorSync'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 const props = defineProps({
   scripts: { type: Array, default: () => [] },
@@ -131,7 +132,7 @@ function renderCaseTagsCompact(row) {
       },
     },
     [
-      h(NTag, { type: 'info', size: 'small', bordered: true }, { default: () => tags[0].tag_name }),
+      h('span', tags.map((tag) => tag.tag_name).join('、')),
       tags.length > 1 ? h('span', { class: 'case-tags-more' }, `+${tags.length - 1}`) : null,
     ].filter(Boolean),
   )
@@ -143,7 +144,7 @@ function renderCaseTagsCompact(row) {
         'div',
         { class: 'case-tags-tooltip-inner' },
         tags.map((tag) =>
-          h(NTag, { type: 'info', size: 'small', bordered: true, style: { margin: '2px' } }, { default: () => tag.tag_name }),
+          h('span', tag.tag_name),
         ),
       ),
   })
@@ -166,7 +167,7 @@ function renderInvolveEnvs(row) {
       },
     },
     [
-      h(NTag, { type: 'success', size: 'small', bordered: true }, { default: () => envs[0] }),
+      renderToneTag(h, 'info', envs[0]),
       envs.length > 1 ? h('span', { class: 'case-tags-more' }, `+${envs.length - 1}`) : null,
     ].filter(Boolean),
   )
@@ -178,7 +179,7 @@ function renderInvolveEnvs(row) {
         'div',
         { class: 'case-tags-tooltip-inner' },
         envs.map((env) =>
-          h(NTag, { type: 'success', size: 'small', bordered: true, style: { margin: '2px' } }, { default: () => env }),
+          renderToneTag(h, 'info', env),
         ),
       ),
   })

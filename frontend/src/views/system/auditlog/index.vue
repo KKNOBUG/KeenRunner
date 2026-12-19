@@ -9,7 +9,6 @@ import {
   NSpin,
   NTabPane,
   NTabs,
-  NTag,
 } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
@@ -21,6 +20,7 @@ import AuditCodePanel from './components/AuditCodePanel.vue'
 import api from '@/api'
 import { useApiPermission } from '@/composables'
 import { copyTextToClipboard, formatDateTime, renderIcon } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 defineOptions({ name: '审计日志' })
 
@@ -308,7 +308,8 @@ const columns = computed(() => {
       align: 'center',
       ellipsis: { tooltip: true },
       render(row) {
-        return h(NTag, { type: 'primary' }, { default: () => row.username || '-' })
+        // 用户名称统一蓝色标签
+        return renderToneTag(h, 'info', row.username || '-')
       },
     },
     {
@@ -318,7 +319,8 @@ const columns = computed(() => {
       align: 'center',
       ellipsis: { tooltip: true },
       render(row) {
-        return h(NTag, { type: 'info' }, { default: () => row.request_tags_label || row.request_tags || '-' })
+        // 取消徽章，按普通文本展示
+        return h('span', row.request_tags_label || row.request_tags || '-')
       },
     },
     {
@@ -349,7 +351,7 @@ const columns = computed(() => {
       align: 'center',
       render(row) {
         const { text, type } = getRequestStatus(row)
-        return h(NTag, { type }, { default: () => text })
+        return renderToneTag(h, type, text)
       },
     },
     {
@@ -490,10 +492,11 @@ const columns = computed(() => {
           <div class="audit-summary">
             <div class="audit-summary-identity">
               <span class="audit-summary-user">{{ detailRow.username || '-' }}</span>
-              <NTag :type="summaryStatus.type" size="small" round :bordered="false">{{ summaryStatus.text }}</NTag>
-              <NTag v-if="detailRow.request_tags_label || detailRow.request_tags" type="info" size="small" round :bordered="false">
-                {{ detailRow.request_tags_label || detailRow.request_tags }}
-              </NTag>
+              <span class="tone-tag" :class="`tone-${summaryStatus.type}`">{{ summaryStatus.text }}</span>
+              <span
+                  v-if="detailRow.request_tags_label || detailRow.request_tags"
+                  class="tone-tag tone-info"
+              >{{ detailRow.request_tags_label || detailRow.request_tags }}</span>
             </div>
             <dl class="audit-summary-facts">
               <div class="audit-fact">

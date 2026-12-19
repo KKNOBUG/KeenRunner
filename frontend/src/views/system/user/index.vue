@@ -14,7 +14,6 @@ import {
   NSelect,
   NSpace,
   NSwitch,
-  NTag,
   NTree,
   NTreeSelect,
 } from 'naive-ui'
@@ -24,6 +23,7 @@ import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudModal from '@/components/table/CrudModal.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
 
+import {renderToneTag} from '@/utils/common/toneTag'
 import {apiPermissionKey, formatDateTime, renderIcon} from '@/utils'
 import {useApiPermission, useCRUD} from '@/composables'
 import api from '@/api'
@@ -172,13 +172,10 @@ const columns = computed(() => {
       width: 100,
       align: 'center',
       render(row) {
+        // 所属角色统一蓝色标签，多角色以统一间距并排
         const roles = row.roles ?? []
-        const group = []
-        for (let i = 0; i < roles.length; i++)
-          group.push(
-              h(NTag, {type: 'info', style: {margin: '2px 3px'}}, {default: () => roles[i].name})
-          )
-        return h('span', group)
+        if (!roles.length) return h('span', '-')
+        return h('span', roles.map((role) => renderToneTag(h, 'info', role.name)))
       },
     },
     {
@@ -194,11 +191,7 @@ const columns = computed(() => {
       align: 'center',
       width: 100,
       render(row) {
-        return h(
-            NTag,
-            {type: 'info', style: {margin: '2px 3px'}},
-            {default: () => (row.is_superuser ? '是' : '否')}
-        )
+        return renderToneTag(h, 'info', row.is_superuser ? '是' : '否')
       },
     },
     {
@@ -208,9 +201,8 @@ const columns = computed(() => {
       width: 100,
       render(row) {
         const state = Number(row.state)
-        const text = state === 0 ? '启用' : state === 1 ? '禁用' : '-'
-        const type = state === 0 ? 'success' : state === 1 ? 'error' : 'default'
-        return h(NTag, {type, size: 'small'}, {default: () => text})
+        if (state !== 0 && state !== 1) return h('span', '-')
+        return renderToneTag(h, state === 0 ? 'success' : 'error', state === 0 ? '启用' : '禁用')
       },
     },
     {

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, h, ref, resolveDirective, withDirectives } from 'vue'
-import {NButton, NForm, NFormItem, NInput, NPopconfirm, NSelect, NTag} from 'naive-ui'
+import {NButton, NForm, NFormItem, NInput, NPopconfirm, NSelect} from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
@@ -11,6 +11,7 @@ import TheIcon from '@/components/icon/TheIcon.vue'
 import { apiPermissionKey, renderIcon } from '@/utils'
 import { useApiPermission, useCRUD } from '@/composables'
 import api from '@/api'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 // 必须与后台菜单「名称」一致（buildRoutes 里 meta.componentName = e_child.name），否则 KeepAlive include 匹配不上，每次切 tab 都会重新挂载并触发 onMounted 请求
 defineOptions({ name: '路由管理' })
@@ -162,11 +163,8 @@ const columns = computed(() => {
       align: 'center',
       ellipsis: { tooltip: true },
       render(row) {
-        return h(
-            NTag,
-            {type: 'info', style: {margin: '2px 3px'}},
-            {default: () => row.tags}
-        )
+        // 取消徽章，按普通文本展示
+        return h('span', row.tags || '-')
       },
     },
     {
@@ -183,11 +181,8 @@ const columns = computed(() => {
       width: 'auto',
       ellipsis: { tooltip: true },
       render(row) {
-        return h(
-            NTag,
-            {type: 'info', style: {margin: '2px 3px'}},
-            {default: () => row.method}
-        )
+        // 路由方式统一蓝色标签（不再按方法分色，保持整表一致）
+        return renderToneTag(h, 'info', row.method || '-')
       },
     },
     {

@@ -11,7 +11,6 @@ import {
   NPopconfirm,
   NSelect,
   NSpin,
-  NTag,
   NTooltip,
 } from 'naive-ui'
 
@@ -19,6 +18,7 @@ import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
 import { numericColumn } from '@/components/table/numericColumn'
+import { renderToneTag, resultTone } from '@/utils/common/toneTag'
 import TextPreviewModal from '@/components/common/TextPreviewModal.vue'
 import TaskFormModal from '@/views/task/list/components/TaskFormModal.vue'
 import TaskHistoryModal from '@/views/task/list/components/TaskHistoryModal.vue'
@@ -143,8 +143,8 @@ const logRecordColumns = [
     width: 100,
     align: 'center',
     render: (row) => {
-      const typeMap = { 手动执行: 'info', 定时执行: 'warning' }
-      return h(NTag, { type: typeMap[row.trigger_type] || 'default', size: 'small', round: true }, () => row.trigger_type || '-')
+      const toneMap = { 手动执行: 'info', 定时执行: 'warning' }
+      return renderToneTag(h, toneMap[row.trigger_type] || 'unknown', row.trigger_type || '-')
     },
   },
   { title: '批次码', key: 'batch_code', width: 160, ellipsis: { tooltip: true } },
@@ -178,8 +178,7 @@ const logRecordColumns = [
     width: 100,
     align: 'center',
     render: (row) => {
-      const typeMap = { 等待执行: 'default', 正在执行: 'warning', 成功: 'success', 失败: 'error', 部分成功: 'warning' }
-      return h(NTag, { type: typeMap[row.celery_status] || 'default', size: 'small', round: true }, () => row.celery_status || '-')
+      return renderToneTag(h, resultTone(row.celery_status), row.celery_status || '-')
     },
   },
   { title: '错误信息', key: 'task_error', width: 180, ellipsis: { tooltip: true }, render: (row) => (row.task_error ? (row.task_error.length > 50 ? row.task_error.slice(0, 50) + '...' : row.task_error) : '-') },
@@ -399,15 +398,7 @@ function renderScheduleCell(row) {
       onClick: () => openScheduleModal(row),
     },
     tags.flatMap((tag) => [
-      h(
-        NTag,
-        {
-          type: tag.kind === 'cycle' ? 'info' : tag.kind === 'value' ? 'warning' : 'default',
-          size: 'small',
-          bordered: true,
-        },
-        { default: () => tag.label },
-      ),
+      renderToneTag(h, tag.kind === 'cycle' ? 'info' : tag.kind === 'value' ? 'warning' : 'unknown', tag.label),
       ' ',
     ]),
   )
@@ -430,7 +421,7 @@ function renderTaskInvolveEnvs(row) {
       },
     },
     [
-      h(NTag, { type: 'success', size: 'small', bordered: true }, { default: () => envs[0] }),
+      renderToneTag(h, 'info', envs[0]),
       envs.length > 1 ? h('span', null, `+${envs.length - 1}`) : null,
     ].filter(Boolean),
   )
@@ -442,7 +433,7 @@ function renderTaskInvolveEnvs(row) {
         'div',
         { style: { display: 'flex', flexWrap: 'wrap', gap: '2px' } },
         envs.map((env) =>
-          h(NTag, { type: 'success', size: 'small', bordered: true, style: { margin: '2px' } }, { default: () => env }),
+          renderToneTag(h, 'info', env),
         ),
       ),
   })
@@ -555,18 +546,7 @@ const columns = computed(() => {
       const v = row.last_execute_state
       if (v == null || v === '') return h('span', '-')
       const label = TASK_STATUS_MAP[v] || v
-      const typeMap = {
-        等待执行: 'default',
-        正在执行: 'warning',
-        成功: 'success',
-        失败: 'error',
-        部分成功: 'warning',
-      }
-      return h(
-        NTag,
-        { type: typeMap[label] || 'default', size: 'small', round: true },
-        { default: () => label },
-      )
+      return renderToneTag(h, resultTone(label), label)
     },
   },
    {

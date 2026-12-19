@@ -150,6 +150,7 @@ import {
 } from 'naive-ui'
 import MonacoEditor from "@/components/monaco/index.vue"
 import StepAssertPanel from '@/components/autotest/StepAssertPanel.vue'
+import { renderToneTag } from '@/utils/common/toneTag'
 import {
   ASSERT_MODE_PYTHON,
   buildAssertListFromDict,
@@ -400,11 +401,7 @@ const debugValidatorColumns = [
     title: '断言结果',
     key: 'success',
     width: 100,
-    render: (row) => h(NTag, {
-      type: row.success ? 'success' : 'error',
-      round: true,
-      size: 'small'
-    }, { default: () => row.success ? 'pass' : 'fail' })
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
   },
   { title: '错误信息', key: 'error', ellipsis: { tooltip: true }, render: (row) => row.error || '-' }
 ]

@@ -44,7 +44,7 @@
 <script setup>
 import { h, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { NButton, NDropdown, NInput, NSelect, NTag } from 'naive-ui'
+import { NButton, NDropdown, NInput, NSelect } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
@@ -53,6 +53,7 @@ import { numericColumn } from '@/components/table/numericColumn'
 import PerfReportCompareModal from '../components/PerfReportCompareModal.vue'
 
 import { formatCount, formatDateTime, formatDecimal, formatPercent, renderIcon } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downloadFile'
 import api from '@/api'
 
@@ -60,7 +61,8 @@ import api from '@/api'
 defineOptions({ name: '压测报告' })
 
 const STATUS_LABELS = { running: '执行中', completed: '已完成', failed: '失败', stopped: '已停止' }
-const STATUS_TAG_TYPES = { running: 'info', completed: 'success', failed: 'error', stopped: 'warning' }
+/** 压测状态 → 语义色调（与全局 tone-tag 同一套取值） */
+const STATUS_TONES = { running: 'info', completed: 'success', failed: 'error', stopped: 'warning' }
 const RUN_MODE_LABELS = { single: '单接口', mixed: '混合流量', journey: '业务链路' }
 
 const statusOptions = [
@@ -128,8 +130,7 @@ const columns = [
     key: 'run_mode',
     width: 100,
     align: 'center',
-    render: (row) => h(NTag, { size: 'small', type: row.run_mode === 'mixed' ? 'warning' : 'info', round: true },
-        { default: () => RUN_MODE_LABELS[row.run_mode] || row.run_mode || '-' }),
+    render: (row) => renderToneTag(h, row.run_mode === 'mixed' ? 'warning' : 'info', RUN_MODE_LABELS[row.run_mode] || row.run_mode || '-'),
   },
   numericColumn({ title: '并发', key: 'concurrent_users', width: 70, render: (row) => formatCount(row.concurrent_users) }),
   {
@@ -137,8 +138,7 @@ const columns = [
     key: 'status',
     width: 85,
     align: 'center',
-    render: (row) => h(NTag, { size: 'small', type: STATUS_TAG_TYPES[row.status] || 'default', round: true },
-        { default: () => STATUS_LABELS[row.status] || row.status }),
+    render: (row) => renderToneTag(h, STATUS_TONES[row.status] || 'unknown', STATUS_LABELS[row.status] || row.status),
   },
   numericColumn({ title: '总请求', key: 'total_requests', width: 90, render: (row) => formatCount(row.total_requests) }),
   numericColumn({ title: 'RPS', key: 'rps', width: 80, render: (row) => formatDecimal(row.rps, 2) }),

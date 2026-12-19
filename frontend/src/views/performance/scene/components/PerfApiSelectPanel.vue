@@ -48,6 +48,7 @@ import { computed, h, ref } from 'vue'
 import { NButton, NDataTable, NInput, NModal, NSpace, NTag, NText } from 'naive-ui'
 
 import api from '@/api'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 defineOptions({ name: 'PerfApiSelectPanel' })
 
@@ -71,7 +72,7 @@ const columns = [
     title: '类型',
     key: 'step_type',
     width: 70,
-    render: (row) => h(NTag, { size: 'small', type: row.step_type === 'tcp' ? 'warning' : 'info' },
+    render: (row) => renderToneTag(h, row.step_type === 'tcp' ? 'warning' : 'info',
         { default: () => (row.step_type === 'tcp' ? 'TCP' : 'HTTP') }),
   },
   {

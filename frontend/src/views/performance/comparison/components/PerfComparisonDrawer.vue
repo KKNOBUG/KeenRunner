@@ -125,6 +125,7 @@ import {
 } from 'naive-ui'
 
 import { formatCount, formatDateTime, formatNumber } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import { numericColumn } from '@/components/table/numericColumn'
 import api from '@/api'
 
@@ -164,8 +165,7 @@ const refColumns = [
     title: '角色',
     key: 'is_baseline',
     width: 80,
-    render: (row) => h(NTag, { size: 'small', type: row.is_baseline ? 'warning' : 'default' },
-        { default: () => (row.is_baseline ? '基准' : '参与') }),
+    render: (row) => renderToneTag(h, row.is_baseline ? 'warning' : 'info', row.is_baseline ? '基准' : '参与'),
   },
 ]
 
@@ -192,7 +192,7 @@ const compareColumns = [
     ellipsis: { tooltip: true },
     render: (row) => h('span', null, [
       h('span', null, row.report_code),
-      row.is_baseline ? h(NTag, { size: 'tiny', type: 'warning', style: 'margin-left: 6px' }, { default: () => '基准' }) : null,
+      row.is_baseline ? renderToneTag(h, 'warning', '基准') : null,
     ]),
   },
   { title: '场景', key: 'scene_name', width: 130, ellipsis: { tooltip: true }, render: (row) => row.scene_name || '-' },
@@ -211,8 +211,7 @@ const diffColumns = [
     title: '配置指纹',
     key: 'fingerprint_same',
     width: 100,
-    render: (row) => h(NTag, { size: 'small', type: row.fingerprint_same ? 'success' : 'warning' },
-        { default: () => (row.fingerprint_same ? '一致' : '不一致') }),
+    render: (row) => renderToneTag(h, row.fingerprint_same ? 'success' : 'warning', row.fingerprint_same ? '一致' : '不一致'),
   },
   {
     title: '差异摘要',
@@ -238,8 +237,7 @@ const apiColumns = [
     title: '置信',
     key: 'low_confidence',
     width: 80,
-    render: (row) => h(NTag, { size: 'small', type: row.low_confidence ? 'warning' : 'success' },
-        { default: () => (row.low_confidence ? '低' : '正常') }),
+    render: (row) => renderToneTag(h, row.low_confidence ? 'warning' : 'success', row.low_confidence ? '低' : '正常'),
   },
 ]
 

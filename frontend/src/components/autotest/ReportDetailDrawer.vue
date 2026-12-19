@@ -678,6 +678,7 @@ import {
   NText,
 } from 'naive-ui'
 import ReportStepTree from '@/components/autotest/ReportStepTree.vue'
+import { renderToneTag } from '@/utils/common/toneTag'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import MonacoEditor from '@/components/monaco/index.vue'
 import api from '@/api'
@@ -1253,7 +1254,7 @@ const reportExtractColumns = [
   {
     title: '提取结果',
     key: 'success',
-    render: (row) => h(NTag, { type: row.success ? 'success' : 'error', round: true, size: 'small' }, { default: () => (row.success ? 'pass' : 'fail') }),
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail'),
   },
   { title: '错误信息', key: 'error', ellipsis: { tooltip: true }, render: (row) => row.error || '-' },
 ]
@@ -1288,7 +1289,7 @@ const reportValidatorColumns = [
   {
     title: '断言结果',
     key: 'success',
-    render: (row) => h(NTag, { type: row.success ? 'success' : 'error', round: true, size: 'small' }, { default: () => (row.success ? 'pass' : 'fail') }),
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail'),
   },
   { title: '错误信息', key: 'error', ellipsis: { tooltip: true }, render: (row) => row.error || '-' },
 ]
@@ -1587,7 +1588,7 @@ const getMethodTagType = (method) => {
   --rpt-tone-else: var(--autotest-tone-info);
   --rpt-tone-unknown: var(--autotest-tone-unknown);
   --rpt-tone-round: #7c5cff;
-  --rpt-tone-danger: var(--autotest-tone-danger);
+  --rpt-tone-error: var(--autotest-tone-error);
   --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
   display: flex;
   height: 100%;
@@ -1644,7 +1645,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-drawer-result.is-failed {
-  color: var(--autotest-tone-danger);
+  color: var(--autotest-tone-error);
 }
 
 .rpt-drawer-result.is-muted {
@@ -1696,11 +1697,11 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-insight.is-failed .rpt-insight__icon {
-  color: var(--autotest-tone-danger);
+  color: var(--autotest-tone-error);
 }
 
 .rpt-insight__danger {
-  color: var(--autotest-tone-danger);
+  color: var(--autotest-tone-error);
   font-weight: 600;
 }
 
@@ -1998,7 +1999,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-round-item.is-failed {
-  background: color-mix(in srgb, var(--autotest-tone-danger) 7%, var(--n-color-embedded));
+  background: color-mix(in srgb, var(--autotest-tone-error) 7%, var(--n-color-embedded));
 }
 
 .rpt-round-no {
@@ -2016,7 +2017,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-round-state.is-failed {
-  color: var(--autotest-tone-danger);
+  color: var(--autotest-tone-error);
 }
 
 .rpt-round-meta {
@@ -2161,7 +2162,7 @@ const getMethodTagType = (method) => {
 /* 普通日志 pre.log-item 与错误日志 .autotest-error-log-pre 样式均由全局 autotest-theme.scss 提供，与 http_controller 执行日志一致；
    错误日志字体使用语义 danger 色（随语义色板深浅色切换） */
 .autotest-error-log-pre {
-  color: var(--autotest-tone-danger);
+  color: var(--autotest-tone-error);
 }
 
 @media (max-width: 1180px) {

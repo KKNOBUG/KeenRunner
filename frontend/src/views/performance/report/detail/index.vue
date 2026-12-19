@@ -303,6 +303,7 @@ import { useTagsStore } from '@/store'
 import api from '@/api'
 import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downloadFile'
 import { formatCount, formatNumber, formatPercent } from '@/utils'
+import { renderToneTag } from '@/utils/common/toneTag'
 import {
   buildStatTargetOptions, buildZonedMetricsOption, resolveSeriesByTarget, TOTAL_SERIES_NAME,
 } from '@/composables/usePerfMetrics'
@@ -441,9 +442,8 @@ const targetColumns = [
     key: 'passed',
     width: 90,
     render: (row) => {
-      if (row.skipped) return h(NTag, { size: 'small' }, { default: () => '跳过' })
-      return h(NTag, { size: 'small', type: row.passed ? 'success' : 'error' },
-          { default: () => (row.passed ? '达标' : '未达标') })
+      if (row.skipped) return renderToneTag(h, 'unknown', '跳过')
+      return renderToneTag(h, row.passed ? 'success' : 'error', row.passed ? '达标' : '未达标')
     },
   },
   {
@@ -478,8 +478,7 @@ const apiColumns = [
     title: '置信',
     key: 'low_confidence',
     width: 70,
-    render: (row) => h(NTag, { size: 'small', type: row.low_confidence ? 'warning' : 'default' },
-        { default: () => (row.low_confidence ? '低' : '正常') }),
+    render: (row) => renderToneTag(h, row.low_confidence ? 'warning' : 'success', row.low_confidence ? '低' : '正常'),
   },
 ]
 

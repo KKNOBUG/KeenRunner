@@ -110,6 +110,7 @@ import {
 } from 'naive-ui'
 
 import api from '@/api'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 defineOptions({ name: 'PerfApiDebugDrawer' })
 
@@ -136,7 +137,7 @@ const extractColumns = [
   { title: '提取值', key: 'extract_value', minWidth: 200, ellipsis: { tooltip: true } },
   {
     title: '结果', key: 'success', width: 80,
-    render: (row) => h(NTag, { type: row.success ? 'success' : 'error', size: 'small' },
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error',
         { default: () => (row.success ? '成功' : '失败') }),
   },
   { title: '错误', key: 'error', minWidth: 140, ellipsis: { tooltip: true } },
@@ -147,7 +148,7 @@ const assertColumns = [
   { title: '实际值', key: 'actual_value', minWidth: 140, ellipsis: { tooltip: true } },
   {
     title: '结果', key: 'success', width: 80,
-    render: (row) => h(NTag, { type: row.success ? 'success' : 'error', size: 'small' },
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error',
         { default: () => (row.success ? '通过' : '失败') }),
   },
   { title: '错误', key: 'error', minWidth: 140, ellipsis: { tooltip: true } },

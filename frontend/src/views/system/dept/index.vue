@@ -1,6 +1,6 @@
 <script setup>
 import { computed, h, onMounted, ref, resolveDirective, withDirectives } from 'vue'
-import {NButton, NForm, NFormItem, NInput, NInputNumber, NPopconfirm, NTag, NTreeSelect} from 'naive-ui'
+import {NButton, NForm, NFormItem, NInput, NInputNumber, NPopconfirm, NTreeSelect} from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
@@ -145,7 +145,8 @@ const columns = [
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
-      return h(NTag, { type: 'info' }, { default: () => row.code })
+      // 取消徽章，按普通文本展示
+      return h('span', row.code || '-')
     },
   },
   {
@@ -155,7 +156,7 @@ const columns = [
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
-      return h(NTag, { type: 'info' }, { default: () => row.name })
+      return h('span', row.name || '-')
     },
   },
   {

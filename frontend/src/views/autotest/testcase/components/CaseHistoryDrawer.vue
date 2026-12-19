@@ -18,6 +18,7 @@ import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
 import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
 import { formatDateTime, renderIcon } from '@/utils'
 import { numericColumn } from '@/components/table/numericColumn'
+import { renderToneTag } from '@/utils/common/toneTag'
 import api from '@/api'
 import { isCaseSuccess } from '@/views/autotest/utils/reportBatchRows'
 
@@ -272,12 +273,12 @@ const batchColumns = computed(() => [
     render(row) {
       // 批次代表行: 展示批内数据场景数而非单一场景名
       if (row.has_multiple_dataset) {
-        return h(NTag, { size: 'small', type: 'success', bordered: false }, { default: () => `${row.dataset_count} 个数据场景` })
+        return renderToneTag(h, 'info', `${row.dataset_count} 个数据场景`)
       }
       if (!row.dataset_name) {
         return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
       }
-      return h(NTag, { size: 'small', type: 'warning', bordered: false }, { default: () => row.dataset_name })
+      return renderToneTag(h, 'info', row.dataset_name)
     },
   },
   {
@@ -348,7 +349,7 @@ const datasetColumns = [
       if (!row.dataset_name) {
         return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
       }
-      return h(NTag, { size: 'small', type: 'warning', bordered: false }, { default: () => row.dataset_name })
+      return renderToneTag(h, 'info', row.dataset_name)
     },
   },
   {

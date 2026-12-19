@@ -276,7 +276,6 @@ import {
   NSpace,
   NSwitch,
   NSpin,
-  NTag,
   NTooltip,
   useMessage
 } from 'naive-ui'
@@ -702,43 +701,6 @@ watch(quotePublicScriptDrawerVisible, (visible) => {
 })
 
 /** 选择公共脚本 / 复制脚本 抽屉表格「所属标签」：单行展示，悬停看全部 */
-const renderQuoteDrawerCaseTagsCompact = (row) => {
-  const tags = Array.isArray(row.case_tags) ? row.case_tags.filter((t) => t && t.tag_name) : []
-  if (!tags.length) return h('span', '')
-  const trigger = h(
-      'div',
-      {
-        class: 'case-tags-cell-trigger',
-        style: {
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '4px',
-          maxWidth: '100%',
-          minHeight: '22px'
-        }
-      },
-      [
-        h(NTag, {type: 'info', size: 'small', bordered: true}, {default: () => tags[0].tag_name}),
-        tags.length > 1
-            ? h('span', {class: 'case-tags-more'}, `+${tags.length - 1}`)
-            : null
-      ].filter(Boolean)
-  )
-  if (tags.length === 1) return trigger
-  return h(NTooltip, {placement: 'top', trigger: 'hover', showArrow: true}, {
-    trigger: () => trigger,
-    default: () =>
-        h(
-            'div',
-            {class: 'case-tags-tooltip-inner'},
-            tags.map((tag) =>
-                h(NTag, {type: 'info', size: 'small', bordered: true, style: {margin: '2px'}}, {default: () => tag.tag_name})
-            )
-        )
-  })
-}
-
 const quotePublicScriptColumns = [
   {
     title: '所属应用',
@@ -757,7 +719,11 @@ const quotePublicScriptColumns = [
     width: 150,
     align: 'center',
     render(row) {
-      return renderQuoteDrawerCaseTagsCompact(row)
+      // 与「测试用例」列表保持一致：标签列用纯文本，不再用徽章
+      const tags = Array.isArray(row.case_tags) ? row.case_tags.filter((t) => t && t.tag_name) : []
+      if (!tags.length) return h('span', '-')
+      const text = tags.map((tag) => tag.tag_name).join('、')
+      return h('span', { title: text }, text)
     },
   },
   {

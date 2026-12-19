@@ -202,9 +202,10 @@
 import { computed, h, ref } from 'vue'
 import {
   NCard, NCode, NCollapse, NCollapseItem, NCollapseTransition, NDataTable, NDescriptions,
-  NDescriptionsItem, NEmpty, NSpace, NSpin, NTabPane, NTabs, NTag, NText,
+  NDescriptionsItem, NEmpty, NSpace, NSpin, NTabPane, NTabs, NText,
 } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
+import { renderToneTag } from '@/utils/common/toneTag'
 import MonacoEditor from '@/components/monaco/index.vue'
 import CopyablePre from '@/components/common/CopyablePre.vue'
 import { HTTP_METHOD_COLORS } from '@/utils/common/httpMethodColors'
@@ -511,9 +512,7 @@ const extractColumns = [
   },
   {
     title: '提取结果', key: 'success', width: 120,
-    render: (row) => h(NTag, {
-      type: row.success ? 'success' : 'error', round: true, size: 'small',
-    }, { default: () => row.success ? 'pass' : 'fail' }),
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail'),
   },
   {
     title: '错误信息', key: 'error', width: 120, ellipsis: { tooltip: true },
@@ -553,9 +552,7 @@ const assertColumns = computed(() => {
   })
   cols.push({
     title: '断言结果', key: 'success', width: 120,
-    render: (row) => h(NTag, {
-      type: row.success ? 'success' : 'error', round: true, size: 'small',
-    }, { default: () => row.success ? 'pass' : 'fail' }),
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail'),
   })
   cols.push({
     title: '错误信息', key: 'error', width: 120, ellipsis: { tooltip: true },

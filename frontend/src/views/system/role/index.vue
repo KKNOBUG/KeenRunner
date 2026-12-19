@@ -24,6 +24,7 @@ import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudModal from '@/components/table/CrudModal.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
 
+import {renderToneTag} from '@/utils/common/toneTag'
 import {apiPermissionKey, formatDate, formatDateTime, renderIcon} from '@/utils'
 import {useApiPermission, useCRUD} from '@/composables'
 import {DATA_SCOPE_DEPT_AND_CHILD, DATA_SCOPE_OPTIONS, DATA_SCOPE_SELF, dataScopeLabel} from '@/constants/dataScope'
@@ -145,7 +146,7 @@ const tagScopeColumns = [
       return h(NSpace, {size: 6, align: 'center', wrap: false}, {
         default: () => [
           h('span', label),
-          h(NTag, {size: 'tiny', bordered: false, type: 'warning'}, {default: () => '已覆盖'}),
+          renderToneTag(h, 'warning', '已覆盖'),
         ],
       })
     },
@@ -353,7 +354,8 @@ const columns = computed(() => {
       align: 'center',
       ellipsis: {tooltip: true},
       render(row) {
-        return h(NTag, {type: 'info'}, {default: () => row.code})
+        // 取消徽章，按普通文本展示
+        return h('span', row.code || '-')
       },
     },
     {
@@ -362,7 +364,7 @@ const columns = computed(() => {
       align: 'center',
       ellipsis: {tooltip: true},
       render(row) {
-        return h(NTag, {type: 'info'}, {default: () => row.name})
+        return h('span', row.name || '-')
       },
     },
     {
@@ -377,7 +379,7 @@ const columns = computed(() => {
       width: 150,
       align: 'center',
       render(row) {
-        return h(NTag, {type: 'success', bordered: false}, {default: () => dataScopeLabel(row.select_scope)})
+        return renderToneTag(h, 'info', dataScopeLabel(row.select_scope))
       },
     },
     {
@@ -386,7 +388,7 @@ const columns = computed(() => {
       width: 150,
       align: 'center',
       render(row) {
-        return h(NTag, {type: 'warning', bordered: false}, {default: () => dataScopeLabel(row.update_scope)})
+        return renderToneTag(h, 'info', dataScopeLabel(row.update_scope))
       },
     },
     {
@@ -395,7 +397,7 @@ const columns = computed(() => {
       width: 150,
       align: 'center',
       render(row) {
-        return h(NTag, {type: 'error', bordered: false}, {default: () => dataScopeLabel(row.delete_scope)})
+        return renderToneTag(h, 'info', dataScopeLabel(row.delete_scope))
       },
     },
     {

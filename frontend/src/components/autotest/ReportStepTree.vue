@@ -97,7 +97,7 @@
                 <template v-if="isLoopStep(row.node) && directRoundCount(row)">
                   <span class="rpt-badge tone-loop">{{ directRoundCount(row) }} 轮</span>
                 </template>
-                <span v-if="row.summary?.failed" class="rpt-badge tone-danger">
+                <span v-if="row.summary?.failed" class="rpt-badge tone-error">
                   含 {{ row.summary.failed }} 失败
                 </span>
                 <span
@@ -390,7 +390,7 @@ defineExpose({ revealKey, revealDetail })
   --rpt-tone-unknown: var(--autotest-tone-unknown);
   --rpt-tone-loop: #5b8def;
   --rpt-tone-round: #7c5cff;
-  --rpt-tone-danger: var(--autotest-tone-danger);
+  --rpt-tone-error: var(--autotest-tone-error);
   --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
   display: flex;
   flex-direction: column;
@@ -534,12 +534,12 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-row.is-failed {
-  background: color-mix(in srgb, var(--rpt-tone-danger) 8%, transparent);
-  border-left-color: color-mix(in srgb, var(--rpt-tone-danger) 65%, transparent);
+  background: color-mix(in srgb, var(--rpt-tone-error) 8%, transparent);
+  border-left-color: color-mix(in srgb, var(--rpt-tone-error) 65%, transparent);
 }
 
 .rpt-row.is-failed.is-selected {
-  background: color-mix(in srgb, var(--rpt-tone-danger) 14%, transparent);
+  background: color-mix(in srgb, var(--rpt-tone-error) 14%, transparent);
   border-left-color: var(--rpt-accent);
 }
 
@@ -709,10 +709,10 @@ defineExpose({ revealKey, revealDetail })
   border-color: color-mix(in srgb, var(--n-text-color-3) 24%, transparent);
 }
 
-.rpt-badge.tone-danger {
-  color: var(--rpt-tone-danger);
-  background: color-mix(in srgb, var(--rpt-tone-danger) 12%, transparent);
-  border-color: var(--autotest-tone-danger-border);
+.rpt-badge.tone-error {
+  color: var(--rpt-tone-error);
+  background: color-mix(in srgb, var(--rpt-tone-error) 12%, transparent);
+  border-color: var(--autotest-tone-error-border);
 }
 
 .rpt-badge.tone-loop {
@@ -756,7 +756,7 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-state.is-failed {
-  color: var(--autotest-tone-danger);
+  color: var(--autotest-tone-error);
 }
 
 .rpt-state.is-muted {

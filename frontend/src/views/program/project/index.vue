@@ -1,4 +1,5 @@
 <script setup>
+import { renderToneTag } from '@/utils/common/toneTag'
 import { computed, h, onMounted, ref, resolveDirective, withDirectives } from 'vue'
 import {
   NButton,
@@ -8,7 +9,6 @@ import {
   NInput,
   NPopconfirm,
   NSelect,
-  NTag,
   NText,
 } from 'naive-ui'
 
@@ -149,15 +149,29 @@ function formatPeople(v) {
   return list.length ? list.join(', ') : '-'
 }
 
-function stateTagType(state) {
+/**
+ * 应用状态 → 语义色调：
+ * 规划中=灰；开发中/测试中=蓝；已上线=绿；维护中/已下线=红。
+ * 注意先判「已上线」再判「上线」类词，避免被更宽的关键词抢先命中。
+ */
+const PROJECT_STATE_TONE = {
+  规划中: 'unknown',
+  开发中: 'info',
+  测试中: 'info',
+  已上线: 'success',
+  维护中: 'error',
+  已下线: 'error',
+}
+
+function stateTone(state) {
   const s = String(state ?? '').trim()
-  if (!s) return 'default'
+  if (!s) return 'unknown'
+  if (PROJECT_STATE_TONE[s]) return PROJECT_STATE_TONE[s]
+  // 兜底：未登记的新状态按关键词归类，避免出现无样式标签
   if (s.includes('上线')) return 'success'
-  if (s.includes('测试')) return 'info'
-  if (s.includes('开发') || s.includes('规划')) return 'warning'
-  if (s.includes('下线') || s.includes('停用')) return 'error'
-  if (s.includes('维护')) return 'default'
-  return 'default'
+  if (s.includes('开发') || s.includes('测试')) return 'info'
+  if (s.includes('下线') || s.includes('维护')) return 'error'
+  return 'unknown'
 }
 
 function customHandleEdit(row) {
@@ -331,11 +345,7 @@ const columns = computed(() => {
       render(row) {
         const s = String(row.project_state ?? '').trim()
         if (!s) return h(NText, { depth: 3 }, { default: () => '-' })
-        return h(
-            NTag,
-            { size: 'small', type: stateTagType(s), bordered: false },
-            { default: () => s }
-        )
+        return renderToneTag(h, stateTone(s), s)
       },
     },
     {

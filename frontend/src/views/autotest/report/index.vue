@@ -30,6 +30,7 @@ import { useUserStore } from '@/store'
 import { useApiPermission, useBatchDeleteGuard } from '@/composables'
 import api from '@/api'
 import { isCaseSuccess } from '@/views/autotest/utils/reportBatchRows'
+import { renderToneTag, resultTone } from '@/utils/common/toneTag'
 
 defineOptions({ name: '测试报告' })
 
@@ -149,12 +150,13 @@ function dashText(val) {
   return h('span', String(val))
 }
 
-function renderResultTag(ok) {
-  return h(
-    NTag,
-    { type: ok ? 'success' : 'error', size: 'small', round: true },
-    { default: () => (ok ? '成功' : '失败') },
-  )
+/** 执行结果标签：成功绿 / 失败红 / 部分成功黄（文案优先，兼容后端返回字符串） */
+function renderResultTag(state) {
+  if (typeof state === 'string' && state !== 'true' && state !== 'false') {
+    return renderToneTag(h, resultTone(state), state)
+  }
+  const ok = state === true || state === 'true'
+  return renderToneTag(h, ok ? 'success' : 'error', ok ? '成功' : '失败')
 }
 
 function buildQueryParams() {
@@ -394,12 +396,12 @@ const batchColumns = computed(() => [
     render(row) {
       // 批次代表行: 展示批内数据场景数而非单一场景名
       if (row.has_multiple_dataset) {
-        return h(NTag, { size: 'small', type: 'success', bordered: false }, { default: () => `${row.dataset_count} 个数据场景` })
+        return renderToneTag(h, 'info', `${row.dataset_count} 个数据场景`)
       }
       if (!row.dataset_name) {
         return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
       }
-      return h(NTag, { size: 'small', type: 'warning', bordered: false }, { default: () => row.dataset_name })
+      return renderToneTag(h, 'info', row.dataset_name)
     },
   },
   {
@@ -497,7 +499,7 @@ const datasetColumns = [
       if (!row.dataset_name) {
         return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
       }
-      return h(NTag, { size: 'small', type: 'warning', bordered: false }, { default: () => row.dataset_name })
+      return renderToneTag(h, 'info', row.dataset_name)
     },
   },
   {

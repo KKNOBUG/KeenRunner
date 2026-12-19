@@ -1,6 +1,6 @@
 <script setup>
 import {h, onMounted, ref, computed, watch} from 'vue'
-import {NButton, NDropdown, NCard, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NTag, NTooltip, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm, NRadio, NRadioGroup} from 'naive-ui'
+import {NButton, NDropdown, NCard, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm, NRadio, NRadioGroup} from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import TheIcon from '@/components/icon/TheIcon.vue'
@@ -16,6 +16,7 @@ import { openCaseEditor } from '@/utils/common/caseEditorOpen'
 import {useApiPermission, useBatchDeleteGuard, useCRUD} from '@/composables'
 import api from '@/api'
 import {useAutotestStore, useTagsStore, useUserStore} from '@/store'
+import { renderToneTag, CASE_TYPE_TONE, CASE_ATTR_TONE } from '@/utils/common/toneTag'
 
 defineOptions({name: '测试用例'})
 
@@ -683,44 +684,6 @@ const customHandleAdd = () => {
   openCaseEditor()
 }
 
-/** 列表「所属标签」列：仅展示一个标签 + 数量角标，悬停展示全部（避免多标签撑高行高） */
-const renderCaseTagsCompact = (row) => {
-  const tags = Array.isArray(row.case_tags) ? row.case_tags.filter((t) => t && t.tag_name) : []
-  if (!tags.length) return h('span', '')
-  const trigger = h(
-      'div',
-      {
-        class: 'case-tags-cell-trigger',
-        style: {
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '4px',
-          maxWidth: '100%',
-          minHeight: '22px'
-        }
-      },
-      [
-        h(NTag, {type: 'info', size: 'small', bordered: true}, {default: () => tags[0].tag_name}),
-        tags.length > 1
-            ? h('span', {class: 'case-tags-more'}, `+${tags.length - 1}`)
-            : null
-      ].filter(Boolean)
-  )
-  if (tags.length === 1) return trigger
-  return h(NTooltip, {placement: 'top', trigger: 'hover', showArrow: true}, {
-    trigger: () => trigger,
-    default: () =>
-        h(
-            'div',
-            {class: 'case-tags-tooltip-inner'},
-            tags.map((tag) =>
-                h(NTag, {type: 'info', size: 'small', bordered: true, style: {margin: '2px'}}, {default: () => tag.tag_name})
-            )
-        )
-  })
-}
-
 // 使用 computed 使 columns 依赖 runLoading / 分页元数据，点击运行或翻页后表格会重新渲染
 const columns = computed(() => {
   const { page, page_size } = listPaginationMeta.value
@@ -744,18 +707,7 @@ const columns = computed(() => {
       align: 'center',
       ellipsis: {tooltip: true},
       render(row) {
-        let mode = "info"
-        let round = true
-        let bordered = true
-        // 公共脚本 / 公共接口徽章对齐为 warning
-        if (row.case_type === '公共脚本' || row.case_type === '公共接口') {
-          mode = 'warning'
-        }
-        return h(
-            NTag,
-            {type: mode, round: round, bordered: bordered},
-            {default: () => (row.case_type)}
-        )
+        return renderToneTag(h, CASE_TYPE_TONE[row.case_type] || 'unknown', row.case_type)
       },
     },
     {
@@ -808,17 +760,7 @@ const columns = computed(() => {
       align: 'center',
       ellipsis: {tooltip: true},
       render(row) {
-        let mode = "success"
-        let round = true
-        let bordered = true
-        if (row.case_attr === '反案例') {
-          mode = 'primary'
-        }
-        return h(
-            NTag,
-            {type: mode, round: round, bordered: bordered},
-            {default: () => (row.case_attr)}
-        )
+        return renderToneTag(h, CASE_ATTR_TONE[row.case_attr] || 'unknown', row.case_attr)
       },
     },
     {
@@ -837,7 +779,10 @@ const columns = computed(() => {
       width: 150,
       align: 'center',
       render(row) {
-        return renderCaseTagsCompact(row)
+        // 标签列统一为纯文本（不再用徽章），多标签以「、」连接，超长由列的 ellipsis 处理
+        const tags = row.case_tags ?? []
+        if (!tags.length) return h('span', '-')
+        return h('span', { title: tags.map((tag) => tag.tag_name).join('、') }, tags.map((tag) => tag.tag_name).join('、'))
       },
     },
     {
@@ -848,7 +793,7 @@ const columns = computed(() => {
       render(row) {
         // case_state: null=未执行过, true=成功, false=失败
         if (row.case_state == null) return h('span', '-')
-        return h(NTag, {type: row.case_state ? 'success' : 'error', round: true, bordered: true}, () => (row.case_state ? '成功' : '失败'))
+        return renderToneTag(h, row.case_state ? 'success' : 'error', row.case_state ? '成功' : '失败')
       },
     },
     {
@@ -1442,25 +1387,6 @@ const columns = computed(() => {
 /* 统一查询输入框宽度 */
 .query-input {
   width: 200px;
-}
-
-/* 列表「所属标签」紧凑展示 */
-.case-tags-cell-trigger {
-  max-width: 100%;
-}
-
-.case-tags-more {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--n-text-color-2);
-}
-
-.case-tags-tooltip-inner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 320px;
-  justify-content: flex-start;
 }
 
 /* 标签列表项样式 */

@@ -147,7 +147,71 @@ html.dark {
   --autotest-tone-success: #63E2B7;
   --autotest-tone-warning: #F2C97D;
   --autotest-tone-danger: #FF8A9B;
+  --autotest-tone-error: #E88080;
   --autotest-tone-info: #70C0FF;
+}
+
+/*
+ * ========== 表格/列表统一语义标签（单一色源） ==========
+ * 只允许 success / warning / danger / error / info / unknown 六种色调，颜色全部来自 --autotest-tone-*。
+ * 表格单元格一律用 `.tone-tag.tone-xxx`（或 utils/common/toneTag.js 的 renderToneTag），
+ * 不再直接写 n-tag 的 type 或自定义色值；改样式只需改本区块。
+ * 视觉：色调文字 + 12% 同色淡底 + 令牌描边，与步骤树徽章同一套语言。
+ */
+.tone-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.tone-tag.tone-success {
+  color: var(--autotest-tone-success);
+  background: color-mix(in srgb, var(--autotest-tone-success) 12%, transparent);
+  border-color: var(--autotest-tone-success-border);
+}
+
+.tone-tag.tone-warning {
+  color: var(--autotest-tone-warning);
+  background: color-mix(in srgb, var(--autotest-tone-warning) 12%, transparent);
+  border-color: var(--autotest-tone-warning-border);
+}
+
+.tone-tag.tone-danger {
+  color: var(--autotest-tone-danger);
+  background: color-mix(in srgb, var(--autotest-tone-danger) 12%, transparent);
+  border-color: var(--autotest-tone-danger-border);
+}
+
+.tone-tag.tone-error {
+  color: var(--autotest-tone-error);
+  background: color-mix(in srgb, var(--autotest-tone-error) 12%, transparent);
+  border-color: var(--autotest-tone-error-border);
+}
+
+.tone-tag.tone-info {
+  color: var(--autotest-tone-info);
+  background: color-mix(in srgb, var(--autotest-tone-info) 12%, transparent);
+  border-color: var(--autotest-tone-info-border);
+}
+
+.tone-tag.tone-unknown {
+  color: var(--autotest-tone-unknown);
+  background: color-mix(in srgb, var(--autotest-tone-unknown) 12%, transparent);
+  border-color: var(--autotest-tone-unknown-border);
+}
+
+/* 同一列出现多个标签时的行内间距 */
+.tone-tag + .tone-tag {
+  margin-left: 4px;
 }
 
 /* 条件分支语义 → 色板映射（步骤树、条件编辑器、报告明细共用） */

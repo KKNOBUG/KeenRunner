@@ -400,6 +400,7 @@ import {
   validateExtractList,
 } from '@/utils/autotestExtractAssert'
 import { useStepEditorForm, useOperatesListEditor, findProjectNameById, findProjectIdByName } from '@/composables/step-editor'
+import { renderToneTag } from '@/utils/common/toneTag'
 
 const props = defineProps({
   config: {type: Object, default: () => ({})},
@@ -689,11 +690,7 @@ const extractColumns = [
     title: '提取结果',
     key: 'success',
     width: 120,
-    render: (row) => h(NTag, {
-      type: row.success ? 'success' : 'error',
-      round: true,
-      size: 'small'
-    }, { default: () => (row.success ? 'pass' : 'fail') })
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
   },
   {
     title: '错误信息',
@@ -738,11 +735,7 @@ const validatorColumns = [
     title: '断言结果',
     key: 'success',
     width: 100,
-    render: (row) => h(NTag, {
-      type: row.success ? 'success' : 'error',
-      round: true,
-      size: 'small'
-    }, { default: () => (row.success ? 'pass' : 'fail') })
+    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
   },
   {
     title: '错误信息',
