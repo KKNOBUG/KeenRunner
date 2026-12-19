@@ -853,6 +853,7 @@ const modalStyle = {
 <style>
 .task-history-modal .n-card,
 .task-history-modal .n-modal-body-wrapper {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   width: 80% !important;
   margin-left: 10% !important;
   margin-right: 10% !important;

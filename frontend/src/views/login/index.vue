@@ -163,6 +163,7 @@ html.dark .card-shadow {
 /*
  * 插画自带一块近白色的地面椭圆（#fafafa 内联填充）：浅色卡片上它和背景几乎同色、看不出边界，
  * 深色卡片上却会变成一块突兀的白盘，让插画看起来比浅色版更大。
+ /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
  * 深色下把它置为透明，两版的插画视觉占位保持一致。内联样式需要 !important 才能覆盖。
  */
 html.dark .login-illustration #freepik--floor--inject-266 {

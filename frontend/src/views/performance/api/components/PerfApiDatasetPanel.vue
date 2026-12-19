@@ -850,6 +850,7 @@ body.luckysheet-fullscreen-active #luckysheet-input-box,
 body.luckysheet-fullscreen-active #luckysheet-rightclick-menu,
 body.luckysheet-fullscreen-active .luckysheet-cols-menu,
 body.luckysheet-fullscreen-active .luckysheet-cols-rows-shift-panel {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   z-index: calc(var(--kc-z-overlay) + 2) !important;
 }
 </style>

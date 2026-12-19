@@ -1221,6 +1221,8 @@ html.reduce-motion .robot-shadow,
 html.reduce-motion .robot-eyes,
 html.reduce-motion .glyph-lt,
 html.reduce-motion .glyph-dash {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
+  /* !important：要压过组件内所有局部 animation 声明（减少动效是全局开关） */
   animation: none !important;
 }
 

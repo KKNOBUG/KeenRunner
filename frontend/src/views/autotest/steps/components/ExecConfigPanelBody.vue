@@ -469,6 +469,8 @@ if (!panel) {
 }
 
 .exec-config-collapse--flat :deep(.n-collapse-item__header) {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
+  /* !important：折叠面板头由 Naive 渲染为 flex，需强压隐藏 */
   display: none !important;
 }
 
@@ -478,6 +480,7 @@ if (!panel) {
 }
 
 .exec-config-collapse--flat :deep(.n-collapse-item__content-inner) {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   padding-top: 0 !important;
 }
 

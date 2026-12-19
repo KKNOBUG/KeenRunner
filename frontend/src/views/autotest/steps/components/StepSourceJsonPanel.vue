@@ -88,6 +88,8 @@ const editorOptions = {
 }
 
 .source-json-editor-wrap :deep(.monaco-editor) {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
+  /* !important：Monaco 会在容器上写内联 height */
   height: 100% !important;
   min-height: 480px;
 }

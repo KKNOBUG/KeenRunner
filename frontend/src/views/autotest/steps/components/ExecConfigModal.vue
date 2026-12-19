@@ -1455,6 +1455,8 @@ defineExpose({
 .exec-config-collapse :deep(.n-collapse-item__header) {
   display: flex;
   align-items: center;
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
+  /* !important：.n-collapse-item__header 的内边距由 Naive 主题变量生成，:deep 优先级仍不够 */
   padding: var(--kc-space-2) var(--kc-space-3) !important;
   font-size: var(--autotest-font-size);
   font-weight: 500;
@@ -1473,6 +1475,7 @@ defineExpose({
 
 .exec-config-collapse :deep(.n-collapse-item__content-inner) {
   padding: 0 var(--kc-space-3) var(--kc-space-3);
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   background: transparent !important;
 }
 
@@ -1481,6 +1484,7 @@ defineExpose({
 }
 
 .exec-config-collapse :deep(.n-collapse-item:not(.n-collapse-item--active) .n-collapse-item__content-wrapper) {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   height: 0 !important;
   min-height: 0 !important;
   padding: 0 !important;
@@ -1488,6 +1492,7 @@ defineExpose({
 }
 
 .exec-config-collapse :deep(.n-collapse-item:not(.n-collapse-item--active) .n-collapse-item__content-inner) {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   padding: 0 !important;
 }
 
@@ -1763,6 +1768,7 @@ defineExpose({
 }
 
 .exec-config-table-header {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   background-color: var(--n-action-color, var(--n-color-embedded)) !important;
   font-size: var(--autotest-font-size-mini);
   font-weight: 600;
@@ -1781,6 +1787,7 @@ defineExpose({
 /* 任务弹窗嵌入式：与独立「脚本执行配置」弹窗一致，避免卡片 --n-color-target(主色) 等变量污染 */
 .exec-config-embedded .exec-config-app-item:hover,
 .exec-config-embedded .exec-config-app-item.is-active {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   background-color: var(--n-action-color, var(--n-color-embedded)) !important;
 }
 
@@ -1790,6 +1797,7 @@ defineExpose({
 
 .exec-config-embedded .exec-config-table-row,
 .exec-config-embedded .exec-config-table-row:hover {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   background-color: transparent !important;
 }
 

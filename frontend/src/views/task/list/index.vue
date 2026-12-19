@@ -911,6 +911,8 @@ onMounted(() => {
 /* 弹窗卡片：居中，左右各 15% 留白（70% 宽度） */
 .task-modal :deep(.n-card),
 .task-modal :deep(.n-modal-body-wrapper) {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
+  /* !important：Naive 的 .n-card/.n-modal-body-wrapper 带内联 width，普通选择器压不下去 */
   width: 80% !important;
   margin-left: 10% !important;
   margin-right: 10% !important;

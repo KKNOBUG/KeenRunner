@@ -787,6 +787,8 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
 
 /* Steps 根节点即 .n-steps，占满抽屉内容区宽度 */
 .task-wizard-steps {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
+  /* !important：.n-steps 自带 display 与宽度，需强压才能占满抽屉 */
   width: 100% !important;
   display: flex !important;
   box-sizing: border-box;
@@ -794,12 +796,14 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
 
 /* 前两步拉伸，连接线吃掉中间空白 */
 .task-wizard-steps :deep(.n-step) {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   flex: 1 1 0 !important;
   min-width: 0;
 }
 
 /* 最后一步按内容宽度贴右，消除标题后的空白 */
 .task-wizard-steps :deep(.n-step:last-child) {
+  /* !important：覆盖 Naive/第三方组件的内联样式，普通特异性压不住 */
   flex: 0 0 auto !important;
   justify-content: flex-end;
 }
