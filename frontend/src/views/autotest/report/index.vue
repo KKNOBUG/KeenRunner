@@ -1,4 +1,5 @@
 <script setup>
+import { useI18n } from 'vue-i18n'
 /**
  * 测试报告页 = 全部用例的手动/定时执行报告列表（对齐「测试用例 → 历史」）：
  * - 一行 = 一次执行（后端回填 has_multiple_dataset 标识是否多数据源执行）
@@ -33,6 +34,9 @@ import { renderToneTag, resultTone } from '@/utils/common/toneTag'
 
 defineOptions({ name: '测试报告' })
 
+/** 界面文案走 i18n：key 见 i18n/messages/{cn,en}.json 的 views.autotest.report / common */
+const { t } = useI18n()
+
 const userStore = useUserStore()
 
 const queryItems = ref({})
@@ -54,21 +58,21 @@ const queryBarProps = computed(() => ({
 async function handleBatchDelete() {
   const ids = [...(checkedRowKeys.value || [])]
   if (!ids.length) {
-    window.$message?.warning?.('请先勾选报告')
+    window.$message?.warning?.(t('views.autotest.report.select_required'))
     return
   }
   const deletableIds = pickDeletableIds({ ids, rows: reportRows.value || [], keyField: 'report_id', label: '报告' })
   if (!deletableIds.length) {
-    window.$message?.warning?.('选中的报告均不在可删范围，无法删除')
+    window.$message?.warning?.(t('views.autotest.report.none_deletable'))
     return
   }
   await $dialog.confirm({
-    title: '提示',
+    title: t('common.text.tip'),
     type: 'warning',
-    content: `确定删除选中的 ${deletableIds.length} 份报告吗？关联执行明细将一并删除，删除后不可恢复`,
+    content: t('views.autotest.report.confirm_delete_batch', { count: deletableIds.length }),
     async confirm() {
       await api.deleteApiReportBatch({ report_ids: deletableIds })
-      window.$message?.success?.('删除成功')
+      window.$message?.success?.(t('common.text.delete_success'))
       checkedRowKeys.value = []
       await handleQuery()
     },
@@ -110,7 +114,7 @@ const pagination = reactive({
   pageSizes: [10, 20, 50, 100],
   itemCount: 0,
   prefix({ itemCount }) {
-    return `共 ${itemCount} 条`
+    return t('common.text.total_items', { count: itemCount })
   },
 })
 
@@ -124,22 +128,22 @@ const batchPagination = reactive({
   pageSizes: [10, 20, 50, 100],
   itemCount: 0,
   prefix({ itemCount }) {
-    return `共 ${itemCount} 条`
+    return t('common.text.total_items', { count: itemCount })
   },
 })
 const detailDrawerVisible = ref(false)
 const detailReportRow = ref(null)
 
 const reportTypeOptions = [
-  { label: '调试执行', value: '调试执行' },
-  { label: '同步执行', value: '同步执行' },
-  { label: '异步执行', value: '异步执行' },
-  { label: '定时执行', value: '定时执行' },
+  { label: t('views.autotest.report.type_debug'), value: t('views.autotest.report.type_debug') },
+  { label: t('views.autotest.report.type_sync'), value: t('views.autotest.report.type_sync') },
+  { label: t('views.autotest.report.type_async'), value: t('views.autotest.report.type_async') },
+  { label: t('views.autotest.report.type_scheduled'), value: t('views.autotest.report.type_scheduled') },
 ]
 
 const caseStateOptions = [
-  { label: '成功', value: true },
-  { label: '失败', value: false },
+  { label: t('common.label.success'), value: true },
+  { label: t('common.label.failed'), value: false },
 ]
 
 function dashText(val) {
@@ -155,7 +159,7 @@ function renderResultTag(state) {
     return renderToneTag(h, resultTone(state), state)
   }
   const ok = state === true || state === 'true'
-  return renderToneTag(h, ok ? 'success' : 'error', ok ? '成功' : '失败')
+  return renderToneTag(h, ok ? 'success' : 'error', ok ? t('common.label.success') : t('common.label.failed'))
 }
 
 function buildQueryParams() {
@@ -187,7 +191,7 @@ async function handleQuery() {
     reportRows.value = Array.isArray(res?.data) ? res.data : []
     pagination.itemCount = Number(res?.total) || reportRows.value.length
   } catch (e) {
-    window.$message?.error?.(e?.message || e?.data?.message || '加载执行历史失败')
+    window.$message?.error?.(e?.message || e?.data?.message || t('views.autotest.report.history_load_failed'))
     reportRows.value = []
     pagination.itemCount = 0
   } finally {
@@ -257,7 +261,7 @@ async function loadBatchReports() {
     batchReports.value = Array.isArray(res?.data) ? res.data : []
     batchPagination.itemCount = Number(res?.total) || batchReports.value.length
   } catch (e) {
-    window.$message?.error?.(e?.message || e?.data?.message || '加载执行报告失败')
+    window.$message?.error?.(e?.message || e?.data?.message || t('views.autotest.report.report_load_failed'))
     batchReports.value = []
     batchPagination.itemCount = 0
   } finally {
@@ -279,11 +283,11 @@ function onBatchPageSizeChange(pageSize) {
 async function deleteReports(reportIds) {
   const ids = (reportIds || []).filter((id) => id != null && id !== '')
   if (!ids.length) {
-    window.$message?.warning?.('无可删除的报告')
+    window.$message?.warning?.(t('views.autotest.report.no_deletable'))
     return
   }
   await Promise.all(ids.map((report_id) => api.deleteApiReport({ report_id })))
-  window.$message?.success?.('删除成功')
+  window.$message?.success?.(t('common.text.delete_success'))
   detailDrawerVisible.value = false
   detailReportRow.value = null
   // handleQuery 会关闭执行报告抽屉并刷新主列表，与删除后状态保持一致
@@ -304,14 +308,14 @@ onMounted(() => {
 const batchColumns = computed(() => [
   { type: 'selection', fixed: 'left', width: 48 },
   {
-    title: '序号',
+    title: t('views.autotest.report.col_seq'),
     key: '_index',
     width: 50,
     align: 'center',
     render: (_, index) => (pagination.page - 1) * pagination.pageSize + index + 1,
   },
   {
-    title: '用例ID',
+    title: t('views.autotest.report.col_case_id'),
     key: 'case_id',
     width: 100,
     align: 'center',
@@ -321,7 +325,7 @@ const batchColumns = computed(() => [
     },
   },
   {
-    title: '用例名称',
+    title: t('views.autotest.report.col_case_name'),
     key: 'case_name',
     width: 300,
     align: 'center',
@@ -331,7 +335,7 @@ const batchColumns = computed(() => [
     },
   },
   {
-    title: '报告类型',
+    title: t('views.autotest.report.col_type'),
     key: 'report_type',
     width: 100,
     align: 'center',
@@ -341,7 +345,7 @@ const batchColumns = computed(() => [
     },
   },
   {
-    title: '执行结果',
+    title: t('views.autotest.report.col_result'),
     key: 'case_state',
     width: 100,
     align: 'center',
@@ -353,7 +357,7 @@ const batchColumns = computed(() => [
     },
   },
   numericColumn({
-    title: '通过率',
+    title: t('views.autotest.report.col_pass_rate'),
     key: 'step_pass_ratio',
     width: 100,
     ellipsis: { tooltip: true },
@@ -362,7 +366,7 @@ const batchColumns = computed(() => [
     },
   }),
   {
-    title: '执行人员',
+    title: t('views.autotest.report.col_runner'),
     key: 'created_user',
     width: 100,
     align: 'center',
@@ -372,7 +376,7 @@ const batchColumns = computed(() => [
     },
   },
   {
-    title: '执行时间',
+    title: t('views.autotest.report.col_time'),
     key: 'case_st_time',
     width: 180,
     align: 'center',
@@ -381,13 +385,13 @@ const batchColumns = computed(() => [
     },
   },
   numericColumn({
-    title: '执行耗时',
+    title: t('views.autotest.report.col_elapsed'),
     key: 'case_elapsed',
     width: 100,
     ellipsis: { tooltip: true },
   }),
   {
-    title: '数据源',
+    title: t('views.autotest.report.col_dataset'),
     key: 'dataset_name',
     width: 200,
     align: 'center',
@@ -395,16 +399,16 @@ const batchColumns = computed(() => [
     render(row) {
       // 批次代表行: 展示批内数据场景数而非单一场景名
       if (row.has_multiple_dataset) {
-        return renderToneTag(h, 'info', `${row.dataset_count} 个数据场景`)
+        return renderToneTag(h, 'info', t('views.autotest.report.dataset_scenes', { count: row.dataset_count }))
       }
       if (!row.dataset_name) {
-        return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
+        return h('span', { style: { color: 'var(--n-text-color-3)' } }, t('views.autotest.report.no_dataset'))
       }
       return renderToneTag(h, 'info', row.dataset_name)
     },
   },
   {
-    title: '批次标识',
+    title: t('views.autotest.report.col_batch'),
     key: 'batch_code',
     width: 400,
     align: 'center',
@@ -414,7 +418,7 @@ const batchColumns = computed(() => [
     },
   },
   {
-    title: '报告标识',
+    title: t('views.autotest.report.col_code'),
     key: 'report_code',
     width: 400,
     align: 'center',
@@ -424,7 +428,7 @@ const batchColumns = computed(() => [
     },
   },
   {
-    title: '操作',
+    title: t('common.label.actions'),
     key: 'actions',
     width: 80,
     align: 'center',
@@ -443,7 +447,7 @@ const batchColumns = computed(() => [
             onClick: () => openBatchDetail(row),
           },
           {
-            default: () => (multi ? '报告' : '详情'),
+            default: () => (multi ? t('views.autotest.report.entity') : t('views.autotest.report.action_detail')),
             icon: renderIcon(
               multi
                 ? 'material-symbols:list-alt-outline'
@@ -465,13 +469,13 @@ const batchColumns = computed(() => [
                       NButton,
                       { size: 'tiny', type: 'error', quaternary: true },
                       {
-                        default: () => '删除',
+                        default: () => t('common.buttons.delete'),
                         icon: renderIcon('material-symbols:delete-outline', { size: 16 }),
                       },
                     ),
                     [[vPermission, apiPermissionKey('delete', '/autotest/report/delete')]],
                   ),
-                default: () => h('div', {}, '确定删除该报告吗？'),
+                default: () => h('div', {}, t('views.autotest.report.confirm_delete_one')),
               },
             )
           : null,
@@ -482,27 +486,27 @@ const batchColumns = computed(() => [
 
 const datasetColumns = [
   {
-    title: '序号',
+    title: t('views.autotest.report.col_seq'),
     key: '_index',
     width: 50,
     align: 'center',
     render: (_, index) => index + 1,
   },
   {
-    title: '数据源',
+    title: t('views.autotest.report.col_dataset'),
     key: 'dataset_name',
     width: 200,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
       if (!row.dataset_name) {
-        return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
+        return h('span', { style: { color: 'var(--n-text-color-3)' } }, t('views.autotest.report.no_dataset'))
       }
       return renderToneTag(h, 'info', row.dataset_name)
     },
   },
   {
-    title: '执行结果',
+    title: t('views.autotest.report.col_result'),
     key: 'case_state',
     width: 100,
     align: 'center',
@@ -519,7 +523,7 @@ const datasetColumns = [
     },
   },
   numericColumn({
-    title: '通过率',
+    title: t('views.autotest.report.col_pass_rate'),
     key: 'step_pass_ratio',
     width: 100,
     ellipsis: { tooltip: true },
@@ -528,7 +532,7 @@ const datasetColumns = [
     },
   }),
   {
-    title: '执行人员',
+    title: t('views.autotest.report.col_runner'),
     key: 'created_user',
     width: 100,
     align: 'center',
@@ -538,7 +542,7 @@ const datasetColumns = [
     },
   },
   {
-    title: '执行时间',
+    title: t('views.autotest.report.col_time'),
     key: 'case_st_time',
     width: 180,
     align: 'center',
@@ -547,13 +551,13 @@ const datasetColumns = [
     },
   },
   numericColumn({
-    title: '执行耗时',
+    title: t('views.autotest.report.col_elapsed'),
     key: 'case_elapsed',
     width: 100,
     ellipsis: { tooltip: true },
   }),
   {
-    title: '批次标识',
+    title: t('views.autotest.report.col_batch'),
     key: 'batch_code',
     width: 400,
     align: 'center',
@@ -563,7 +567,7 @@ const datasetColumns = [
     },
   },
   {
-    title: '报告标识',
+    title: t('views.autotest.report.col_code'),
     key: 'report_code',
     width: 400,
     align: 'center',
@@ -573,7 +577,7 @@ const datasetColumns = [
     },
   },
   {
-    title: '操作',
+    title: t('common.label.actions'),
     key: 'actions',
     width: 80,
     align: 'center',
@@ -591,7 +595,7 @@ const datasetColumns = [
             onClick: () => openDetailDrawer(row),
           },
           {
-            default: () => '详情',
+            default: () => t('views.autotest.report.action_detail'),
             icon: renderIcon('material-symbols:visibility-outline', { size: 16 }),
           },
         ),
@@ -608,13 +612,13 @@ const datasetColumns = [
                       NButton,
                       { size: 'tiny', type: 'error', quaternary: true },
                       {
-                        default: () => '删除',
+                        default: () => t('common.buttons.delete'),
                         icon: renderIcon('material-symbols:delete-outline', { size: 16 }),
                       },
                     ),
                     [[vPermission, apiPermissionKey('delete', '/autotest/report/delete')]],
                   ),
-                default: () => h('div', {}, '确定删除该报告吗？'),
+                default: () => h('div', {}, t('views.autotest.report.confirm_delete_one')),
               },
             )
           : null,
@@ -625,7 +629,7 @@ const datasetColumns = [
 </script>
 
 <template>
-  <CommonPage show-footer title="测试报告">
+  <CommonPage show-footer :title="t('views.autotest.report.title')">
     <div flex flex-col gap-30>
       <QueryBar
         v-bind="queryBarProps"
@@ -633,80 +637,80 @@ const datasetColumns = [
         @reset="handleReset"
         @delete="handleBatchDelete"
       >
-        <QueryBarItem label="用例ID：">
+        <QueryBarItem :label="t('views.autotest.report.label_case_id')">
           <NInput
             v-model:value="queryItems.case_id"
             clearable
             type="text"
-            placeholder="请输入用例ID"
+            :placeholder="t('views.autotest.report.placeholder_case_id')"
             class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
-        <QueryBarItem label="用例名称：">
+        <QueryBarItem :label="t('views.autotest.report.label_case_name')">
           <NInput
             v-model:value="queryItems.case_name"
             clearable
             type="text"
-            placeholder="请输入用例名称"
+            :placeholder="t('views.autotest.report.placeholder_case_name')"
             class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
-        <QueryBarItem label="报告类型：">
+        <QueryBarItem :label="t('views.autotest.report.label_type')">
           <NSelect
             v-model:value="queryItems.report_type"
             :options="reportTypeOptions"
             clearable
-            placeholder="请选择报告类型"
+            :placeholder="t('views.autotest.report.placeholder_type')"
             class="query-input"
           />
         </QueryBarItem>
-        <QueryBarItem label="执行结果：">
+        <QueryBarItem :label="t('views.autotest.report.label_result')">
           <NSelect
             v-model:value="queryItems.case_state"
             :options="caseStateOptions"
             clearable
-            placeholder="请选择执行结果"
+            :placeholder="t('views.autotest.report.placeholder_result')"
             class="query-input"
           />
         </QueryBarItem>
-        <QueryBarItem label="执行日期：">
+        <QueryBarItem :label="t('views.autotest.report.label_date')">
           <NDatePicker
             v-model:value="dateRange"
             type="daterange"
             clearable
             class="query-input"
-            placeholder="请选择执行日期范围"
+            :placeholder="t('views.autotest.report.placeholder_date')"
             @update:value="handleDateRangeChange"
           />
         </QueryBarItem>
-        <QueryBarItem label="执行人员：">
+        <QueryBarItem :label="t('views.autotest.report.label_runner')">
           <NInput
             v-model:value="queryItems.created_user"
             clearable
             type="text"
-            placeholder="请输入执行人员"
+            :placeholder="t('views.autotest.report.placeholder_runner')"
             class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
-        <QueryBarItem label="批次标识：">
+        <QueryBarItem :label="t('views.autotest.report.label_batch')">
           <NInput
             v-model:value="queryItems.batch_code"
             clearable
             type="text"
-            placeholder="请输入批次标识"
+            :placeholder="t('views.autotest.report.placeholder_batch')"
             class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
-        <QueryBarItem label="报告标识：">
+        <QueryBarItem :label="t('views.autotest.report.label_code')">
           <NInput
             v-model:value="queryItems.report_code"
             clearable
             type="text"
-            placeholder="请输入报告标识"
+            :placeholder="t('views.autotest.report.placeholder_code')"
             class="query-input"
             @keypress.enter="handleSearch"
           />
@@ -745,7 +749,7 @@ const datasetColumns = [
       :width="'60%'"
       :trap-focus="false"
     >
-      <NDrawerContent title="执行报告" closable :native-scrollbar="false">
+      <NDrawerContent :title="t('views.autotest.report.drawer_title')" closable :native-scrollbar="false">
         <NSpin :show="batchLoading">
           <NDataTable
             v-if="batchReports.length"
@@ -756,7 +760,7 @@ const datasetColumns = [
             :single-line="true"
             size="small"
           />
-          <div v-else class="report-empty">该次执行暂无报告</div>
+          <div v-else class="report-empty">{{ t('views.autotest.report.empty_batch') }}</div>
           <div v-if="batchPagination.itemCount > 0" class="report-pagination mt-4 flex justify-end">
             <NPagination
               v-model:page="batchPagination.page"
