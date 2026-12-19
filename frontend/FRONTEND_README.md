@@ -1312,6 +1312,8 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 三条规则：
 
 1. **文本列一律 `ellipsis: { tooltip: true }`**，不要靠固定宽度硬裁；
+1.1 **禁止 `striped` 隔行变色**：全站数据表格统一「白/深底 + 行悬浮高亮」（`hover` 用 `--kc-dur-hover`），
+    隔行底色会让同一份报表在不同入口观感不一致（2026-12-19 已清掉全站最后一处）；
 2. **操作列 `fixed: 'right'`**，选择列 `fixed: 'left'`；
 3. 列宽改动属视觉变更，需按 §15.5 第 7 条逐页打开确认（表格最容易出现横向溢出）。
 
