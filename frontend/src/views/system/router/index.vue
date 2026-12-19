@@ -146,11 +146,11 @@ const columns = computed(() => {
   const { page, page_size } = listPaginationMeta.value
   const seqBase = (page - 1) * page_size
   return [
-    { type: 'selection', fixed: 'left', width: 48 },
+    { type: 'selection', fixed: 'left', width: 50 },
     {
       title: '序号',
       key: '__seq',
-      width: 64,
+      width: 50,
       align: 'center',
       render(_row, rowIndex) {
         return seqBase + rowIndex + 1

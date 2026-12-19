@@ -165,7 +165,7 @@ function renderRowNo(index) {
 
 // 列宽与样式对齐压测接口页（复选框/序号/名称/描述/所属应用/审计四列）
 const columns = [
-  { type: 'selection', fixed: 'left', width: 48 },
+  { type: 'selection', fixed: 'left', width: 50 },
   { title: '序号', key: 'row_no', width: 50, align: 'center', fixed: 'left', render: (_row, index) => renderRowNo(index) },
   {
     title: '场景名称', key: 'scene_name', width: 300, align: 'center', ellipsis: { tooltip: true },
@@ -188,13 +188,13 @@ const columns = [
     render: (row) => renderToneTag(h, RUN_MODE_TONES[row.run_mode] || 'unknown',
         RUN_MODE_LABELS[row.run_mode] || row.run_mode),
   },
-  { title: '接口数量', key: 'item_count', width: 90, align: 'center' },
+  { title: '接口数量', key: 'item_count', width: 80, align: 'center' },
   {
     title: '熔断阈值(%)', key: 'error_rate_threshold', width: 100, align: 'center',
     render: (row) => (row.error_rate_threshold === null || row.error_rate_threshold === undefined ? '未启用' : row.error_rate_threshold),
   },
   {
-    title: '断言口径', key: 'assert_mode', width: 90, align: 'center',
+    title: '断言口径', key: 'assert_mode', width: 80, align: 'center',
     render: (row) => ASSERT_MODE_LABELS[row.assert_mode] || row.assert_mode,
   },
   { title: '创建人员', key: 'created_user', width: 150, align: 'center', ellipsis: { tooltip: true } },
@@ -211,7 +211,7 @@ const columns = [
     render: (row) => h('span', row.updated_time ? formatDateTime(row.updated_time) : '-'),
   },
   {
-    title: '操作', key: 'actions', width: 130, align: 'center', fixed: 'right',
+    title: '操作', key: 'actions', width: 120, align: 'center', fixed: 'right',
     render(row) {
       const dropdownOptions = [
         { label: '预检', key: 'precheck', icon: renderIcon('material-symbols:fact-check-outline', { size: 16 }), onClick: () => precheckRef.value?.open({ scene_id: row.scene_id, scene_name: row.scene_name, scene_project: row.scene_project }) },

@@ -236,7 +236,7 @@ const canImport = computed(() => {
 const caseColumns = [
   { type: 'selection', multiple: false },
   { title: '用例名称', key: 'case_name', minWidth: 150, ellipsis: { tooltip: true } },
-  { title: '类型', key: 'case_type', width: 88 },
+  { title: '类型', key: 'case_type', width: 80 },
   { title: '更新时间', key: 'updated_time', width: 180, render: (row) => (row.updated_time ? formatDateTime(row.updated_time).slice(0, 10) : '-') },
 ]
 

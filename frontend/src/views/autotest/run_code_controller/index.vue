@@ -380,7 +380,7 @@ const debugValidatorColumns = [
       return sourceMap[row.source] || row.source
     }
   },
-  { title: '断言路径', key: 'expr', width: 130, ellipsis: { tooltip: true } },
+  { title: '断言路径', key: 'expr', width: 120, ellipsis: { tooltip: true } },
   {
     title: '结果值',
     key: 'actual_value',

@@ -379,7 +379,7 @@ const batchColumns = computed(() => [
   {
     title: '序号',
     key: '_index',
-    width: 64,
+    width: 50,
     align: 'center',
     render: (_, index) => (pagination.page - 1) * pagination.pageSize + index + 1,
   },
@@ -393,7 +393,7 @@ const batchColumns = computed(() => [
   {
     title: '执行结果',
     key: 'task_exec_status',
-    width: 110,
+    width: 100,
     align: 'center',
     render(row) {
       return renderBatchResultTag(row)
@@ -402,18 +402,18 @@ const batchColumns = computed(() => [
   {
     title: '用例数量',
     key: 'task_bind_script',
-    width: 90,
+    width: 80,
     align: 'center',
   },
   numericColumn({
     title: '成功数量',
     key: 'task_exec_passed',
-    width: 90,
+    width: 80,
   }),
   numericColumn({
     title: '失败数量',
     key: 'task_exec_failed',
-    width: 90,
+    width: 80,
   }),
   {
     title: '通过率',
@@ -461,7 +461,7 @@ const batchColumns = computed(() => [
   {
     title: '操作',
     key: 'actions',
-    width: 90,
+    width: 80,
     align: 'center',
     fixed: 'right',
     render(row) {
@@ -510,7 +510,7 @@ const scriptColumns = [
   numericColumn({
     title: '执行次数',
     key: 'case_execute_count',
-    width: 110,
+    width: 100,
   }),
   {
     title: '通过率',
@@ -534,7 +534,7 @@ const scriptColumns = [
   {
     title: '执行人员',
     key: 'created_user',
-    width: 90,
+    width: 80,
     align: 'center',
     ellipsis: { tooltip: true },
   },
@@ -565,7 +565,7 @@ const scriptColumns = [
   {
     title: '操作',
     key: 'actions',
-    width: 90,
+    width: 80,
     align: 'center',
     fixed: 'right',
     render(row) {
@@ -591,14 +591,14 @@ function buildRoundColumns(round) {
     {
       title: '序号',
       key: '_index',
-      width: 56,
+      width: 50,
       align: 'center',
       render: (_, index) => (round.page - 1) * round.pageSize + index + 1,
     },
   {
     title: '场景名称',
     key: 'dataset_name',
-    width: 140,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -611,7 +611,7 @@ function buildRoundColumns(round) {
   {
     title: '执行结果',
     key: 'case_state',
-    width: 90,
+    width: 80,
     align: 'center',
     render(row) {
       return renderCaseStateTag(row.case_state)
@@ -620,17 +620,17 @@ function buildRoundColumns(round) {
   numericColumn({
     title: '步骤数量',
     key: 'step_total',
-    width: 90,
+    width: 80,
   }),
   numericColumn({
     title: '成功数量',
     key: 'step_pass_count',
-    width: 90,
+    width: 80,
   }),
   {
     title: '通过率',
     key: 'step_pass_ratio',
-    width: 160,
+    width: 150,
     align: 'center',
     render(row) {
       const ratio = row.step_pass_ratio
@@ -660,13 +660,13 @@ function buildRoundColumns(round) {
   numericColumn({
     title: '执行耗时',
     key: 'case_elapsed',
-    width: 90,
+    width: 80,
     ellipsis: { tooltip: true },
   }),
   {
     title: '操作',
     key: 'actions',
-    width: 90,
+    width: 80,
     align: 'center',
     fixed: 'right',
     render(row) {

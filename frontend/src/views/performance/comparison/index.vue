@@ -103,7 +103,7 @@ function renderRowNo(index) {
 }
 
 const columns = [
-  { title: '序号', key: 'row_no', width: 60, render: (_row, index) => renderRowNo(index) },
+  { title: '序号', key: 'row_no', width: 50, render: (_row, index) => renderRowNo(index) },
   { title: '结论编码', key: 'comparison_code', width: 180, ellipsis: { tooltip: true } },
   { title: '名称', key: 'comparison_name', width: 180, ellipsis: { tooltip: true } },
   {
@@ -125,7 +125,7 @@ const columns = [
   {
     title: '操作',
     key: 'actions',
-    width: 130,
+    width: 120,
     fixed: 'right',
     render(row) {
       return h(NSpace, { size: 4, wrap: false }, {

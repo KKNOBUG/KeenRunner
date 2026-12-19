@@ -237,11 +237,11 @@ async function handleBatchDelete() {
 /* ---------- 列定义 ---------- */
 
 const columns = [
-  { type: 'selection', fixed: 'left', width: 48 },
+  { type: 'selection', fixed: 'left', width: 50 },
   {
     title: '序号',
     key: 'index',
-    width: 60,
+    width: 50,
     align: 'center',
     render: (row, index) => (pageMeta.value.page - 1) * pageMeta.value.page_size + index + 1,
   },
@@ -249,7 +249,7 @@ const columns = [
   {
     title: '任务类型',
     key: 'task_type',
-    width: 140,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render: (row) => row.task_type || '-',
@@ -268,7 +268,7 @@ const columns = [
   {
     title: '操作时间',
     key: 'celery_start_time',
-    width: 170,
+    width: 180,
     align: 'center',
     render(row) {
       return h('span', row.celery_start_time ? formatDateTime(row.celery_start_time) : '-')
@@ -277,7 +277,7 @@ const columns = [
   {
     title: '完成时间',
     key: 'celery_end_time',
-    width: 170,
+    width: 180,
     align: 'center',
     render(row) {
       return h('span', row.celery_end_time ? formatDateTime(row.celery_end_time) : '-')

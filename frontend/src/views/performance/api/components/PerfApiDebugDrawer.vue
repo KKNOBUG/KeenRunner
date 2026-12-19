@@ -133,7 +133,7 @@ const debugging = ref(false)
 const result = ref(null)
 
 const extractColumns = [
-  { title: '变量名', key: 'name', width: 140, ellipsis: { tooltip: true } },
+  { title: '变量名', key: 'name', width: 150, ellipsis: { tooltip: true } },
   { title: '提取值', key: 'extract_value', minWidth: 200, ellipsis: { tooltip: true } },
   {
     title: '结果', key: 'success', width: 80,
@@ -144,7 +144,7 @@ const extractColumns = [
 ]
 
 const assertColumns = [
-  { title: '断言', key: 'name', width: 140, ellipsis: { tooltip: true } },
+  { title: '断言', key: 'name', width: 150, ellipsis: { tooltip: true } },
   { title: '实际值', key: 'actual_value', minWidth: 140, ellipsis: { tooltip: true } },
   {
     title: '结果', key: 'success', width: 80,

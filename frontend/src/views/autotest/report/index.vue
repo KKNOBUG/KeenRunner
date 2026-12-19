@@ -306,7 +306,7 @@ onMounted(() => {
 })
 
 const batchColumns = computed(() => [
-  { type: 'selection', fixed: 'left', width: 48 },
+  { type: 'selection', fixed: 'left', width: 50 },
   {
     title: t('views.autotest.report.col_seq'),
     key: '_index',

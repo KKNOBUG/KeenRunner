@@ -304,7 +304,7 @@ const formatCaseIds = (ids) => {
 }
 
 const columns = [
-  { type: 'selection', fixed: 'left', width: 48 },
+  { type: 'selection', fixed: 'left', width: 50 },
   { title: '任务名称', key: 'task_name', width: 300, align: 'center', ellipsis: { tooltip: true } },
   { title: '任务类型', key: 'task_type', width: 200, align: 'center', ellipsis: { tooltip: true } },
   {
@@ -321,7 +321,7 @@ const columns = [
   {
     title: '用例ID',
     key: 'case_ids',
-    width: 140,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -352,7 +352,7 @@ const columns = [
   {
     title: '执行结果',
     key: 'task_summary',
-    width: 220,
+    width: 200,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -362,11 +362,11 @@ const columns = [
   {
     title: '附件',
     key: 'attachments',
-    width: 140,
+    width: 150,
     align: 'center',
     render: renderAttachmentCell,
   },
-  numericColumn({ title: '执行耗时', key: 'celery_elapsed', width: 90, ellipsis: { tooltip: true } }),
+  numericColumn({ title: '执行耗时', key: 'celery_elapsed', width: 80, ellipsis: { tooltip: true } }),
   {
     title: '错误信息',
     key: 'task_error',
@@ -402,7 +402,7 @@ const columns = [
   { title: '批次标识', key: 'batch_code', width: 400, align: 'center', ellipsis: { tooltip: true } },
   { title: '任务标识', key: 'task_code', width: 400, align: 'center', ellipsis: { tooltip: true } },
   { title: '记录ID', key: 'record_id', width: 80, align: 'center', ellipsis: { tooltip: true } },
-  { title: '任务ID', key: 'task_id', width: 90, align: 'center', ellipsis: { tooltip: true } },
+  { title: '任务ID', key: 'task_id', width: 80, align: 'center', ellipsis: { tooltip: true } },
   { title: '调度ID', key: 'celery_id', width: 400, align: 'center', ellipsis: { tooltip: true } },
 ]
 </script>

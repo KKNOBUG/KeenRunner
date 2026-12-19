@@ -118,9 +118,9 @@ function renderRowNo(index) {
 }
 
 const columns = [
-  { type: 'selection', fixed: 'left', width: 48 },
+  { type: 'selection', fixed: 'left', width: 50 },
   { title: '序号', key: 'row_no', width: 50, align: 'center', fixed: 'left', render: (_row, index) => renderRowNo(index) },
-  { title: '报告编码', key: 'report_code', width: 170, align: 'center', ellipsis: { tooltip: true } },
+  { title: '报告编码', key: 'report_code', width: 180, align: 'center', ellipsis: { tooltip: true } },
   {
     title: '压测场景', key: 'scene_name', width: 150, align: 'center', ellipsis: { tooltip: true },
     render: (row) => row.scene_name || '-',
@@ -132,15 +132,15 @@ const columns = [
     align: 'center',
     render: (row) => renderToneTag(h, row.run_mode === 'mixed' ? 'warning' : 'info', RUN_MODE_LABELS[row.run_mode] || row.run_mode || '-'),
   },
-  numericColumn({ title: '并发', key: 'concurrent_users', width: 70, render: (row) => formatCount(row.concurrent_users) }),
+  numericColumn({ title: '并发', key: 'concurrent_users', width: 80, render: (row) => formatCount(row.concurrent_users) }),
   {
     title: '状态',
     key: 'status',
-    width: 85,
+    width: 80,
     align: 'center',
     render: (row) => renderToneTag(h, STATUS_TONES[row.status] || 'unknown', STATUS_LABELS[row.status] || row.status),
   },
-  numericColumn({ title: '总请求', key: 'total_requests', width: 90, render: (row) => formatCount(row.total_requests) }),
+  numericColumn({ title: '总请求', key: 'total_requests', width: 80, render: (row) => formatCount(row.total_requests) }),
   numericColumn({ title: 'RPS', key: 'rps', width: 80, render: (row) => formatDecimal(row.rps, 2) }),
   numericColumn({
     title: '失败率',
@@ -174,7 +174,7 @@ const columns = [
     // 操作列对齐压测接口页：详情/导出平铺 + 「更多」下拉（对比、设为基线）
     title: '操作',
     key: 'actions',
-    width: 130,
+    width: 120,
     align: 'center',
     fixed: 'right',
     render(row) {

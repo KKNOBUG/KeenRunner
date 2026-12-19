@@ -429,20 +429,20 @@ const statCards = computed(() => [
 // ---------- SLA 判定表格 ----------
 
 const targetColumns = [
-  { title: '层级', key: 'scope', width: 70, render: (row) => TARGET_SCOPE_LABELS[row.scope] || row.scope },
+  { title: '层级', key: 'scope', width: 80, render: (row) => TARGET_SCOPE_LABELS[row.scope] || row.scope },
   { title: '指标', key: 'target', width: 100, render: (row) => TARGET_METRIC_LABELS[row.target] || row.target },
   { title: '对象', key: 'api_ref', minWidth: 140, ellipsis: { tooltip: true }, render: (row) => row.api_ref || '全局' },
   numericColumn({
     title: '判定',
     key: 'expect',
-    width: 160,
+    width: 150,
     render: (row) => `${OP_SYMBOLS[row.op] || row.op} ${fmtNum(row.expect)}`,
   }),
-  numericColumn({ title: '实际', key: 'actual', width: 110, render: (row) => (row.skipped ? '-' : fmtNum(row.actual)) }),
+  numericColumn({ title: '实际', key: 'actual', width: 100, render: (row) => (row.skipped ? '-' : fmtNum(row.actual)) }),
   {
     title: '结论',
     key: 'passed',
-    width: 90,
+    width: 80,
     render: (row) => {
       if (row.skipped) return renderToneTag(h, 'unknown', '跳过')
       return renderToneTag(h, row.passed ? 'success' : 'error', row.passed ? '达标' : '未达标')
@@ -451,7 +451,7 @@ const targetColumns = [
   {
     title: '严重级',
     key: 'severity',
-    width: 70,
+    width: 80,
     render: (row) => (row.severity === 'fail' ? '失败' : row.severity === 'warn' ? '告警' : row.severity || '-'),
   },
   {
@@ -467,11 +467,11 @@ const targetColumns = [
 
 const apiColumns = [
   { title: '接口', key: 'api_name', minWidth: 170, ellipsis: { tooltip: true } },
-  { title: '方法', key: 'method', width: 70 },
-  numericColumn({ title: '请求数', key: 'total_requests', width: 85, render: (row) => formatCount(row.total_requests) }),
-  numericColumn({ title: '失败数', key: 'failed_requests', width: 85, render: (row) => formatCount(row.failed_requests) }),
+  { title: '方法', key: 'method', width: 80 },
+  numericColumn({ title: '请求数', key: 'total_requests', width: 80, render: (row) => formatCount(row.total_requests) }),
+  numericColumn({ title: '失败数', key: 'failed_requests', width: 80, render: (row) => formatCount(row.failed_requests) }),
   numericColumn({ title: '失败率', key: 'error_rate', width: 80, render: (row) => formatPercent(row.error_rate, 2) }),
-  numericColumn({ title: '平均RT', key: 'avg_rt', width: 85, render: (row) => fmtNum(row.avg_rt) }),
+  numericColumn({ title: '平均RT', key: 'avg_rt', width: 80, render: (row) => fmtNum(row.avg_rt) }),
   numericColumn({ title: 'P90', key: 'p90', width: 80, render: (row) => fmtNum(row.p90) }),
   numericColumn({ title: 'P95', key: 'p95', width: 80, render: (row) => fmtNum(row.p95) }),
   numericColumn({ title: 'P99', key: 'p99', width: 80, render: (row) => fmtNum(row.p99) }),
@@ -479,7 +479,7 @@ const apiColumns = [
   {
     title: '置信',
     key: 'low_confidence',
-    width: 70,
+    width: 80,
     render: (row) => renderToneTag(h, row.low_confidence ? 'warning' : 'success', row.low_confidence ? '低' : '正常'),
   },
 ]
@@ -488,9 +488,9 @@ const apiColumns = [
 
 const transactionColumns = [
   { title: '事务', key: 'name', minWidth: 180, ellipsis: { tooltip: true } },
-  numericColumn({ title: '圈数', key: 'rounds', width: 90, render: (row) => formatCount(row.rounds) }),
-  numericColumn({ title: '失败圈', key: 'failed', width: 90, render: (row) => formatCount(row.failed) }),
-  numericColumn({ title: '平均RT(ms)', key: 'avg_rt', width: 110, render: (row) => fmtNum(row.avg_rt) }),
+  numericColumn({ title: '圈数', key: 'rounds', width: 80, render: (row) => formatCount(row.rounds) }),
+  numericColumn({ title: '失败圈', key: 'failed', width: 80, render: (row) => formatCount(row.failed) }),
+  numericColumn({ title: '平均RT(ms)', key: 'avg_rt', width: 100, render: (row) => fmtNum(row.avg_rt) }),
   numericColumn({ title: 'P95(ms)', key: 'p95', width: 100, render: (row) => fmtNum(row.p95) }),
   numericColumn({ title: '业务TPS', key: 'business_tps', width: 100, render: (row) => fmtNum(row.business_tps) }),
 ]
@@ -507,22 +507,22 @@ const verifyFailColumns = [
 
 const errorColumns = [
   { title: '接口', key: 'api_name', minWidth: 160, ellipsis: { tooltip: true } },
-  { title: '方法', key: 'method', width: 70 },
+  { title: '方法', key: 'method', width: 80 },
   { title: '错误', key: 'error', minWidth: 320, ellipsis: { tooltip: true } },
-  numericColumn({ title: '次数', key: 'occurrences', width: 90, render: (row) => formatCount(row.occurrences) }),
+  numericColumn({ title: '次数', key: 'occurrences', width: 80, render: (row) => formatCount(row.occurrences) }),
 ]
 
 // ---------- 原始产物表格 ----------
 
 const artifactColumns = [
-  { title: '类型', key: 'kind', width: 90 },
+  { title: '类型', key: 'kind', width: 80 },
   { title: '文件', key: 'name', minWidth: 180, ellipsis: { tooltip: true } },
-  { title: '体积', key: 'size_human', width: 90 },
+  { title: '体积', key: 'size_human', width: 80 },
   { title: '更新时间', key: 'modified_time', width: 180 },
   {
     title: '操作',
     key: 'actions',
-    width: 70,
+    width: 80,
     render: (row) => h(NButton, { size: 'tiny', type: 'primary', secondary: true, onClick: () => downloadArtifact(row) },
         { default: () => '下载' }),
   },
@@ -551,7 +551,7 @@ const GLOSSARY_ROWS = [
 ]
 
 const glossaryColumns = [
-  { title: '指标', key: 'metric', width: 160, ellipsis: { tooltip: true } },
+  { title: '指标', key: 'metric', width: 150, ellipsis: { tooltip: true } },
   { title: '含义', key: 'desc', minWidth: 480 },
 ]
 

@@ -149,8 +149,8 @@ const logPageSizes = [10, 20, 50, 100]
 const logTableScrollX = 2000
 const logRecordColumns = [
   { title: t('views.task.list.label_record_id'), key: 'record_id', width: 80, align: 'center', ellipsis: { tooltip: true }, render: (row) => h('span', row.record_id ?? row.id ?? '-') },
-  { title: t('views.task.list.label_task_code'), key: 'task_code', width: 160, ellipsis: { tooltip: true } },
-  { title: t('views.task.list.label_task_name'), key: 'task_name', width: 160, ellipsis: { tooltip: true } },
+  { title: t('views.task.list.label_task_code'), key: 'task_code', width: 150, ellipsis: { tooltip: true } },
+  { title: t('views.task.list.label_task_name'), key: 'task_name', width: 150, ellipsis: { tooltip: true } },
   {
     title: t('views.task.list.label_trigger_source'),
     key: 'trigger_type',
@@ -161,11 +161,11 @@ const logRecordColumns = [
       return renderToneTag(h, toneMap[row.trigger_type] || 'unknown', row.trigger_type || '-')
     },
   },
-  { title: t('views.task.list.label_batch_code'), key: 'batch_code', width: 160, ellipsis: { tooltip: true } },
+  { title: t('views.task.list.label_batch_code'), key: 'batch_code', width: 150, ellipsis: { tooltip: true } },
   {
     title: t('views.task.list.label_case_ids'),
     key: 'case_ids',
-    width: 140,
+    width: 150,
     ellipsis: { tooltip: true },
     render: (row) => h('span', { title: Array.isArray(row.case_ids) ? row.case_ids.join(', ') : '' }, Array.isArray(row.case_ids) && row.case_ids.length ? row.case_ids.join(', ') : '-'),
   },
@@ -179,7 +179,7 @@ const logRecordColumns = [
   {
     title: t('views.task.list.label_exec_result'),
     key: 'task_summary',
-    width: 220,
+    width: 200,
     ellipsis: { tooltip: true },
     render: (row) => {
       const payload = resultPayloadOf(row.task_summary)
@@ -457,7 +457,7 @@ const columns = computed(() => {
   const { page, page_size } = listPaginationMeta.value
   const seqBase = (page - 1) * page_size
   return [
-  { type: 'selection', fixed: 'left', width: 48 },
+  { type: 'selection', fixed: 'left', width: 50 },
   {
     title: t('common.label.seq'),
     key: '__seq',
@@ -554,7 +554,7 @@ const columns = computed(() => {
   {
     title: t('views.task.list.label_last_exec_result'),
     key: 'last_execute_state',
-    width: 110,
+    width: 100,
     align: 'center',
     render(row) {
       const v = row.last_execute_state
@@ -567,7 +567,7 @@ const columns = computed(() => {
    {
     title: t('views.task.list.label_env'),
     key: 'task_involve_envs',
-    width: 130,
+    width: 120,
     align: 'center',
     render(row) {
       return renderTaskInvolveEnvs(row)

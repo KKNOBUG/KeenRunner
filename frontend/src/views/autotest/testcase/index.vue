@@ -724,7 +724,7 @@ const columns = computed(() => {
     {
       title: t('views.autotest.testcase.col_name'),
       key: 'case_name',
-      width: 350,
+      width: 300,
       align: 'center',
       ellipsis: {tooltip: true},
       render(row) {
@@ -760,7 +760,7 @@ const columns = computed(() => {
     {
       title: t('views.autotest.testcase.col_desc'),
       key: 'case_desc',
-      width: 350,
+      width: 300,
       align: 'center',
       ellipsis: {tooltip: true},
     },

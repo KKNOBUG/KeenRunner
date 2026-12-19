@@ -137,7 +137,7 @@ function renderRowNo(index) {
 
 // 列宽与样式对齐测试用例页（序号/用例名称/用例描述/用例类型/最后执行结果/审计四列）
 const columns = [
-  { type: 'selection', fixed: 'left', width: 48 },
+  { type: 'selection', fixed: 'left', width: 50 },
   {
     title: '序号',
     key: 'row_no',
@@ -212,7 +212,7 @@ const columns = [
   {
     title: '最后调试结果',
     key: 'debug_state',
-    width: 110,
+    width: 100,
     align: 'center',
     render: (row) => renderToneTag(h, DEBUG_STATE_TONES[row.debug_state] || 'unknown', DEBUG_STATE_LABELS[row.debug_state] || row.debug_state || '未调试'),
   },
@@ -248,7 +248,7 @@ const columns = [
     // 操作列对齐测试用例页：调试/删除平铺 + 「更多」下拉（复制、编辑）
     title: '操作',
     key: 'actions',
-    width: 130,
+    width: 120,
     align: 'center',
     fixed: 'right',
     render(row) {

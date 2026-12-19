@@ -159,11 +159,11 @@ const columns = computed(() => {
   const { page, page_size } = listPaginationMeta.value
   const seqBase = (page - 1) * page_size
   return [
-    { type: 'selection', fixed: 'left', width: 48 },
+    { type: 'selection', fixed: 'left', width: 50 },
     {
       title: '序号',
       key: '__seq',
-      width: 64,
+      width: 50,
       align: 'center',
       fixed: 'left',
       render(_row, rowIndex) {
@@ -182,7 +182,7 @@ const columns = computed(() => {
     {
       title: '用例名称',
       key: 'case_name',
-      width: 220,
+      width: 200,
       align: 'center',
       ellipsis: { tooltip: true },
       render(row) {
@@ -211,7 +211,7 @@ const columns = computed(() => {
     {
       title: '所属标签',
       key: 'case_tags',
-      width: 140,
+      width: 150,
       align: 'center',
       render(row) {
         return renderCaseTagsCompact(row)

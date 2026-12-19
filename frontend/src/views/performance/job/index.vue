@@ -122,15 +122,15 @@ function renderRowNo(index) {
 const EXECUTE_LOCKED = ['pending', 'running']
 
 const columns = [
-  { title: '序号', key: 'row_no', width: 60, render: (_row, index) => renderRowNo(index) },
-  { title: '作业名称', key: 'job_name', width: 170, ellipsis: { tooltip: true } },
+  { title: '序号', key: 'row_no', width: 50, render: (_row, index) => renderRowNo(index) },
+  { title: '作业名称', key: 'job_name', width: 180, ellipsis: { tooltip: true } },
   {
     title: '类型',
     key: 'job_type',
     width: 80,
     render: (row) => renderToneTag(h, JOB_TYPE_TONES[row.job_type] || 'unknown', JOB_TYPE_LABELS[row.job_type] || row.job_type),
   },
-  { title: '脚本用例', key: 'quote_case_name', width: 160, ellipsis: { tooltip: true } },
+  { title: '脚本用例', key: 'quote_case_name', width: 150, ellipsis: { tooltip: true } },
   {
     title: '执行配置',
     key: 'execute_brief',
@@ -140,7 +140,7 @@ const columns = [
   {
     title: '提取列',
     key: 'extract_fields',
-    width: 140,
+    width: 150,
     render: (row) => {
       const fields = row.extract_fields || []
       if (!fields.length) return '-'
@@ -154,7 +154,7 @@ const columns = [
   {
     title: '执行状态',
     key: 'status',
-    width: 90,
+    width: 80,
     render: (row) => renderToneTag(h, STATUS_TONES[row.status] || 'unknown', STATUS_LABELS[row.status] || row.status || '-'),
   },
   {

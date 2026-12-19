@@ -133,7 +133,7 @@ const columns = computed(() => {
   return [
     {
       type: 'expand',
-      width: 40,
+      width: 50,
       renderExpand: (row) =>
           h(EnvConfigExpandTable, {
             key: String(row.env_id),
@@ -143,7 +143,7 @@ const columns = computed(() => {
             onSaved: onConfigSaved,
           }),
     },
-    { type: 'selection', fixed: 'left', width: 48 },
+    { type: 'selection', fixed: 'left', width: 50 },
     {
       title: '序号',
       key: '__seq',
@@ -170,7 +170,7 @@ const columns = computed(() => {
     {
       title: '节点类型',
       key: 'env_type',
-      width: 110,
+      width: 100,
       align: 'center',
       render(row) {
         const t = row.env_type
@@ -198,7 +198,7 @@ const columns = computed(() => {
     {
       title: '操作',
       key: 'actions',
-      width: 130,
+      width: 120,
       align: 'center',
       fixed: 'right',
       render(row) {

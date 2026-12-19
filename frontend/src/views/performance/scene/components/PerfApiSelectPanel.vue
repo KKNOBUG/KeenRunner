@@ -71,7 +71,7 @@ const columns = [
   {
     title: '类型',
     key: 'step_type',
-    width: 70,
+    width: 80,
     render: (row) => renderToneTag(h, row.step_type === 'tcp' ? 'warning' : 'info',
         { default: () => (row.step_type === 'tcp' ? 'TCP' : 'HTTP') }),
   },

@@ -1425,7 +1425,7 @@ const validatorColumns = [
   {
     title: '断言路径',
     key: 'expr',
-    width: 130,
+    width: 120,
     ellipsis: {tooltip: true}
   },
   {

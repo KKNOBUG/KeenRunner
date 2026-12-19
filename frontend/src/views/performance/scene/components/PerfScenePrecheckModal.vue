@@ -92,19 +92,19 @@ const ROLE_LABELS = { measured: '被测', prepare: '准备', verify: '抽查' }
 const ROLE_TONES = { measured: 'info', prepare: 'unknown', verify: 'warning' }
 
 const columns = [
-  { title: '序号', key: 'seq', width: 60 },
+  { title: '序号', key: 'seq', width: 50 },
   { title: '接口名称', key: 'api_name', minWidth: 150, ellipsis: { tooltip: true } },
   {
     title: '角色',
     key: 'role',
-    width: 70,
+    width: 80,
     render: (row) => renderToneTag(h, ROLE_TONES[row.role] || 'unknown',
         ROLE_LABELS[row.role] || row.role || '-'),
   },
   {
     title: '连通',
     key: 'connected',
-    width: 76,
+    width: 80,
     render: (row) => {
       if (row.skipped) return h(NText, { depth: 3 }, { default: () => '—' })
       const ok = row.connected
@@ -114,7 +114,7 @@ const columns = [
   {
     title: '业务',
     key: 'success',
-    width: 76,
+    width: 80,
     render: (row) => {
       if (row.skipped) return h(NText, { depth: 3 }, { default: () => '—' })
       const ok = row.success
@@ -124,13 +124,13 @@ const columns = [
   {
     title: '状态码',
     key: 'status_code',
-    width: 76,
+    width: 80,
     render: (row) => (row.skipped || row.status_code === null || row.status_code === undefined ? '—' : row.status_code),
   },
   {
     title: '耗时(ms)',
     key: 'elapsed_ms',
-    width: 90,
+    width: 80,
     render: (row) => (row.skipped || row.elapsed_ms === null || row.elapsed_ms === undefined ? '—' : row.elapsed_ms),
   },
   { title: '请求地址', key: 'request_url', minWidth: 200, ellipsis: { tooltip: true }, render: (row) => row.request_url || '—' },

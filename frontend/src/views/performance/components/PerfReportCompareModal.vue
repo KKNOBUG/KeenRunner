@@ -107,9 +107,9 @@ function fmtMetric(value) {
 }
 
 const metricColumns = [
-  { title: '指标', key: 'label', width: 140 },
-  numericColumn({ title: '当前报告', key: 'current', width: 160, render: (row) => fmtMetric(row.current) }),
-  numericColumn({ title: '基线报告', key: 'baseline', width: 160, render: (row) => fmtMetric(row.baseline) }),
+  { title: '指标', key: 'label', width: 150 },
+  numericColumn({ title: '当前报告', key: 'current', width: 150, render: (row) => fmtMetric(row.current) }),
+  numericColumn({ title: '基线报告', key: 'baseline', width: 150, render: (row) => fmtMetric(row.baseline) }),
   numericColumn({
     title: '差异',
     key: 'delta',
@@ -134,7 +134,7 @@ const metricRows = computed(() => {
 
 const detailColumns = [
   { title: '类别', key: 'category', width: 150, ellipsis: { tooltip: true } },
-  { title: '对象', key: 'target', width: 140, ellipsis: { tooltip: true } },
+  { title: '对象', key: 'target', width: 150, ellipsis: { tooltip: true } },
   { title: '基线', key: 'baseline', minWidth: 120, ellipsis: { tooltip: true } },
   { title: '当前', key: 'current', minWidth: 120, ellipsis: { tooltip: true } },
 ]

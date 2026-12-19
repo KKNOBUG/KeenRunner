@@ -219,7 +219,7 @@ const columns = computed(() => {
     {
       title: '序号',
       key: '__seq',
-      width: 64,
+      width: 50,
       align: 'center',
       render(_row, rowIndex) {
         return seqBase + rowIndex + 1
@@ -247,7 +247,7 @@ const columns = computed(() => {
     {
       title: '脚本标签',
       key: 'case_tags',
-      width: 140,
+      width: 150,
       align: 'center',
       render(row) {
         return renderCaseTagsCompact(row)
@@ -291,7 +291,7 @@ const columns = computed(() => {
         )
       },
       key: 'execute_count',
-      width: 110,
+      width: 100,
       align: 'center',
       render(row) {
         return renderExecuteCount(row)

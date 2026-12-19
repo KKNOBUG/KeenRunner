@@ -291,11 +291,11 @@ const columns = computed(() => {
   const { page, page_size } = listPaginationMeta.value
   const seqBase = (page - 1) * page_size
   return [
-    { type: 'selection', fixed: 'left', width: 48 },
+    { type: 'selection', fixed: 'left', width: 50 },
     {
       title: '序号',
       key: '__seq',
-      width: 64,
+      width: 50,
       align: 'center',
       render(_row, rowIndex) {
         return seqBase + rowIndex + 1
@@ -326,14 +326,14 @@ const columns = computed(() => {
     {
       title: '接口概要',
       key: 'request_summary',
-      width: 160,
+      width: 150,
       align: 'center',
       ellipsis: { tooltip: true },
     },
     {
       title: '请求方法',
       key: 'request_method',
-      width: 90,
+      width: 80,
       align: 'center',
       ellipsis: { tooltip: true },
     },
@@ -347,7 +347,7 @@ const columns = computed(() => {
     {
       title: '请求状态',
       key: 'request_status',
-      width: 90,
+      width: 80,
       align: 'center',
       render(row) {
         const { text, type } = getRequestStatus(row)
@@ -357,14 +357,14 @@ const columns = computed(() => {
     {
       title: '响应代码',
       key: 'response_code',
-      width: 90,
+      width: 80,
       align: 'center',
       ellipsis: { tooltip: true },
     },
     {
       title: '响应信息',
       key: 'response_message',
-      width: 140,
+      width: 150,
       align: 'center',
       ellipsis: { tooltip: true },
     },

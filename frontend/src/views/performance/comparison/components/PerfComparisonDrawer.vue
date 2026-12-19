@@ -157,8 +157,8 @@ function fmt(value, digits = 2) {
 
 const refColumns = [
   { title: '报告编码', key: 'report_code', width: 180, ellipsis: { tooltip: true } },
-  { title: '场景', key: 'scene_name', width: 140, ellipsis: { tooltip: true }, render: (row) => row.scene_name || '-' },
-  { title: '并发', key: 'concurrent_users', width: 70, render: (row) => row.concurrent_users ?? '-' },
+  { title: '场景', key: 'scene_name', width: 150, ellipsis: { tooltip: true }, render: (row) => row.scene_name || '-' },
+  { title: '并发', key: 'concurrent_users', width: 80, render: (row) => row.concurrent_users ?? '-' },
   { title: '开始时间', key: 'started_time', width: 180, render: (row) => (row.started_time ? formatDateTime(row.started_time) : '-') },
   {
     title: '角色',
@@ -194,12 +194,12 @@ const compareColumns = [
       row.is_baseline ? renderToneTag(h, 'warning', '基准') : null,
     ]),
   },
-  { title: '场景', key: 'scene_name', width: 130, ellipsis: { tooltip: true }, render: (row) => row.scene_name || '-' },
-  numericColumn({ title: '并发', key: 'concurrent_users', width: 65, render: (row) => formatCount(row.concurrent_users) }),
+  { title: '场景', key: 'scene_name', width: 120, ellipsis: { tooltip: true }, render: (row) => row.scene_name || '-' },
+  numericColumn({ title: '并发', key: 'concurrent_users', width: 50, render: (row) => formatCount(row.concurrent_users) }),
   ...METRIC_COLUMNS.map((column) => numericColumn({
     title: column.title,
     key: column.key,
-    width: 110,
+    width: 100,
     render: (row) => renderMetricCell(row, column),
   })),
 ]
@@ -222,16 +222,16 @@ const diffColumns = [
 ]
 
 const apiColumns = [
-  { title: '接口', key: 'api_code', width: 130, ellipsis: { tooltip: true } },
-  { title: '名称', key: 'api_name', width: 130, ellipsis: { tooltip: true }, render: (row) => row.api_name || '-' },
+  { title: '接口', key: 'api_code', width: 120, ellipsis: { tooltip: true } },
+  { title: '名称', key: 'api_name', width: 120, ellipsis: { tooltip: true }, render: (row) => row.api_name || '-' },
   { title: '方法', key: 'method', width: 80, render: (row) => row.method || '-' },
-  numericColumn({ title: '总请求', key: 'total_requests', width: 90, render: (row) => formatCount(row.total_requests) }),
+  numericColumn({ title: '总请求', key: 'total_requests', width: 80, render: (row) => formatCount(row.total_requests) }),
   numericColumn({ title: '失败', key: 'failed_requests', width: 80, render: (row) => formatCount(row.failed_requests) }),
-  numericColumn({ title: '失败率(%)', key: 'error_rate', width: 90, render: (row) => fmt(row.error_rate) }),
-  numericColumn({ title: 'RPS', key: 'rps', width: 90, render: (row) => fmt(row.rps) }),
+  numericColumn({ title: '失败率(%)', key: 'error_rate', width: 80, render: (row) => fmt(row.error_rate) }),
+  numericColumn({ title: 'RPS', key: 'rps', width: 80, render: (row) => fmt(row.rps) }),
   numericColumn({ title: '平均RT(ms)', key: 'avg_rt', width: 100, render: (row) => fmt(row.avg_rt) }),
-  numericColumn({ title: 'P95(ms)', key: 'p95', width: 90, render: (row) => fmt(row.p95) }),
-  numericColumn({ title: 'P99(ms)', key: 'p99', width: 90, render: (row) => fmt(row.p99) }),
+  numericColumn({ title: 'P95(ms)', key: 'p95', width: 80, render: (row) => fmt(row.p95) }),
+  numericColumn({ title: 'P99(ms)', key: 'p99', width: 80, render: (row) => fmt(row.p99) }),
   {
     title: '置信',
     key: 'low_confidence',

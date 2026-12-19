@@ -455,7 +455,7 @@ const pickedColumns = [
   {
     title: '类型',
     key: 'step_type',
-    width: 70,
+    width: 80,
     render: (row) => renderToneTag(h, row.step_type === 'TCP请求' ? 'warning' : 'info',
         { default: () => (row.step_type === 'TCP请求' ? 'TCP' : 'HTTP') }),
   },
@@ -463,7 +463,7 @@ const pickedColumns = [
   {
     title: '操作',
     key: 'actions',
-    width: 70,
+    width: 80,
     render: (_row, index) => h(NButton, { size: 'tiny', type: 'error', quaternary: true, onClick: () => removeItem(index) },
         { default: () => '删除' }),
   },
@@ -482,7 +482,7 @@ const itemColumns = computed(() => [
   {
     title: '角色',
     key: 'role',
-    width: 160,
+    width: 150,
     render: (row) => h(NSelect, {
       value: row.role,
       options: PERF_API_ROLE_OPTIONS,
@@ -496,7 +496,7 @@ const itemColumns = computed(() => [
   {
     title: '权重',
     key: 'weight',
-    width: 110,
+    width: 100,
     render: (row) => h(NInputNumber, {
       value: row.weight,
       size: 'small',
@@ -565,7 +565,7 @@ const itemColumns = computed(() => [
   {
     title: '事务',
     key: 'transaction',
-    width: 140,
+    width: 150,
     render: (row) => h(NInput, {
       value: row.transaction,
       size: 'small',
@@ -579,7 +579,7 @@ const itemColumns = computed(() => [
   {
     title: '数据集',
     key: 'dataset',
-    width: 330,
+    width: 300,
     render: (row) => h(NSpace, { vertical: true, size: 4 }, {
       default: () => [
         h(NSelect, {
@@ -609,7 +609,7 @@ const itemColumns = computed(() => [
   {
     title: '启用',
     key: 'enabled',
-    width: 70,
+    width: 80,
     render: (row) => h(NSwitch, {
       value: row.enabled,
       size: 'small',
@@ -621,7 +621,7 @@ const itemColumns = computed(() => [
   {
     title: '操作',
     key: 'actions',
-    width: 130,
+    width: 120,
     render: (_row, index) => h(NSpace, { size: 0, wrap: false }, {
       default: () => [
         h(NButton, { size: 'tiny', quaternary: true, disabled: index === 0, onClick: () => moveItem(index, -1) },
