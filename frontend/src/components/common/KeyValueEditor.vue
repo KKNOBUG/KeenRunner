@@ -587,8 +587,8 @@ const confirmAssociationValue = (index) => {
 }
 
 .upload-button:active {
-  border-color: #0c7a43;
-  color: #0c7a43;
+  border-color: var(--primary-color-active, var(--primary-color));
+  color: var(--primary-color-active, var(--primary-color));
 }
 
 /* 确保清除文件&关联数据图标不会移位 */
