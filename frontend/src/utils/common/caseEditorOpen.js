@@ -103,10 +103,22 @@ export function openCaseEditor({ caseId = null, caseCode = null, caseInfo = null
 
     const openedCount = tagsStore.tags.filter((tag) => isCaseEditorPath(tag.path)).length
     if (openedCount >= MAX_CASE_EDITOR_TABS) {
+        // 达到上限不再「只提示、点不动」：给一条可执行的出路——关掉最早打开的用例编辑页签后继续。
+        // 用户点开用例名是主操作，直接阻断会让页面看起来失灵。
+        const oldest = tagsStore.tags.find((tag) => isCaseEditorPath(tag.path))
         window.$dialog?.warning?.({
-            title: '提示',
-            content: `用例编辑页已打开 ${MAX_CASE_EDITOR_TABS} 个，无法继续打开，请先关闭部分页签`,
-            positiveText: '知道了',
+            title: '用例编辑页签已满',
+            content: `已打开 ${MAX_CASE_EDITOR_TABS} 个用例编辑页签。可关闭最早打开的那个再继续编辑本条用例。`,
+            positiveText: '关闭最早的并打开',
+            negativeText: '取消',
+            onPositiveClick: async () => {
+                if (!oldest) return
+                await tagsStore.removeTag(oldest.path)
+                // removeTag 可能在脏数据确认时被取消，页签仍在则不再继续，避免又撞上限
+                if (tagsStore.tags.some((tag) => tag.path === oldest.path)) return
+                query._tid = generateEditorTid()
+                router.push({ path: CASE_EDITOR_PATH, query })
+            },
         })
         return false
     }

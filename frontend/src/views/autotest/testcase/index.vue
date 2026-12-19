@@ -486,11 +486,18 @@ function openHistoryDrawer(row) {
 }
 
 // 统一入口：同用例已开页签激活复用，未开注入 _tid 新开独立编辑实例（含上限检查）
+/**
+ * 打开用例编辑页签（编辑语义，不是复制）。
+ *
+ * 不再把整行 JSON 塞进 `case_info`：那个 query 会被序列化成上千字符，
+ * 行内含 `&`/`#` 时 URL 解析会把 case_id 一起截断，导致「同一条用例」识别失败、
+ * 每次点击都新开页签，攒到 10 个上限后点击就只剩一个阻断弹窗（表现为“有时点不动”）。
+ * 用例信息由编辑页按 case_id 拉步骤树后 `hydrateFromStepTree` 回填，不需要预填参数。
+ */
 function openCaseEdit(row) {
   openCaseEditor({
     caseId: row.case_id,
     caseCode: row.case_code || null,
-    caseInfo: JSON.stringify(row),
   })
 }
 
@@ -1421,7 +1428,8 @@ const columns = computed(() => {
 /* 导入/生成脚本弹窗：圆角对齐环境配置（编辑DB配置）弹窗 */
 :global(.generate-script-modal.n-card),
 :global(.import-script-modal.n-card) {
-  border-radius: var(--kc-radius-pill);
+  /* 弹窗外壳用 26px 档位；批量替换时被错映射成 pill(999px)，导致圆角变成胶囊 */
+  border-radius: var(--kc-radius-modal);
   corner-shape: squircle;
   overflow: hidden;
 }
