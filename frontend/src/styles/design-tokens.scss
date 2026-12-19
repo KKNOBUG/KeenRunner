@@ -132,6 +132,61 @@ html.dark {
   border-radius: var(--kc-radius-md);
 }
 
+/* ==================== 工具类：编辑器体与查询控件宽度 ==================== */
+
+/**
+ * 编辑器体（Monaco / 报文编辑）：固定最小高度、撑满容器。
+ * 原先各控制器用内联 `style="min-height: 400px; height: auto"` 重复了 7 次。
+ */
+.kc-editor-body {
+  min-height: 400px;
+  height: auto;
+}
+
+.kc-editor-body--short {
+  min-height: 200px;
+}
+
+.kc-editor-body--tall {
+  min-height: 500px;
+}
+
+/**
+ * 弹窗宽度档位：只允许 sm 480 / md 560 / lg 640 / xl 760 四档，
+ * 且一律带 max-width 兜住窄屏。原先每个弹窗各写一套内联 width。
+ */
+.kc-modal--w-sm {
+  width: 480px;
+  max-width: calc(100vw - 32px);
+}
+
+.kc-modal--w-md {
+  width: 560px;
+  max-width: calc(100vw - 32px);
+}
+
+.kc-modal--w-lg {
+  width: 640px;
+  max-width: calc(100vw - 32px);
+}
+
+.kc-modal--w-xl {
+  width: 760px;
+  max-width: calc(100vw - 32px);
+}
+
+/**
+ * 查询条里的定宽控件：只允许两档——sm 140px（短条件项）、md 180px（常规条件项）。
+ * 原先各处内联写 120/130/140/150/160/180/220/240，宽度散乱。
+ */
+.kc-query-w-sm {
+  width: 140px;
+}
+
+.kc-query-w {
+  width: 180px;
+}
+
 /* ==================== 工具类：卡片悬浮（描边，不用投影） ==================== */
 
 /**

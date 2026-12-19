@@ -1135,8 +1135,7 @@ const columns = computed(() => {
     <NModal
         v-model:show="importScriptShow"
         preset="card"
-        class="import-script-modal"
-        style="width: 640px; max-width: calc(100vw - 32px)"
+        class="import-script-modal kc-modal--w-lg"
         :title="t('views.autotest.testcase.import_public_api')">
       <NCard tag="section" size="small" bordered class="kc-section">
         <template #header>
@@ -1180,8 +1179,7 @@ const columns = computed(() => {
     <NModal
         v-model:show="generateScriptShow"
         preset="card"
-        class="generate-script-modal"
-        style="width: 560px; max-width: calc(100vw - 32px)"
+        class="generate-script-modal kc-modal--w-md"
         :title="t('views.autotest.testcase.generate_script')">
       <NCard tag="section" size="small" bordered class="kc-section">
         <template #header>

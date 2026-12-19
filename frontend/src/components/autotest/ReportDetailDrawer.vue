@@ -517,14 +517,14 @@
                     <MonacoEditor
                         :value="formatJson(requestBody)"
                         :options="monacoEditorOptions(true)"
-                        style="min-height: 500px; height: auto;"
+                        class="kc-editor-body kc-editor-body--tall"
                     />
                   </div>
                   <div v-else-if="isXmlRequestBody">
                     <MonacoEditor
                         :value="requestBodyForDisplay"
                         :options="monacoEditorOptions(true, 'xml')"
-                        style="min-height: 500px; height: auto;"
+                        class="kc-editor-body kc-editor-body--tall"
                     />
                   </div>
                   <NDataTable
@@ -541,21 +541,21 @@
                   <MonacoEditor
                       :value="reportPythonCodeFromDetail"
                       :options="monacoEditorOptions(true, 'python')"
-                      style="min-height: 500px; height: auto;"
+                      class="kc-editor-body kc-editor-body--tall"
                   />
                 </NCollapseItem>
                 <NCollapseItem title="Database" name="requestDatabase" v-if="databaseOperatesForReport?.length">
                   <MonacoEditor
                       :value="formatJson(databaseOperatesForReport)"
                       :options="monacoEditorOptions(true)"
-                      style="min-height: 500px; height: auto;"
+                      class="kc-editor-body kc-editor-body--tall"
                   />
                 </NCollapseItem>
                 <NCollapseItem title="Redis" name="requestRedis" v-if="redisOperatesForReport?.length">
                   <MonacoEditor
                       :value="formatJson(redisOperatesForReport)"
                       :options="monacoEditorOptions(true)"
-                      style="min-height: 500px; height: auto;"
+                      class="kc-editor-body kc-editor-body--tall"
                   />
                 </NCollapseItem>
               </NCollapse>
@@ -581,14 +581,14 @@
                     <MonacoEditor
                         :value="formatJson(responseBodyText)"
                         :options="monacoEditorOptions(true)"
-                        style="min-height: 500px; height: auto;"
+                        class="kc-editor-body kc-editor-body--tall"
                     />
                   </div>
                   <div v-else-if="isXmlResponse">
                     <MonacoEditor
                         :value="responseBodyText"
                         :options="monacoEditorOptions(true, 'xml')"
-                        style="min-height: 500px; height: auto;"
+                        class="kc-editor-body kc-editor-body--tall"
                     />
                   </div>
                   <NCode v-else :code="formatResponseText()" :language="responseLanguage" show-line-numbers />

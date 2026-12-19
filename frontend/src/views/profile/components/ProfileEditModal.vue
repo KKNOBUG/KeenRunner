@@ -111,8 +111,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    class="profile-modal kc-modal-squircle"
-    style="width: 520px; max-width: calc(100vw - 32px)"
+    class="profile-modal kc-modal-squircle kc-modal--w-sm"
     title="编辑个人资料"
     @update:show="(v) => emit('update:show', v)">
     <!-- 头像区：即传即生效，落库后同步全局 userStore -->

@@ -60,8 +60,7 @@
                 ref="codeEditorRef"
                 v-model:value="form.code"
                 :options="codeEditorOptions"
-                class="code-editor code-editor-main"
-                style="min-height: 500px; height: auto;"
+                class="code-editor code-editor-main kc-editor-body kc-editor-body--tall"
             />
             <aside class="code-snippets-panel">
               <div class="code-snippets-title">代码片段</div>
@@ -108,8 +107,7 @@
           <monaco-editor
               :value="debugResultText"
               :options="responseEditorOptions"
-              class="response-editor"
-              style="min-height: 500px; height: auto;"
+              class="response-editor kc-editor-body kc-editor-body--tall"
               :read-only="true"
           />
         </n-tab-pane>

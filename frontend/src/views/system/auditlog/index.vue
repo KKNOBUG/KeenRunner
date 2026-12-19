@@ -439,7 +439,7 @@ const columns = computed(() => {
         <QueryBarItem label="请求方法：">
           <NSelect
               v-model:value="queryItems.request_method"
-              style="width: 180px"
+              class="kc-query-w"
               :options="methodOptions"
               clearable
               placeholder="请选择请求方法"

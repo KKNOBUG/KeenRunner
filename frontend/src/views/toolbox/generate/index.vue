@@ -35,7 +35,7 @@
         <n-form-item label="选项：" path="randomOption" class="transfer-container">
           <n-transfer v-model:value="model.randomOption" :options="generateRandomOptions"/>
         </n-form-item>
-        <n-button type="primary" size="large" @click="generateBtn">
+        <n-button type="primary" @click="generateBtn">
           生成数据
         </n-button>
       </n-form>

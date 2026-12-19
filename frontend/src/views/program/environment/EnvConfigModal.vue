@@ -2,8 +2,7 @@
   <NModal
       :show="show"
       preset="card"
-      class="env-config-modal kc-modal-squircle kc-modal--form"
-      style="width: 560px; max-width: calc(100vw - 32px)"
+      class="env-config-modal kc-modal-squircle kc-modal--form kc-modal--w-md"
       :title="modalTitle"
       @update:show="(v) => emit('update:show', v)">
     <NForm ref="formRef" :model="form" label-placement="top"

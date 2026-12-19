@@ -1317,7 +1317,7 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 2. **操作列 `fixed: 'right'`**，选择列 `fixed: 'left'`；
 3. 列宽改动属视觉变更，需按 §15.5 第 7 条逐页打开确认（表格最容易出现横向溢出）。
 
-迁移方式：不改存量（风险大于收益），新增/改动列时向最近档位靠；专项整理时按页面逐个回归。
+**已全量落地**（2026-12-19）：476 列从 33 种取值归并到上表的 9 档（50/80/100/120/150/180/200/300/400，距离相同时取较小档位），共改动 164 处 / 34 个文件；新增列直接取档位，不要再写中间值。
 
 ### 14.8.2 国际化（i18n）
 
@@ -1368,6 +1368,18 @@ domainText('成功')   // 英文环境返回 'Passed'，命中不到时原样返
 **不能翻译的部分**：`defineOptions({ name })` 必须与后端菜单名一致（是标识符不是文案，不要翻译）。
 
 **迁移步骤**：抽出文案 → 定 key（先查 `common` 是否已有）→ 同时写 cn/en → `pnpm build` → 切到英文逐页核对（重点看按钮、表头、校验、分页）。
+
+### 14.8.3 按钮尺寸
+
+按钮只允许三档，**禁用 `size="large"`**（全站已清零）：
+
+| 位置 | 尺寸 | 说明 |
+|---|---|---|
+| 表格行内操作 / 抽屉内列表操作 | `tiny` | 行高受限，`small` 会把行撑高 |
+| 查询条、卡片头部、工具栏 | `small` | 与 `QueryBar` 的操作按钮同高（28px） |
+| 弹窗 footer 主操作、页面主按钮 | 默认（不写 `size`） | 视觉主次 |
+
+判定口诀：**在表格/列表的一行里 → tiny；在一行之外的工具区 → small；决定动作结果的主按钮 → 默认。**
 
 ### 14.9 设计令牌（`styles/design-tokens.scss`）
 
@@ -1468,6 +1480,19 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 修改密码/加密 | `utils/crypto`（长度与公钥缓存）→ 登录页 → 环境配置弹窗（哨兵、免密开关） |
 | 修改分页/查询契约 | `CrudTable` 的 `getData` 返回值 → 各页面 `queryItems` 字段 → 权限键与菜单 |
 | 修改部署前缀 | `VITE_BASE_API` / `VITE_PUBLIC_PATH` → 部署侧转发规则 → Luckysheet 资源路径验证 |
+
+### 15.5.1 内联 style 政策
+
+内联 `style` 只允许两种情况：**运行期才能算出的值**（`:style` 绑定，如趋势柱高、进度宽度）与**一次性演示代码**。
+静态间距/宽度/高度一律走工具类：
+
+| 场景 | 用 | 不再写 |
+|---|---|---|
+| 代码/报文编辑器体 | `.kc-editor-body`、`.kc-editor-body--short/--tall` | `style="min-height: 400px; height: auto"` |
+| 查询条定宽控件 | `.kc-query-w`（180px）、`.kc-query-w-sm`（140px） | `style="width: 180px"` |
+| 弹窗宽度 | `.kc-modal--w-sm/md/lg/xl`（480/560/640/760） | `style="width: 560px; max-width: calc(100vw - 32px)"` |
+
+治理记录：内联含 px 的写法从 95 处降到 38 处（2026-12-19），剩余多为超宽弹窗（1020/1080px）与代码编辑器固定高度，属个别页面定制。
 
 ### 15.6 `!important` 的允许范围
 

@@ -207,8 +207,7 @@
                 v-model:value="state.form.xmlBody"
                 lang="xml"
                 :options="monacoEditorOptionsForBody()"
-                class="json-editor"
-                style="min-height: 400px; height: auto; margin-top: var(--kc-space-3);"
+                class="json-editor kc-editor-body mt-3"
                 :readOnly="props.readonly"
             />
           </div>
@@ -218,8 +217,7 @@
                 v-model:value="state.form.jsonBody"
                 lang="json"
                 :options="monacoEditorOptionsForBody()"
-                class="json-editor"
-                style="min-height: 400px; height: auto; margin-top: var(--kc-space-3);"
+                class="json-editor kc-editor-body mt-3"
                 :readOnly="props.readonly"
             />
           </div>
@@ -349,8 +347,7 @@
                     :lang="requestBodyLanguage"
                     :options="monacoEditorOptionsForBody()"
                     :readOnly="true"
-                    class="json-editor"
-                    style="min-height: 400px; height: auto;"
+                    class="json-editor kc-editor-body"
                 />
               </n-collapse-item>
             </n-collapse>
@@ -366,8 +363,7 @@
                     :lang="responseLanguage"
                     :options="monacoEditorOptionsForBody()"
                     :readOnly="true"
-                    class="json-editor"
-                    style="min-height: 400px; height: auto;"
+                    class="json-editor kc-editor-body"
                 />
               </n-collapse-item>
             </n-collapse>

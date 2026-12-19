@@ -12,7 +12,7 @@
             v-model:value="queryName"
             placeholder="接口名称(模糊)"
             clearable
-            style="width: 220px"
+            class="kc-query-w"
             @keypress.enter="loadApis"
         />
         <n-button size="small" type="primary" secondary @click="loadApis">查询</n-button>

@@ -468,7 +468,7 @@ const batchColumns = computed(() => [
       return h(
         NButton,
         {
-          size: 'small',
+          size: 'tiny',
           type: 'primary',
           onClick: () => openScriptDrawer(row),
         },
@@ -572,7 +572,7 @@ const scriptColumns = [
       return h(
         NButton,
         {
-          size: 'small',
+          size: 'tiny',
           type: 'primary',
           onClick: () => openScriptDetailDrawer(row),
         },
@@ -673,7 +673,7 @@ function buildRoundColumns(round) {
       return h(
         NButton,
         {
-          size: 'small',
+          size: 'tiny',
           type: 'primary',
           onClick: () => openReportDetailDrawer(row),
         },

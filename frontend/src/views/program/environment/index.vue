@@ -290,7 +290,7 @@ const columns = computed(() => {
               clearable
               filterable
               placeholder="请选择应用名称"
-              style="width: 180px"
+              class="kc-query-w"
           />
         </QueryBarItem>
         <QueryBarItem label="环境名称：">
@@ -298,7 +298,7 @@ const columns = computed(() => {
               v-model:value="queryItems.env_name"
               clearable
               placeholder="请输入环境名称"
-              style="width: 160px"
+              class="kc-query-w-sm"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -308,7 +308,7 @@ const columns = computed(() => {
               :options="ENV_TYPE_OPTIONS"
               clearable
               placeholder="请选择节点类型"
-              style="width: 130px"
+              class="kc-query-w-sm"
           />
         </QueryBarItem>
         <QueryBarItem label="主机地址：">
@@ -316,7 +316,7 @@ const columns = computed(() => {
               v-model:value="queryItems.ip"
               clearable
               placeholder="请输入主机地址"
-              style="width: 150px"
+              class="kc-query-w-sm"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -325,7 +325,7 @@ const columns = computed(() => {
               v-model:value="queryItems.config_name"
               clearable
               placeholder="请输入配置名称"
-              style="width: 150px"
+              class="kc-query-w-sm"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>

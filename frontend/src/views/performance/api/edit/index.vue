@@ -200,16 +200,14 @@
                   v-model:value="jsonBodyText"
                   lang="json"
                   :options="monacoBodyOptions"
-                  class="body-editor"
-                  style="min-height: 400px"
+                  class="body-editor kc-editor-body"
               />
               <monaco-editor
                   v-if="bodyType === 'xml'"
                   v-model:value="form.request_text"
                   lang="xml"
                   :options="monacoBodyOptions"
-                  class="body-editor"
-                  style="min-height: 400px"
+                  class="body-editor kc-editor-body"
               />
               <n-input
                   v-if="bodyType === 'raw'"

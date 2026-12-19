@@ -300,9 +300,8 @@
                           v-model:value="preset.preset_name"
                           size="small"
                           placeholder="预设名称"
-                          style="width: 180px"
                           :bordered="false"
-                          class="scene-wizard__preset-name"
+                          class="scene-wizard__preset-name kc-query-w"
                       />
                       <span v-else class="scene-wizard__preset-name-text">{{ preset.preset_name || '未命名' }}</span>
                       <n-tag v-if="preset._delete" size="tiny" type="error" :bordered="false">待删除</n-tag>

@@ -302,7 +302,7 @@ const columns = computed(() => {
         <QueryBarItem label="路由方式：">
           <NSelect
               v-model:value="queryItems.method"
-              style="width: 160px"
+              class="kc-query-w-sm"
               :options="methodOptions"
               clearable
               placeholder="请选择路由方式"

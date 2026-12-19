@@ -27,7 +27,7 @@
               :options="jobTypeOptions"
               placeholder="请选择"
               clearable
-              style="width: 140px"
+              class="kc-query-w-sm"
           />
         </QueryBarItem>
         <QueryBarItem label="执行状态" :label-width="70">
@@ -36,7 +36,7 @@
               :options="statusOptions"
               placeholder="请选择"
               clearable
-              style="width: 140px"
+              class="kc-query-w-sm"
           />
         </QueryBarItem>
       </template>

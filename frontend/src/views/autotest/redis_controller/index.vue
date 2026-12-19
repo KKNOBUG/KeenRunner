@@ -276,8 +276,7 @@
                 <monaco-editor
                     v-model:value="formattedRedisOperates"
                     :options="monacoEditorOptions(true)"
-                    class="json-editor"
-                    style="min-height: 400px; height: auto;"
+                    class="json-editor kc-editor-body"
                 />
               </n-collapse-item>
             </n-collapse>
@@ -290,8 +289,7 @@
                 <monaco-editor
                     v-model:value="formattedResponse"
                     :options="monacoEditorOptions(true)"
-                    class="json-editor"
-                    style="min-height: 400px; height: auto;"
+                    class="json-editor kc-editor-body"
                 />
               </n-collapse-item>
             </n-collapse>

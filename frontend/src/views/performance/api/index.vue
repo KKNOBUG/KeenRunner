@@ -30,7 +30,7 @@
               :options="stepTypeOptions"
               placeholder="请选择"
               clearable
-              style="width: 130px"
+              class="kc-query-w-sm"
           />
         </QueryBarItem>
       </template>

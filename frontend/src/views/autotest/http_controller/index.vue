@@ -206,8 +206,7 @@
                 lang="json"
                 :options="monacoEditorOptionsForBody()"
                 :read-only="props.readonly"
-                class="json-editor"
-                style="min-height: 400px; height: auto; margin-top: var(--kc-space-3);"
+                class="json-editor kc-editor-body mt-3"
             />
           </div>
           <div v-if="state.form.bodyType === 'xml'">
@@ -216,8 +215,7 @@
                 lang="xml"
                 :options="monacoEditorOptionsForBody()"
                 :read-only="props.readonly"
-                class="json-editor"
-                style="min-height: 400px; height: auto; margin-top: var(--kc-space-3);"
+                class="json-editor kc-editor-body mt-3"
             />
           </div>
           <div v-if="state.form.bodyType === 'raw'">
@@ -358,8 +356,7 @@
                       v-model:value="requestInfo.rawBody"
                       lang="xml"
                       :options="monacoEditorOptions(true)"
-                      class="json-editor"
-                      style="min-height: 400px; height: auto;"
+                      class="json-editor kc-editor-body"
                   />
                 </div>
                 <div v-else-if="isJsonRequest">
@@ -367,8 +364,7 @@
                       v-model:value="formattedRequestJson"
                       lang="json"
                       :options="monacoEditorOptions(true)"
-                      class="json-editor"
-                      style="min-height: 400px; height: auto;"
+                      class="json-editor kc-editor-body"
                   />
                 </div>
                 <n-data-table
@@ -400,8 +396,7 @@
                       v-model:value="formattedResponse"
                       lang="json"
                       :options="monacoEditorOptions(true)"
-                      class="json-editor"
-                      style="min-height: 400px; height: auto;"
+                      class="json-editor kc-editor-body"
                   />
                 </div>
                 <div v-else-if="isXmlResponse">
@@ -409,8 +404,7 @@
                       v-model:value="formattedResponseXml"
                       lang="xml"
                       :options="monacoEditorOptions(true)"
-                      class="json-editor"
-                      style="min-height: 400px; height: auto;"
+                      class="json-editor kc-editor-body"
                   />
                 </div>
                 <n-code

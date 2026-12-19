@@ -21,7 +21,7 @@
             placeholder="预检环境(绝对地址可留空)"
             clearable
             filterable
-            style="width: 220px"
+            class="kc-query-w"
             @update:value="handleEnvChange"
         />
         <n-select

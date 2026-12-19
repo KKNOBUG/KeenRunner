@@ -32,7 +32,7 @@
                 v-model:value="queryName"
                 placeholder="用例名称"
                 clearable
-                style="width: 150px"
+                class="kc-query-w-sm"
                 @keypress.enter="handleSearch"
             />
             <n-select
@@ -40,7 +40,7 @@
                 :options="caseTypeOptions"
                 placeholder="用例类型"
                 clearable
-                style="width: 120px"
+                class="kc-query-w-sm"
                 @update:value="handleSearch"
             />
             <n-button size="small" type="primary" secondary @click="handleSearch">查询</n-button>

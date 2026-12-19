@@ -308,7 +308,7 @@ const batchColumns = computed(() => [
       return h(
         NButton,
         {
-          size: 'small',
+          size: 'tiny',
           type: 'info',
           quaternary: true,
           onClick: () => openBatchDetail(row),
@@ -424,7 +424,7 @@ const datasetColumns = [
       return h(
         NButton,
         {
-          size: 'small',
+          size: 'tiny',
           type: 'info',
           quaternary: true,
           onClick: () => openDetailDrawer(row),

@@ -27,7 +27,7 @@
               :options="modeOptions"
               placeholder="请选择"
               clearable
-              style="width: 150px"
+              class="kc-query-w-sm"
           />
         </QueryBarItem>
       </template>

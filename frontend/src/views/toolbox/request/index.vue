@@ -19,7 +19,7 @@
             <n-select
                 v-model:value="method"
                 :options="methodOptions"
-                style="width: 120px"
+                class="kc-query-w-sm"
             />
             <n-input
                 v-model:value="url"

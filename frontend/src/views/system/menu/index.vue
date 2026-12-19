@@ -320,7 +320,7 @@ async function getTreeSelect() {
               :options="menuTypeFilterOptions"
               clearable
               placeholder="全部"
-              style="width: 140px"
+              class="kc-query-w-sm"
           />
         </QueryBarItem>
         <QueryBarItem label="菜单名称：">

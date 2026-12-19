@@ -17,7 +17,7 @@
             :precision="2"
             suffix="秒"
             placeholder="请输入等待时间（秒）"
-            style="width: 240px;"
+            class="kc-query-w"
             :disabled="props.readonly"
         />
       </n-form-item>

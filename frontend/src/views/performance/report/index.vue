@@ -31,7 +31,7 @@
               :options="statusOptions"
               placeholder="请选择"
               clearable
-              style="width: 140px"
+              class="kc-query-w-sm"
           />
         </QueryBarItem>
       </template>

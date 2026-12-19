@@ -92,8 +92,7 @@ watch(
   <NModal
     :show="show"
     preset="card"
-    class="password-modal kc-modal-squircle"
-    style="width: 520px; max-width: calc(100vw - 32px)"
+    class="password-modal kc-modal-squircle kc-modal--w-sm"
     title="修改密码"
     @update:show="(v) => emit('update:show', v)">
     <NForm ref="formRef" :model="form" :rules="rules" label-placement="top"
