@@ -538,6 +538,60 @@ pre.log-item,
   flex: 0 0 auto;
 }
 
+/*
+ * 表单分组标题 / 只读元信息（表单基线，FE §14.3）。
+ * 颜色只能用 n-card 注入的 --n-text-color / --n-border-color：
+ * 旧版写 var(--n-text-color-1, #1f2225) 在深色下取到浅色兜底值，文字与深底同色，直接看不见。
+ */
+.form-section-title {
+  margin: 4px 0 12px;
+  padding-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--n-text-color);
+  border-bottom: 1px solid var(--n-border-color);
+}
+
+.form-section-title:not(:first-child) {
+  margin-top: 20px;
+}
+
+.form-meta {
+  margin-bottom: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--n-text-color-3);
+}
+
+.form-meta__code {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * 上下文紧凑化：上下结构本身比左标签高，10 个字段的弹窗会撑到 950px。
+ * 这里只压缩「标签底距 8→4px」和「校验预留行 24→18px」，不改控件高度、不隐藏反馈，
+ * 错误文案仍然完整可见且不引起布局跳动。
+ */
+.kc-modal--form .n-form-item {
+  margin-bottom: 4px;
+}
+
+.kc-modal--form .n-form-item .n-form-item-label {
+  padding-bottom: 4px;
+}
+
+.kc-modal--form .n-form-item .n-form-item-feedback-wrapper {
+  --n-feedback-height: 18px;
+  font-size: 12px;
+}
+
 .kc-modal-squircle.n-card {
   border-radius: var(--kc-modal-radius);
 }

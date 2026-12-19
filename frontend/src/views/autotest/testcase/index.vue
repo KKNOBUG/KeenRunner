@@ -990,8 +990,7 @@ const columns = computed(() => {
         @pagination-meta="onListPaginationMeta"
         @query-bar-create="customHandleAdd"
         @query-bar-delete="handleBatchDelete"
-        @query-bar-action="onQueryBarAction"
-    >
+        @query-bar-action="onQueryBarAction">
 
       <!--  搜索  -->
       <template #queryBar>
@@ -1039,8 +1038,7 @@ const columns = computed(() => {
               v-model:show="tagPopoverShow"
               trigger="click"
               placement="bottom-start"
-              :style="{ width: '400px' }"
-          >
+              :style="{ width: '400px' }">
             <template #trigger>
               <NInput
                   :value="getSelectedTagNames()"
@@ -1060,8 +1058,7 @@ const columns = computed(() => {
                         v-for="(tags, mode) in tagModeGroups"
                         :key="mode"
                         :class="{ 'tag-mode-selected': selectedTagMode === mode, 'tag-mode-item': true }"
-                        @click="selectedTagMode = mode"
-                    >
+                        @click="selectedTagMode = mode">
                       <span class="tag-mode-text" :title="mode">{{ mode }}</span>
                     </NListItem>
                   </NList>
@@ -1076,8 +1073,7 @@ const columns = computed(() => {
                         :key="tag.tag_id"
                         :class="{ 'tag-name-selected': isTagSelected(tag.tag_id) }"
                         class="tag-list-item"
-                        @click="handleTagSelect(tag.tag_id)"
-                    >
+                        @click="handleTagSelect(tag.tag_id)">
                       <span class="tag-checkbox">{{ isTagSelected(tag.tag_id) ? '✓ ' : '' }}</span>
                       <span class="tag-name-text" :title="tag.tag_name">{{ tag.tag_name }}</span>
                     </NListItem>
@@ -1130,8 +1126,7 @@ const columns = computed(() => {
         preset="card"
         class="import-script-modal"
         style="width: 640px; max-width: calc(100vw - 32px)"
-        title="导入公共接口"
-    >
+        title="导入公共接口">
       <NCard tag="section" size="small" bordered class="import-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
@@ -1146,8 +1141,7 @@ const columns = computed(() => {
             :max="1"
             accept=".xlsx"
             :default-upload="false"
-            directory-dnd
-        >
+            directory-dnd>
           <NUploadDragger>
             <TheIcon icon="material-symbols:upload" :size="40" class="import-drag-icon" />
             <div class="import-drag-text">点击或拖拽文件到该区域执行上传</div>
@@ -1157,8 +1151,7 @@ const columns = computed(() => {
             v-if="importErrors.length"
             type="error"
             title="存在不合规行，已取消导入"
-            style="margin-top: 12px"
-        >
+            style="margin-top: 12px">
           <div class="import-error-list">
             <div v-for="(item, index) in importErrors" :key="index">第{{ item.row }}行：{{ item.reason }}</div>
           </div>
@@ -1178,8 +1171,7 @@ const columns = computed(() => {
         preset="card"
         class="generate-script-modal"
         style="width: 560px; max-width: calc(100vw - 32px)"
-        title="接口生成脚本"
-    >
+        title="接口生成脚本">
       <NCard tag="section" size="small" bordered class="generate-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
@@ -1195,7 +1187,8 @@ const columns = computed(() => {
             </div>
           </NAlert>
         </template>
-        <NForm :model="generateForm" label-placement="left" label-width="80" size="small">
+        <NForm :model="generateForm" label-placement="top"
+          require-mark-placement="right-hanging" size="small">
           <NFormItem label="生成模式" required>
             <NRadioGroup v-model:value="generateForm.generate_mode">
               <NRadio v-for="option in generateModeOptions" :key="option.value" :value="option.value">
@@ -1209,8 +1202,7 @@ const columns = computed(() => {
                   v-for="option in generateTypeOptions"
                   :key="option.value"
                   :value="option.value"
-                  :disabled="option.disabled"
-              >
+                  :disabled="option.disabled">
                 {{ option.label }}
               </NRadio>
             </NRadioGroup>
@@ -1230,8 +1222,7 @@ const columns = computed(() => {
                 v-model:show="generateTagPopoverShow"
                 trigger="click"
                 placement="bottom-start"
-                :style="{ width: '400px' }"
-            >
+                :style="{ width: '400px' }">
               <template #trigger>
                 <NInput
                     :value="getGenerateSelectedTagNames()"
@@ -1250,8 +1241,7 @@ const columns = computed(() => {
                           v-for="(tags, mode) in tagModeGroups"
                           :key="mode"
                           :class="{ 'tag-mode-selected': generateSelectedTagMode === mode, 'tag-mode-item': true }"
-                          @click="generateSelectedTagMode = mode"
-                      >
+                          @click="generateSelectedTagMode = mode">
                         <span class="tag-mode-text" :title="mode">{{ mode }}</span>
                       </NListItem>
                     </NList>
@@ -1266,8 +1256,7 @@ const columns = computed(() => {
                           :key="tag.tag_id"
                           :class="{ 'tag-name-selected': isGenerateTagSelected(tag.tag_id) }"
                           class="tag-list-item"
-                          @click="handleGenerateTagSelect(tag.tag_id)"
-                      >
+                          @click="handleGenerateTagSelect(tag.tag_id)">
                         <span class="tag-checkbox">{{ isGenerateTagSelected(tag.tag_id) ? '✓ ' : '' }}</span>
                         <span class="tag-name-text" :title="tag.tag_name">{{ tag.tag_name }}</span>
                       </NListItem>

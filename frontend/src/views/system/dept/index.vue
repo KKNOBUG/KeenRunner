@@ -282,8 +282,7 @@ const columns = [
         :single-line="true"
         :scroll-x="1200"
         row-key="dept_id"
-        @query-bar-create="handleClickAdd"
-    >
+        @query-bar-create="handleClickAdd">
       <template #queryBar>
         <QueryBarItem label="部门代码：">
           <NInput
@@ -314,18 +313,17 @@ const columns = [
 
     <!-- 新增/编辑 弹窗 -->
     <CrudModal
+      width="720px"
         v-model:visible="modalVisible"
         :title="modalTitle"
         :loading="modalLoading"
-        @save="handleSave(getTreeSelect)"
-    >
+        @save="handleSave(getTreeSelect)">
       <NForm
-          ref="modalFormRef"
-          label-placement="left"
-          label-align="left"
-          :label-width="80"
-          :model="modalForm"
-          :rules="deptRules">
+        ref="modalFormRef"
+        label-placement="top"
+        require-mark-placement="right-hanging"
+        :model="modalForm"
+        :rules="deptRules">
         <NFormItem label="父级部门" path="parent_id">
           <NTreeSelect
               v-model:value="modalForm.parent_id"
@@ -336,12 +334,18 @@ const columns = [
               :default-expand-all="true"
               :disabled="isDisabled"/>
         </NFormItem>
-        <NFormItem label="部门代码" path="code">
-          <NInput v-model:value="modalForm.code" clearable placeholder="请输入部门名称" />
-        </NFormItem>
-        <NFormItem label="部门名称" path="name">
-          <NInput v-model:value="modalForm.name" clearable placeholder="请输入部门名称" />
-        </NFormItem>
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="部门代码" path="code">
+              <NInput v-model:value="modalForm.code" clearable placeholder="请输入部门名称" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="部门名称" path="name">
+              <NInput v-model:value="modalForm.name" clearable placeholder="请输入部门名称" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
         <NFormItem label="部门描述" path="description">
           <NInput v-model:value="modalForm.description" type="textarea" clearable />
         </NFormItem>

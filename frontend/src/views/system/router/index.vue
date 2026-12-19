@@ -279,8 +279,7 @@ const columns = computed(() => {
         row-key="router_id"
         @query-bar-create="handleAdd"
         @query-bar-delete="handleBatchDelete"
-        @pagination-meta="onListPaginationMeta"
-    >
+        @pagination-meta="onListPaginationMeta">
       <template #queryBar>
         <QueryBarItem label="路由标签：">
           <NInput
@@ -327,8 +326,7 @@ const columns = computed(() => {
             type="primary"
             size="small"
             :loading="refreshRouterLoading"
-            @click="handleRefreshRouter"
-        >
+            @click="handleRefreshRouter">
           <TheIcon icon="material-symbols:refresh" :size="16" class="mr-5" />刷新路由
         </NButton>
       </template>
@@ -336,29 +334,35 @@ const columns = computed(() => {
 
     <!-- 新增/编辑 弹窗 -->
     <CrudModal
+      width="720px"
         v-model:visible="modalVisible"
         :title="modalTitle"
         :loading="modalLoading"
         @save="handleSave">
       <NForm
-          ref="modalFormRef"
-          label-placement="left"
-          label-align="left"
-          :label-width="80"
-          :model="modalForm"
-          :rules="addRouterRules">
+        ref="modalFormRef"
+        label-placement="top"
+        require-mark-placement="right-hanging"
+        :model="modalForm"
+        :rules="addRouterRules">
         <NFormItem label="路由摘要" path="summary">
           <NInput v-model:value="modalForm.summary" clearable placeholder="请输入路由摘要" />
         </NFormItem>
         <NFormItem label="路由路径" path="path">
           <NInput v-model:value="modalForm.path" clearable placeholder="请输入路由路径" />
         </NFormItem>
-        <NFormItem label="路由方式" path="method">
-          <NInput v-model:value="modalForm.method" clearable placeholder="请输入路由请求方式" />
-        </NFormItem>
-        <NFormItem label="路由标签" path="tags">
-          <NInput v-model:value="modalForm.tags" clearable placeholder="请输入路由标签" />
-        </NFormItem>
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="路由方式" path="method">
+              <NInput v-model:value="modalForm.method" clearable placeholder="请输入路由请求方式" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="路由标签" path="tags">
+              <NInput v-model:value="modalForm.tags" clearable placeholder="请输入路由标签" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
         <NFormItem label="路由描述" path="description">
           <NInput v-model:value="modalForm.description" clearable placeholder="请输入路由描述" />
         </NFormItem>

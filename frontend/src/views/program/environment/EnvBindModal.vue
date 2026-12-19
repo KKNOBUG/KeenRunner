@@ -6,14 +6,13 @@
       style="width: 640px"
       :mask-closable="true"
       :title="isEdit ? '编辑环境' : '新建环境'"
-      @update:show="(v) => emit('update:show', v)"
-  >
-    <NForm ref="formRef" :model="form" label-placement="left" label-align="left" :label-width="90">
+      @update:show="(v) => emit('update:show', v)">
+    <NForm ref="formRef" :model="form" label-placement="top"
+      require-mark-placement="right-hanging">
       <NFormItem
-          label="应用名称"
-          path="project_id"
-          :rule="{ required: true, type: 'number', message: '请选择应用名称', trigger: ['change', 'blur'] }"
-      >
+        label="应用名称"
+        path="project_id"
+        :rule="{ required: true, type: 'number', message: '请选择应用名称', trigger: ['change', 'blur'] }">
         <NSelect
             v-model:value="form.project_id"
             :options="projectSelectOptions"
@@ -23,10 +22,9 @@
         />
       </NFormItem>
       <NFormItem
-          label="节点类型"
-          path="env_type"
-          :rule="{ required: true, message: '请选择节点类型', trigger: ['change', 'blur'] }"
-      >
+        label="节点类型"
+        path="env_type"
+        :rule="{ required: true, message: '请选择节点类型', trigger: ['change', 'blur'] }">
         <NSelect
             v-model:value="form.env_type"
             :options="ENV_TYPE_OPTIONS"
@@ -35,10 +33,9 @@
         />
       </NFormItem>
       <NFormItem
-          label="环境名称"
-          path="env_name"
-          :rule="{ required: true, message: '请选择或输入环境名称', trigger: ['change', 'blur'] }"
-      >
+        label="环境名称"
+        path="env_name"
+        :rule="{ required: true, message: '请选择或输入环境名称', trigger: ['change', 'blur'] }">
         <NSelect
             v-model:value="form.env_name"
             :options="envNameOptions"

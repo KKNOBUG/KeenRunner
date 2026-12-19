@@ -114,8 +114,7 @@ watch(
     class="profile-modal kc-modal-squircle"
     style="width: 520px; max-width: calc(100vw - 32px)"
     title="编辑个人资料"
-    @update:show="(v) => emit('update:show', v)"
-  >
+    @update:show="(v) => emit('update:show', v)">
     <!-- 头像区：即传即生效，落库后同步全局 userStore -->
     <div class="avatar-section kc-card-squircle">
       <div class="avatar-preview">
@@ -127,8 +126,7 @@ watch(
         <NUpload
           accept=".png,.jpg,.jpeg,.gif"
           :show-file-list="false"
-          :custom-request="handleAvatarUpload"
-        >
+          :custom-request="handleAvatarUpload">
           <NButton size="small" secondary :loading="uploading">
             <template #icon>
               <TheIcon icon="material-symbols:upload" :size="14" />
@@ -139,7 +137,8 @@ watch(
       </div>
     </div>
 
-    <NForm ref="formRef" :model="form" :rules="rules" label-placement="top" class="profile-form">
+    <NForm ref="formRef" :model="form" :rules="rules" label-placement="top"
+      require-mark-placement="right-hanging" class="profile-form">
       <NFormItem label="真实姓名" path="alias">
         <NInput v-model:value="form.alias" maxlength="32" show-count placeholder="请输入真实姓名" />
       </NFormItem>

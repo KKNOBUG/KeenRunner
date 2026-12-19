@@ -9,12 +9,10 @@
   <n-drawer v-model:show="show" :width="640" placement="right">
     <n-drawer-content title="新增数据作业" closable>
       <n-form
-          ref="formRef"
-          :model="form"
-          label-placement="left"
-          label-width="96"
-          require-mark-placement="right-hanging"
-      >
+        ref="formRef"
+        :model="form"
+        label-placement="top"
+        require-mark-placement="right-hanging">
         <n-space vertical :size="16">
           <!-- 基础信息 -->
           <n-card title="基础信息" size="small">

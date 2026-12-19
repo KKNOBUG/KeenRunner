@@ -17,12 +17,10 @@
         <template v-if="current === 1">
           <n-card title="基础信息" size="small">
             <n-form
-                ref="formRef"
-                :model="form"
-                label-placement="left"
-                label-width="96"
-                require-mark-placement="right-hanging"
-            >
+              ref="formRef"
+              :model="form"
+              label-placement="top"
+              require-mark-placement="right-hanging">
               <n-grid :cols="24" :x-gap="12">
                 <n-gi :span="12">
                   <n-form-item label="所属应用" path="scene_project" :rule="projectRule">
@@ -137,27 +135,27 @@
                   </template>
                   <n-grid :cols="24" :x-gap="12">
                     <n-gi :span="6">
-                      <n-form-item label="层级" :label-width="56" size="small">
+                      <n-form-item label="层级" size="small">
                         <n-select v-model:value="target.scope" :options="PERF_TARGET_SCOPE_OPTIONS" @update:value="() => handleTargetScopeChange(target)" />
                       </n-form-item>
                     </n-gi>
                     <n-gi :span="6">
-                      <n-form-item label="指标" :label-width="56" size="small">
+                      <n-form-item label="指标" size="small">
                         <n-select v-model:value="target.target" :options="PERF_TARGET_METRIC_OPTIONS" />
                       </n-form-item>
                     </n-gi>
                     <n-gi v-if="target.scope === 'api'" :span="6">
-                      <n-form-item label="接口" :label-width="56" size="small">
+                      <n-form-item label="接口" size="small">
                         <n-select v-model:value="target.api_code" :options="itemApiOptions" placeholder="场景内接口" filterable />
                       </n-form-item>
                     </n-gi>
                     <n-gi v-if="target.scope === 'transaction'" :span="6">
-                      <n-form-item label="事务" :label-width="56" size="small">
+                      <n-form-item label="事务" size="small">
                         <n-select v-model:value="target.transaction" :options="transactionOptions" placeholder="场景内事务" filterable tag />
                       </n-form-item>
                     </n-gi>
                     <n-gi :span="5">
-                      <n-form-item label="判定" :label-width="56" size="small">
+                      <n-form-item label="判定" size="small">
                         <n-input-group>
                           <n-select v-model:value="target.op" :options="PERF_TARGET_OP_OPTIONS" style="width: 74px" />
                           <n-input-number v-model:value="target.expect" placeholder="期望值" style="width: 100%" :show-button="false" />
@@ -165,12 +163,12 @@
                       </n-form-item>
                     </n-gi>
                     <n-gi :span="5">
-                      <n-form-item label="未达成" :label-width="56" size="small">
+                      <n-form-item label="未达成" size="small">
                         <n-select v-model:value="target.severity" :options="PERF_TARGET_SEVERITY_OPTIONS" />
                       </n-form-item>
                     </n-gi>
                     <n-gi :span="7">
-                      <n-form-item label="样本门槛" :label-width="66" size="small">
+                      <n-form-item label="样本门槛" size="small">
                         <n-input-group>
                           <n-input-number v-model:value="target.min_total_requests" placeholder="最小请求数" style="width: 100%" :show-button="false" clearable />
                           <n-input-number v-model:value="target.min_duration_seconds" placeholder="最小时长(秒)" style="width: 100%" :show-button="false" clearable />
@@ -190,17 +188,17 @@
                   </n-form-item>
                 </n-gi>
                 <n-gi :span="4">
-                  <n-form-item label="P95退化%" :label-width="70" size="small">
+                  <n-form-item label="P95退化%" size="small">
                     <n-input-number v-model:value="form.baseline_policy.p95_degrade_pct" style="width: 100%" :min="0" :max="100" :show-button="false" clearable />
                   </n-form-item>
                 </n-gi>
                 <n-gi :span="4">
-                  <n-form-item label="RPS退化%" :label-width="70" size="small">
+                  <n-form-item label="RPS退化%" size="small">
                     <n-input-number v-model:value="form.baseline_policy.qps_degrade_pct" style="width: 100%" :min="0" :max="100" :show-button="false" clearable />
                   </n-form-item>
                 </n-gi>
                 <n-gi :span="4">
-                  <n-form-item label="错误率+%" :label-width="70" size="small">
+                  <n-form-item label="错误率+%" size="small">
                     <n-input-number v-model:value="form.baseline_policy.error_rate_increase" style="width: 100%" :min="0" :max="100" :show-button="false" clearable />
                   </n-form-item>
                 </n-gi>
@@ -245,12 +243,12 @@
                   </n-form-item>
                 </n-gi>
                 <n-gi v-if="form.assert_mode === 'sample_ratio'" :span="6">
-                  <n-form-item label="采样比例%" path="sample_ratio" :label-width="76">
+                  <n-form-item label="采样比例%" path="sample_ratio">
                     <n-input-number v-model:value="form.sample_ratio" style="width: 100%" :min="0.1" :max="100" />
                   </n-form-item>
                 </n-gi>
                 <n-gi :span="6">
-                  <n-form-item label="压测标记" path="inject_perf_tag" :label-width="76">
+                  <n-form-item label="压测标记" path="inject_perf_tag">
                     <n-switch v-model:value="form.inject_perf_tag" />
                     <n-text depth="3" style="font-size: 12px; margin-left: 8px">注入 x-perf-batch 标记头</n-text>
                   </n-form-item>

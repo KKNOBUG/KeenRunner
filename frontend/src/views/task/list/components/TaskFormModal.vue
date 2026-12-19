@@ -611,8 +611,7 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
     :width="'60%'"
     :trap-focus="false"
     class="task-form-wizard-drawer"
-    @update:show="(v) => emit('update:show', v)"
-  >
+    @update:show="(v) => emit('update:show', v)">
     <NDrawerContent :title="modalTitle" closable :native-scrollbar="false" class="task-form-drawer-content">
       <div class="task-wizard">
         <div class="task-wizard-header">
@@ -637,8 +636,7 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
                     role="button"
                     tabindex="0"
                     @click="basicCollapsed = !basicCollapsed"
-                    @keydown.enter.prevent="basicCollapsed = !basicCollapsed"
-                  >
+                    @keydown.enter.prevent="basicCollapsed = !basicCollapsed">
                     <TheIcon
                       class="panel-collapse-icon"
                       :icon="basicCollapsed ? 'material-symbols:chevron-right' : 'material-symbols:expand-more'"
@@ -660,7 +658,8 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
                 </div>
               </template>
               <NCollapseTransition :show="!basicCollapsed">
-                <NForm class="step-editor-form basic-form" label-placement="left" label-width="80px" size="small">
+                <NForm class="step-editor-form basic-form" label-placement="top"
+                  require-mark-placement="right-hanging" size="small">
                   <div class="basic-field-rows">
                     <div class="basic-field-row basic-field-row--cols3">
                       <NFormItem label="任务名称" required class="basic-fi-fill">
@@ -761,8 +760,7 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
               v-if="currentStep === LAST_STEP"
               type="primary"
               :loading="modalLoading"
-              @click="handleSubmit"
-            >
+              @click="handleSubmit">
               确定
             </NButton>
           </NSpace>

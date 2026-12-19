@@ -33,8 +33,7 @@
                 'is-completed': stepCompleted[idx],
                 'is-upcoming': !stepCompleted[idx] && currentStep !== idx + 1,
               }"
-              @click="currentStep = idx + 1"
-          >
+              @click="currentStep = idx + 1">
             <div class="scene-wizard__nav-indicator">
               <span v-if="stepCompleted[idx] && currentStep !== idx + 1" class="scene-wizard__nav-check">✓</span>
               <span v-else class="scene-wizard__nav-num">{{ idx + 1 }}</span>
@@ -196,7 +195,8 @@
 
             <!-- 熔断与基线 -->
             <n-card :bordered="false" class="scene-wizard__card" title="熔断与基线退化">
-              <n-form label-placement="left" label-width="90" size="small">
+              <n-form label-placement="top"
+                require-mark-placement="right-hanging" size="small">
                 <n-grid :cols="3" :x-gap="20" :y-gap="0">
                   <n-gi>
                     <n-form-item label="熔断阈值(%)">
@@ -237,7 +237,8 @@
 
             <!-- 断言策略 -->
             <n-card :bordered="false" class="scene-wizard__card" title="断言与标记">
-              <n-form label-placement="left" label-width="90" size="small">
+              <n-form label-placement="top"
+                require-mark-placement="right-hanging" size="small">
                 <n-grid :cols="3" :x-gap="20">
                   <n-gi>
                     <n-form-item label="断言口径">
@@ -291,8 +292,7 @@
                     v-for="(preset, index) in form.presets"
                     :key="preset._key"
                     class="scene-wizard__preset-item"
-                    :class="{ 'is-deleted': preset._delete }"
-                >
+                    :class="{ 'is-deleted': preset._delete }">
                   <div class="scene-wizard__preset-head">
                     <div class="scene-wizard__preset-id">
                       <span class="scene-wizard__preset-num">{{ index + 1 }}</span>
@@ -319,7 +319,7 @@
                   <div v-if="!preset._delete" class="scene-wizard__preset-body">
                     <n-grid :cols="4" :x-gap="16" :y-gap="0">
                       <n-gi>
-                        <n-form-item label="施压环境" :label-width="64" size="small" :show-feedback="false">
+                        <n-form-item label="施压环境" size="small" :show-feedback="false">
                           <n-select
                               v-model:value="preset.env_name"
                               :options="envOptions"
@@ -333,7 +333,7 @@
                         </n-form-item>
                       </n-gi>
                       <n-gi>
-                        <n-form-item label="APP配置" :label-width="64" size="small" :show-feedback="false">
+                        <n-form-item label="APP配置" size="small" :show-feedback="false">
                           <n-select
                               v-model:value="preset.env_config_name"
                               :options="getConfigOptions(preset.env_name)"
@@ -347,7 +347,7 @@
                         </n-form-item>
                       </n-gi>
                       <n-gi :span="2">
-                        <n-form-item label="施压模式" :label-width="64" size="small" :show-feedback="false">
+                        <n-form-item label="施压模式" size="small" :show-feedback="false">
                           <n-radio-group v-model:value="preset.load_mode" size="small">
                             <n-radio-button value="fixed">固定并发</n-radio-button>
                             <n-radio-button value="stepped">阶梯加压</n-radio-button>
@@ -360,22 +360,22 @@
                     <!-- fixed / rps 参数 -->
                     <n-grid v-if="preset.load_mode !== 'stepped'" :cols="4" :x-gap="16" :y-gap="0" class="scene-wizard__preset-params">
                       <n-gi>
-                        <n-form-item label="并发" :label-width="40" size="small" :show-feedback="false">
+                        <n-form-item label="并发" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.concurrent_users" :min="1" :max="5000" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
                       <n-gi>
-                        <n-form-item label="速率" :label-width="40" size="small" :show-feedback="false">
+                        <n-form-item label="速率" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.spawn_rate" :min="1" :max="1000" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
                       <n-gi>
-                        <n-form-item label="时长(s)" :label-width="48" size="small" :show-feedback="false">
+                        <n-form-item label="时长(s)" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.run_duration" :min="1" :max="28800" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
                       <n-gi v-if="preset.load_mode === 'rps'">
-                        <n-form-item label="RPS" :label-width="36" size="small" :show-feedback="false">
+                        <n-form-item label="RPS" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.target_rps" :min="0.1" :max="1000000" :step="10" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
@@ -384,27 +384,27 @@
                     <!-- stepped 参数 -->
                     <n-grid v-else :cols="5" :x-gap="12" :y-gap="0" class="scene-wizard__preset-params">
                       <n-gi>
-                        <n-form-item label="起始" :label-width="36" size="small" :show-feedback="false">
+                        <n-form-item label="起始" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.step_start_users" :min="1" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
                       <n-gi>
-                        <n-form-item label="递增" :label-width="36" size="small" :show-feedback="false">
+                        <n-form-item label="递增" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.step_increment" :min="1" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
                       <n-gi>
-                        <n-form-item label="档时长" :label-width="48" size="small" :show-feedback="false">
+                        <n-form-item label="档时长" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.step_duration" :min="1" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
                       <n-gi>
-                        <n-form-item label="峰值" :label-width="36" size="small" :show-feedback="false">
+                        <n-form-item label="峰值" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.step_max_users" :min="1" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
                       <n-gi>
-                        <n-form-item label="峰持续" :label-width="48" size="small" :show-feedback="false">
+                        <n-form-item label="峰持续" size="small" :show-feedback="false">
                           <n-input-number v-model:value="preset.step_sustain_duration" :min="1" size="small" style="width: 100%" />
                         </n-form-item>
                       </n-gi>
@@ -435,13 +435,13 @@
     <!-- 批量派生档位弹窗 -->
     <n-modal v-model:show="batchDuplicateShow" preset="dialog" title="批量派生负载档位" positive-text="派生" negative-text="取消" @positive-click="handleBatchDuplicate">
       <n-space vertical :size="12">
-        <n-form-item label="基准预设" :label-width="70">
+        <n-form-item label="基准预设">
           <n-select v-model:value="batchDuplicateBase" :options="presetOptions" placeholder="选择基准预设" filterable />
         </n-form-item>
-        <n-form-item label="并发列表" :label-width="70">
+        <n-form-item label="并发列表">
           <n-dynamic-tags v-model:value="batchDuplicateUsers" />
         </n-form-item>
-        <n-form-item label="命名模板" :label-width="70">
+        <n-form-item label="命名模板">
           <n-input v-model:value="batchDuplicateTemplate" placeholder="{name}-{users}人" clearable />
         </n-form-item>
         <n-text depth="3" style="font-size: 12px">

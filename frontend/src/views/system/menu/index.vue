@@ -312,8 +312,7 @@ async function getTreeSelect() {
         :single-line="true"
         :scroll-x="1200"
         row-key="menu_id"
-        @query-bar-create="handleClickAdd"
-    >
+        @query-bar-create="handleClickAdd">
       <template #queryBar>
         <QueryBarItem label="菜单类型：">
           <NSelect
@@ -340,16 +339,14 @@ async function getTreeSelect() {
         v-model:visible="modalVisible"
         :title="modalTitle"
         :loading="modalLoading"
-        @save="handleSave(getTreeSelect)"
-    >
+        @save="handleSave(getTreeSelect)">
       <!-- 表单 -->
       <NForm
-          ref="modalFormRef"
-          label-placement="left"
-          label-align="left"
-          :label-width="80"
-          :model="modalForm"
-      >
+        ref="modalFormRef"
+        label-placement="top"
+        require-mark-placement="right-hanging"
+        :model="modalForm">
+        <div class="form-section-title">基本信息</div>
         <NFormItem label="菜单类型" path="menu_type">
           <NRadioGroup v-model:value="modalForm.menu_type">
             <NRadio label="目录" value="catalog"/>
@@ -366,25 +363,24 @@ async function getTreeSelect() {
           />
         </NFormItem>
         <NFormItem
-            label="菜单名称"
-            path="name"
-            :rule="{
-            required: true,
-            message: '请输入唯一菜单名称',
-            trigger: ['input', 'blur'],
-          }"
-        >
+          label="菜单名称"
+          path="name"
+          :rule="{
+          required: true,
+          message: '请输入唯一菜单名称',
+          trigger: ['input', 'blur'],
+          }">
           <NInput v-model:value="modalForm.name" placeholder="请输入唯一菜单名称"/>
         </NFormItem>
+        <div class="form-section-title">路由配置</div>
         <NFormItem
-            label="访问路径"
-            path="path"
-            :rule="{
-            required: true,
-            message: '请输入访问路径',
-            trigger: ['blur'],
-          }"
-        >
+          label="访问路径"
+          path="path"
+          :rule="{
+          required: true,
+          message: '请输入访问路径',
+          trigger: ['blur'],
+          }">
           <NInput v-model:value="modalForm.path" placeholder="请输入访问路径"/>
         </NFormItem>
         <NFormItem v-if="modalForm.menu_type === 'menu'" label="组件路径" path="component">
@@ -408,6 +404,7 @@ async function getTreeSelect() {
         <NFormItem label="显示排序" path="order">
           <NInputNumber v-model:value="modalForm.order" :min="1"/>
         </NFormItem>
+        <div class="form-section-title">显示控制</div>
         <NFormItem label="是否隐藏" path="is_hidden">
           <NSwitch v-model:value="modalForm.is_hidden"/>
         </NFormItem>

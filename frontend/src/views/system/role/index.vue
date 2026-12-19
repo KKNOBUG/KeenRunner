@@ -590,8 +590,7 @@ async function updateRoleAuthorized() {
         row-key="role_id"
         @query-bar-create="handleAdd"
         @query-bar-delete="handleBatchDelete"
-        @pagination-meta="onListPaginationMeta"
-    >
+        @pagination-meta="onListPaginationMeta">
 
       <!--  搜索  -->
       <template #queryBar>
@@ -628,41 +627,43 @@ async function updateRoleAuthorized() {
 
     <!--  新建&编辑角色弹窗  -->
     <CrudModal
+      width="720px"
         v-model:visible="modalVisible"
         :title="modalTitle"
         :loading="modalLoading"
-        @save="handleSave"
-    >
+        @save="handleSave">
       <NForm
-          ref="modalFormRef"
-          label-placement="left"
-          label-align="left"
-          :label-width="80"
-          :model="modalForm"
-          :disabled="modalAction === 'view'"
-      >
-        <NFormItem
-            label="角色代码"
-            path="code"
-            :rule="{
-            required: true,
-            message: '请输入角色代码',
-            trigger: ['input', 'blur'],
-          }"
-        >
-          <NInput v-model:value="modalForm.code" placeholder="请输入角色代码"/>
-        </NFormItem>
-        <NFormItem
-            label="角色名称"
-            path="name"
-            :rule="{
-            required: true,
-            message: '请输入角色名称',
-            trigger: ['input', 'blur'],
-          }"
-        >
-          <NInput v-model:value="modalForm.name" placeholder="请输入角色名称"/>
-        </NFormItem>
+        ref="modalFormRef"
+        label-placement="top"
+        require-mark-placement="right-hanging"
+        :model="modalForm"
+        :disabled="modalAction === 'view'">
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem
+              label="角色代码"
+              path="code"
+              :rule="{
+              required: true,
+              message: '请输入角色代码',
+              trigger: ['input', 'blur'],
+              }">
+              <NInput v-model:value="modalForm.code" placeholder="请输入角色代码"/>
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem
+              label="角色名称"
+              path="name"
+              :rule="{
+              required: true,
+              message: '请输入角色名称',
+              trigger: ['input', 'blur'],
+              }">
+              <NInput v-model:value="modalForm.name" placeholder="请输入角色名称"/>
+            </NFormItem>
+          </NGi>
+        </NGrid>
         <NFormItem label="角色描述" path="description">
           <NInput v-model:value="modalForm.description" placeholder="请输入角色描述"/>
         </NFormItem>
@@ -683,8 +684,7 @@ async function updateRoleAuthorized() {
       <NDrawerContent
           title="设置权限"
           body-style="padding: 0; overflow: hidden"
-          body-content-style="height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 12px 20px 16px"
-      >
+          body-content-style="height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 12px 20px 16px">
         <NAlert v-if="builtinAdmin" type="info" :bordered="false" title="管理员角色">
           该角色始终拥有全部菜单、接口与数据权限，无需配置，也不允许保存绑定。
         </NAlert>

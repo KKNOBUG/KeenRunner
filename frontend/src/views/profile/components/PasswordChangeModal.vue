@@ -95,9 +95,9 @@ watch(
     class="password-modal kc-modal-squircle"
     style="width: 520px; max-width: calc(100vw - 32px)"
     title="修改密码"
-    @update:show="(v) => emit('update:show', v)"
-  >
-    <NForm ref="formRef" :model="form" :rules="rules" label-placement="top" class="password-form">
+    @update:show="(v) => emit('update:show', v)">
+    <NForm ref="formRef" :model="form" :rules="rules" label-placement="top"
+      require-mark-placement="right-hanging" class="password-form">
       <NFormItem label="原密码" path="old_password">
         <NInput
           v-model:value="form.old_password"

@@ -469,8 +469,7 @@ const columns = computed(() => {
         row-key="tag_id"
         @query-bar-create="customHandleAdd"
         @query-bar-delete="handleBatchDelete"
-        @pagination-meta="onListPaginationMeta"
-    >
+        @pagination-meta="onListPaginationMeta">
       <template #queryBar>
         <QueryBarItem label="应用名称：">
           <NSelect
@@ -490,8 +489,7 @@ const columns = computed(() => {
               trigger="click"
               placement="bottom-start"
               :style="{ width: '400px' }"
-              :disabled="!queryItems.tag_project"
-          >
+              :disabled="!queryItems.tag_project">
             <template #trigger>
               <n-input
                   :value="getQuerySelectedTagNames()"
@@ -512,8 +510,7 @@ const columns = computed(() => {
                         v-for="(tags, mode) in tagModeGroups"
                         :key="mode"
                         :class="{ 'tag-mode-selected': selectedTagModeForQuery === mode, 'tag-mode-item': true }"
-                        @click="selectedTagModeForQuery = mode"
-                    >
+                        @click="selectedTagModeForQuery = mode">
                       <span class="tag-mode-text" :title="mode">{{ mode }}</span>
                     </n-list-item>
                   </n-list>
@@ -526,8 +523,7 @@ const columns = computed(() => {
                         :key="tag.tag_id"
                         :class="{ 'tag-name-selected': isQueryTagSelected(tag.tag_id) }"
                         class="tag-list-item"
-                        @click="handleQueryTagSelect(tag.tag_id)"
-                    >
+                        @click="handleQueryTagSelect(tag.tag_id)">
                       <span class="tag-checkbox">{{ isQueryTagSelected(tag.tag_id) ? '✓ ' : '' }}</span>
                       <span class="tag-name-text" :title="tag.tag_name">{{ tag.tag_name }}</span>
                     </n-list-item>
@@ -547,24 +543,20 @@ const columns = computed(() => {
         v-model:visible="modalVisible"
         :title="modalTitle"
         :loading="modalLoading"
-        @save="customHandleSave"
-    >
+        @save="customHandleSave">
       <NForm
-          ref="modalFormRef"
-          label-placement="left"
-          label-align="left"
-          :label-width="100"
-          :model="modalForm"
-          :disabled="modalAction === 'view'"
-      >
+        ref="modalFormRef"
+        label-placement="top"
+        require-mark-placement="right-hanging"
+        :model="modalForm"
+        :disabled="modalAction === 'view'">
         <NFormItem v-if="modalAction === 'edit'" label="标签代码" path="tag_code">
           <NInput :value="modalForm.tag_code" disabled placeholder="系统自动生成" />
         </NFormItem>
         <NFormItem
-            label="应用名称"
-            path="tag_project"
-            :rule="{ required: true, type: 'number', message: '请选择应用名称', trigger: ['change', 'blur'] }"
-        >
+          label="应用名称"
+          path="tag_project"
+          :rule="{ required: true, type: 'number', message: '请选择应用名称', trigger: ['change', 'blur'] }">
           <NSelect
               v-model:value="modalForm.tag_project"
               :options="projectOptions"
@@ -575,10 +567,9 @@ const columns = computed(() => {
           />
         </NFormItem>
         <NFormItem
-            label="标签大类"
-            path="tag_mode"
-            :rule="{ required: true, message: '请选择或输入标签大类', trigger: ['change', 'blur'] }"
-        >
+          label="标签大类"
+          path="tag_mode"
+          :rule="{ required: true, message: '请选择或输入标签大类', trigger: ['change', 'blur'] }">
           <NSelect
               v-model:value="modalForm.tag_mode"
               :options="formModeOptions"
@@ -590,10 +581,9 @@ const columns = computed(() => {
           />
         </NFormItem>
         <NFormItem
-            label="标签名称"
-            path="tag_name"
-            :rule="{ required: true, message: '请输入标签名称', trigger: ['input', 'blur'] }"
-        >
+          label="标签名称"
+          path="tag_name"
+          :rule="{ required: true, message: '请输入标签名称', trigger: ['input', 'blur'] }">
           <NInput
               v-model:value="modalForm.tag_name"
               maxlength="64"

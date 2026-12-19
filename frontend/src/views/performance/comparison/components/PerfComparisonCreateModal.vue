@@ -6,7 +6,8 @@
 -->
 <template>
   <n-modal v-model:show="show" preset="card" title="新建对比/汇总" style="width: 720px">
-    <n-form label-placement="left" label-width="90">
+    <n-form label-placement="top"
+      require-mark-placement="right-hanging">
       <n-form-item label="名称" required>
         <n-input v-model:value="form.comparison_name" placeholder="对比结论名称(如: 下单链路并发梯度对比)" maxlength="64" show-count />
       </n-form-item>

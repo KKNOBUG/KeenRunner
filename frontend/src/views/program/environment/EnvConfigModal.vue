@@ -5,9 +5,9 @@
       class="env-config-modal kc-modal-squircle"
       style="width: 560px; max-width: calc(100vw - 32px)"
       :title="modalTitle"
-      @update:show="(v) => emit('update:show', v)"
-  >
-    <NForm ref="formRef" :model="form" label-placement="left" label-align="left" :label-width="100">
+      @update:show="(v) => emit('update:show', v)">
+    <NForm ref="formRef" :model="form" label-placement="top"
+      require-mark-placement="right-hanging">
       <NCard tag="section" size="small" bordered class="config-section kc-card-squircle linked-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
@@ -18,10 +18,9 @@
           </NAlert>
         </template>
         <NFormItem
-            label="配置名称"
-            path="config_name"
-            :rule="{ required: true, message: '请输入配置名称', trigger: ['input', 'blur'] }"
-        >
+          label="配置名称"
+          path="config_name"
+          :rule="{ required: true, message: '请输入配置名称', trigger: ['input', 'blur'] }">
           <NInput v-model:value="form.config_name" maxlength="128"/>
         </NFormItem>
       </NCard>
@@ -38,34 +37,30 @@
 
         <template v-if="configType === ENV_TYPE.APP">
           <NFormItem
-              label="主机地址"
-              path="config_host"
-              :rule="{ required: true, message: '请输入主机地址', trigger: ['input', 'blur'] }"
-          >
+            label="主机地址"
+            path="config_host"
+            :rule="{ required: true, message: '请输入主机地址', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_host" maxlength="128"/>
           </NFormItem>
           <NFormItem
-              label="主机端口"
-              path="config_port"
-              :rule="{ required: true, message: '请输入主机端口', trigger: ['input', 'blur'] }"
-          >
+            label="主机端口"
+            path="config_port"
+            :rule="{ required: true, message: '请输入主机端口', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_port" maxlength="8"/>
           </NFormItem>
         </template>
 
         <template v-else-if="configType === ENV_TYPE.FILE">
           <NFormItem
-              label="服务器地址"
-              path="config_host"
-              :rule="{ required: true, message: '请输入服务器地址', trigger: ['input', 'blur'] }"
-          >
+            label="服务器地址"
+            path="config_host"
+            :rule="{ required: true, message: '请输入服务器地址', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_host" maxlength="128"/>
           </NFormItem>
           <NFormItem
-              label="服务器端口"
-              path="config_port"
-              :rule="{ required: true, message: '请输入服务器端口', trigger: ['input', 'blur'] }"
-          >
+            label="服务器端口"
+            path="config_port"
+            :rule="{ required: true, message: '请输入服务器端口', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_port" maxlength="8"/>
           </NFormItem>
           <NFormItem label="服务器账号" path="config_username">
@@ -93,45 +88,39 @@
 
         <template v-else-if="configType === ENV_TYPE.DB">
           <NFormItem
-              label="数据库类型"
-              path="database_type"
-              :rule="{ required: true, message: '请选择数据库类型', trigger: ['change', 'blur'] }"
-          >
+            label="数据库类型"
+            path="database_type"
+            :rule="{ required: true, message: '请选择数据库类型', trigger: ['change', 'blur'] }">
             <NSelect v-model:value="form.database_type" :options="DB_TYPE_OPTIONS"/>
           </NFormItem>
           <NFormItem
-              label="数据库名称"
-              path="database_name"
-              :rule="{ required: true, message: '请输入数据库名称', trigger: ['input', 'blur'] }"
-          >
+            label="数据库名称"
+            path="database_name"
+            :rule="{ required: true, message: '请输入数据库名称', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.database_name" maxlength="128"/>
           </NFormItem>
           <NFormItem
-              label="数据库地址"
-              path="config_host"
-              :rule="{ required: true, message: '请输入数据库地址', trigger: ['input', 'blur'] }"
-          >
+            label="数据库地址"
+            path="config_host"
+            :rule="{ required: true, message: '请输入数据库地址', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_host" maxlength="128"/>
           </NFormItem>
           <NFormItem
-              label="数据库端口"
-              path="config_port"
-              :rule="{ required: true, message: '请输入数据库端口', trigger: ['input', 'blur'] }"
-          >
+            label="数据库端口"
+            path="config_port"
+            :rule="{ required: true, message: '请输入数据库端口', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_port" maxlength="8"/>
           </NFormItem>
           <NFormItem
-              label="数据库账号"
-              path="config_username"
-              :rule="{ required: true, message: '请输入数据库账号', trigger: ['input', 'blur'] }"
-          >
+            label="数据库账号"
+            path="config_username"
+            :rule="{ required: true, message: '请输入数据库账号', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_username" maxlength="128"/>
           </NFormItem>
           <NFormItem
-              label="数据库密码"
-              path="config_password"
-              :rule="{ validator: validateDbPassword, trigger: ['input', 'blur'] }"
-          >
+            label="数据库密码"
+            path="config_password"
+            :rule="{ validator: validateDbPassword, trigger: ['input', 'blur'] }">
             <NInput
                 v-model:value="form.config_password"
                 type="password"
@@ -145,17 +134,15 @@
 
         <template v-else-if="configType === ENV_TYPE.REDIS">
           <NFormItem
-              label="Redis主机"
-              path="config_host"
-              :rule="{ required: true, message: '请输入Redis主机', trigger: ['input', 'blur'] }"
-          >
+            label="Redis主机"
+            path="config_host"
+            :rule="{ required: true, message: '请输入Redis主机', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_host" maxlength="128"/>
           </NFormItem>
           <NFormItem
-              label="Redis端口"
-              path="config_port"
-              :rule="{ required: true, message: '请输入Redis端口', trigger: ['input', 'blur'] }"
-          >
+            label="Redis端口"
+            path="config_port"
+            :rule="{ required: true, message: '请输入Redis端口', trigger: ['input', 'blur'] }">
             <NInput v-model:value="form.config_port" maxlength="8"/>
           </NFormItem>
           <NFormItem label="Redis库号" path="database_name">

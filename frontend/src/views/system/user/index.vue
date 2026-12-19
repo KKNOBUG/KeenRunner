@@ -412,8 +412,7 @@ const validateAddUser = {
         content-style="padding: 24px;"
         :collapsed-width="0"
         :width="240"
-        show-trigger="arrow-circle"
-    >
+        show-trigger="arrow-circle">
       <h1>部门列表</h1>
       <br/>
       <NTree
@@ -422,8 +421,7 @@ const validateAddUser = {
           key-field="dept_id"
           label-field="name"
           default-expand-all
-          :node-props="nodeProps"
-      >
+          :node-props="nodeProps">
       </NTree>
     </NLayoutSider>
 
@@ -446,8 +444,7 @@ const validateAddUser = {
             row-key="user_id"
             @query-bar-create="handleAdd"
             @query-bar-delete="handleBatchDelete"
-            @pagination-meta="onListPaginationMeta"
-        >
+            @pagination-meta="onListPaginationMeta">
 
           <!--  搜索行  -->
           <template #queryBar>
@@ -495,17 +492,17 @@ const validateAddUser = {
 
         <!-- 新增/编辑 弹窗 -->
         <CrudModal
+      width="720px"
             v-model:visible="modalVisible"
             :title="modalTitle"
             :loading="modalLoading"
             @save="handleSave">
           <NForm
-              ref="modalFormRef"
-              label-placement="left"
-              label-align="left"
-              :label-width="80"
-              :model="modalForm"
-              :rules="validateAddUser">
+            ref="modalFormRef"
+            label-placement="top"
+            require-mark-placement="right-hanging"
+            :model="modalForm"
+            :rules="validateAddUser">
             <NFormItem label="用户账号" path="username">
               <NInput v-model:value="modalForm.username" maxlength="16" clearable placeholder="请输入用户名称"/>
             </NFormItem>
@@ -528,12 +525,18 @@ const validateAddUser = {
             <NFormItem label="用户名称" path="alias">
               <NInput v-model:value="modalForm.alias" clearable placeholder="请输入用户名称"/>
             </NFormItem>
-            <NFormItem label="电子邮箱" path="email">
-              <NInput v-model:value="modalForm.email" clearable placeholder="请输入电子邮箱（选填）"/>
-            </NFormItem>
-            <NFormItem label="手机号码" path="phone">
-              <NInput v-model:value="modalForm.phone" clearable placeholder="请输入手机号码"/>
-            </NFormItem>
+            <NGrid :cols="2" :x-gap="16">
+              <NGi>
+                <NFormItem label="电子邮箱" path="email">
+                  <NInput v-model:value="modalForm.email" clearable placeholder="请输入电子邮箱（选填）"/>
+                </NFormItem>
+              </NGi>
+              <NGi>
+                <NFormItem label="手机号码" path="phone">
+                  <NInput v-model:value="modalForm.phone" clearable placeholder="请输入手机号码"/>
+                </NFormItem>
+              </NGi>
+            </NGrid>
             <NFormItem label="所属角色" path="role_ids">
               <NCheckboxGroup v-model:value="modalForm.role_ids">
                 <NSpace item-style="display: flex;">

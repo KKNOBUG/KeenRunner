@@ -2,15 +2,13 @@
   <AppPage>
     <n-card style="margin-bottom: 16px">
       <n-form
-          ref="formRef"
-          :model="model"
-          :rules="rules"
-          label-placement="left"
-          label-width="auto"
-          require-mark-placement="right-hanging"
-          size="medium"
-          :style="{ maxWidth: '650px' }"
-      >
+        ref="formRef"
+        :model="model"
+        :rules="rules"
+        label-placement="top"
+        require-mark-placement="right-hanging"
+        size="medium"
+        :style="{ maxWidth: '650px' }">
         <n-divider title-placement="left">
           个人信息
         </n-divider>
