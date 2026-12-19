@@ -260,14 +260,32 @@ html.dark {
 /* ========== 步骤图标着色（单一色源） ==========
    步骤树叶子图标（.step-icon）与「添加步骤」菜单项图标（.add-step-item-icon）共用同一色板；
    着色类映射见 steps/utils/stepIcons.js，页面内不得本地重定义颜色 */
+/*
+ * 步骤图标色板：5 个语义族（变量/复用、请求、数据、结果、控制），每族一对浅/深取值。
+ * 取值按对白底/深底的非文本对比度 ≥3:1（浅）与 ≥4.5:1（深）选：
+ * - 浅色：不能用太亮的琥珀/粉，原 #F0A020(2.2:1) 与 #FF69B4(2.65:1) 在小图标上会"消失"；
+ * - 深色：整体提亮一档，避免深底上发暗；
+ * - 色相与 --autotest-tone-* 同族（蓝/青/绿/琥珀/紫），与全站语义标签观感一致。
+ * 改色只改这里，步骤树 / 添加步骤菜单 / 报告明细同源。
+ */
 :root {
-  --autotest-step-icon-variable: #FF69B4; /* 用户变量 */
-  --autotest-step-icon-request: #F4511E;  /* 请求类：HTTP / TCP */
-  --autotest-step-icon-database: #2080F0;   /* 脚本与数据库类：代码 / 数据库 / Redis */
-  --autotest-step-icon-result: #BA55D3;  /* 结果类：提取 / 断言 */
-  --autotest-step-icon-reuse-step: #F4511E;   /* 复用步骤类：引用公共脚本 / 引用公共接口 / 复制指定脚本 */
-  --autotest-step-icon-control: #18A058;  /* 控制类：等待控制 / 条件分支 / 循环结构 */
-  --autotest-step-icon-datasource: #BA55D3;  /* 上传下载类： 数据源动作(datasource) */
+  --autotest-step-icon-variable: #7C5CFF; /* 变量与复用类：用户变量 / 引用公共脚本 / 引用公共接口：紫 */
+  --autotest-step-icon-request: #2080F0; /* 请求类：HTTP / TCP：蓝 */
+  --autotest-step-icon-database: #0D9488; /* 数据类：代码 / 数据库 / Redis：青 */
+  --autotest-step-icon-result: #B26A00; /* 结果类：提取 / 断言：琥珀（小图标需要更深的琥珀才够对比） */
+  --autotest-step-icon-control: #18A058; /* 控制类：等待控制 / 条件分支 / 循环结构：绿 */
+  --autotest-step-icon-reuse-step: #7C5CFF; /* 复用步骤类：与变量同族 */
+  --autotest-step-icon-datasource: #0D9488; /* 数据源动作：与数据类同族 */
+}
+
+html.dark {
+  --autotest-step-icon-variable: #B49BFF;
+  --autotest-step-icon-request: #70C0FF;
+  --autotest-step-icon-database: #4DD8D8;
+  --autotest-step-icon-result: #F2C97D;
+  --autotest-step-icon-control: #63E2B7;
+  --autotest-step-icon-reuse-step: #B49BFF;
+  --autotest-step-icon-datasource: #4DD8D8;
 }
 
 .step-tree-container .step-icon.icon-user_variables,

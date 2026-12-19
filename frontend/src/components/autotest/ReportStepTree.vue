@@ -389,8 +389,9 @@ defineExpose({ revealKey, revealDetail })
   --rpt-tone-elif: var(--autotest-tone-warning);
   --rpt-tone-else: var(--autotest-tone-info);
   --rpt-tone-unknown: var(--autotest-tone-unknown);
-  --rpt-tone-loop: #5b8def;
-  --rpt-tone-round: #7c5cff;
+  /* 与用例编辑器步骤树同源：循环=数据类青、轮次=变量类紫（见 autotest-theme.scss 步骤图标色板） */
+  --rpt-tone-loop: var(--autotest-step-icon-database);
+  --rpt-tone-round: var(--autotest-step-icon-variable);
   --rpt-tone-error: var(--autotest-tone-error);
   --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
   display: flex;
@@ -402,8 +403,7 @@ defineExpose({ revealKey, revealDetail })
 
 :global(html.dark) .rpt-tree {
   /* 状态色由语义色板的深色基色自动跟随，这里只保留非状态语义的循环/轮次色 */
-  --rpt-tone-loop: #8ab4ff;
-  --rpt-tone-round: #b49bff;
+
 }
 
 .rpt-tree-toolbar {

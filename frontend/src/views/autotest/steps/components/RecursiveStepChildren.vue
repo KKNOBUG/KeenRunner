@@ -365,7 +365,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
   /* 左侧对齐子级轨道（10px），右侧不再内缩，与步骤行共用同一条内容边 */
   margin: var(--kc-space-1) 0 var(--kc-space-1) var(--kc-space-2);
   border-left: 2px solid var(--branch-tone);
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--kc-radius-xs) var(--kc-radius-xs) 0;
   background: color-mix(in srgb, var(--branch-tone) 5%, transparent);
 }
 
