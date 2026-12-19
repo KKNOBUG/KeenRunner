@@ -8,28 +8,32 @@
       @update:show="(v) => emit('update:show', v)">
     <NForm ref="formRef" :model="form" label-placement="top"
       require-mark-placement="right-hanging">
-      <section class="env-section env-section--linked">
-        <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
-          <div class="section-hint-content">
-            <span class="section-hint-title">联动字段</span>
-            <span class="section-hint-desc">其他环境下的相同配置名称也会被同步修改</span>
-          </div>
-        </NAlert>
+      <NCard tag="section" size="small" bordered class="env-section env-section--linked">
+        <template #header>
+          <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
+            <div class="section-hint-content">
+              <span class="section-hint-title">联动字段</span>
+              <span class="section-hint-desc">其他环境下的相同配置名称也会被同步修改</span>
+            </div>
+          </NAlert>
+        </template>
         <NFormItem
           label="配置名称"
           path="config_name"
           :rule="{ required: true, message: '请输入配置名称', trigger: ['input', 'blur'] }">
           <NInput v-model:value="form.config_name" maxlength="128"/>
         </NFormItem>
-      </section>
+      </NCard>
 
-      <section class="env-section env-section--independent">
-        <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
-          <div class="section-hint-content">
-            <span class="section-hint-title">独立字段</span>
-            <span class="section-hint-desc">其他环境下的具体配置信息不会被同步修改</span>
-          </div>
-        </NAlert>
+      <NCard tag="section" size="small" bordered class="env-section env-section--independent">
+        <template #header>
+          <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
+            <div class="section-hint-content">
+              <span class="section-hint-title">独立字段</span>
+              <span class="section-hint-desc">其他环境下的具体配置信息不会被同步修改</span>
+            </div>
+          </NAlert>
+        </template>
 
         <template v-if="configType === ENV_TYPE.APP">
           <NFormItem
@@ -170,7 +174,7 @@
         <NFormItem label="备注" path="config_desc">
           <NInput v-model:value="form.config_desc" type="textarea" :rows="2" maxlength="2048" placeholder="请输入备注"/>
         </NFormItem>
-      </section>
+      </NCard>
     </NForm>
     <template #footer>
       <NSpace justify="end">
@@ -186,7 +190,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { NAlert, NButton, NForm, NFormItem, NInput, NModal, NSelect, NSpace } from 'naive-ui'
+import { NAlert, NButton, NCard, NForm, NFormItem, NInput, NModal, NSelect, NSpace } from 'naive-ui'
 import api from '@/api'
 import { useUserStore } from '@/store'
 import { clearPublicKeyCache, encryptPassword } from '@/utils/crypto'
@@ -432,58 +436,79 @@ watch(
 }
 
 .env-section + .env-section {
-  margin-top: var(--kc-space-4);
+  margin-top: var(--kc-space-3);
 }
 
 /*
- * 分区头用彩色提示条（比灰字更显眼），字段区不再套卡片边框：
- * 弹窗自身一层边框 + 两条彩色提示条，避免「弹窗卡片 > 分区卡片 > 字段卡片」的多层边框叠加。
+ * 分区样式对齐「测试用例 → 接口生成脚本」弹窗的 .generate-section：
+ * 16px squircle 分区卡 + 语义色描边/淡底 header + 内容区统一内边距。
+ * 颜色由 --env-accent 按分区切换（联动=主色、独立=信息色），换色只改这一处。
  */
-.section-hint {
+.env-section {
+  border-radius: var(--kc-radius-lg);
+  corner-shape: squircle;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--env-accent) 22%, var(--n-border-color));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
+}
+
+.env-section--linked {
+  --env-accent: var(--primary-color, #F4511E);
+}
+
+.env-section--independent {
+  --env-accent: var(--info-color, #2080F0);
+}
+
+.env-section :deep(.n-card-header) {
   padding: 0;
-  border-radius: var(--kc-radius-sm);
+  /* 栏头保持直角，顶部圆角交给分区卡的 squircle 裁剪 */
+  border-radius: 0;
+  background: color-mix(in srgb, var(--env-accent) 10%, transparent);
+}
+
+html.dark .env-section :deep(.n-card-header) {
+  background: color-mix(in srgb, var(--env-accent) 15%, transparent);
+}
+
+.env-section :deep(.n-card__content) {
+  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
+}
+
+.env-section :deep(.n-form-item) {
+  margin-bottom: var(--kc-space-2);
+}
+
+.env-section :deep(.n-form-item:last-child) {
+  margin-bottom: 0;
+}
+
+.section-hint {
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.section-hint :deep(.n-alert-body) {
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .section-hint-content {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--kc-space-2);
-  padding: var(--kc-space-2) var(--kc-space-3);
+  gap: var(--kc-space-1) var(--kc-space-2);
+  min-width: 0;
 }
 
 .section-hint-title {
-  font-size: var(--kc-fs-xs);
-  font-weight: var(--kc-fw-semibold);
-  line-height: 1.5;
+  font-weight: 600;
+  color: var(--env-accent);
 }
 
 .section-hint-desc {
-  font-size: var(--kc-fs-xs);
-  line-height: 1.5;
-  color: var(--n-text-color-3);
-}
-
-/* 联动字段：会被同步修改，用主色提示；独立字段：默认信息色 */
-.env-section--linked .section-hint {
-  background: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
-}
-
-.env-section--linked .section-hint-title {
-  color: var(--primary-color, #F4511E);
-}
-
-.env-section--independent .section-hint {
-  background: color-mix(in srgb, var(--info-color, #2080F0) 10%, transparent);
-}
-
-.env-section--independent .section-hint-title {
-  color: var(--info-color, #2080F0);
-}
-
-/* 字段区紧贴提示条下方，不加边框与底色 */
-.env-section .n-form-item:first-of-type {
-  margin-top: var(--kc-space-3);
+  color: color-mix(in srgb, var(--n-content-text-color) 62%, transparent);
+  font-size: var(--kc-fs-2xs);
+  line-height: 1.4;
 }
 
 
