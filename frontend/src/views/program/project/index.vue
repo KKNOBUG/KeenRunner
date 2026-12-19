@@ -6,6 +6,8 @@ import {
   NDynamicTags,
   NForm,
   NFormItem,
+  NGi,
+  NGrid,
   NInput,
   NPopconfirm,
   NSelect,
@@ -555,19 +557,28 @@ const columns = computed(() => {
       v-model:visible="modalVisible"
       :title="modalTitle"
       :loading="modalLoading"
+      width="720px"
       @save="handleSave"
     >
+      <!--
+        表单基线（全站表单规范参考实现）：
+        1. 弹窗内一律「上下结构」（label 在控件上方）——中文标签 2~6 字，上下结构不需要 label-width，
+           也就没有「标签宽度不统一导致控件起点错位」的问题；
+        2. 必填星号用 right-hanging 悬挂在标签区右端，标签文本左对齐不受星号影响；
+        3. 按语义分组（基本信息 / 描述 / 成员），组内两列并排，组间用极淡分隔标题；
+        4. 只读元信息（应用代码）不进表单，放在标题下的副标题行，避免占用首屏黄金位置。
+      -->
+      <div class="form-meta" v-if="modalAction === 'edit' && modalForm.project_code">
+        应用代码 · <span class="form-meta__code">{{ modalForm.project_code }}</span>
+      </div>
       <NForm
           ref="modalFormRef"
-          label-placement="left"
-          label-align="left"
-          :label-width="120"
+          label-placement="top"
+          require-mark-placement="right-hanging"
           :model="modalForm"
           :disabled="modalAction === 'view'"
       >
-        <NFormItem v-if="modalAction === 'edit'" label="应用代码" path="project_code">
-          <NInput :value="modalForm.project_code" disabled placeholder="系统自动生成" />
-        </NFormItem>
+        <div class="form-section-title">基本信息</div>
         <NFormItem
             label="应用名称"
             path="project_name"
@@ -581,26 +592,32 @@ const columns = computed(() => {
               placeholder="请输入应用名称"
           />
         </NFormItem>
-        <NFormItem label="应用状态" path="project_state">
-          <NSelect
-              v-model:value="modalForm.project_state"
-              :options="stateOptions"
-              clearable
-              filterable
-              tag
-              placeholder="请选择应用状态"
-          />
-        </NFormItem>
-        <NFormItem label="应用阶段" path="project_phase">
-          <NSelect
-              v-model:value="modalForm.project_phase"
-              :options="phaseOptions"
-              clearable
-              filterable
-              tag
-              placeholder="请选择应用阶段"
-          />
-        </NFormItem>
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="应用状态" path="project_state">
+              <NSelect
+                  v-model:value="modalForm.project_state"
+                  :options="stateOptions"
+                  clearable
+                  filterable
+                  tag
+                  placeholder="请选择应用状态"
+              />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="应用阶段" path="project_phase">
+              <NSelect
+                  v-model:value="modalForm.project_phase"
+                  :options="phaseOptions"
+                  clearable
+                  filterable
+                  tag
+                  placeholder="请选择应用阶段"
+              />
+            </NFormItem>
+          </NGi>
+        </NGrid>
         <NFormItem label="当前月版环境" path="project_current_month_env">
           <NSelect
               v-model:value="modalForm.project_current_month_env"
@@ -611,29 +628,85 @@ const columns = computed(() => {
               placeholder="请选择环境名称"
           />
         </NFormItem>
+
         <NFormItem label="应用描述" path="project_desc">
           <NInput
               v-model:value="modalForm.project_desc"
               type="textarea"
               maxlength="2048"
               show-count
-              :autosize="{ minRows: 2, maxRows: 6 }"
-              placeholder="请输入应用描述"
+              :autosize="{ minRows: 2, maxRows: 8 }"
+              placeholder="补充业务背景、验收口径等，便于协作方理解"
           />
         </NFormItem>
-        <NFormItem label="开发负责人" path="project_dev_owners">
-          <NDynamicTags v-model:value="modalForm.project_dev_owners" />
-        </NFormItem>
-        <NFormItem label="开发人员" path="project_developers">
-          <NDynamicTags v-model:value="modalForm.project_developers" />
-        </NFormItem>
-        <NFormItem label="测试负责人" path="project_test_owners">
-          <NDynamicTags v-model:value="modalForm.project_test_owners" />
-        </NFormItem>
-        <NFormItem label="测试人员" path="project_testers">
-          <NDynamicTags v-model:value="modalForm.project_testers" />
-        </NFormItem>
+
+        <div class="form-section-title">成员</div>
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="开发负责人" path="project_dev_owners">
+              <NDynamicTags v-model:value="modalForm.project_dev_owners" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="开发人员" path="project_developers">
+              <NDynamicTags v-model:value="modalForm.project_developers" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
+        <NGrid :cols="2" :x-gap="16">
+          <NGi>
+            <NFormItem label="测试负责人" path="project_test_owners">
+              <NDynamicTags v-model:value="modalForm.project_test_owners" />
+            </NFormItem>
+          </NGi>
+          <NGi>
+            <NFormItem label="测试人员" path="project_testers">
+              <NDynamicTags v-model:value="modalForm.project_testers" />
+            </NFormItem>
+          </NGi>
+        </NGrid>
       </NForm>
     </CrudModal>
   </CommonPage>
 </template>
+
+<style scoped>
+/* 只读元信息：应用代码等系统生成值，放副标题行而不是表单里 */
+.form-meta {
+  margin-bottom: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--n-text-color-3, #909399);
+}
+
+.form-meta__code {
+  font-family: var(--n-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  /* 系统生成的 32 位编码不换行，超出省略，避免占满首屏一行 */
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+/* 分组标题：比正文重、比标题轻，只用一条 1px 底线，避免弹窗里出现多条分割线 */
+.form-section-title {
+  margin: 4px 0 12px;
+  padding-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--n-text-color-1, #1f2225);
+  border-bottom: 1px solid var(--n-border-color, #efeff5);
+}
+
+.form-section-title:not(:first-child) {
+  margin-top: 20px;
+}
+
+/* 上下结构下表单项间距收紧一点，避免 10 个字段把弹窗撑到屏幕外 */
+:deep(.n-form-item) {
+  margin-bottom: 4px;
+}
+</style>

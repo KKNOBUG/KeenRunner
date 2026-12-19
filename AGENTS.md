@@ -219,7 +219,7 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 2. 菜单同步 `component/path/name/keepalive`，`path` 同父级唯一，组件路径必须被 `import.meta.glob` 命中。
 3. 接口进 `api/index.js`；按钮权限用 `v-permission`/`useApiPermission`；刷新路由后到角色授权页分配新权限键。
 4. 复用 `CommonPage/AppPage/CrudTable/CrudModal/QueryBar/KeyValueEditor`，不另起骨架；不破坏 `AppMain` 的 `route.path` 重置键与 KeepAlive 名称匹配。
-5. 样式用主题变量，适配暗色与 ≤666px 窄屏；交付前 `pnpm build`，并手工验证刷新、切页签、关闭再打开。
+5. 样式用主题变量，适配暗色与 ≤666px 窄屏；表单弹窗按 FE §14.3「表单基线」写（上下结构 + `right-hanging` + 不设 `label-width`，不用浮动标签）；交付前 `pnpm build`，并手工验证刷新、切页签、关闭再打开。
 
 ### 6.3 新增/修改步骤类型（高风险）
 

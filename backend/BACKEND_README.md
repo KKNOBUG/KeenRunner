@@ -765,6 +765,12 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 新增或修改步骤类型至少同步 9 处（枚举、步骤/明细模型容器字段、schema 与执行准备、执行器与 `EXECUTOR_MAP`、runtime 校验、步骤 CRUD 规范化、前端树序列化、前端类型/图标/面板、对应控制器），漏一处即断链。
 
+同章其他枚举（存储值即数据契约，改值属数据迁移）：
+
+| 枚举 | 取值 | 用途 |
+|------|------|------|
+| `AutoTestScriptGenerateMode` | `copy` / `quote` | 公共接口转脚本的生成方式：`copy` 复制出一份独立步骤树，`quote` 生成引用壳（`quote` 只允许用于用户脚本，见 `autotest_case_schema.py` 的 `generate_mode` 校验）|
+
 #### 11.1.5 关键契约
 
 | 契约面 | 约束 |
@@ -834,6 +840,12 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 - 业务失败码粒度较粗：参数、存储、已存在都可能返回 `400400`；`400404`、`400403`、`400401` 分别对应不存在、无权限、认证失败。
 - 业务异常默认 HTTP 200；只有认证中间件的令牌校验失败使用 401，登录失败仍是 200 + `400401`。
 - 调用方以 `message` 展示错误；401/403 另由拦截器统一处理。
+
+**`use_orjson` 快通道**：`SuccessResponse(..., use_orjson=True)` 让响应体跳过 `jsonable_encoder`，直接由 `BaseResponse.render` 用 `orjson.dumps` 输出；`render` 内仍保留 `except TypeError → jsonable_encoder` 的回退，非原生类型不会炸。
+
+- 只用于**读接口**，且调用方已确认 payload 是 JSON 原生类型（dict/list/str/int/float/bool/None）。序列化后含 `datetime`/`Decimal`/ORM 对象时虽然会回退，但等于白跑一趟，失去意义。
+- 写接口、含时间戳列（`created_time`/`updated_time`）或 `replace_fields` 之后再编码的响应不要开；典型用法见 `autotest_detail_view.py` 的明细详情/明细列表（`get_descendants` 之类）。
+- 开与不开**不改变响应结构**，对前端透明；不要把 `use_orjson` 当成“性能优化开关”无脑铺开，先确认 payload 类型。
 
 ### 12.2 统一异常
 

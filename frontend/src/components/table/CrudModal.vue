@@ -1,7 +1,7 @@
 <template>
   <n-modal
     v-model:show="show"
-    class="kc-modal-squircle"
+    class="kc-modal-squircle kc-modal--form"
     :style="{ width }"
     preset="card"
     :title="title"

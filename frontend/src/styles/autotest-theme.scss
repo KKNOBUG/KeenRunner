@@ -517,6 +517,27 @@ pre.log-item,
   overflow: hidden;
 }
 
+/*
+ * 表单弹窗：高度受视口约束，内容区独立滚动、footer 常驻。
+ * 否则字段一多（>=8 个）弹窗就会高过屏幕，底部「取消/保存」被挤出可视区。
+ */
+.kc-modal--form.n-card {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 96px);
+}
+
+.kc-modal--form.n-card > .n-card__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.kc-modal--form.n-card > .n-card__footer {
+  flex: 0 0 auto;
+}
+
 .kc-modal-squircle.n-card {
   border-radius: var(--kc-modal-radius);
 }
