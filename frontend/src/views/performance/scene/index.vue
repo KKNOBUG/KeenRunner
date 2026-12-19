@@ -28,7 +28,6 @@
             placeholder="请选择"
             clearable
             filterable
-            class="kc-query-w-sm"
         />
       </QueryBarItem>
       <QueryBarItem label="施压模式" :label-width="70">
@@ -37,7 +36,6 @@
             :options="runModeFilterOptions"
             placeholder="请选择"
             clearable
-            class="kc-query-w-sm"
         />
       </QueryBarItem>
     </QueryBar>

@@ -675,7 +675,7 @@ const datasetColumns = [
             class="query-input"
           />
         </QueryBarItem>
-        <QueryBarItem :label="t('views.autotest.report.label_date')">
+        <QueryBarItem :label="t('views.autotest.report.label_date')" wide>
           <NDatePicker
             v-model:value="dateRange"
             type="daterange"

@@ -33,7 +33,6 @@
                 :options="caseTypeOptionsForCopy"
                 placeholder="全部"
                 clearable
-                class="kc-query-w-sm"
                 @update:value="tableRef?.handleSearch?.()"
             />
           </QueryBarItem>

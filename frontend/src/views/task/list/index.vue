@@ -813,7 +813,7 @@ onMounted(() => {
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem :label="t('views.task.list.label_exec_time') + '：'">
+        <QueryBarItem :label="t('views.task.list.label_exec_time') + '：'" wide>
           <NDatePicker
               v-model:value="dateRange"
               type="daterange"

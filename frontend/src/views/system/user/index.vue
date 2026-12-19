@@ -473,7 +473,6 @@ const validateAddUser = {
             <QueryBarItem :label="t('views.system.user.label_dept') + '：'">
               <NTreeSelect
                   v-model:value="queryItems.dept_id"
-                  class="kc-query-w"
                   :options="deptOption"
                   key-field="dept_id"
                   label-field="name"
@@ -485,7 +484,6 @@ const validateAddUser = {
             <QueryBarItem :label="t('views.system.user.label_role') + '：'">
               <NSelect
                   v-model:value="queryItems.role_id"
-                  class="kc-query-w"
                   :options="roleSelectOptions"
                   clearable
                   :placeholder="t('views.system.user.placeholder_role')"

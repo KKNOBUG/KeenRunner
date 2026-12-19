@@ -439,7 +439,6 @@ const columns = computed(() => {
         <QueryBarItem label="请求方法：">
           <NSelect
               v-model:value="queryItems.request_method"
-              class="kc-query-w"
               :options="methodOptions"
               clearable
               placeholder="请选择请求方法"
@@ -463,7 +462,7 @@ const columns = computed(() => {
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="创建时间：">
+        <QueryBarItem label="创建时间：" wide :content-width="380">
           <NDatePicker
               v-model:value="datetimeRangeModel"
               type="datetimerange"

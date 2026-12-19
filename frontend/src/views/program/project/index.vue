@@ -504,7 +504,6 @@ const columns = computed(() => {
               v-model:value="queryItems.project_name"
               clearable
               placeholder="请输入应用名称"
-              class="kc-query-w-sm"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -516,7 +515,6 @@ const columns = computed(() => {
               filterable
               tag
               placeholder="请选择应用状态"
-              class="kc-query-w-sm"
               @update:value="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -528,7 +526,6 @@ const columns = computed(() => {
               filterable
               tag
               placeholder="请选择应用阶段"
-              class="kc-query-w-sm"
               @update:value="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -537,7 +534,6 @@ const columns = computed(() => {
               v-model:value="queryItems.project_dev_owners"
               clearable
               placeholder="请输入开发负责人"
-              class="kc-query-w-sm"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -546,7 +542,6 @@ const columns = computed(() => {
               v-model:value="queryItems.project_test_owners"
               clearable
               placeholder="请输入测试负责人"
-              class="kc-query-w-sm"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>

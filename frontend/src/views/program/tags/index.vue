@@ -479,7 +479,6 @@ const columns = computed(() => {
               clearable
               filterable
               placeholder="请选择应用名称"
-              class="kc-query-w"
               @update:value="onQueryProjectChange"
           />
         </QueryBarItem>
@@ -497,7 +496,6 @@ const columns = computed(() => {
                   :clearable="queryItems.tag_ids?.length > 0"
                   :disabled="!queryItems.tag_project"
                   placeholder="先选应用后可选"
-                  class="kc-query-w"
                   @click="queryItems.tag_project && (tagQueryPopoverShow = !tagQueryPopoverShow)"
                   @clear="queryItems.tag_ids = []"
               />
