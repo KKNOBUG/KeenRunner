@@ -1312,6 +1312,7 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 
 1. 悬浮反馈用描边提亮，不用投影：黑色投影在深色主题下不可见、浅色下形成发光光晕（工作台项目卡就踩过这个坑）。深色专属的 `html.dark .xxx { box-shadow: … }` 一律删除，卡片只靠描边分层。
 2. 卡片二选一：需要 `title`/`segmented` 等结构化能力用 `n-card`，纯容器用 `.kc-card`；不要为了圆角再手写一遍 border/background/radius。
+   **禁止卡片套卡片**：弹窗内部不要再放 `n-card` 分区，用 `.form-section-title` + 一句 `.form-meta`/说明文字表达分组（参考环境配置弹窗）。
 3. 生僻值归并到最近档位（如 6px→8、7px→8、11px→12），不在令牌外新增"中间值"。
    刻意保留在档位外的只有三处，均非 UI 排版取值：`html` 的 4px rem 基准、登录页 50px 与侧栏 30px 的 Logo 展示尺寸、1px 的分割线/进度条端点圆角。
 
