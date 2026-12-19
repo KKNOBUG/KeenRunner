@@ -529,7 +529,7 @@ const columns = computed(() => {
               @update:value="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="开发负责人：" :label-width="90">
+        <QueryBarItem label="开发负责人：">
           <NInput
               v-model:value="queryItems.project_dev_owners"
               clearable
@@ -537,7 +537,7 @@ const columns = computed(() => {
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="测试负责人：" :label-width="90">
+        <QueryBarItem label="测试负责人：">
           <NInput
               v-model:value="queryItems.project_test_owners"
               clearable

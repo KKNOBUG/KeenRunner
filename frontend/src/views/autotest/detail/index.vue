@@ -22,7 +22,6 @@
               clearable
               type="text"
               placeholder="请输入用例ID"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -32,7 +31,6 @@
               clearable
               type="text"
               placeholder="请输入用例编码"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -42,7 +40,6 @@
               clearable
               type="text"
               placeholder="请输入报告标识"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -52,7 +49,6 @@
               :options="stepTypeOptions"
               clearable
               placeholder="请选择步骤类型"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem label="执行状态：">
@@ -61,7 +57,6 @@
               :options="stepStateOptions"
               clearable
               placeholder="请选择执行状态"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem label="创建人员：">
@@ -70,7 +65,6 @@
               clearable
               type="text"
               placeholder="请输入创建人员"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -219,7 +213,4 @@ const columns = [
 </script>
 
 <style scoped>
-.query-input {
-  width: 200px;
-}
 </style>

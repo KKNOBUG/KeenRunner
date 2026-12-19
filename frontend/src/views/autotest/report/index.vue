@@ -643,7 +643,6 @@ const datasetColumns = [
             clearable
             type="text"
             :placeholder="t('views.autotest.report.placeholder_case_id')"
-            class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
@@ -653,7 +652,6 @@ const datasetColumns = [
             clearable
             type="text"
             :placeholder="t('views.autotest.report.placeholder_case_name')"
-            class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
@@ -663,7 +661,6 @@ const datasetColumns = [
             :options="reportTypeOptions"
             clearable
             :placeholder="t('views.autotest.report.placeholder_type')"
-            class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem :label="t('views.autotest.report.label_result')">
@@ -672,7 +669,6 @@ const datasetColumns = [
             :options="caseStateOptions"
             clearable
             :placeholder="t('views.autotest.report.placeholder_result')"
-            class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem :label="t('views.autotest.report.label_date')" wide>
@@ -680,7 +676,6 @@ const datasetColumns = [
             v-model:value="dateRange"
             type="daterange"
             clearable
-            class="query-input"
             :placeholder="t('views.autotest.report.placeholder_date')"
             @update:value="handleDateRangeChange"
           />
@@ -691,7 +686,6 @@ const datasetColumns = [
             clearable
             type="text"
             :placeholder="t('views.autotest.report.placeholder_runner')"
-            class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
@@ -701,7 +695,6 @@ const datasetColumns = [
             clearable
             type="text"
             :placeholder="t('views.autotest.report.placeholder_batch')"
-            class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
@@ -711,7 +704,6 @@ const datasetColumns = [
             clearable
             type="text"
             :placeholder="t('views.autotest.report.placeholder_code')"
-            class="query-input"
             @keypress.enter="handleSearch"
           />
         </QueryBarItem>
@@ -785,9 +777,6 @@ const datasetColumns = [
 </template>
 
 <style scoped>
-.query-input {
-  width: 200px;
-}
 
 .report-empty {
   padding: 48px var(--kc-space-4);

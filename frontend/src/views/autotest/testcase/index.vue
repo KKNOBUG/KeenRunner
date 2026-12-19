@@ -1011,7 +1011,6 @@ const columns = computed(() => {
               clearable
               type="text"
               :placeholder="t('views.autotest.testcase.placeholder_name')"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -1021,7 +1020,6 @@ const columns = computed(() => {
               :options="caseAttrOptions"
               clearable
               :placeholder="t('views.autotest.testcase.placeholder_attr')"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem :label="t('views.autotest.testcase.label_type')">
@@ -1030,7 +1028,6 @@ const columns = computed(() => {
               :options="caseTypeOptions"
               clearable
               :placeholder="t('views.autotest.testcase.placeholder_type')"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem :label="t('views.autotest.testcase.label_project')">
@@ -1041,7 +1038,6 @@ const columns = computed(() => {
               clearable
               filterable
               :placeholder="t('views.autotest.testcase.placeholder_project')"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem :label="t('views.autotest.testcase.label_tags')">
@@ -1056,7 +1052,6 @@ const columns = computed(() => {
                   clearable
                   readonly
                   :placeholder="t('views.autotest.testcase.placeholder_tags')"
-                  class="query-input"
                   @clear="queryItems.case_tags = []"
                   @click="tagPopoverShow = !tagPopoverShow"
               />
@@ -1103,7 +1098,6 @@ const columns = computed(() => {
               clearable
               type="text"
               :placeholder="t('views.autotest.testcase.placeholder_owner')"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -1113,7 +1107,6 @@ const columns = computed(() => {
               clearable
               type="text"
               :placeholder="t('views.autotest.testcase.placeholder_created_by')"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -1123,7 +1116,6 @@ const columns = computed(() => {
               clearable
               type="text"
               :placeholder="t('views.autotest.testcase.placeholder_updated_by')"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -1383,10 +1375,6 @@ const columns = computed(() => {
   background-color: var(--n-color-hover);
 }
 
-/* 统一查询输入框宽度 */
-.query-input {
-  width: 200px;
-}
 
 /* 标签列表项样式 */
 .tag-list-item {

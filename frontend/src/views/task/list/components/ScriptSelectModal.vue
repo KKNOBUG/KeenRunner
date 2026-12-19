@@ -395,7 +395,6 @@ defineExpose({ collapse })
               v-model:value="queryItems.case_name"
               clearable
               placeholder="请输入用例名称"
-              class="query-input"
               @keypress.enter="tableRef?.handleSearch()"
             />
           </QueryBarItem>
@@ -405,7 +404,6 @@ defineExpose({ collapse })
               :options="caseAttrOptions"
               clearable
               placeholder="请选择用例属性"
-              class="query-input"
             />
           </QueryBarItem>
           <QueryBarItem label="所属应用：">
@@ -415,7 +413,6 @@ defineExpose({ collapse })
               clearable
               filterable
               placeholder="请选择所属应用"
-              class="query-input"
             />
           </QueryBarItem>
           <QueryBarItem label="所属标签：">
@@ -431,7 +428,6 @@ defineExpose({ collapse })
                   clearable
                   readonly
                   placeholder="请选择所属标签"
-                  class="query-input"
                   @clear="queryItems.case_tags = []"
                   @click="tagPopoverShow = !tagPopoverShow"
                 />
@@ -475,7 +471,6 @@ defineExpose({ collapse })
               v-model:value="queryItems.created_user"
               clearable
               placeholder="请输入创建人员"
-              class="query-input"
               @keypress.enter="tableRef?.handleSearch()"
             />
           </QueryBarItem>

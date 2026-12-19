@@ -462,11 +462,12 @@ const columns = computed(() => {
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="创建时间：" wide :content-width="380">
+        <QueryBarItem label="创建时间：" wide>
           <NDatePicker
               v-model:value="datetimeRangeModel"
               type="datetimerange"
               clearable
+              format="yyyy-MM-dd HH:mm"
               placeholder="请选择时间范围"
           />
         </QueryBarItem>

@@ -27,7 +27,7 @@
           :row-key="'case_id'"
       >
         <template #queryBar>
-          <QueryBarItem v-if="scriptDrawerMode === 'copy'" label="用例类型：" :label-width="90">
+          <QueryBarItem v-if="scriptDrawerMode === 'copy'" label="用例类型：">
             <n-select
                 v-model:value="queryItemsModel.case_type"
                 :options="caseTypeOptionsForCopy"
@@ -36,21 +36,19 @@
                 @update:value="tableRef?.handleSearch?.()"
             />
           </QueryBarItem>
-          <QueryBarItem label="用例名称：" :label-width="90">
+          <QueryBarItem label="用例名称：">
             <n-input
                 v-model:value="queryItemsModel.case_name"
                 clearable
                 placeholder="请输入用例名称"
-                class="query-input"
                 @keypress.enter="tableRef?.handleSearch?.()"
             />
           </QueryBarItem>
-          <QueryBarItem label="创建人员：" :label-width="90">
+          <QueryBarItem label="创建人员：">
             <n-input
                 v-model:value="queryItemsModel.created_user"
                 clearable
                 placeholder="请输入创建人员"
-                class="query-input"
                 @keypress.enter="tableRef?.handleSearch?.()"
             />
           </QueryBarItem>
@@ -120,9 +118,6 @@ defineExpose({
 </script>
 
 <style scoped>
-.query-input {
-  width: 200px;
-}
 
 .script-drawer-footer {
   display: flex;

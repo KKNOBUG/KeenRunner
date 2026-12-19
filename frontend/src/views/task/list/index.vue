@@ -789,7 +789,6 @@ onMounted(() => {
               v-model:value="queryItems.task_name"
               clearable
               :placeholder="t('views.task.list.placeholder_task_name')"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -801,7 +800,6 @@ onMounted(() => {
               clearable
               filterable
               :placeholder="t('views.task.list.placeholder_project')"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem :label="t('views.task.list.label_maintainer') + '：'">
@@ -809,7 +807,6 @@ onMounted(() => {
               v-model:value="queryItems.updated_user"
               clearable
               :placeholder="t('views.task.list.placeholder_maintainer')"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -818,7 +815,7 @@ onMounted(() => {
               v-model:value="dateRange"
               type="daterange"
               clearable
-              class="query-input query-date-range"
+              
               :start-placeholder="t('common.label.start_time')"
               :end-placeholder="t('common.label.end_time')"
               @update:value="handleDateRangeChange"
@@ -832,7 +829,6 @@ onMounted(() => {
               clearable
               filterable
               :placeholder="t('views.task.list.placeholder_env')"
-              class="query-input"
           />
         </QueryBarItem>
       </template>
@@ -901,14 +897,6 @@ onMounted(() => {
 <style scoped>
 /* 本文件 !important：Naive 弹窗卡片与表格带内联宽度，需强压才能撑满 70% 宽 */
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
-.query-input {
-  width: 200px;
-}
-
-.query-date-range {
-  width: 280px;
-}
-
 /* 弹窗卡片：居中，左右各 15% 留白（70% 宽度） */
 .task-modal :deep(.n-card),
 .task-modal :deep(.n-modal-body-wrapper) {

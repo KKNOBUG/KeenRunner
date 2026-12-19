@@ -22,7 +22,6 @@
               clearable
               type="text"
               placeholder="请输入调度ID"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -32,7 +31,6 @@
               clearable
               type="text"
               placeholder="请输入任务ID"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -42,7 +40,6 @@
               clearable
               type="text"
               placeholder="请输入任务标识"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -52,7 +49,6 @@
               clearable
               type="text"
               placeholder="请输入任务名称"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -62,7 +58,6 @@
               :options="triggerTypeOptions"
               clearable
               placeholder="请选择"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem label="执行状态：">
@@ -71,7 +66,6 @@
               :options="celeryStatusOptions"
               clearable
               placeholder="请选择状态"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem label="开始时间：">
@@ -80,7 +74,6 @@
               clearable
               type="text"
               placeholder="如 2026-01-01 00:00:00"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -90,7 +83,6 @@
               clearable
               type="text"
               placeholder="如 2026-01-31 23:59:59"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>

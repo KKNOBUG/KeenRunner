@@ -21,7 +21,6 @@
               :options="taskTypeOptions"
               clearable
               placeholder="请选择任务类型"
-              class="query-input"
           />
         </QueryBarItem>
         <QueryBarItem label="创建人员：">
@@ -30,7 +29,6 @@
               clearable
               type="text"
               placeholder="请输入创建人员"
-              class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -40,7 +38,6 @@
               type="date"
               clearable
               placeholder="请选择操作日期"
-              class="query-input"
           />
         </QueryBarItem>
       </template>
