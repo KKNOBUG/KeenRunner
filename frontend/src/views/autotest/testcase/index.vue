@@ -1425,15 +1425,6 @@ const columns = computed(() => {
   width: 100%;
 }
 
-/* 导入/生成脚本弹窗：圆角对齐环境配置（编辑DB配置）弹窗 */
-:global(.generate-script-modal.n-card),
-:global(.import-script-modal.n-card) {
-  /* 弹窗外壳用 26px 档位；批量替换时被错映射成 pill(999px)，导致圆角变成胶囊 */
-  border-radius: var(--kc-radius-modal);
-  corner-shape: squircle;
-  overflow: hidden;
-}
-
 .generate-script-modal > :deep(.n-card__content),
 .import-script-modal > :deep(.n-card__content) {
   max-height: calc(100vh - 180px);

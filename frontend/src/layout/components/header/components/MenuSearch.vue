@@ -340,9 +340,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 
 <style>
 /* 弹窗宽度与圆角在这里设置：preset 卡片的样式挂在 teleport 出去的节点上，scoped 命中不到 */
+/* 圆角由全局 .n-card.n-modal（26px squircle）统一，这里只定宽度 */
 .menu-search-modal {
   width: min(560px, 92vw);
-  border-radius: var(--kc-radius-lg);
 }
 
 .menu-search-modal .n-card__content {

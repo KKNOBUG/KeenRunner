@@ -95,6 +95,20 @@ html.dark {
   transform: translateY(-1px);
 }
 
+/* ==================== 原语：弹窗外壳 ==================== */
+
+/**
+ * 所有 preset="card" 的弹窗统一用 26px squircle 圆角。
+ * 历史遗留里每个弹窗各写一套（14 / 16 / 26px 混用），且批量令牌化时被误映射成 pill，
+ * 这里收敛成一条全局规则：新弹窗不用再自己写 border-radius。
+ * 抽屉（.n-drawer）与对话框（.n-dialog）不受影响。
+ */
+.n-card.n-modal {
+  border-radius: var(--kc-radius-modal);
+  corner-shape: squircle;
+  overflow: hidden;
+}
+
 /* ==================== 工具类：排版 ==================== */
 
 .kc-text-1 {

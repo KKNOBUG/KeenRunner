@@ -9,8 +9,12 @@
     <NForm ref="formRef" :model="form" label-placement="top"
       require-mark-placement="right-hanging">
       <section class="env-section env-section--linked">
-        <div class="form-section-title">联动字段</div>
-        <p class="env-section__hint">其他环境下的相同配置名称也会被同步修改</p>
+        <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
+          <div class="section-hint-content">
+            <span class="section-hint-title">联动字段</span>
+            <span class="section-hint-desc">其他环境下的相同配置名称也会被同步修改</span>
+          </div>
+        </NAlert>
         <NFormItem
           label="配置名称"
           path="config_name"
@@ -20,8 +24,12 @@
       </section>
 
       <section class="env-section env-section--independent">
-        <div class="form-section-title">独立字段</div>
-        <p class="env-section__hint">其他环境下的具体配置信息不会被同步修改</p>
+        <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
+          <div class="section-hint-content">
+            <span class="section-hint-title">独立字段</span>
+            <span class="section-hint-desc">其他环境下的具体配置信息不会被同步修改</span>
+          </div>
+        </NAlert>
 
         <template v-if="configType === ENV_TYPE.APP">
           <NFormItem
@@ -178,7 +186,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { NButton, NForm, NFormItem, NInput, NModal, NSelect, NSpace } from 'naive-ui'
+import { NAlert, NButton, NForm, NFormItem, NInput, NModal, NSelect, NSpace } from 'naive-ui'
 import api from '@/api'
 import { useUserStore } from '@/store'
 import { clearPublicKeyCache, encryptPassword } from '@/utils/crypto'
@@ -427,24 +435,55 @@ watch(
   margin-top: var(--kc-space-4);
 }
 
-.env-section__hint {
-  margin: calc(-1 * var(--kc-space-1)) 0 var(--kc-space-3);
+/*
+ * 分区头用彩色提示条（比灰字更显眼），字段区不再套卡片边框：
+ * 弹窗自身一层边框 + 两条彩色提示条，避免「弹窗卡片 > 分区卡片 > 字段卡片」的多层边框叠加。
+ */
+.section-hint {
+  padding: 0;
+  border-radius: var(--kc-radius-sm);
+}
+
+.section-hint-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-2) var(--kc-space-3);
+}
+
+.section-hint-title {
   font-size: var(--kc-fs-xs);
-  line-height: 1.6;
+  font-weight: var(--kc-fw-semibold);
+  line-height: 1.5;
+}
+
+.section-hint-desc {
+  font-size: var(--kc-fs-xs);
+  line-height: 1.5;
   color: var(--n-text-color-3);
 }
 
-/*
- * 分组语义：联动字段会影响其他环境，值得提醒 → warning 色；
- * 独立字段是默认情况 → 用正文色，不再用第二个蓝色（两个蓝并排无法区分）。
- */
-.env-section--linked .form-section-title {
-  color: var(--autotest-tone-warning);
-  border-bottom-color: color-mix(in srgb, var(--autotest-tone-warning) 32%, var(--n-border-color));
+/* 联动字段：会被同步修改，用主色提示；独立字段：默认信息色 */
+.env-section--linked .section-hint {
+  background: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
 }
 
-.env-section--independent .form-section-title {
-  color: var(--n-text-color);
+.env-section--linked .section-hint-title {
+  color: var(--primary-color, #F4511E);
+}
+
+.env-section--independent .section-hint {
+  background: color-mix(in srgb, var(--info-color, #2080F0) 10%, transparent);
+}
+
+.env-section--independent .section-hint-title {
+  color: var(--info-color, #2080F0);
+}
+
+/* 字段区紧贴提示条下方，不加边框与底色 */
+.env-section .n-form-item:first-of-type {
+  margin-top: var(--kc-space-3);
 }
 
 
