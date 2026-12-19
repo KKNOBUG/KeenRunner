@@ -1319,6 +1319,38 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 
 迁移方式：不改存量（风险大于收益），新增/改动列时向最近档位靠；专项整理时按页面逐个回归。
 
+### 14.8.2 国际化（i18n）
+
+界面文案必须走 vue-i18n，目标是中英双语可切换（偏好设置 → 通用 → 语言）。
+
+**语言包**：`i18n/messages/{cn,en}.json`，两边键必须完全对齐（目前各 236 键）。命名约定：
+
+| 层级 | 键 | 说明 |
+|---|---|---|
+| 全局 | `common.buttons.*` / `common.label.*` / `common.text.*` / `common.validate.*` | 跨页面复用：保存/取消/删除/搜索、序号/操作/状态、成功提示、必填校验 |
+| 页面 | `views.<模块>.<页面>.<元素>` | 例：`views.system.user.label_username`；模块名与 `views/` 子目录一致 |
+| 布局 | `header.*` / `lang` / `app_name` | 顶栏、语言名、产品名 |
+
+**写法**：
+
+```js
+const { t } = useI18n()
+title: t('views.system.user.label_username')          // 脚本（表格列、校验、提示）
+```
+```html
+<NFormItem :label="t('views.system.user.label_expense')">   <!-- 模板用 :label 绑定，不要写 label="中文" -->
+```
+
+**已具备的基础设施（新页面直接用）**：
+
+- `QueryBar` 的重置/搜索/新增/删除/更多、`CrudTable` 的分页「共 N 条」、`CrudModal` 的取消/保存、`useCRUD` 的弹窗标题（`common.text.modal_title`，中文拼接、英文带空格）都已 i18n；
+- `AppProvider` 按语言切换 Naive 组件内置文案（`zhCN`/`enUS`、`dateZhCN`/`dateEnUS`），分页「/ 页」、日期选择器、空数据等不再残留中文；
+- 语言切换入口在偏好设置，`appStore.locale` 变化即生效，无需刷新。
+
+**不能翻译的部分**：`defineOptions({ name })` 必须与后端菜单名一致（是标识符不是文案）；后端下发的菜单名、部门名、角色名、枚举值属数据，需后端 i18n 或映射层，客户端不做硬编码翻译。
+
+**迁移步骤**：抽出文案 → 定 key（先查 `common` 是否已有）→ 同时写 cn/en → `pnpm build` → 切到英文逐页核对（重点看按钮、表头、校验、分页）。
+
 ### 14.9 设计令牌（`styles/design-tokens.scss`）
 
 全站排版/形状/间距/表面的唯一来源，`global.scss` 首个 import。新增样式必须引用令牌，不再写死数值。
