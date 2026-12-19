@@ -14,7 +14,7 @@
   width: 100%;
   min-height: 24px;
   line-height: 1.35;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
 }
 
 .extract-validator-title-wrap {
@@ -65,7 +65,7 @@
   align-items: center;
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 500;
 }
 
@@ -86,7 +86,7 @@
 }
 
 .step-ev-form {
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
 }
 
 .step-ev-form :deep(.n-form-item) {
@@ -98,7 +98,7 @@
 }
 
 .step-ev-form :deep(.n-form-item-label) {
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   padding-bottom: 0;
   white-space: nowrap;
 }

@@ -18,7 +18,7 @@
    * 用例编辑器（右侧子页）设计令牌
    * 基准：左侧步骤树 .left-column = 13px / 400
    */
-  --step-editor-font-size: 13px;
+  --step-editor-font-size: var(--kc-fs-sm);
   --step-editor-title-size: 13px;
   --step-editor-meta-size: 12px;
   --step-editor-accent: color-mix(in srgb, var(--primary-color, #F4511E) 92%, transparent);
@@ -166,8 +166,8 @@ html.dark {
   height: 22px;
   padding: 0 8px;
   border: 1px solid transparent;
-  border-radius: 4px;
-  font-size: 12px;
+  border-radius: var(--kc-radius-xs);
+  font-size: var(--kc-fs-xs);
   line-height: 1;
   white-space: nowrap;
   vertical-align: middle;
@@ -227,11 +227,11 @@ html.dark {
   align-items: center;
   flex-shrink: 0;
   height: 18px;
-  font-size: 10px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 700;
   line-height: 1;
   padding: 0 6px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   border: 1px solid transparent;
   letter-spacing: 0.3px;
 }
@@ -326,7 +326,7 @@ html.dark {
   background: var(--autotest-pre-bg-color);
   color: var(--autotest-pre-text-color);
   padding: 12px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
 }
 
 .autotest-error-log-pre {
@@ -335,7 +335,7 @@ html.dark {
   color: var(--n-color-error);
   background: var(--n-color-error-hover);
   padding: 12px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   border: 1px solid var(--n-color-error-suppl);
 }
 
@@ -367,8 +367,8 @@ pre.log-item,
 
 .step-editor-card .json-editor {
   font-family: 'Fira Code', monospace;
-  font-size: 14px;
-  border-radius: 10px;
+  font-size: var(--kc-fs-md);
+  border-radius: var(--kc-radius-md);
   overflow: hidden;
   transition: height 0.3s ease;
 }
@@ -415,7 +415,7 @@ pre.log-item,
   gap: 4px;
   min-width: 0;
   flex: 1;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 500;
   cursor: pointer;
   user-select: none;
@@ -427,7 +427,7 @@ pre.log-item,
 }
 
 .step-editor-card .db-op-title-text {
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 500;
   line-height: 1.5;
   overflow: hidden;
@@ -467,7 +467,7 @@ pre.log-item,
   align-items: center;
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 500;
 }
 
@@ -546,7 +546,7 @@ pre.log-item,
 .form-section-title {
   margin: 4px 0 12px;
   padding-bottom: 6px;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 600;
   line-height: 1.4;
   color: var(--n-text-color);
@@ -572,7 +572,7 @@ pre.log-item,
 
 .kc-modal--form .n-form-item .n-form-item-feedback-wrapper {
   --n-feedback-height: 18px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 /*

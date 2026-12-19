@@ -65,7 +65,7 @@ body {
 .cus-scroll-y {
   &::-webkit-scrollbar-thumb {
     background-color: transparent;
-    border-radius: 4px;
+    border-radius: var(--kc-radius-xs);
   }
   &:hover {
     &::-webkit-scrollbar-thumb {
@@ -100,7 +100,7 @@ body {
 
   &::-webkit-scrollbar-thumb {
     background: transparent;
-    border-radius: 4px;
+    border-radius: var(--kc-radius-xs);
   }
 
   &:hover {
