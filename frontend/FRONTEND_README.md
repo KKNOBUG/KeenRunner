@@ -1305,14 +1305,14 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 | 表面/文字 | `--kc-surface`、`--kc-surface-subtle`、`--kc-border`、`--kc-text-1/2/3` | `html.dark` 成对覆盖，自定义元素（非 Naive 组件）只准用这组 |
 | 投影 | `--kc-shadow-pop` | **只用于浮层**（抽屉、浮标、下拉），卡片不用 |
 
-原语：`.kc-card`（描边 + 表面 + 12px 圆角，无投影）、`.kc-card--subtle`（浅/深底内嵌卡片）、`.kc-card--hover`（悬浮描边向主色靠拢 + 1px 上抬）。 弹窗外壳由全局 `.n-card.n-modal`（26px squircle）统一，新弹窗不要再自己写 `border-radius`。
+原语：`.kc-card`（描边 + 表面 + 12px 圆角，无投影）、`.kc-card--subtle`（浅/深底内嵌卡片）、`.kc-card--hover`（悬浮描边向主色靠拢 + 1px 上抬）。 弹窗外壳由全局 `.n-card.n-modal`（26px squircle）统一，普通 `n-card` 统一 12px（`.n-card` 规则），新组件不要再自己写 `border-radius` 或用 `rounded-*` 覆盖卡片圆角。
 工具类：`.kc-title-card`、`.kc-title-section`、`.kc-text-body`、`.kc-text-secondary`、`.kc-ellipsis`、`.kc-clamp-2`。
 
 **三条硬规则**
 
 1. 悬浮反馈用描边提亮，不用投影：黑色投影在深色主题下不可见、浅色下形成发光光晕（工作台项目卡就踩过这个坑）。深色专属的 `html.dark .xxx { box-shadow: … }` 一律删除，卡片只靠描边分层。
 2. 卡片二选一：需要 `title`/`segmented` 等结构化能力用 `n-card`，纯容器用 `.kc-card`；不要为了圆角再手写一遍 border/background/radius。
-   **禁止卡片套卡片**：弹窗内部不要再放 `n-card` 分区。分区头用彩色 `NAlert` 条（标题 + 一句说明，颜色区分语义），字段直接排在提示条下方、不加边框；需要分割时用 `.form-section-title`。参考环境配置弹窗（两条彩色提示条 + 无边框字段区）。
+   **弹窗内分区**：需要分区时用「`NCard` 分区卡 + 彩色 `NAlert` header（标题 + 一句说明）」，分区卡 16px squircle、描边与 header 底色由 `--分区强调色` 派生；字段区不再另套卡片。参考「接口生成脚本」与「环境配置」两个弹窗。
 3. 生僻值归并到最近档位（如 6px→8、7px→8、11px→12），不在令牌外新增"中间值"。
    刻意保留在档位外的只有三处，均非 UI 排版取值：`html` 的 4px rem 基准、登录页 50px 与侧栏 30px 的 Logo 展示尺寸、1px 的分割线/进度条端点圆角。
 

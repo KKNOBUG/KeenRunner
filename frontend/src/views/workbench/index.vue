@@ -2,7 +2,7 @@
   <AppPage :show-footer="false">
     <div flex-1>
       <!--   信息栏   -->
-      <n-card rounded-10>
+      <n-card>
         <div flex flex-wrap items-center justify-between gap-10>
           <div flex items-center>
             <img rounded-full width="80" :src="userStore.avatar"/>
@@ -30,7 +30,7 @@
           size="small"
           :segmented="true"
           mt-15
-          rounded-10>
+          >
         <template #header-extra>
           <n-button text type="primary" @click="goProjects">{{ $t('views.workbench.label_view_all') }}</n-button>
         </template>

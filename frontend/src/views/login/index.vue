@@ -2,7 +2,7 @@
   <AppPage class="login-page" :show-footer="true" bg-cover :style="loginBackgroundStyle">
     <div
         style="transform: translateY(25px)"
-        class="m-auto max-w-1500 min-w-345 f-c-c rounded-10 bg-white bg-opacity-60 p-15 card-shadow"
+        class="m-auto max-w-1500 min-w-345 f-c-c bg-white bg-opacity-60 p-15 card-shadow"
         dark:bg-dark
     >
       <div class="login-illustration" hidden w-380 px-20 py-35 md:block>

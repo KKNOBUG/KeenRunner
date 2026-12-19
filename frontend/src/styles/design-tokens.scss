@@ -95,6 +95,17 @@ html.dark {
   transform: translateY(-1px);
 }
 
+/* ==================== 原语：普通卡片 ==================== */
+
+/*
+ * n-card 默认圆角来自 Naive theme（3px），历史页面又各自用 rounded-10/rounded-8 覆盖，
+ * 导致同类卡片 3/10/12px 三种圆角并存。这里统一到 12px 档位；
+ * 弹窗（.n-card.n-modal）选择器更具体，仍走 26px。
+ */
+.n-card {
+  border-radius: var(--kc-radius-md);
+}
+
 /* ==================== 原语：弹窗外壳 ==================== */
 
 /**
