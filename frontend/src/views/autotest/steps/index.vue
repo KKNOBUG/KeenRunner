@@ -2602,7 +2602,7 @@ provide('stepTreeContext', {
   justify-content: center;
   touch-action: none;
   user-select: none;
-  z-index: 2;
+  z-index: var(--kc-z-raised);
   color: var(--n-text-color-3, #999);
 }
 
@@ -2622,7 +2622,7 @@ provide('stepTreeContext', {
 /* 分隔条中央握柄（悬停/拖拽时强化可见度） */
 .steps-split-resizer__handle {
   position: relative;
-  z-index: 1;
+  z-index: var(--kc-z-base);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2670,7 +2670,7 @@ provide('stepTreeContext', {
   position: absolute;
   left: 0;
   top: 35%;
-  z-index: 5;
+  z-index: var(--kc-z-panel);
   transform: translateY(-50%);
   width: 25px;
   height: 50px;

@@ -1877,7 +1877,7 @@ const getMethodTagType = (method) => {
 .rpt-detail-scroll :deep(.n-tabs-nav) {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--kc-z-raised);
   padding-top: var(--kc-space-1);
   background: var(--n-color);
 }
@@ -2188,7 +2188,7 @@ const getMethodTagType = (method) => {
   .rpt-workbench.has-selection.is-mobile-detail .rpt-detail-pane {
     position: absolute;
     inset: 0;
-    z-index: 6;
+    z-index: var(--kc-z-panel-top);
     display: flex;
     background: var(--n-color);
   }

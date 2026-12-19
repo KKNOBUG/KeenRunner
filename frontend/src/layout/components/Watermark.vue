@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
 .app-watermark {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: var(--kc-z-base);
   pointer-events: none;
   background-repeat: repeat;
 }

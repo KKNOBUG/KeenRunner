@@ -116,7 +116,7 @@ defineExpose({
   display: flex;
   background-color: var(--n-color, #fff);
 
-  z-index: 9;
+  z-index: var(--kc-z-sticky-edge);
   overflow: hidden;
   position: relative;
   .content {
@@ -148,7 +148,7 @@ defineExpose({
     border: 1px solid #e0e0e6;
     border-radius: var(--kc-radius-xs);
 
-    z-index: 2;
+    z-index: var(--kc-z-raised);
     cursor: pointer;
   }
   .left {

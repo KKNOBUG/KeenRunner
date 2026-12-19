@@ -819,7 +819,7 @@ watch(() => props.apiRow?.api_id, (val) => {
   position: absolute;
   top: 0;
   right: 4px;
-  z-index: 10;
+  z-index: var(--kc-z-sticky);
   display: flex;
   align-items: center;
   height: 28px;

@@ -1384,7 +1384,7 @@ defineExpose({
 .exec-config-embedded-loading {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: var(--kc-z-raised);
   display: flex;
   align-items: center;
   justify-content: center;

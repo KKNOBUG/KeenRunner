@@ -662,7 +662,7 @@ onBeforeUnmount(() => {
   --assistant-bubble-mid: color-mix(in srgb, var(--primary-color) 16%, #FFFFFF);
   --assistant-bubble-edge: color-mix(in srgb, var(--primary-color) 9%, transparent);
   position: fixed;
-  z-index: 18;
+  z-index: var(--kc-z-floating);
   display: flex;
   align-items: center;
   gap: var(--kc-space-2);

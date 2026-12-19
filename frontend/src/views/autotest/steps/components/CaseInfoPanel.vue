@@ -651,7 +651,7 @@ defineExpose({
   position: absolute;
   top: 0;
   bottom: 0;
-  z-index: 1;
+  z-index: var(--kc-z-base);
   display: flex;
   align-items: center;
   justify-content: center;

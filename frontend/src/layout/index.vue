@@ -190,7 +190,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
   color: var(--app-header-text, inherit);
   box-shadow: 0 1px 0 color-mix(in srgb, var(--n-text-color) 8%, transparent);
   position: relative;
-  z-index: 2;
+  z-index: var(--kc-z-raised);
   transition: background-color var(--kc-dur-base) ease, color var(--kc-dur-base) ease;
 }
 
@@ -244,7 +244,7 @@ html.dark .app-content {
 
 .app-sider {
   box-shadow: 1px 0 0 color-mix(in srgb, var(--n-text-color) 7%, transparent);
-  z-index: 3;
+  z-index: var(--kc-z-lifted);
   background: var(--app-sidebar-bg, var(--n-color));
   transition: background-color var(--kc-dur-base) ease;
 }
@@ -312,7 +312,7 @@ html.dark .app-content {
   position: fixed;
   top: 14px;
   right: 14px;
-  z-index: 20;
+  z-index: var(--kc-z-floating-top);
   display: inline-flex;
   align-items: center;
   justify-content: center;
