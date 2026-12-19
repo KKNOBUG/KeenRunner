@@ -2568,6 +2568,7 @@ provide('stepTreeContext', {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 页面容器：限制最大高度为视口高度 */
 .page-container {
   height: 100%;
@@ -2627,7 +2628,7 @@ provide('stepTreeContext', {
   justify-content: center;
   width: 14px;
   height: 28px;
-  border-radius: 999px;
+  border-radius: var(--kc-radius-pill);
   background: var(--n-color, #fff);
   border: 1px solid var(--n-border-color, rgba(0, 0, 0, 0.1));
   opacity: 0.55;
@@ -2699,7 +2700,7 @@ provide('stepTreeContext', {
   height: 100%;
   min-height: 0;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 400;
 }
 
@@ -2776,7 +2777,7 @@ provide('stepTreeContext', {
 }
 
 .step-count {
-  font-size: 14px;
+  font-size: var(--kc-fs-md);
   font-weight: 600;
 }
 
@@ -2788,14 +2789,14 @@ provide('stepTreeContext', {
 :deep(.step-add-btn .add-step-trigger-btn) {
   width: 100%;
   margin: 2px 0 3px;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
 }
 
 /* 步骤行：扁平行 + 悬浮底色，不再是独立卡片边框——层级由缩进与子级轨道表达，
    容器行用浅底充当「含子步骤」的小节头（与报告明细树 ReportStepTree 同一视觉语言） */
 :deep(.step-item) {
   border: none;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   cursor: pointer;
   padding: 0;
   margin: 1px 0;
@@ -2872,6 +2873,7 @@ provide('stepTreeContext', {
   top: -1px;
   height: 2px;
   background-color: var(--primary-color, #F4511E);
+  /* 1px：进度条/分割线端点，属线宽而非圆角档位 */
   border-radius: 1px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-color, #F4511E) 18%, transparent);
 }
@@ -2886,7 +2888,7 @@ provide('stepTreeContext', {
   /* 左对齐到同级子步骤行（20px），右侧与行内容同一条 5px 内容边 */
   margin: 3px 0 3px 20px;
   border: 1px dashed var(--n-border-color);
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2901,7 +2903,7 @@ provide('stepTreeContext', {
 
 :deep(.step-drop-zone-hint) {
   color: var(--n-text-color-3);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 400;
   padding: 4px;
 }
@@ -2926,11 +2928,11 @@ provide('stepTreeContext', {
   align-items: center;
   gap: 6px;
   min-height: 30px;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 400;
   color: inherit;
   padding: 3px 5px;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   box-sizing: border-box;
   position: relative;
   min-width: 0;
@@ -2950,7 +2952,7 @@ provide('stepTreeContext', {
   width: 16px;
   height: 16px;
   padding: 0;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   color: var(--n-text-color-3);
   cursor: pointer;
   opacity: 0.75;
@@ -2970,10 +2972,10 @@ provide('stepTreeContext', {
 :deep(.step-collapsed-count) {
   flex-shrink: 0;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--kc-radius-pill);
   background-color: color-mix(in srgb, var(--n-text-color) 6%, transparent);
   color: var(--n-text-color-3);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 16px;
 }
 
@@ -3009,7 +3011,7 @@ provide('stepTreeContext', {
   text-align: right;
   color: var(--n-text-color-3);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3018,7 +3020,7 @@ provide('stepTreeContext', {
 }
 
 :deep(.step-icon) {
-  font-size: 16px;
+  font-size: var(--kc-fs-lg);
   flex-shrink: 0;
   align-items: center;
 }
@@ -3027,7 +3029,7 @@ provide('stepTreeContext', {
 
 :deep(.action-btn) {
   padding: 1px 2px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   opacity: 0.7;
   transition: opacity 0.12s ease, background-color 0.12s ease;
 }
@@ -3047,7 +3049,7 @@ provide('stepTreeContext', {
      右侧与步骤行同一条内容边，面板底色因此在左侧形成 10px 归属槽 */
   margin: 1px 0 4px 10px;
   padding: 2px 0 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   background-color: color-mix(in srgb, var(--primary-color, #F4511E) 5%, var(--n-color-embedded));
 }
 
@@ -3057,11 +3059,11 @@ provide('stepTreeContext', {
 
 :deep(.quote-inner-item) {
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
 }
 
 :deep(.quote-inner-empty) {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 400;
   color: var(--n-text-color-3);
   padding: 4px 2px;

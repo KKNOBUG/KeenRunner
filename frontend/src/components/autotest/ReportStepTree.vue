@@ -382,6 +382,7 @@ defineExpose({ revealKey, revealDetail })
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .rpt-tree {
   /* 分支 / 状态色调统一取自动化测试语义色板（见 styles/autotest-theme.scss） */
   --rpt-tone-if: var(--autotest-tone-success);
@@ -396,7 +397,7 @@ defineExpose({ revealKey, revealDetail })
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
 }
 
 :global(html.dark) .rpt-tree {
@@ -440,7 +441,7 @@ defineExpose({ revealKey, revealDetail })
 
 .rpt-tree-scroll::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--n-text-color-3) 30%, transparent);
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
 }
 
 .rpt-tree-state {
@@ -450,7 +451,7 @@ defineExpose({ revealKey, revealDetail })
   gap: 10px;
   padding: 48px 16px;
   color: var(--n-text-color-3);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   text-align: center;
 }
 
@@ -594,7 +595,7 @@ defineExpose({ revealKey, revealDetail })
   background: transparent;
   color: var(--n-text-color-3);
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   padding: 0;
 }
 
@@ -639,7 +640,7 @@ defineExpose({ revealKey, revealDetail })
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   line-height: 1.5;
 }
 
@@ -651,7 +652,7 @@ defineExpose({ revealKey, revealDetail })
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 1.45;
   color: var(--n-text-color-3);
   font-weight: 400;
@@ -670,9 +671,9 @@ defineExpose({ revealKey, revealDetail })
   flex-shrink: 0;
   padding: 0 6px;
   height: 18px;
-  border-radius: 999px;
+  border-radius: var(--kc-radius-pill);
   border: 1px solid transparent;
-  font-size: 10px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.2px;
@@ -727,12 +728,12 @@ defineExpose({ revealKey, revealDetail })
   gap: 8px;
   flex-shrink: 0;
   color: var(--n-text-color-3);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 .rpt-node-no {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   color: var(--n-text-color-3);
   opacity: 0.85;
 }

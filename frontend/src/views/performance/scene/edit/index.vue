@@ -116,7 +116,7 @@
                 <div class="scene-wizard__card-toolbar">
                   <n-space align="center" :size="8">
                     <n-tag size="small" :bordered="false" type="info">{{ form.scene_items.length }} 个接口项</n-tag>
-                    <n-text v-if="!form.scene_project" depth="3" style="font-size: 12px">请先完成「基础信息」步骤选择所属应用</n-text>
+                    <n-text v-if="!form.scene_project" depth="3" style="font-size: var(--kc-fs-xs)">请先完成「基础信息」步骤选择所属应用</n-text>
                   </n-space>
                   <n-button size="small" type="primary" :disabled="!form.scene_project" @click="openSelectPanel">
                     + 添加接口
@@ -156,7 +156,7 @@
               <template #header-extra>
                 <n-button size="tiny" quaternary type="primary" @click="addTarget">+ 添加</n-button>
               </template>
-              <n-text depth="3" style="font-size: 12px; display: block; margin-bottom: 12px">
+              <n-text depth="3" style="font-size: var(--kc-fs-xs); display: block; margin-bottom: 12px">
                 逐条绝对判定，与熔断、基线退化相互独立；未配置时报告仅呈现统计不做达标判定。
               </n-text>
               <n-empty v-if="!form.perf_targets.length" description="未配置 SLA 目标" size="small" style="padding: 24px 0" />
@@ -444,7 +444,7 @@
         <n-form-item label="命名模板">
           <n-input v-model:value="batchDuplicateTemplate" placeholder="{name}-{users}人" clearable />
         </n-form-item>
-        <n-text depth="3" style="font-size: 12px">
+        <n-text depth="3" style="font-size: var(--kc-fs-xs)">
           以基准预设为模板，仅覆盖并发用户数与预设名称；命名模板支持 {name}（基准名）与 {users}（并发数）占位符。
         </n-text>
       </n-space>
@@ -945,6 +945,7 @@ onMounted(() => { initPage() })
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* ===== 整体布局 ===== */
 .scene-wizard {
   display: flex;
@@ -996,7 +997,7 @@ onMounted(() => { initPage() })
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   cursor: pointer;
   transition: all 0.2s ease;
   border-left: 3px solid transparent;
@@ -1041,12 +1042,12 @@ onMounted(() => { initPage() })
 }
 
 .scene-wizard__nav-check {
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 700;
 }
 
 .scene-wizard__nav-num {
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
 }
 
 .scene-wizard__nav-content {
@@ -1124,7 +1125,7 @@ onMounted(() => { initPage() })
 
 /* ===== 内容卡片 ===== */
 .scene-wizard__card {
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   box-shadow: 0 0 8px color-mix(in srgb, var(--n-border-color, #efeff5) 60%, transparent);
   margin-bottom: 12px;
 }
@@ -1145,7 +1146,7 @@ onMounted(() => { initPage() })
 }
 
 .scene-wizard__alert {
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   margin-top: 4px;
 }
 
@@ -1173,7 +1174,7 @@ onMounted(() => { initPage() })
   gap: 10px;
   padding: 8px 12px;
   background: var(--n-action-color, rgba(128, 128, 128, 0.04));
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   border: 1px solid var(--n-border-color, #efeff5);
   transition: border-color 0.2s;
 }
@@ -1189,7 +1190,7 @@ onMounted(() => { initPage() })
   border-radius: 50%;
   background: color-mix(in srgb, var(--info-color, #2080F0) 12%, transparent);
   color: var(--info-color, #2080F0);
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1209,7 +1210,7 @@ onMounted(() => { initPage() })
 
 .scene-wizard__preset-item {
   border: 1px solid var(--n-border-color, #efeff5);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   overflow: hidden;
   transition: all 0.2s ease;
 }
@@ -1247,7 +1248,7 @@ onMounted(() => { initPage() })
   border-radius: 50%;
   background: var(--primary-color, #F4511E);
   color: #fff;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1282,9 +1283,9 @@ onMounted(() => { initPage() })
   justify-content: center;
   width: 20px;
   height: 20px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   background: var(--n-border-color, #efeff5);
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 500;
   color: var(--n-text-color-2, #666);
 }

@@ -426,7 +426,7 @@
                       <div class="step-info-row">
                         <div class="step-info-label">请求URL：</div>
                         <div class="step-info-value">
-                          <NText copyable style="font-family: monospace; font-size: 12px;">{{ requestUrl || '-' }}</NText>
+                          <NText copyable style="font-family: monospace; font-size: var(--kc-fs-xs);">{{ requestUrl || '-' }}</NText>
                         </div>
                       </div>
                     </template>
@@ -434,7 +434,7 @@
                       <div class="step-info-row">
                         <div class="step-info-label">请求地址：</div>
                         <div class="step-info-value">
-                          <NText copyable style="font-family: monospace; font-size: 12px;">{{ requestUrl || '-' }}</NText>
+                          <NText copyable style="font-family: monospace; font-size: var(--kc-fs-xs);">{{ requestUrl || '-' }}</NText>
                         </div>
                       </div>
                       <div class="step-info-row">
@@ -447,13 +447,13 @@
                     <div v-if="requestEnvName !== '-'" class="step-info-row">
                       <div class="step-info-label">环境名称：</div>
                       <div class="step-info-value">
-                        <NText copyable style="font-size: 12px;">{{ requestEnvName }}</NText>
+                        <NText copyable style="font-size: var(--kc-fs-xs);">{{ requestEnvName }}</NText>
                       </div>
                     </div>
                     <div v-if="requestConfigName !== '-'" class="step-info-row">
                       <div class="step-info-label">配置名称：</div>
                       <div class="step-info-value">
-                        <NText copyable style="font-size: 12px;">{{ requestConfigName }}</NText>
+                        <NText copyable style="font-size: var(--kc-fs-xs);">{{ requestConfigName }}</NText>
                       </div>
                     </div>
                   </div>
@@ -479,7 +479,7 @@
                     <div v-if="requestEnvName !== '-'" class="step-info-row">
                       <div class="step-info-label">环境名称：</div>
                       <div class="step-info-value">
-                        <NText copyable style="font-size: 12px;">{{ requestEnvName }}</NText>
+                        <NText copyable style="font-size: var(--kc-fs-xs);">{{ requestEnvName }}</NText>
                       </div>
                     </div>
                   </div>
@@ -1581,6 +1581,7 @@ const getMethodTagType = (method) => {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .rpt-workbench {
   /* 分支 / 状态色调统一取自动化测试语义色板（见 styles/autotest-theme.scss） */
   --rpt-tone-if: var(--autotest-tone-success);
@@ -1624,7 +1625,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-drawer-title {
-  font-size: 16px;
+  font-size: var(--kc-fs-lg);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -1635,7 +1636,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-drawer-result {
-  font-size: 14px;
+  font-size: var(--kc-fs-md);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -1687,7 +1688,7 @@ const getMethodTagType = (method) => {
   border-top: 1px solid var(--n-border-color);
   background: var(--n-color);
   color: var(--n-text-color-3);
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.5;
 }
 
@@ -1740,7 +1741,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-breadcrumb {
-  --n-font-size: 12px;
+  --n-font-size: var(--kc-fs-xs);
   --n-item-text-color: var(--n-text-color-3);
   --n-item-text-color-hover: var(--rpt-accent);
   --n-item-text-color-pressed: var(--rpt-accent);
@@ -1748,7 +1749,7 @@ const getMethodTagType = (method) => {
   --n-item-color-hover: color-mix(in srgb, var(--rpt-accent) 8%, transparent);
   --n-item-color-pressed: color-mix(in srgb, var(--rpt-accent) 14%, transparent);
   --n-separator-color: var(--n-border-color);
-  --n-item-border-radius: 6px;
+  --n-item-border-radius: var(--kc-radius-sm);
 }
 
 .rpt-breadcrumb :deep(.n-breadcrumb-item) {
@@ -1766,8 +1767,8 @@ const getMethodTagType = (method) => {
   align-items: center;
   gap: 5px;
   padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: var(--kc-radius-sm);
+  font-size: var(--kc-fs-xs);
   line-height: 20px;
   transition: background-color 0.2s;
 }
@@ -1775,7 +1776,7 @@ const getMethodTagType = (method) => {
 .rpt-breadcrumb :deep(.n-breadcrumb-item__separator) {
   margin: 0 2px;
   color: var(--n-border-color);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 .rpt-breadcrumb-item.is-current :deep(.n-breadcrumb-item__link),
@@ -1790,7 +1791,7 @@ const getMethodTagType = (method) => {
   gap: 6px;
   max-width: 240px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 20px;
   color: inherit;
 }
@@ -1807,7 +1808,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-crumb-icon :deep(.n-icon) {
-  font-size: 14px;
+  font-size: var(--kc-fs-md);
 }
 
 .rpt-breadcrumb :deep(.n-breadcrumb-item__link:hover) .rpt-crumb-icon {
@@ -1832,7 +1833,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-detail-loading-inline {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
   flex-shrink: 0;
 }
@@ -1856,7 +1857,7 @@ const getMethodTagType = (method) => {
   width: 24px;
   height: 24px;
   padding: 0;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   color: var(--n-text-color-2);
   transition: background-color 0.2s, color 0.2s;
 }
@@ -1905,14 +1906,14 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-detail-empty-title {
-  font-size: 15px;
+  font-size: var(--kc-fs-lg);
   font-weight: 600;
   color: var(--n-text-color-2);
 }
 
 .rpt-detail-empty-hint {
   max-width: 420px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 1.7;
 }
 
@@ -1928,9 +1929,9 @@ const getMethodTagType = (method) => {
   align-items: center;
   height: 20px;
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   border: 1px solid transparent;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 600;
 }
 
@@ -1959,7 +1960,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-inline-desc {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 400;
   color: var(--n-text-color-3);
 }
@@ -1975,7 +1976,7 @@ const getMethodTagType = (method) => {
 
 .rpt-round-hint {
   padding: 0 2px 6px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
 
@@ -1986,10 +1987,10 @@ const getMethodTagType = (method) => {
   width: 100%;
   padding: 6px 8px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   background: var(--n-color-embedded);
   color: var(--n-text-color);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   text-align: left;
   cursor: pointer;
 }
@@ -2008,7 +2009,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-round-state {
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 600;
 }
 
@@ -2032,7 +2033,7 @@ const getMethodTagType = (method) => {
 
 .rpt-round-empty {
   padding: 12px 4px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
 
@@ -2043,7 +2044,7 @@ const getMethodTagType = (method) => {
   padding: 12px 14px;
   border: 1px solid var(--n-border-color);
   border-left: 3px solid var(--n-text-color-3);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background: var(--n-color-embedded);
 }
 
@@ -2072,11 +2073,11 @@ const getMethodTagType = (method) => {
   align-items: center;
   height: 20px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   border: 1px solid var(--autotest-tone-unknown-border);
   background: color-mix(in srgb, var(--autotest-tone-unknown) 12%, transparent);
   color: var(--autotest-tone-unknown);
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 700;
   letter-spacing: 0.3px;
 }
@@ -2107,7 +2108,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-branch-hero-desc {
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 600;
   word-break: break-word;
 }
@@ -2117,7 +2118,7 @@ const getMethodTagType = (method) => {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
 
@@ -2128,11 +2129,11 @@ const getMethodTagType = (method) => {
 .rpt-branch-hero-cond code {
   padding: 1px 6px;
   border: 1px solid var(--n-border-color);
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   background: var(--n-color);
   color: var(--n-text-color);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 .step-info-grid {
@@ -2147,14 +2148,14 @@ const getMethodTagType = (method) => {
   align-items: center;
 }
 .step-info-label {
-  font-size: 14px;
+  font-size: var(--kc-fs-md);
   font-weight: bold;
   color: var(--n-text-color-2);
   flex-shrink: 0;
 }
 .step-info-value {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--kc-fs-md);
   font-weight: 500;
   word-break: break-all;
 }
