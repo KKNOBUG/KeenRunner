@@ -499,6 +499,8 @@ login / 启动 → permissionStore.generateRoutes()
 - 实例 `key`：缓存页用 `route.path`，非缓存页用 `route.fullPath`；用例编辑页为 `/autotest/steps:${editorKey}`；`appStore.aliveKeys[path]` 有值时前置该值。右键「重新加载」对普通缓存页走 `aliveKeys`，对用例编辑页则换新 `_tid`（同时清缓存并标记强制刷新），不要混淆这两条路径。
 - 因此：**页面的 `defineOptions({ name })`、菜单的页面 `name`、`meta.componentName` 三者必须一致**；用例编辑页不要改成用 `route.path` 作为缓存键（会退化成所有用例共用实例）。
 
+- **缓存上限**：`AppMain` 的 `<KeepAlive :max="26">`。用例编辑页按 `_tid` 每条用例一个实例，Vue 的 `KeepAlive` **不会因页签关闭而销毁实例**，不设上限会随使用时长无界增长（实测每次开关约留 3MB），长时间使用后内存吃紧会出现整页白屏、刷新即恢复。上限 = 常驻缓存页（菜单 keepalive 13 个）+ 编辑页签上限（10）+ 余量，保证同时打开的页签状态不被淘汰，已关闭页签的实例由 LRU 回收。
+
 ### 7.7 新增页面清单
 
 1. 在 `src/views/<模块>/<页面>/index.vue` 建页面，`defineOptions({ name: '菜单名称' })` 与菜单名完全一致；
@@ -1381,6 +1383,10 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 修改密码/加密 | `utils/crypto`（长度与公钥缓存）→ 登录页 → 环境配置弹窗（哨兵、免密开关） |
 | 修改分页/查询契约 | `CrudTable` 的 `getData` 返回值 → 各页面 `queryItems` 字段 → 权限键与菜单 |
 | 修改部署前缀 | `VITE_BASE_API` / `VITE_PUBLIC_PATH` → 部署侧转发规则 → Luckysheet 资源路径验证 |
+
+### 15.6 全局异常兜底
+
+`main.js` 注册了 `app.config.errorHandler`：组件渲染/生命周期抛错时记录完整堆栈并弹一次「页面渲染异常，请刷新重试」，避免整棵树被卸载后**无声白屏**；同时监听 `unhandledrejection` 记录未处理的 Promise 异常。排查白屏先看控制台 `[渲染异常]` 分组。
 
 ### 15.5 交付自检清单
 
