@@ -492,9 +492,6 @@ defineExpose({ collapse })
   cursor: pointer;
 }
 
-.query-input {
-  width: 180px;
-}
 
 .tag-mode-selected,
 .tag-name-selected {

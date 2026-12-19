@@ -400,9 +400,6 @@ const columns = [
 </script>
 
 <style scoped>
-.query-input {
-  width: 200px;
-}
 </style>
 
 <style>
