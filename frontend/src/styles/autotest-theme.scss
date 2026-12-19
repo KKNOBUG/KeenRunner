@@ -121,7 +121,8 @@
  * ========== 自动化测试语义色板（单一色源，主题抽离只需改本区块） ==========
  * success { color: #18A058; border-color: rgba(24,160,88,.28); }
  * warning { color: #F0A020; border-color: rgba(240,160,32,.3); }
- * danger  { color: #D03050/F4511E; border-color: rgba(208,48,80,.28); }
+ * danger  { color: #F4511E; border-color: rgba(208,48,80,.28); }
+ * error  { color: #D03050; border-color: rgba(208,48,80,.28); }
  * info    { color: #2080F0; border-color: rgba(32,128,240,.28); }
  * unknown { color: #9CA3AF; border-color: rgba(156,163,175,.28); }
  * 条件分支映射：IF=success、ELIF=warning、ELSE=info、未知分支=unknown。
@@ -134,6 +135,8 @@
   --autotest-tone-warning-border: color-mix(in srgb, var(--autotest-tone-warning) 28%, transparent);
   --autotest-tone-danger: #F4511E;
   --autotest-tone-danger-border: color-mix(in srgb, var(--autotest-tone-danger) 28%, transparent);
+  --autotest-tone-error: #D03050;
+  --autotest-tone-error-border: color-mix(in srgb, var(--autotest-tone-error) 28%, transparent);
   --autotest-tone-info: #2080F0;
   --autotest-tone-info-border: color-mix(in srgb, var(--autotest-tone-info) 28%, transparent);
   --autotest-tone-unknown: #9CA3AF;
