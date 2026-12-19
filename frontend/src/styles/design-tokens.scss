@@ -192,8 +192,7 @@ html.dark {
  * 由 QueryBarItem 统一施加，页面里不要再给查询控件单独写宽度。
  */
 :root {
-  --kc-query-field-w: 220px; /* 与 QueryBarItem.contentWidth 默认值一致 */
-  --kc-query-field-w-wide: 340px; /* 日期时间范围（yyyy-MM-dd HH:mm ×2 + 箭头）需要更宽 */
+  --kc-query-field-w: 220px; /* 与 QueryBarItem 的默认宽度一致；日期范围也在这一档里放下 */
 }
 
 /** 行内极窄控件（预设权重、序号输入等）：80px，且不参与 flex 收缩 */

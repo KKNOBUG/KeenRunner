@@ -19,8 +19,7 @@
 import { computed } from 'vue'
 import { isNullOrWhitespace } from '@/utils'
 
-/** 日期范围等宽控件固定 340px；更宽的（如带秒的时间范围）用 :content-width 覆盖 */
-const WIDE_FIELD_WIDTH = 340
+/** 查询控件统一宽度：全站 220px（与令牌 --kc-query-field-w 一致） */
 const DEFAULT_FIELD_WIDTH = 220
 
 const props = defineProps({
@@ -37,20 +36,15 @@ const props = defineProps({
     type: Number,
     default: 90,
   },
-  /** 控件宽度（px）：不传时按 wide 推导（默认 220 / wide 340）；显式传则优先 */
+  /** 控件宽度（px）：不传时用默认 220；个别特殊控件可显式覆盖 */
   contentWidth: {
     type: Number,
     default: undefined,
   },
-  /** 日期范围等需要更宽控件时置 true，使用 --kc-query-field-w-wide（300px） */
-  wide: {
-    type: Boolean,
-    default: false,
-  },
 })
 
-/** 宽度优先级：显式 contentWidth > wide（340）> 默认（220） */
-const fieldWidth = computed(() => props.contentWidth ?? (props.wide ? WIDE_FIELD_WIDTH : DEFAULT_FIELD_WIDTH))
+/** 宽度优先级：显式 contentWidth > 默认 220 */
+const fieldWidth = computed(() => props.contentWidth ?? DEFAULT_FIELD_WIDTH)
 </script>
 
 <style>
@@ -91,5 +85,28 @@ const fieldWidth = computed(() => props.contentWidth ?? (props.wide ? WIDE_FIELD
 .query-bar-item__field .n-base-selection {
   --n-height: 28px;
   --n-font-size: var(--kc-fs-md);
+}
+
+/*
+ * 日期范围要在和其它条件相同的 220px 里放下两个日期：
+ * 隐藏日历/清除图标、收窄内边距与分隔符、字号降一档（12px），
+ * 这样 "2026-12-20" 与 "2026-12-20 00:00" 都不会被截断。
+ */
+.query-bar-item__field .n-date-picker .n-input {
+  --n-font-size: var(--kc-fs-xs);
+}
+
+.query-bar-item__field .n-date-picker .n-base-suffix,
+.query-bar-item__field .n-date-picker .n-base-clear {
+  display: none;
+}
+
+.query-bar-item__field .n-date-picker .n-input-wrapper {
+  padding-left: 6px;
+  padding-right: 0;
+}
+
+.query-bar-item__field .n-date-picker .n-input__separator {
+  margin: 0 2px;
 }
 </style>

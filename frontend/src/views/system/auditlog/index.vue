@@ -121,8 +121,13 @@ const datetimeRangeModel = computed({
       queryItems.value.start_time = null
       queryItems.value.end_time = null
     } else {
-      queryItems.value.start_time = formatTimestamp(value[0])
-      queryItems.value.end_time = formatTimestamp(value[1])
+      // 日期范围按整天换算：起始日 00:00:00，结束日 23:59:59，避免结束日当天被排除
+      const start = new Date(value[0])
+      start.setHours(0, 0, 0, 0)
+      const end = new Date(value[1])
+      end.setHours(23, 59, 59, 0)
+      queryItems.value.start_time = formatTimestamp(start.getTime())
+      queryItems.value.end_time = formatTimestamp(end.getTime())
     }
   },
 })
@@ -462,13 +467,14 @@ const columns = computed(() => {
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="创建时间：" wide>
+        <QueryBarItem label="创建时间：">
           <NDatePicker
               v-model:value="datetimeRangeModel"
-              type="datetimerange"
+              type="daterange"
               clearable
-              format="yyyy-MM-dd HH:mm"
-              placeholder="请选择时间范围"
+              format="yyyy-MM-dd"
+              start-placeholder="起始日期"
+              end-placeholder="结束日期"
           />
         </QueryBarItem>
       </template>
