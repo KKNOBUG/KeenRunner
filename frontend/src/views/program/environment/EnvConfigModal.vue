@@ -8,32 +8,20 @@
       @update:show="(v) => emit('update:show', v)">
     <NForm ref="formRef" :model="form" label-placement="top"
       require-mark-placement="right-hanging">
-      <NCard tag="section" size="small" bordered class="config-section kc-card-squircle linked-section">
-        <template #header>
-          <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
-            <div class="section-hint-content">
-              <span class="section-hint-title">联动字段</span>
-              <span class="section-hint-desc">其他环境下的相同配置名称也会被同步修改</span>
-            </div>
-          </NAlert>
-        </template>
+      <section class="env-section env-section--linked">
+        <div class="form-section-title">联动字段</div>
+        <p class="env-section__hint">其他环境下的相同配置名称也会被同步修改</p>
         <NFormItem
           label="配置名称"
           path="config_name"
           :rule="{ required: true, message: '请输入配置名称', trigger: ['input', 'blur'] }">
           <NInput v-model:value="form.config_name" maxlength="128"/>
         </NFormItem>
-      </NCard>
+      </section>
 
-      <NCard tag="section" size="small" bordered class="config-section kc-card-squircle non-linked-section">
-        <template #header>
-          <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
-            <div class="section-hint-content">
-              <span class="section-hint-title">独立字段</span>
-              <span class="section-hint-desc">其他环境下的具体配置信息不会被同步修改</span>
-            </div>
-          </NAlert>
-        </template>
+      <section class="env-section env-section--independent">
+        <div class="form-section-title">独立字段</div>
+        <p class="env-section__hint">其他环境下的具体配置信息不会被同步修改</p>
 
         <template v-if="configType === ENV_TYPE.APP">
           <NFormItem
@@ -174,7 +162,7 @@
         <NFormItem label="备注" path="config_desc">
           <NInput v-model:value="form.config_desc" type="textarea" :rows="2" maxlength="2048" placeholder="请输入备注"/>
         </NFormItem>
-      </NCard>
+      </section>
     </NForm>
     <template #footer>
       <NSpace justify="end">
@@ -190,7 +178,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { NAlert, NButton, NCard, NForm, NFormItem, NInput, NModal, NSelect, NSpace } from 'naive-ui'
+import { NButton, NForm, NFormItem, NInput, NModal, NSelect, NSpace } from 'naive-ui'
 import api from '@/api'
 import { useUserStore } from '@/store'
 import { clearPublicKeyCache, encryptPassword } from '@/utils/crypto'
@@ -435,75 +423,41 @@ watch(
   overflow-y: auto;
 }
 
-.config-section {
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
+.env-section + .env-section {
+  margin-top: var(--kc-space-4);
 }
 
-.linked-section {
-  --env-linked-color: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
-  border-color: color-mix(in srgb, var(--primary-color, #F4511E) 22%, var(--n-border-color));
+.env-section__hint {
+  margin: calc(-1 * var(--kc-space-1)) 0 var(--kc-space-3);
+  font-size: var(--kc-fs-xs);
+  line-height: 1.6;
+  color: var(--n-text-color-3);
 }
 
-.non-linked-section {
-  --env-non-linked-color: var(--info-color, #2080F0);
-  border-color: color-mix(in srgb, var(--env-non-linked-color) 22%, var(--n-border-color));
+/*
+ * 分组语义：联动字段会影响其他环境，值得提醒 → warning 色；
+ * 独立字段是默认情况 → 用正文色，不再用第二个蓝色（两个蓝并排无法区分）。
+ */
+.env-section--linked .form-section-title {
+  color: var(--autotest-tone-warning);
+  border-bottom-color: color-mix(in srgb, var(--autotest-tone-warning) 32%, var(--n-border-color));
 }
 
-.config-section + .config-section {
-  margin-top: var(--kc-space-2);
+.env-section--independent .form-section-title {
+  color: var(--n-text-color);
 }
 
-.config-section :deep(.n-card-header) {
-  padding: 0;
-  /* 栏头自身保持直角，顶部由卡片的 squircle 溢出裁剪统一塑形 */
-  border-radius: 0;
-}
 
-.linked-section :deep(.n-card-header) {
-  background: var(--env-linked-color);
-}
 
-.linked-section .section-hint {
-  background-color: transparent;
-}
-
-.linked-section .section-hint-title {
-  color: var(--primary-color, #F4511E);
-}
-
-.non-linked-section .section-hint-title {
-  color: var(--env-non-linked-color);
-}
 
 .config-section :deep(.n-card__content) {
   padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
 }
 
-.section-hint {
-  border-radius: 0;
-}
 
-.section-hint :deep(.n-alert-body) {
-  padding: var(--kc-space-2) var(--kc-space-3);
-}
 
-.section-hint-content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--kc-space-1) var(--kc-space-2);
-  min-width: 0;
-}
 
-.section-hint-title {
-  font-weight: 600;
-}
 
-.section-hint-desc {
-  color: color-mix(in srgb, var(--n-content-text-color) 62%, transparent);
-  font-size: var(--kc-fs-2xs);
-  line-height: 1.4;
-}
 
 .config-section :deep(.n-form-item) {
   margin-bottom: var(--kc-space-2);
