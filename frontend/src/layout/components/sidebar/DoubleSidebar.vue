@@ -146,11 +146,7 @@ html.dark .double-rail {
   gap: var(--kc-space-1);
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.double-rail__list::-webkit-scrollbar {
-  display: none;
+  /* 滚动条与左侧菜单栏一致（隐藏滚动条会让这一列成为全站唯一的例外） */
 }
 
 /* 主栏按钮：选中态用主题色描边 + 淡底，配合左侧 3px 指示条 */

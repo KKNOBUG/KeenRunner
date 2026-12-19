@@ -667,10 +667,4 @@ html.dark .luckysheet-container .luckysheet-grid-window {
   border-color: var(--n-border-color);
 }
 
-html.dark .luckysheet-container ::-webkit-scrollbar-thumb {
-  background-color: var(--n-scrollbar-color, rgba(255, 255, 255, 0.25));
-}
 
-html.dark .luckysheet-container ::-webkit-scrollbar-track {
-  background-color: transparent;
-}

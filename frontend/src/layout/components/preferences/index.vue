@@ -1006,18 +1006,8 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 }
 
 /* 细滚动条常显：让“还有更多颜色”这件事被看见，又不像按钮那样抢注意力 */
-.swatch-scroll::-webkit-scrollbar {
-  width: 4px;
-}
 
-.swatch-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--pref-text-3) 32%, transparent);
-  border-radius: var(--kc-radius-xs);
-}
 
-.swatch-scroll:hover::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--pref-text-3) 55%, transparent);
-}
 
 .swatch-grid {
   display: grid;
