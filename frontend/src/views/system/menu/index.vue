@@ -108,6 +108,16 @@ const columns = [
     },
   },
   {
+    title: '图标',
+    key: 'icon',
+    width: 100,
+    align: 'center',
+    render(row) {
+      return h(TheIcon, {icon: row.icon, size: 20})
+    },
+  },
+  {title: '排序', key: 'order', width: 100, ellipsis: {tooltip: true}, align: 'center'},
+  {
     title: '菜单名称',
     key: 'name',
     width: 100,
