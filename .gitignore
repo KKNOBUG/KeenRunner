@@ -25,3 +25,6 @@ backend/migrations/models/*.py
 frontend/.idea
 frontend/.vscode
 frontend/node_modules
+
+# macOS 目录元数据（Finder 自动生成，非项目文件）
+.DS_Store
