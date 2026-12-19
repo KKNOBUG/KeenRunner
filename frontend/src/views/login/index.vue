@@ -158,7 +158,7 @@ async function handleLogin() {
 html.dark .card-shadow {
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    0 24px 60px -28px rgba(0, 0, 0, 0.85);
+    0 24px 60px -28px var(--kc-shadow-login);
 }
 
 /*

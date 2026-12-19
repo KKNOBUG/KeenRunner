@@ -76,6 +76,8 @@
 
   /* ---------- 投影：只用于真正浮起的层（下拉/浮层/抽屉），卡片不用 ---------- */
   --kc-shadow-pop: 0 6px 16px rgba(0, 0, 0, 0.12);
+  /* 登录卡片深色悬浮投影（浅色主题下用 card-shadow 快捷类，不用这个） */
+  --kc-shadow-login: 0 24px 60px -28px color-mix(in srgb, #000 85%, transparent);
 }
 
 html.dark {
