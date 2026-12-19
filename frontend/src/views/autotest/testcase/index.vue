@@ -1,4 +1,5 @@
 <script setup>
+import { useI18n } from 'vue-i18n'
 import {h, onMounted, ref, computed, watch} from 'vue'
 import {NButton, NDropdown, NCard, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm, NRadio, NRadioGroup} from 'naive-ui'
 
@@ -19,6 +20,9 @@ import {useAutotestStore, useTagsStore, useUserStore} from '@/store'
 import { renderToneTag, CASE_TYPE_TONE, CASE_ATTR_TONE } from '@/utils/common/toneTag'
 
 defineOptions({name: '测试用例'})
+
+/** 界面文案走 i18n：key 见 i18n/messages/{cn,en}.json 的 views.autotest.testcase / common */
+const { t } = useI18n()
 
 /**
  * 与后端 AutoTestApiCaseSelect 对齐的可查询字段（不含仅 UI 态字段）。
@@ -84,11 +88,11 @@ const {hasApiPermission: hasCaseApiPermission} = useApiPermission()
 const canCreateCase = computed(() => hasCaseApiPermission('post', '/autotest/case/create'))
 /** 额外动作与后端接口权限一一对应，无权限不下发，避免出现点了 403 的按钮 */
 const CASE_EXTRA_ACTIONS = [
-  {label: '导出接口报文', key: 'exportData', perm: '/autotest/case/export_case_datagram_async'},
-  {label: '导出公共接口', key: 'exportScript', perm: '/autotest/case/export_case_scripts_async'},
-  {label: '导入公共接口', key: 'importScript', perm: '/autotest/case/import_case_scripts_async'},
-  {label: '接口模板下载', key: 'downloadTemplate', perm: '/autotest/case/import_template_download'},
-  {label: '接口生成脚本', key: 'generateScript', perm: '/autotest/case/generate_case_scripts_async'},
+  {label: t('views.autotest.testcase.export_datagram'), key: 'exportData', perm: '/autotest/case/export_case_datagram_async'},
+  {label: t('views.autotest.testcase.export_public_api'), key: 'exportScript', perm: '/autotest/case/export_case_scripts_async'},
+  {label: t('views.autotest.testcase.import_public_api'), key: 'importScript', perm: '/autotest/case/import_case_scripts_async'},
+  {label: t('views.autotest.testcase.template_download'), key: 'downloadTemplate', perm: '/autotest/case/import_template_download'},
+  {label: t('views.autotest.testcase.generate_script'), key: 'generateScript', perm: '/autotest/case/generate_case_scripts_async'},
 ]
 const caseExtraActions = computed(() =>
     CASE_EXTRA_ACTIONS.filter((item) => hasCaseApiPermission('post', item.perm)).map(
@@ -127,7 +131,7 @@ function onListPaginationMeta(meta) {
 async function handleBatchDelete() {
   const ids = [...(checkedRowKeys.value || [])]
   if (!ids.length) {
-    window.$message?.warning?.('请先勾选用例')
+    window.$message?.warning?.(t('views.autotest.testcase.select_required'))
     return
   }
   // 先剔除不在可删范围的用例，避免整批请求被后端删除权限整体拒绝
@@ -136,20 +140,20 @@ async function handleBatchDelete() {
     rows: $table.value?.tableData || [],
     keyField: 'case_id',
     ownerField: 'owner_user',
-    label: '用例',
+    label: t('views.autotest.testcase.entity'),
   })
   if (!deletableIds.length) {
-    window.$message?.warning?.('选中的用例均不在可删范围，无法删除')
+    window.$message?.warning?.(t('views.autotest.testcase.none_deletable'))
     return
   }
   await $dialog.confirm({
-    title: '提示',
+    title: t('common.text.tip'),
     type: 'warning',
-    content: `确定删除选中的 ${deletableIds.length} 条用例吗？`,
+    content: t('views.autotest.testcase.confirm_delete_batch', { count: deletableIds.length }),
     async confirm() {
       // 批量删除走后端批量入口，保持软删语义
       await api.deleteApiTestcaseBatch({ case_ids: deletableIds })
-      window.$message?.success?.('删除成功')
+      window.$message?.success?.(t('common.text.delete_success'))
       checkedRowKeys.value = []
       $table.value?.handleSearch?.()
     },
@@ -178,7 +182,7 @@ async function handleExport() {
   if (exportDataSubmitting.value) return
   const ids = [...(checkedRowKeys.value || [])]
   if (!ids.length) {
-    window.$message?.warning?.('请先勾选要导出的用例')
+    window.$message?.warning?.(t('views.autotest.testcase.select_for_export'))
     return
   }
   if (Date.now() - lastExportDataSubmitAt < SUBMIT_COOLDOWN_MS) return
@@ -186,11 +190,11 @@ async function handleExport() {
   exportDataSubmitting.value = true
   try {
     const res = await api.exportTestcasesAsync({ case_ids: ids })
-    window.$message?.success?.(res?.message || '导出任务已提交后台执行，请稍后在异步中心查看结果')
+    window.$message?.success?.(res?.message || t('views.autotest.testcase.export_submitted'))
   } catch (err) {
     // 基础错误信息已由请求拦截器弹出，此处仅补充不合规明细
     const detail = buildInvalidDetail(err?.error?.data?.invalid)
-    if (detail) window.$message?.error?.(`不合规明细：${detail}`, { keepAliveOnHover: true })
+    if (detail) window.$message?.error?.(t('views.autotest.testcase.invalid_rows', { detail }), { keepAliveOnHover: true })
   } finally {
     exportDataSubmitting.value = false
   }
@@ -204,7 +208,7 @@ async function handleExportScript() {
   if (exportScriptSubmitting.value) return
   const ids = [...(checkedRowKeys.value || [])]
   if (!ids.length) {
-    window.$message?.warning?.('请先勾选要导出的公共接口')
+    window.$message?.warning?.(t('views.autotest.testcase.select_for_export_script'))
     return
   }
   if (Date.now() - lastExportScriptSubmitAt < SUBMIT_COOLDOWN_MS) return
@@ -212,11 +216,11 @@ async function handleExportScript() {
   exportScriptSubmitting.value = true
   try {
     const res = await api.exportCaseScriptsAsync({ case_ids: ids })
-    window.$message?.success?.(res?.message || '导出任务已提交后台执行，请稍后在异步中心查看结果')
+    window.$message?.success?.(res?.message || t('views.autotest.testcase.export_submitted'))
   } catch (err) {
     // 基础错误信息已由请求拦截器弹出，此处仅补充不合规明细
     const detail = buildInvalidDetail(err?.error?.data?.invalid)
-    if (detail) window.$message?.error?.(`不合规明细：${detail}`, { keepAliveOnHover: true })
+    if (detail) window.$message?.error?.(t('views.autotest.testcase.invalid_rows', { detail }), { keepAliveOnHover: true })
   } finally {
     exportScriptSubmitting.value = false
   }
@@ -239,7 +243,7 @@ async function submitImportScript() {
   if (importLoading.value) return
   const rawFile = importFileList.value?.[0]?.file
   if (!rawFile) {
-    window.$message?.warning?.('请先选择要导入的模板文件')
+    window.$message?.warning?.(t('views.autotest.testcase.select_template_first'))
     return
   }
   const formData = new FormData()
@@ -250,7 +254,7 @@ async function submitImportScript() {
   importErrors.value = []
   try {
     const res = await api.importCaseScriptsAsync(formData)
-    window.$message?.success?.(res?.message || '导入任务已提交后台执行，请稍后在异步中心查看结果')
+    window.$message?.success?.(res?.message || t('views.autotest.testcase.import_submitted'))
     // 导入为后台任务：清步骤树缓存并为仍打开的用例编辑页签标记强制重载（KeepAlive 内存态不会仅靠清缓存失效），任务完成后重进页面可见最新数据
     const autotestStore = useAutotestStore()
     autotestStore.clearAllStepTreeCache()
@@ -280,11 +284,11 @@ async function handleDownloadTemplate() {
   templateDownloading.value = true
   try {
     const res = await api.downloadCaseImportTemplate()
-    await downloadBlobResponse(res, '接口模板.xlsx')
-    window.$message?.success?.('接口模板下载成功')
+    await downloadBlobResponse(res, t('views.autotest.testcase.template_name'))
+    window.$message?.success?.(t('views.autotest.testcase.template_ok'))
   } catch (err) {
     // 后端异常时为JSON错误体，已由 downloadBlobResponse 解析message；网络/鉴权错误在此兜底
-    await handleDownloadError(err, '接口模板下载失败')
+    await handleDownloadError(err, t('views.autotest.testcase.template_failed'))
   } finally {
     templateDownloading.value = false
   }
@@ -298,20 +302,20 @@ const generateLoading = ref(false)
 const generateForm = ref({
   generate_mode: 'copy',
   case_project: null,
-  case_type: '用户脚本',
-  case_attr: '正案例',
+  case_type: t('views.autotest.testcase.type_user_script'),
+  case_attr: t('views.autotest.testcase.attr_positive'),
   case_tags: [],
 })
 // 生成模式选项：复制模式保持原语义；引用模式生成引用公共接口壳，目标类型仅允许用户脚本
 const generateModeOptions = [
-  { label: '复制模式', value: 'copy' },
-  { label: '引用模式', value: 'quote' },
+  { label: t('views.autotest.testcase.gen_mode_copy'), value: 'copy' },
+  { label: t('views.autotest.testcase.gen_mode_quote'), value: 'quote' },
 ]
 // 脚本类型选项(不含公共接口：公共接口是生成源而非目标类型)；
 // 引用模式仅用户脚本：公共脚本/公共接口不允许引用其他脚本，故引用模式下“公共脚本”置灰不可选
 const generateTypeOptions = computed(() => [
-  { label: '用户脚本', value: '用户脚本' },
-  { label: '公共脚本', value: '公共脚本', disabled: generateForm.value.generate_mode === 'quote' },
+  { label: t('views.autotest.testcase.type_user_script'), value: '用户脚本' },
+  { label: t('views.autotest.testcase.type_public_script'), value: '公共脚本', disabled: generateForm.value.generate_mode === 'quote' },
 ])
 const generateTagRequired = computed(() => generateForm.value.case_type === '用户脚本')
 // 弹窗内已选公共接口数量(入口已保证非空，此处仅作只读展示)
@@ -357,10 +361,10 @@ const getGenerateSelectedTagNames = () => {
 function handleGenerateScript() {
   const ids = [...(checkedRowKeys.value || [])]
   if (!ids.length) {
-    window.$message?.warning?.('请先选择要生成脚本的接口')
+    window.$message?.warning?.(t('views.autotest.testcase.select_for_generate'))
     return
   }
-  generateForm.value = { generate_mode: 'copy', case_project: null, case_type: '用户脚本', case_attr: '正案例', case_tags: [] }
+  generateForm.value = { generate_mode: 'copy', case_project: null, case_type: t('views.autotest.testcase.type_user_script'), case_attr: t('views.autotest.testcase.attr_positive'), case_tags: [] }
   generateSelectedTagMode.value = null
   generateScriptShow.value = true
   loadTags(null)
@@ -385,23 +389,23 @@ async function submitGenerateScript() {
   // 提交中拦截：函数级 guard 拦截请求在途的重复点击，冷却窗拦截响应返回后的双击第二击
   if (generateLoading.value) return
   if (!generateForm.value.case_project) {
-    window.$message?.warning?.('请选择所属应用')
+    window.$message?.warning?.(t('views.autotest.testcase.placeholder_project'))
     return
   }
   if (!generateForm.value.case_type) {
-    window.$message?.warning?.('请选择脚本类型')
+    window.$message?.warning?.(t('common.validate.required'))
     return
   }
   if (!generateForm.value.generate_mode) {
-    window.$message?.warning?.('请选择生成模式')
+    window.$message?.warning?.(t('common.validate.required'))
     return
   }
   if (!generateForm.value.case_attr) {
-    window.$message?.warning?.('请选择用例属性')
+    window.$message?.warning?.(t('views.autotest.testcase.placeholder_attr'))
     return
   }
   if (generateTagRequired.value && !(generateForm.value.case_tags || []).length) {
-    window.$message?.warning?.('请选择所属标签')
+    window.$message?.warning?.(t('views.autotest.testcase.placeholder_tags'))
     return
   }
   if (Date.now() - lastGenerateSubmitAt < SUBMIT_COOLDOWN_MS) return
@@ -416,14 +420,14 @@ async function submitGenerateScript() {
       case_tags: generateForm.value.case_tags || [],
       generate_mode: generateForm.value.generate_mode,
     })
-    window.$message?.success?.(res?.message || '脚本生成任务已提交后台执行，请稍后在异步中心查看结果')
+    window.$message?.success?.(res?.message || t('views.autotest.testcase.generate_submitted'))
     generateScriptShow.value = false
     // 生成结果为新增用例记录，刷新列表可见
     $table.value?.handleSearch?.()
   } catch (err) {
     // 基础错误信息已由请求拦截器弹出，此处仅补充不合规明细
     const detail = buildInvalidDetail(err?.error?.data?.invalid)
-    if (detail) window.$message?.error?.(`不合规明细：${detail}`, { keepAliveOnHover: true })
+    if (detail) window.$message?.error?.(t('views.autotest.testcase.invalid_rows', { detail }), { keepAliveOnHover: true })
   } finally {
     generateLoading.value = false
   }
@@ -432,7 +436,7 @@ async function submitGenerateScript() {
 const {
   handleDelete,
 } = useCRUD({
-  name: '用例',
+  name: () => t('views.autotest.testcase.entity'),
   doCreate: api.createApiTestcaseList,
   doDelete: api.deleteApiTestcaseList,
   doUpdate: api.updateApiTestcaseList,
@@ -461,7 +465,7 @@ const { runSavedCase } = useAutotestSavedCaseRun(execConfigModalRef, runLoading)
 
 const openRunModal = async (row) => {
   if (!row?.case_id && !row?.case_code) {
-    window.$message?.warning?.('缺少用例标识，无法执行')
+    window.$message?.warning?.(t('views.autotest.testcase.missing_case_id'))
     return
   }
   runningCaseId.value = row.case_id ?? null
@@ -518,7 +522,7 @@ function openCaseEdit(row) {
 const copyLoading = ref(false)
 const handleCopyCase = async (row) => {
   if (!row?.case_id) {
-    window.$message?.warning?.('请选择用例')
+    window.$message?.warning?.(t('views.autotest.testcase.select_case'))
     return
   }
   copyLoading.value = true
@@ -530,20 +534,20 @@ const handleCopyCase = async (row) => {
         ...caseData,
         case_id: null,
         case_code: null,
-        case_name: (caseData?.case_name || row.case_name || '') + ' (副本)',
+        case_name: (caseData?.case_name || row.case_name || '') + t('views.autotest.testcase.copy_suffix'),
         steps: steps || [],
         is_copy: true
       }
       // 复制产生未保存的新用例草稿：统一入口注入 _tid 新开独立编辑实例；
       // 被上限阻断时不提示复制成功（副本接口不落库，无残留数据）
       if (!openCaseEditor({ caseInfo: JSON.stringify(caseInfo) })) return
-      window.$message?.success?.('已成功复制用例，请在编辑后保存')
+      window.$message?.success?.(t('views.autotest.testcase.copy_ok'))
     } else {
-      window.$message?.error?.(res?.message || '复制失败')
+      window.$message?.error?.(res?.message || t('views.autotest.testcase.copy_failed'))
     }
   } catch (error) {
-    console.error('复制用例失败', error)
-    window.$message?.error?.(error?.message || error?.data?.message || '复制失败')
+    console.error(t('views.autotest.testcase.copy_failed'), error)
+    window.$message?.error?.(error?.message || error?.data?.message || t('views.autotest.testcase.copy_failed'))
   } finally {
     copyLoading.value = false
   }
@@ -554,14 +558,14 @@ const projectOptions = ref([])
 const projectLoading = ref(false)
 // 用例属性选项
 const caseAttrOptions = [
-  { label: '正案例', value: '正案例' },
-  { label: '反案例', value: '反案例' }
+  { label: t('views.autotest.testcase.attr_positive'), value: '正案例' },
+  { label: t('views.autotest.testcase.attr_negative'), value: '反案例' }
 ]
 // 用例类型选项（与后端 AutoTestCaseType 一致）
 const caseTypeOptions = [
-  { label: '公共脚本', value: '公共脚本' },
-  { label: '公共接口', value: '公共接口' },
-  { label: '用户脚本', value: '用户脚本' }
+  { label: t('views.autotest.testcase.type_public_script'), value: '公共脚本' },
+  { label: t('views.autotest.testcase.type_public_api'), value: '公共接口' },
+  { label: t('views.autotest.testcase.type_user_script'), value: '用户脚本' }
 ]
 // 标签相关
 const tagOptions = ref([])
@@ -616,7 +620,7 @@ const loadProjects = async () => {
       }))
     }
   } catch (error) {
-    console.error('加载项目列表失败:', error)
+    console.error(t('views.autotest.testcase.project_load_failed'), error)
   } finally {
     projectLoading.value = false
   }
@@ -641,7 +645,7 @@ const loadTags = async (projectId = null) => {
       selectedTagMode.value = null
     }
   } catch (error) {
-    console.error('加载标签列表失败:', error)
+    console.error(t('views.autotest.testcase.tag_load_failed'), error)
     tagOptions.value = []
   } finally {
     tagLoading.value = false
@@ -698,7 +702,7 @@ const columns = computed(() => {
   return [
     { type: 'selection', fixed: 'left', width: 50 },
     {
-      title: '序号',
+      title: t('views.autotest.testcase.col_seq'),
       key: '__seq',
       width: 50,
       align: 'center',
@@ -708,7 +712,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '用例类型',
+      title: t('views.autotest.testcase.col_type'),
       key: 'case_type',
       width: 100,
       align: 'center',
@@ -718,7 +722,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '用例名称',
+      title: t('views.autotest.testcase.col_name'),
       key: 'case_name',
       width: 350,
       align: 'center',
@@ -754,14 +758,14 @@ const columns = computed(() => {
       },
     },
     {
-      title: '用例描述',
+      title: t('views.autotest.testcase.col_desc'),
       key: 'case_desc',
       width: 350,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '用例属性',
+      title: t('views.autotest.testcase.col_attr'),
       key: 'case_attr',
       width: 100,
       align: 'center',
@@ -771,7 +775,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '所属应用',
+      title: t('views.autotest.testcase.col_project'),
       key: 'case_project',
       width: 150,
       align: 'center',
@@ -781,7 +785,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '所属标签',
+      title: t('views.autotest.testcase.col_tags'),
       key: 'case_tags',
       width: 150,
       align: 'center',
@@ -793,46 +797,46 @@ const columns = computed(() => {
       },
     },
     {
-      title: '执行结果',
+      title: t('views.autotest.testcase.col_result'),
       key: 'case_state',
       width: 100,
       align: 'center',
       render(row) {
         // case_state: null=未执行过, true=成功, false=失败
         if (row.case_state == null) return h('span', '-')
-        return renderToneTag(h, row.case_state ? 'success' : 'error', row.case_state ? '成功' : '失败')
+        return renderToneTag(h, row.case_state ? 'success' : 'error', row.case_state ? t('common.label.success') : t('common.label.failed'))
       },
     },
     {
-      title: '用例步骤',
+      title: t('views.autotest.testcase.col_steps'),
       key: 'case_steps',
       width: 100,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '用例版本',
+      title: t('views.autotest.testcase.col_version'),
       key: 'case_version',
       width: 100,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '所属人员',
+      title: t('views.autotest.testcase.col_owner'),
       key: 'owner_user',
       width: 150,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '更新人员',
+      title: t('views.autotest.testcase.col_updated_by'),
       key: 'updated_user',
       width: 150,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '更新时间',
+      title: t('views.autotest.testcase.col_updated_time'),
       key: 'updated_time',
       width: 180,
       align: 'center',
@@ -841,14 +845,14 @@ const columns = computed(() => {
       },
     },
     {
-      title: '创建人员',
+      title: t('views.autotest.testcase.col_created_by'),
       key: 'created_user',
       width: 150,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '创建时间',
+      title: t('views.autotest.testcase.col_created_time'),
       key: 'created_time',
       width: 180,
       align: 'center',
@@ -857,7 +861,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '操作',
+      title: t('common.label.actions'),
       key: 'actions',
       width: 80,
       align: 'center',
@@ -867,7 +871,7 @@ const columns = computed(() => {
         // 复制会产生新用例（保存走新增），因此受新增接口权限约束
         if (canCreateCase.value) {
           dropdownOptions.push({
-            label: '复制',
+            label: t('views.autotest.testcase.action_copy'),
             key: 'copy',
             icon: renderIcon('material-symbols:content-copy-outline', {size: 16}),
             disabled: copyLoading.value,
@@ -877,7 +881,7 @@ const columns = computed(() => {
         // autotest 全员可编辑，按钮仅受接口权限约束；删除另需归属人
         if (hasCaseApiPermission('post', '/autotest/case/update')) {
           dropdownOptions.push({
-            label: '编辑',
+            label: t('views.autotest.testcase.action_edit'),
             key: 'edit',
             icon: renderIcon('material-symbols:edit-outline', {size: 16}),
             onClick: () => openCaseEdit(row),
@@ -886,7 +890,7 @@ const columns = computed(() => {
         // 历史抽屉的数据来自报告查询接口
         if (hasCaseApiPermission('post', '/autotest/report/search')) {
           dropdownOptions.push({
-            label: '历史',
+            label: t('views.autotest.testcase.action_history'),
             key: 'history',
             icon: renderIcon('material-symbols:history', {size: 16}),
             onClick: () => openHistoryDrawer(row),
@@ -907,7 +911,7 @@ const columns = computed(() => {
                     onClick: () => openRunModal(row),
                   },
                   {
-                    default: () => '执行',
+                    default: () => t('views.autotest.testcase.action_run'),
                     icon: renderIcon('material-symbols:play-arrow', {size: 16}),
                   }
               )
@@ -931,11 +935,11 @@ const columns = computed(() => {
                               type: 'error',
                             },
                             {
-                              default: () => '删除',
+                              default: () => t('common.buttons.delete'),
                               icon: renderIcon('material-symbols:delete-outline', {size: 16}),
                             }
                         ),
-                    default: () => h('div', {}, '确定删除该用例吗?'),
+                    default: () => h('div', {}, t('views.autotest.testcase.confirm_delete_one')),
                   }
               )
           )
@@ -963,7 +967,7 @@ const columns = computed(() => {
                             type: 'default',
                           },
                           {
-                            default: () => '更多',
+                            default: () => t('views.autotest.testcase.more'),
                             icon: renderIcon('material-symbols:more-horiz', {size: 16}),
                           }
                       ),
@@ -980,7 +984,7 @@ const columns = computed(() => {
 </script>
 
 <template>
-  <CommonPage show-footer title="测试用例">
+  <CommonPage show-footer :title="t('views.autotest.testcase.title')">
 
     <!--  搜索&表格  -->
     <CrudTable
@@ -1001,46 +1005,46 @@ const columns = computed(() => {
 
       <!--  搜索  -->
       <template #queryBar>
-        <QueryBarItem label="用例名称：">
+        <QueryBarItem :label="t('views.autotest.testcase.label_name')">
           <NInput
               v-model:value="queryItems.case_name"
               clearable
               type="text"
-              placeholder="请输入用例名称"
+              :placeholder="t('views.autotest.testcase.placeholder_name')"
               class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="用例属性：">
+        <QueryBarItem :label="t('views.autotest.testcase.label_attr')">
           <NSelect
               v-model:value="queryItems.case_attr"
               :options="caseAttrOptions"
               clearable
-              placeholder="请选择用例属性"
+              :placeholder="t('views.autotest.testcase.placeholder_attr')"
               class="query-input"
           />
         </QueryBarItem>
-        <QueryBarItem label="用例类型：">
+        <QueryBarItem :label="t('views.autotest.testcase.label_type')">
           <NSelect
               v-model:value="queryItems.case_type"
               :options="caseTypeOptions"
               clearable
-              placeholder="请选择用例类型"
+              :placeholder="t('views.autotest.testcase.placeholder_type')"
               class="query-input"
           />
         </QueryBarItem>
-        <QueryBarItem label="所属应用：">
+        <QueryBarItem :label="t('views.autotest.testcase.label_project')">
           <NSelect
               v-model:value="queryItems.case_project"
               :options="projectOptions"
               :loading="projectLoading"
               clearable
               filterable
-              placeholder="请选择所属应用"
+              :placeholder="t('views.autotest.testcase.placeholder_project')"
               class="query-input"
           />
         </QueryBarItem>
-        <QueryBarItem label="所属标签：">
+        <QueryBarItem :label="t('views.autotest.testcase.label_tags')">
           <NPopover
               v-model:show="tagPopoverShow"
               trigger="click"
@@ -1051,7 +1055,7 @@ const columns = computed(() => {
                   :value="getSelectedTagNames()"
                   clearable
                   readonly
-                  placeholder="请选择所属标签"
+                  :placeholder="t('views.autotest.testcase.placeholder_tags')"
                   class="query-input"
                   @clear="queryItems.case_tags = []"
                   @click="tagPopoverShow = !tagPopoverShow"
@@ -1070,7 +1074,7 @@ const columns = computed(() => {
                     </NListItem>
                   </NList>
                   <div v-else class="autotest-empty-hint">
-                    {{ tagLoading ? '加载中...' : '暂无标签数据' }}
+                    {{ tagLoading ? t('views.autotest.testcase.tag_loading') : t('views.autotest.testcase.tag_empty') }}
                   </div>
                 </div>
                 <div class="tag-picker-col tag-picker-col--names overlay-scroll">
@@ -1086,39 +1090,39 @@ const columns = computed(() => {
                     </NListItem>
                   </NList>
                   <div v-else class="autotest-empty-hint">
-                    {{ selectedTagMode ? '该分类下暂无标签' : '请先选择左侧分类' }}
+                    {{ selectedTagMode ? t('views.autotest.testcase.tag_empty_category') : t('views.autotest.testcase.tag_pick_category') }}
                   </div>
                 </div>
               </div>
             </template>
           </NPopover>
         </QueryBarItem>
-        <QueryBarItem label="所属人员：">
+        <QueryBarItem :label="t('views.autotest.testcase.label_owner')">
           <NInput
               v-model:value="queryItems.owner_user"
               clearable
               type="text"
-              placeholder="请输入所属人员"
+              :placeholder="t('views.autotest.testcase.placeholder_owner')"
               class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="创建人员：">
+        <QueryBarItem :label="t('views.autotest.testcase.label_created_by')">
           <NInput
               v-model:value="queryItems.created_user"
               clearable
               type="text"
-              placeholder="请输入创建人员"
+              :placeholder="t('views.autotest.testcase.placeholder_created_by')"
               class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="更新人员：">
+        <QueryBarItem :label="t('views.autotest.testcase.label_updated_by')">
           <NInput
               v-model:value="queryItems.updated_user"
               clearable
               type="text"
-              placeholder="请输入更新人员"
+              :placeholder="t('views.autotest.testcase.placeholder_updated_by')"
               class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
@@ -1133,13 +1137,13 @@ const columns = computed(() => {
         preset="card"
         class="import-script-modal"
         style="width: 640px; max-width: calc(100vw - 32px)"
-        title="导入公共接口">
+        :title="t('views.autotest.testcase.import_public_api')">
       <NCard tag="section" size="small" bordered class="kc-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
             <div class="section-hint-content">
-              <span class="section-hint-title">模板文件</span>
-              <span class="section-hint-desc">请使用模板文件(.xlsx)，仅读取第1个sheet页，同应用同类型同名则更新否则新增</span>
+              <span class="section-hint-title">{{ t('views.autotest.testcase.template_hint_title') }}</span>
+              <span class="section-hint-desc">{{ t('views.autotest.testcase.template_hint_desc') }}</span>
             </div>
           </NAlert>
         </template>
@@ -1151,23 +1155,23 @@ const columns = computed(() => {
             directory-dnd>
           <NUploadDragger>
             <TheIcon icon="material-symbols:upload" :size="40" class="import-drag-icon" />
-            <div class="import-drag-text">点击或拖拽文件到该区域执行上传</div>
+            <div class="import-drag-text">{{ t('views.autotest.testcase.template_drag') }}</div>
           </NUploadDragger>
         </NUpload>
         <NAlert
             v-if="importErrors.length"
             type="error"
-            title="存在不合规行，已取消导入"
+            :title="t('views.autotest.testcase.import_cancelled')"
             style="margin-top: var(--kc-space-3)">
           <div class="import-error-list">
-            <div v-for="(item, index) in importErrors" :key="index">第{{ item.row }}行：{{ item.reason }}</div>
+            <div v-for="(item, index) in importErrors" :key="index">{{ t('views.autotest.testcase.invalid_row_prefix') }}{{ item.row }}行：{{ item.reason }}</div>
           </div>
         </NAlert>
       </NCard>
       <template #footer>
         <NSpace justify="end">
-          <NButton @click="importScriptShow = false">取消</NButton>
-          <NButton type="primary" :loading="importLoading" @click="submitImportScript">开始导入</NButton>
+          <NButton @click="importScriptShow = false">{{ t('common.buttons.cancel') }}</NButton>
+          <NButton type="primary" :loading="importLoading" @click="submitImportScript">{{ t('common.buttons.confirm') }}</NButton>
         </NSpace>
       </template>
     </NModal>
@@ -1178,32 +1182,32 @@ const columns = computed(() => {
         preset="card"
         class="generate-script-modal"
         style="width: 560px; max-width: calc(100vw - 32px)"
-        title="接口生成脚本">
+        :title="t('views.autotest.testcase.generate_script')">
       <NCard tag="section" size="small" bordered class="kc-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
             <div class="section-hint-content">
               <span class="section-hint-title">
-                {{ generateForm.generate_mode === 'quote' ? '引用模式' : '复制模式' }}
+                {{ generateForm.generate_mode === 'quote' ? t('views.autotest.testcase.gen_mode_quote') : t('views.autotest.testcase.gen_mode_copy') }}
               </span>
               <span class="section-hint-desc">
                 {{ generateForm.generate_mode === 'quote'
-                    ? '将为选择的接口生成独立脚本，脚本内仅包含一个引用公共接口步骤！'
-                    : '将为选择的接口生成独立脚本，脚本内仅包含一个请求步骤！' }}
+                    ? t('views.autotest.testcase.gen_hint_quote')
+                    : t('views.autotest.testcase.gen_hint_copy') }}
               </span>
             </div>
           </NAlert>
         </template>
         <NForm :model="generateForm" label-placement="top"
           require-mark-placement="right-hanging" size="small">
-          <NFormItem label="生成模式" required>
+          <NFormItem :label="t('views.autotest.testcase.label_gen_mode')" required>
             <NRadioGroup v-model:value="generateForm.generate_mode">
               <NRadio v-for="option in generateModeOptions" :key="option.value" :value="option.value">
                 {{ option.label }}
               </NRadio>
             </NRadioGroup>
           </NFormItem>
-          <NFormItem label="脚本类型" required>
+          <NFormItem :label="t('views.autotest.testcase.label_script_type')" required>
             <NRadioGroup v-model:value="generateForm.case_type">
               <NRadio
                   v-for="option in generateTypeOptions"
@@ -1214,17 +1218,17 @@ const columns = computed(() => {
               </NRadio>
             </NRadioGroup>
           </NFormItem>
-          <NFormItem label="所属应用" required>
+          <NFormItem :label="t('views.autotest.testcase.col_project')" required>
             <NSelect
                 v-model:value="generateForm.case_project"
                 :options="projectOptions"
                 :loading="projectLoading"
                 clearable
                 filterable
-                placeholder="请选择所属应用"
+                :placeholder="t('views.autotest.testcase.placeholder_project')"
             />
           </NFormItem>
-          <NFormItem label="所属标签" :required="generateTagRequired">
+          <NFormItem :label="t('views.autotest.testcase.col_tags')" :required="generateTagRequired">
             <NPopover
                 v-model:show="generateTagPopoverShow"
                 trigger="click"
@@ -1235,7 +1239,7 @@ const columns = computed(() => {
                     :value="getGenerateSelectedTagNames()"
                     clearable
                     readonly
-                    placeholder="请选择所属标签"
+                    :placeholder="t('views.autotest.testcase.placeholder_tags')"
                     @clear="generateForm.case_tags = []"
                     @click="generateTagPopoverShow = !generateTagPopoverShow"
                 />
@@ -1253,7 +1257,7 @@ const columns = computed(() => {
                       </NListItem>
                     </NList>
                     <div v-else class="autotest-empty-hint">
-                      {{ tagLoading ? '加载中...' : '暂无标签数据' }}
+                      {{ tagLoading ? t('views.autotest.testcase.tag_loading') : t('views.autotest.testcase.tag_empty') }}
                     </div>
                   </div>
                   <div class="tag-picker-col tag-picker-col--names overlay-scroll">
@@ -1269,19 +1273,19 @@ const columns = computed(() => {
                       </NListItem>
                     </NList>
                     <div v-else class="autotest-empty-hint">
-                      {{ generateSelectedTagMode ? '该分类下暂无标签' : '请先选择左侧分类' }}
+                      {{ generateSelectedTagMode ? t('views.autotest.testcase.tag_empty_category') : t('views.autotest.testcase.tag_pick_category') }}
                     </div>
                   </div>
                 </div>
               </template>
             </NPopover>
           </NFormItem>
-          <NFormItem label="用例属性" required>
+          <NFormItem :label="t('views.autotest.testcase.col_attr')" required>
             <NSelect
                 v-model:value="generateForm.case_attr"
                 :options="caseAttrOptions"
                 clearable
-                placeholder="请选择用例属性"
+                :placeholder="t('views.autotest.testcase.placeholder_attr')"
             />
           </NFormItem>
         </NForm>
@@ -1289,11 +1293,11 @@ const columns = computed(() => {
       <template #footer>
         <div class="generate-footer">
           <span class="generate-selected-hint">
-            已选择 <span class="generate-selected-count">{{ generateSelectedCount }}</span> 条
+            {{ t('views.autotest.testcase.selected_prefix') }} <span class="generate-selected-count">{{ generateSelectedCount }}</span> 条
           </span>
           <NSpace justify="end">
-            <NButton @click="generateScriptShow = false">取消</NButton>
-            <NButton type="primary" :loading="generateLoading" @click="submitGenerateScript">开始生成</NButton>
+            <NButton @click="generateScriptShow = false">{{ t('common.buttons.cancel') }}</NButton>
+            <NButton type="primary" :loading="generateLoading" @click="submitGenerateScript">{{ t('common.buttons.confirm') }}</NButton>
           </NSpace>
         </div>
       </template>
