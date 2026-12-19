@@ -12,7 +12,6 @@ import {
   NListItem,
   NPopover,
   NSelect,
-  NTooltip,
 } from 'naive-ui'
 import CrudTable from '@/components/table/CrudTable.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
@@ -145,39 +144,15 @@ function isTagSelected(tagId) {
   return Array.isArray(queryItems.value.case_tags) && queryItems.value.case_tags.includes(tagId)
 }
 
+/**
+ * 所属标签列：与「测试用例」列表一致，用「、」连接的纯文本，悬停看全部。
+ * 多标签不再用 +N 角标 + 浮层，避免同一列在三个页面出现两种读法。
+ */
 function renderCaseTagsCompact(row) {
   const tags = Array.isArray(row.case_tags) ? row.case_tags.filter((t) => t && t.tag_name) : []
-  if (!tags.length) return h('span', '')
-  const trigger = h(
-    'div',
-    {
-      class: 'case-tags-cell-trigger',
-      style: {
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '4px',
-        maxWidth: '100%',
-        minHeight: '22px',
-      },
-    },
-    [
-      h('span', tags.map((tag) => tag.tag_name).join('、')),
-      tags.length > 1 ? h('span', { class: 'case-tags-more' }, `+${tags.length - 1}`) : null,
-    ].filter(Boolean),
-  )
-  if (tags.length === 1) return trigger
-  return h(NTooltip, { placement: 'top', trigger: 'hover', showArrow: true }, {
-    trigger: () => trigger,
-    default: () =>
-      h(
-        'div',
-        { class: 'case-tags-tooltip-inner' },
-        tags.map((tag) =>
-          h('span', tag.tag_name),
-        ),
-      ),
-  })
+  if (!tags.length) return h('span', '-')
+  const text = tags.map((tag) => tag.tag_name).join('、')
+  return h('span', { title: text }, text)
 }
 
 const columns = computed(() => {
@@ -557,10 +532,6 @@ defineExpose({ collapse })
   font-size: 13px;
 }
 
-:deep(.case-tags-cell-trigger) {
-  max-width: 100%;
-}
-
 :deep(.case-name-link) {
   display: inline-block;
   max-width: 100%;
@@ -575,11 +546,5 @@ defineExpose({ collapse })
 
 :deep(.case-name-link:hover) {
   color: var(--primary-color-hover);
-}
-
-:deep(.case-tags-more) {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--n-text-color-2);
 }
 </style>

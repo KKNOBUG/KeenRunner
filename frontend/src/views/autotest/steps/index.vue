@@ -281,6 +281,7 @@ import {
 } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import {formatDateTime, getToken, renderIcon} from '@/utils'
+import {CASE_ATTR_TONE, CASE_TYPE_TONE, renderToneTag} from '@/utils/common/toneTag'
 import AppPage from "@/components/page/AppPage.vue";
 import CaseInfoPanel from './components/CaseInfoPanel.vue'
 import StepSourceJsonPanel from './components/StepSourceJsonPanel.vue'
@@ -739,6 +740,11 @@ const quotePublicScriptColumns = [
     width: 100,
     align: 'center',
     ellipsis: {tooltip: true},
+    render(row) {
+      // 与「测试用例」列表同一套映射：正案例绿、反案例红
+      if (!row.case_attr) return h('span', '-')
+      return renderToneTag(h, CASE_ATTR_TONE[row.case_attr] || 'unknown', row.case_attr)
+    },
   },
   {
     title: '用例类型',
@@ -746,6 +752,11 @@ const quotePublicScriptColumns = [
     width: 100,
     align: 'center',
     ellipsis: {tooltip: true},
+    render(row) {
+      // 与「测试用例」列表同一套映射：用户脚本蓝、公共接口绿、公共脚本黄
+      if (!row.case_type) return h('span', '-')
+      return renderToneTag(h, CASE_TYPE_TONE[row.case_type] || 'unknown', row.case_type)
+    },
   },
   {
     title: '用例步骤',
