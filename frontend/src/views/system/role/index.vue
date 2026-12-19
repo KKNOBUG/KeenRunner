@@ -1,4 +1,5 @@
 <script setup>
+import { useI18n } from 'vue-i18n'
 import {computed, h, ref, resolveDirective, withDirectives} from 'vue'
 import {
   NAlert,
@@ -31,6 +32,9 @@ import api from '@/api'
 
 defineOptions({name: '角色管理'})
 
+/** 界面文案走 i18n：key 见 i18n/messages/{cn,en}.json 的 views.system.role / common */
+const { t } = useI18n()
+
 const $table = ref(null)
 /** 与 CrudTable 分页同步，用于「序号」列跨页连续编号 */
 const listPaginationMeta = ref({ page: 1, page_size: 10 })
@@ -56,16 +60,16 @@ const queryBarProps = {
 async function handleBatchDelete() {
   const ids = checkedRowKeys.value || []
   if (!ids.length) {
-    $message.warning('请先勾选要删除的角色')
+    $message.warning(t('views.system.role.select_required'))
     return
   }
   await $dialog.confirm({
-    title: '提示',
+    title: t('common.text.tip'),
     type: 'warning',
-    content: `确定删除选中的 ${ids.length} 个角色吗？`,
+    content: t('views.system.role.confirm_delete_batch', { count: ids.length }),
     async confirm() {
       await api.deleteRoleBatch({ role_ids: ids })
-      $message.success('删除成功')
+      $message.success(t('common.text.delete_success'))
       checkedRowKeys.value = []
       $table.value?.handleSearch?.()
     },
@@ -84,7 +88,7 @@ const {
   modalForm,
   modalFormRef,
 } = useCRUD({
-  name: '角色',
+  name: () => t('views.system.role.entity'),
   // 默认值与后端一致：可见本部门及下级、仅可写/可删本人数据
   initForm: {select_scope: DATA_SCOPE_DEPT_AND_CHILD, update_scope: DATA_SCOPE_SELF, delete_scope: DATA_SCOPE_SELF},
   doCreate: api.createRole,
@@ -133,7 +137,7 @@ function renderScopeSelect(row, field) {
 
 const tagScopeColumns = [
   {
-    title: '资源族',
+    title: t('views.system.role.permission_tags'),
     key: 'tag',
     ellipsis: {tooltip: true},
     render: (row) => {
@@ -145,23 +149,23 @@ const tagScopeColumns = [
       return h(NSpace, {size: 6, align: 'center', wrap: false}, {
         default: () => [
           h('span', label),
-          renderToneTag(h, 'warning', '已覆盖'),
+          renderToneTag(h, 'warning', t('views.system.role.covered')),
         ],
       })
     },
   },
   {
-    title: '可见范围',
+    title: t('views.system.role.scope_read'),
     key: 'select_scope',
     render: (row) => renderScopeSelect(row, 'select_scope'),
   },
   {
-    title: '可写范围',
+    title: t('views.system.role.scope_write'),
     key: 'update_scope',
     render: (row) => renderScopeSelect(row, 'update_scope'),
   },
   {
-    title: '可删范围',
+    title: t('views.system.role.scope_delete'),
     key: 'delete_scope',
     render: (row) => renderScopeSelect(row, 'delete_scope'),
   },
@@ -322,7 +326,7 @@ const columns = computed(() => {
   return [
     { type: 'selection', fixed: 'left', width: 48 },
     {
-      title: '序号',
+      title: t('common.label.seq'),
       key: '__seq',
       width: 64,
       align: 'center',
@@ -331,7 +335,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '角色代码',
+      title: t('views.system.role.label_code'),
       key: 'code',
       align: 'center',
       ellipsis: {tooltip: true},
@@ -341,7 +345,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '角色名称',
+      title: t('views.system.role.label_name'),
       key: 'name',
       align: 'center',
       ellipsis: {tooltip: true},
@@ -350,13 +354,13 @@ const columns = computed(() => {
       },
     },
     {
-      title: '角色描述',
+      title: t('views.system.role.label_desc'),
       key: 'description',
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '数据可见范围',
+      title: t('views.system.role.label_visible_scope'),
       key: 'select_scope',
       width: 150,
       align: 'center',
@@ -365,7 +369,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '数据可写范围',
+      title: t('views.system.role.label_write_scope'),
       key: 'update_scope',
       width: 150,
       align: 'center',
@@ -374,7 +378,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '数据可删范围',
+      title: t('views.system.role.label_delete_scope'),
       key: 'delete_scope',
       width: 150,
       align: 'center',
@@ -383,19 +387,19 @@ const columns = computed(() => {
       },
     },
     {
-      title: '创建人员',
+      title: t('views.system.role.label_creator'),
       key: 'created_user',
       align: 'center',
       ellipsis: {tooltip: true}
     },
     {
-      title: '更新人员',
+      title: t('views.system.role.label_updater'),
       key: 'updated_user',
       align: 'center',
       ellipsis: {tooltip: true}
     },
     {
-      title: '创建时间',
+      title: t('common.label.created_time'),
       key: 'created_time',
       width: 180,
       align: 'center',
@@ -404,7 +408,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '更新时间',
+      title: t('common.label.updated_time'),
       key: 'updated_time',
       width: 180,
       align: 'center',
@@ -413,7 +417,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '操作',
+      title: t('common.label.actions'),
       key: 'actions',
       width: 80,
       align: 'center',
@@ -434,7 +438,7 @@ const columns = computed(() => {
                     },
                   },
                   {
-                    default: () => '编辑',
+                    default: () => t('common.buttons.edit'),
                     icon: renderIcon('material-symbols:edit-outline', {size: 16}),
                   }
               ),
@@ -479,12 +483,12 @@ const columns = computed(() => {
                         role_id.value = row.role_id
                       } catch (error) {
                         console.error('Error loading data:', error)
-                        $message?.error?.(error?.message || '加载权限数据失败')
+                        $message?.error?.(error?.message || t('views.system.role.permission_load_failed'))
                       }
                     },
                   },
                   {
-                    default: () => '权限',
+                    default: () => t('views.system.role.permission_short'),
                     icon: renderIcon('material-symbols:edit-outline', {size: 16}),
                   }
               ),
@@ -509,13 +513,13 @@ const columns = computed(() => {
                               type: 'error',
                             },
                             {
-                              default: () => '删除',
+                              default: () => t('common.buttons.delete'),
                               icon: renderIcon('material-symbols:delete-outline', {size: 16}),
                             }
                         ),
                         [[vPermission, apiPermissionKey('delete', '/base/role/delete')]]
                     ),
-                default: () => h('div', {}, '确定删除该角色吗? 存在用户绑定时无法删除。'),
+                default: () => h('div', {}, t('views.system.role.confirm_delete_one')),
               }
           ),
         ]
@@ -527,7 +531,7 @@ const columns = computed(() => {
 async function updateRoleAuthorized() {
   const treeInst = apiTreeRef.value
   if (!treeInst?.getCheckedData) {
-    $message?.warning?.('接口树未就绪，请稍后再试')
+    $message?.warning?.(t('views.system.role.api_tree_not_ready'))
     return
   }
   const checkData = treeInst.getCheckedData()
@@ -555,7 +559,7 @@ async function updateRoleAuthorized() {
       router_infos,
       tag_scopes,
     })
-    $message?.success?.('保存成功')
+    $message?.success?.(t('views.system.role.permission_save_success'))
     const result = await api.getRoleAuthorized({ id: role_id.value })
     const payload = result.data || {}
     menu_ids.value = (payload.menus || []).map((v) => v.menu_id)
@@ -566,7 +570,7 @@ async function updateRoleAuthorized() {
     })
     tagScopeRows.value = normalizeTagScopes(payload.tag_scopes)
   } catch (e) {
-    $message?.error?.(e?.message || '保存失败')
+    $message?.error?.(e?.message || t('views.system.role.permission_save_failed'))
   } finally {
     saving.value = false
   }
@@ -574,7 +578,7 @@ async function updateRoleAuthorized() {
 </script>
 
 <template>
-  <CommonPage show-footer title="角色列表">
+  <CommonPage show-footer :title="t('views.system.role.title')">
     <!--  搜索&表格  -->
     <CrudTable
         ref="$table"
@@ -594,30 +598,30 @@ async function updateRoleAuthorized() {
 
       <!--  搜索  -->
       <template #queryBar>
-        <QueryBarItem label="角色代码：">
+        <QueryBarItem :label="t('views.system.role.label_code') + '：'">
           <NInput
               v-model:value="queryItems.code"
               clearable
               type="text"
-              placeholder="请输入角色代码"
+              :placeholder="t('views.system.role.placeholder_code')"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="角色名称：">
+        <QueryBarItem :label="t('views.system.role.label_name') + '：'">
           <NInput
               v-model:value="queryItems.name"
               clearable
               type="text"
-              placeholder="请输入角色名称"
+              :placeholder="t('views.system.role.placeholder_name')"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="角色描述：">
+        <QueryBarItem :label="t('views.system.role.label_desc') + '：'">
           <NInput
               v-model:value="queryItems.description"
               clearable
               type="text"
-              placeholder="请输入角色描述"
+              :placeholder="t('views.system.role.placeholder_desc')"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
@@ -641,40 +645,40 @@ async function updateRoleAuthorized() {
         <NGrid :cols="2" :x-gap="16">
           <NGi>
             <NFormItem
-              label="角色代码"
+              :label="t('views.system.role.label_code')"
               path="code"
               :rule="{
               required: true,
-              message: '请输入角色代码',
+              message: t('views.system.role.placeholder_code'),
               trigger: ['input', 'blur'],
               }">
-              <NInput v-model:value="modalForm.code" placeholder="请输入角色代码"/>
+              <NInput v-model:value="modalForm.code" :placeholder="t('views.system.role.placeholder_code')"/>
             </NFormItem>
           </NGi>
           <NGi>
             <NFormItem
-              label="角色名称"
+              :label="t('views.system.role.label_name')"
               path="name"
               :rule="{
               required: true,
-              message: '请输入角色名称',
+              message: t('views.system.role.placeholder_name'),
               trigger: ['input', 'blur'],
               }">
-              <NInput v-model:value="modalForm.name" placeholder="请输入角色名称"/>
+              <NInput v-model:value="modalForm.name" :placeholder="t('views.system.role.placeholder_name')"/>
             </NFormItem>
           </NGi>
         </NGrid>
-        <NFormItem label="角色描述" path="description">
-          <NInput v-model:value="modalForm.description" placeholder="请输入角色描述"/>
+        <NFormItem :label="t('views.system.role.label_desc')" path="description">
+          <NInput v-model:value="modalForm.description" :placeholder="t('views.system.role.placeholder_desc')"/>
         </NFormItem>
-        <NFormItem label="可见范围" path="select_scope">
-          <NSelect v-model:value="modalForm.select_scope" :options="DATA_SCOPE_OPTIONS" placeholder="请选择数据可见范围"/>
+        <NFormItem :label="t('views.system.role.scope_read')" path="select_scope">
+          <NSelect v-model:value="modalForm.select_scope" :options="DATA_SCOPE_OPTIONS" :placeholder="t('views.system.role.placeholder_visible_scope')"/>
         </NFormItem>
-        <NFormItem label="可写范围" path="update_scope">
-          <NSelect v-model:value="modalForm.update_scope" :options="DATA_SCOPE_OPTIONS" placeholder="请选择数据可写范围"/>
+        <NFormItem :label="t('views.system.role.scope_write')" path="update_scope">
+          <NSelect v-model:value="modalForm.update_scope" :options="DATA_SCOPE_OPTIONS" :placeholder="t('views.system.role.placeholder_write_scope')"/>
         </NFormItem>
-        <NFormItem label="可删范围" path="delete_scope">
-          <NSelect v-model:value="modalForm.delete_scope" :options="DATA_SCOPE_OPTIONS" placeholder="请选择数据可删范围"/>
+        <NFormItem :label="t('views.system.role.scope_delete')" path="delete_scope">
+          <NSelect v-model:value="modalForm.delete_scope" :options="DATA_SCOPE_OPTIONS" :placeholder="t('views.system.role.placeholder_delete_scope')"/>
         </NFormItem>
       </NForm>
     </CrudModal>
@@ -682,11 +686,11 @@ async function updateRoleAuthorized() {
     <!--  设置权限抽屉  -->
     <NDrawer v-model:show="active" placement="right" width="min(900px, 92vw)">
       <NDrawerContent
-          title="设置权限"
+          :title="t('views.system.role.permission_title')"
           body-style="padding: 0; overflow: hidden"
           body-content-style="height: 100%; min-height: 0; display: flex; flex-direction: column; padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-4)">
-        <NAlert v-if="builtinAdmin" type="info" :bordered="false" title="管理员角色">
-          该角色始终拥有全部菜单、接口与数据权限，无需配置，也不允许保存绑定。
+        <NAlert v-if="builtinAdmin" type="info" :bordered="false" :title="t('views.system.role.builtin_admin')">
+          {{ t('views.system.role.builtin_admin_hint') }}
         </NAlert>
         <template v-else>
           <div class="role-auth-toolbar">
@@ -695,25 +699,25 @@ async function updateRoleAuthorized() {
                 class="role-auth-search"
                 type="text"
                 clearable
-                placeholder="筛选菜单名称(菜单权限)、筛选接口描述或地址(接口权限)"/>
+                :placeholder="t('views.system.role.permission_search')"/>
             <div class="role-auth-actions">
               <template v-if="activeTab !== 'tagScope'">
-                <NButton type="primary" @click="setCurrentExpanded(true)">展开</NButton>
-                <NButton type="primary" @click="setCurrentExpanded(false)">折叠</NButton>
-                <NButton type="primary" @click="invertCurrentChecked">反选</NButton>
+                <NButton type="primary" @click="setCurrentExpanded(true)">{{ t('views.system.role.expand') }}</NButton>
+                <NButton type="primary" @click="setCurrentExpanded(false)">{{ t('views.system.role.collapse') }}</NButton>
+                <NButton type="primary" @click="invertCurrentChecked">{{ t('views.system.role.invert') }}</NButton>
               </template>
               <NButton
                   v-permission="ROLE_AUTHORIZED_PERM"
                   type="primary"
                   :loading="saving"
                   @click="updateRoleAuthorized">
-                保存
+                {{ t('common.buttons.save') }}
               </NButton>
             </div>
           </div>
 
           <NTabs v-model:value="activeTab" class="role-auth-tabs">
-            <NTabPane name="menu" tab="菜单权限" display-directive="show">
+            <NTabPane name="menu" :tab="t('views.system.role.permission_menu')" display-directive="show">
               <div class="role-auth-scroll">
                 <NTree
                     v-model:expanded-keys="menuExpandedKeys"
@@ -731,7 +735,7 @@ async function updateRoleAuthorized() {
                 />
               </div>
             </NTabPane>
-            <NTabPane name="resource" tab="接口权限" display-directive="show">
+            <NTabPane name="resource" :tab="t('views.system.role.permission_api')" display-directive="show">
               <div class="role-auth-scroll">
                 <NTree
                     ref="apiTreeRef"
@@ -752,7 +756,7 @@ async function updateRoleAuthorized() {
                 />
               </div>
             </NTabPane>
-            <NTabPane name="tagScope" tab="标签范围" display-directive="show">
+            <NTabPane name="tagScope" :tab="t('views.system.role.permission_tags')" display-directive="show">
               <div class="role-auth-scroll">
                 <NDataTable
                     class="role-auth-scope-table"
