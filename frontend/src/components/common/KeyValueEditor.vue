@@ -635,7 +635,7 @@ const confirmAssociationValue = (index) => {
   cursor: pointer;
   color: var(--n-text-color-2);
   border-left: 3px solid transparent;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
+  transition: color var(--kc-dur-fast), border-color var(--kc-dur-fast), background var(--kc-dur-fast);
 }
 
 .association-sidebar-item:hover {
@@ -660,7 +660,7 @@ const confirmAssociationValue = (index) => {
   padding: var(--kc-space-2) var(--kc-space-2);
   cursor: pointer;
   border-bottom: 1px solid var(--n-border-color);
-  transition: background 0.15s;
+  transition: background var(--kc-dur-fast);
 }
 
 .association-list-item:last-child {

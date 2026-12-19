@@ -999,7 +999,7 @@ onMounted(() => { initPage() })
   padding: var(--kc-space-2) var(--kc-space-3);
   border-radius: var(--kc-radius-sm);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--kc-dur-base) ease;
   border-left: 3px solid transparent;
 }
 
@@ -1037,7 +1037,7 @@ onMounted(() => { initPage() })
   border: 2px solid var(--n-border-color, #efeff5);
   color: var(--n-text-color-3, #999);
   background: var(--n-color, #fff);
-  transition: all 0.2s ease;
+  transition: all var(--kc-dur-base) ease;
   margin-top: 1px;
 }
 
@@ -1060,7 +1060,7 @@ onMounted(() => { initPage() })
   font-weight: 500;
   color: var(--n-text-color, #333);
   line-height: 1.4;
-  transition: color 0.2s;
+  transition: color var(--kc-dur-base);
 }
 
 .scene-wizard__nav-item.is-active .scene-wizard__nav-label {
@@ -1096,7 +1096,7 @@ onMounted(() => { initPage() })
 
 /* ===== 步骤区块 ===== */
 .scene-wizard__section {
-  animation: fadeIn 0.2s ease;
+  animation: fadeIn var(--kc-dur-base) ease;
 }
 
 @keyframes fadeIn {
@@ -1176,7 +1176,7 @@ onMounted(() => { initPage() })
   background: var(--n-action-color, rgba(128, 128, 128, 0.04));
   border-radius: var(--kc-radius-sm);
   border: 1px solid var(--n-border-color, #efeff5);
-  transition: border-color 0.2s;
+  transition: border-color var(--kc-dur-base);
 }
 
 .scene-wizard__target-row:hover {
@@ -1212,7 +1212,7 @@ onMounted(() => { initPage() })
   border: 1px solid var(--n-border-color, #efeff5);
   border-radius: var(--kc-radius-sm);
   overflow: hidden;
-  transition: all 0.2s ease;
+  transition: all var(--kc-dur-base) ease;
 }
 
 .scene-wizard__preset-item:hover {

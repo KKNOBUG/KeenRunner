@@ -292,7 +292,7 @@ const handleSelectItem = (item) => {
 .add-step-item-title {
   font-size: var(--kc-fs-xs);
   line-height: 1.15;
-  transition: color 0.15s;
+  transition: color var(--kc-dur-fast);
 }
 
 .add-step-item-desc {

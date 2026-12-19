@@ -716,7 +716,7 @@ defineExpose({
 
 .case-field-input {
   width: 100%;
-  transition: border-color 0.3s ease;
+  transition: border-color var(--kc-dur-slow) ease;
 }
 
 .case-field-input:hover {
@@ -811,7 +811,7 @@ defineExpose({
 }
 
 :deep(.n-list-item) {
-  transition: background-color 0.2s;
+  transition: background-color var(--kc-dur-base);
 }
 
 :deep(.n-list-item:hover) {

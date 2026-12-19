@@ -864,7 +864,7 @@ function handleReset() {
   color: var(--pref-text-3);
   font-size: var(--kc-fs-xs);
   cursor: pointer;
-  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition: background-color var(--kc-dur-fast) ease, color var(--kc-dur-fast) ease, box-shadow var(--kc-dur-fast) ease;
 }
 
 .pref-tab:hover {
@@ -895,7 +895,7 @@ html.dark .pref-body {
 
 /* 错开入场：仅面板打开时播放，按区块递增延迟，减少整块同时淡入的机械感 */
 .pref-shell.is-entering .pref-tabs {
-  animation: pref-fade 0.24s ease both;
+  animation: pref-fade var(--kc-dur-slow) ease both;
 }
 
 .pref-shell.is-entering .pref-body > * {
@@ -911,11 +911,11 @@ html.dark .pref-body {
 }
 
 .pref-shell.is-entering .pref-body > *:nth-child(3) {
-  animation-delay: 0.14s;
+  animation-delay: var(--kc-dur-fast);
 }
 
 .pref-shell.is-entering .pref-body > *:nth-child(4) {
-  animation-delay: 0.19s;
+  animation-delay: var(--kc-dur-base);
 }
 
 html.reduce-motion .pref-shell.is-entering .pref-tabs,
@@ -971,7 +971,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   border-radius: var(--kc-radius-sm);
   color: var(--pref-text-2);
   background: var(--n-color);
-  transition: border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color var(--kc-dur-fast) ease, color var(--kc-dur-fast) ease, box-shadow var(--kc-dur-fast) ease;
 }
 
 .mode-card:hover .mode-card__box {
@@ -1045,7 +1045,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   border-radius: var(--kc-radius-sm);
   background-color: var(--n-color);
   position: relative;
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color var(--kc-dur-fast) ease, box-shadow var(--kc-dur-fast) ease;
 }
 
 /* 内部色块：22px 方片，居中显示（用伪元素而非背景，避免内联样式覆盖） */
@@ -1184,7 +1184,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   background: color-mix(in srgb, var(--n-text-color) 4%, transparent);
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  transition: background-color var(--kc-dur-fast) ease, border-color var(--kc-dur-fast) ease;
 }
 
 .layout-card:hover {

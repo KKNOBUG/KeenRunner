@@ -1306,6 +1306,8 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 | 间距 | `--kc-space-*` | 1=4 / 2=8 / 3=12 / 4=16 / 5=24 / 6=32（4px 栅格）；等距时取更小档位（B 端密度优先）；1–2px 发丝线与 220/360 等布局尺寸不并入 |
 | 表面/文字 | `--kc-surface`、`--kc-surface-subtle`、`--kc-border`、`--kc-text-1/2/3` | `html.dark` 成对覆盖，自定义元素（非 Naive 组件）只准用这组 |
 | 投影 | `--kc-shadow-pop` | **只用于浮层**（抽屉、浮标、下拉），卡片不用 |
+| 过渡时长 | `--kc-dur-fast` 0.15s / `--kc-dur-base` 0.2s / `--kc-dur-slow` 0.3s | 微交互 / 展开切换 / 抽屉显隐；不再写 0.14/0.16/0.24 等碎片值 |
+| 层级 | `--kc-z-base` 1 / `--kc-z-sticky` 10 / `--kc-z-dropdown` 100 / `--kc-z-overlay` 9999 | 覆盖 Naive 弹层的第三方网格浮层用 overlay（+1/+2 递增），不写 10000/10001 魔法数 |
 
 原语：`.kc-card`（描边 + 表面 + 12px 圆角，无投影）、`.kc-card--subtle`（浅/深底内嵌卡片）、`.kc-card--hover`（悬浮描边向主色靠拢 + 1px 上抬）、`.kc-section`（弹窗内分区卡：16px squircle + 语义色描边 + `NAlert` header，`--kc-accent` 换色）。 弹窗外壳由全局 `.n-card.n-modal`（26px squircle）统一，普通 `n-card` 统一 12px（`.n-card` 规则），新组件不要再自己写 `border-radius` 或用 `rounded-*` 覆盖卡片圆角。
 工具类：`.kc-title-card`、`.kc-title-section`、`.kc-text-body`、`.kc-text-secondary`、`.kc-ellipsis`、`.kc-clamp-2`。

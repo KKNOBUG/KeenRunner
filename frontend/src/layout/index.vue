@@ -191,7 +191,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
   box-shadow: 0 1px 0 color-mix(in srgb, var(--n-text-color) 8%, transparent);
   position: relative;
   z-index: 2;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color var(--kc-dur-base) ease, color var(--kc-dur-base) ease;
 }
 
 /* 自定义顶栏底色时，文字与图标统一跟随「默认字体颜色」：
@@ -246,7 +246,7 @@ html.dark .app-content {
   box-shadow: 1px 0 0 color-mix(in srgb, var(--n-text-color) 7%, transparent);
   z-index: 3;
   background: var(--app-sidebar-bg, var(--n-color));
-  transition: background-color 0.2s ease;
+  transition: background-color var(--kc-dur-base) ease;
 }
 
 /* 侧边栏自定义背景：把菜单项文字/图标与选中态一并接管，保证对比度 */
@@ -292,7 +292,7 @@ html.dark .app-content {
   background: var(--app-footer-bg, var(--n-color));
   box-shadow: 0 -1px 0 color-mix(in srgb, var(--n-text-color) 6%, transparent);
   font-variant-numeric: tabular-nums;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color var(--kc-dur-base) ease, color var(--kc-dur-base) ease;
 }
 
 .app-footer__meta {
@@ -329,7 +329,7 @@ html.dark .app-content {
     0 1px 2px color-mix(in srgb, var(--n-text-color) 10%, transparent),
     0 10px 24px -18px color-mix(in srgb, var(--n-text-color) 55%, transparent);
   cursor: pointer;
-  transition: color 0.16s ease, transform 0.16s ease;
+  transition: color var(--kc-dur-fast) ease, transform var(--kc-dur-fast) ease;
 }
 
 .floating-pref-trigger:hover {

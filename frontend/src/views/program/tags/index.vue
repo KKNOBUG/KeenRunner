@@ -675,7 +675,7 @@ const columns = computed(() => {
 }
 
 :deep(.n-list.item) {
-  transition: background-color 0.2s;
+  transition: background-color var(--kc-dur-base);
 }
 
 :deep(.n-list.item:hover) {

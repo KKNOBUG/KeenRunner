@@ -167,7 +167,7 @@ html.dark .double-rail {
   color: var(--n-text-color-3);
   background: transparent;
   cursor: pointer;
-  transition: color 0.16s ease, background-color 0.16s ease;
+  transition: color var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease;
 }
 
 .double-rail__item:hover {

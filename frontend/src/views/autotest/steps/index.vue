@@ -2615,7 +2615,7 @@ provide('stepTreeContext', {
   width: 1px;
   transform: translateX(-50%);
   background: var(--n-border-color, rgba(0, 0, 0, 0.08));
-  transition: width 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  transition: width var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease, box-shadow var(--kc-dur-fast) ease;
   pointer-events: none;
 }
 
@@ -2634,7 +2634,7 @@ provide('stepTreeContext', {
   opacity: 0.55;
   transform: scale(0.92);
   transition:
-    opacity 0.15s ease,
+    opacity var(--kc-dur-fast) ease,
     transform 0.15s ease,
     color 0.15s ease,
     border-color 0.15s ease,
@@ -2684,7 +2684,7 @@ provide('stepTreeContext', {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  transition: color var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease;
 }
 
 .steps-split-expand:hover {
@@ -2892,7 +2892,7 @@ provide('stepTreeContext', {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease;
   background-color: color-mix(in srgb, var(--n-text-color) 3%, transparent);
 }
 
@@ -2936,7 +2936,7 @@ provide('stepTreeContext', {
   box-sizing: border-box;
   position: relative;
   min-width: 0;
-  transition: background-color 0.12s ease;
+  transition: background-color var(--kc-dur-fast) ease;
 }
 
 :deep(.step-name:hover) {
@@ -2956,7 +2956,7 @@ provide('stepTreeContext', {
   color: var(--n-text-color-3);
   cursor: pointer;
   opacity: 0.75;
-  transition: opacity 0.12s ease, background-color 0.12s ease;
+  transition: opacity var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease;
 }
 
 :deep(.step-twist:hover) {
@@ -3031,7 +3031,7 @@ provide('stepTreeContext', {
   padding: 1px 2px;
   border-radius: var(--kc-radius-xs);
   opacity: 0.7;
-  transition: opacity 0.12s ease, background-color 0.12s ease;
+  transition: opacity var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease;
 }
 
 :deep(.action-btn:hover) {

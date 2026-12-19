@@ -832,7 +832,7 @@ watch(() => props.apiRow?.api_id, (val) => {
   left: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 9999;
+  z-index: var(--kc-z-overlay);
   border-radius: 0;
   border: none;
   background: var(--n-color);
@@ -840,7 +840,7 @@ watch(() => props.apiRow?.api_id, (val) => {
 }
 
 .luckysheet-wrap.is-fullscreen > .luckysheet-more-dropdown {
-  z-index: 10000;
+  z-index: calc(var(--kc-z-overlay) + 1);
 }
 </style>
 
@@ -850,6 +850,6 @@ body.luckysheet-fullscreen-active #luckysheet-input-box,
 body.luckysheet-fullscreen-active #luckysheet-rightclick-menu,
 body.luckysheet-fullscreen-active .luckysheet-cols-menu,
 body.luckysheet-fullscreen-active .luckysheet-cols-rows-shift-panel {
-  z-index: 10001 !important;
+  z-index: calc(var(--kc-z-overlay) + 2) !important;
 }
 </style>

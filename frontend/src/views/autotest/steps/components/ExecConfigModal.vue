@@ -1633,7 +1633,7 @@ defineExpose({
   padding: var(--kc-space-2) var(--kc-space-3);
   cursor: pointer;
   border: 1px solid transparent;
-  transition: all 0.15s ease;
+  transition: all var(--kc-dur-fast) ease;
   margin-bottom: var(--kc-space-2);
 }
 

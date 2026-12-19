@@ -182,7 +182,7 @@ async function handleContextMenu(e, tagItem) {
   padding: 2px;
   transform: scale(0.9);
   transform: translateX(5px);
-  transition: all 0.3s;
+  transition: all var(--kc-dur-slow);
 }
 
 /* 用例编辑页签脏标记圆点：主题色，与标题文本对齐 */

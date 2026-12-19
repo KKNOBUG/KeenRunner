@@ -372,7 +372,7 @@ fetchPreview(payloadSignature.value)
   color: var(--n-text-color-2);
   font-size: var(--kc-fs-xs);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all var(--kc-dur-fast);
 }
 
 .chip:hover {

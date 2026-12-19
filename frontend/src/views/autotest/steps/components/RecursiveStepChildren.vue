@@ -406,7 +406,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
   flex-shrink: 0;
   cursor: pointer;
   opacity: 0.55;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--kc-dur-fast) ease;
 }
 
 .branch-collapse-btn:hover {

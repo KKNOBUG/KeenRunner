@@ -185,7 +185,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
   background: color-mix(in srgb, currentColor 8%, transparent);
   font-size: var(--kc-fs-xs);
   cursor: pointer;
-  transition: background-color 0.16s ease;
+  transition: background-color var(--kc-dur-fast) ease;
 }
 
 .menu-search-trigger:hover {

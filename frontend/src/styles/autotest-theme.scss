@@ -370,7 +370,7 @@ pre.log-item,
   font-size: var(--kc-fs-md);
   border-radius: var(--kc-radius-md);
   overflow: hidden;
-  transition: height 0.3s ease;
+  transition: height var(--kc-dur-slow) ease;
 }
 
 /* 确保编辑器容器可以自适应内容高度 */

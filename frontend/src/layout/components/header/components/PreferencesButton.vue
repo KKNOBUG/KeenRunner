@@ -24,7 +24,7 @@ const appStore = useAppStore()
   margin-right: var(--kc-space-4);
   cursor: pointer;
   color: var(--n-text-color-2);
-  transition: color 0.16s ease;
+  transition: color var(--kc-dur-fast) ease;
 }
 
 .header-action:hover {

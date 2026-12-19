@@ -1770,7 +1770,7 @@ const getMethodTagType = (method) => {
   border-radius: var(--kc-radius-sm);
   font-size: var(--kc-fs-xs);
   line-height: 20px;
-  transition: background-color 0.2s;
+  transition: background-color var(--kc-dur-base);
 }
 
 .rpt-breadcrumb :deep(.n-breadcrumb-item__separator) {
@@ -1804,7 +1804,7 @@ const getMethodTagType = (method) => {
   width: 14px;
   height: 14px;
   opacity: 0.9;
-  transition: opacity 0.2s;
+  transition: opacity var(--kc-dur-base);
 }
 
 .rpt-crumb-icon :deep(.n-icon) {
@@ -1859,7 +1859,7 @@ const getMethodTagType = (method) => {
   padding: 0;
   border-radius: var(--kc-radius-sm);
   color: var(--n-text-color-2);
-  transition: background-color 0.2s, color 0.2s;
+  transition: background-color var(--kc-dur-base), color var(--kc-dur-base);
 }
 
 .rpt-tabs-actions .rpt-tab-action:hover:not(.n-button--disabled) {

@@ -729,7 +729,7 @@ html.dark .assistant-dock {
     0 20px 34px -20px color-mix(in srgb, var(--primary-color) 62%, transparent);
   -webkit-backdrop-filter: blur(6px) saturate(150%);
   backdrop-filter: blur(6px) saturate(150%);
-  transition: box-shadow 0.24s ease, transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: box-shadow var(--kc-dur-slow) ease, transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .assistant-ball:hover .assistant-ball__bubble {
@@ -964,7 +964,7 @@ html.dark .assistant-dock {
 
 .face {
   opacity: 0;
-  transition: opacity 0.18s ease;
+  transition: opacity var(--kc-dur-base) ease;
 }
 
 /* 右眼朝跳向变化：与蹦跳同为 7.6s 周期，在两次向右腾空时显示 "<"，其余时间回到 "_" */
@@ -1096,9 +1096,9 @@ html.dark .assistant-dock {
   cursor: pointer;
   opacity: 0;
   transform: translateY(4px);
-  animation: assistant-item-in 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: assistant-item-in var(--kc-dur-slow) cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
   animation-delay: var(--enter-delay, 0ms);
-  transition: background-color 0.14s ease;
+  transition: background-color var(--kc-dur-fast) ease;
 }
 
 .assistant-action:hover {
@@ -1148,7 +1148,7 @@ html.dark .assistant-dock {
 /* 卡片入场：从贴边一侧弹性展开 */
 .assistant-card-enter-active {
   transition:
-    opacity 0.2s ease,
+    opacity var(--kc-dur-base) ease,
     transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
   transform-origin: center right;
 }
@@ -1167,7 +1167,7 @@ html.dark .assistant-dock {
 }
 
 .assistant-card-leave-active {
-  transition: opacity 0.14s ease, transform 0.14s ease;
+  transition: opacity var(--kc-dur-fast) ease, transform var(--kc-dur-fast) ease;
 }
 
 .assistant-card-leave-to {
