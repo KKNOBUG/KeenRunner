@@ -358,7 +358,7 @@ import {
 import api from '@/api'
 
 // 组件名需与菜单管理中页面项 name 一致（KeepAlive include 按 componentName 匹配）
-defineOptions({ name: '压测接口编辑' })
+defineOptions({ name: '接口编辑' })
 
 const route = useRoute()
 const router = useRouter()
