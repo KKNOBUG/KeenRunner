@@ -1409,6 +1409,18 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 修改分页/查询契约 | `CrudTable` 的 `getData` 返回值 → 各页面 `queryItems` 字段 → 权限键与菜单 |
 | 修改部署前缀 | `VITE_BASE_API` / `VITE_PUBLIC_PATH` → 部署侧转发规则 → Luckysheet 资源路径验证 |
 
+### 15.6 `!important` 的允许范围
+
+全仓约 44 处，按属性分布：`background(-color)` 6、`padding/margin` 系列 16、`width/height/min-height` 7、`z-index` 2、`transition/animation` 4、其余 9。**只允许出现在下面三类场景**，其余一律改为提高选择器特异性：
+
+| 场景 | 说明 | 位置 |
+|---|---|---|
+| 覆盖 Naive 内部类 | 组件把样式写在 `.n-xxx` 内联 style 或更高层级的 `:deep()` 里，不 `!important` 压不下去 | `autotest-theme.scss` 的步骤编辑器基线、表格/下拉覆写 |
+| 覆盖第三方网格（Luckysheet） | 它运行时写入行内 `style`，CSS 无法用特异性取胜 | `StepDataSourcePanel`、`PerfApiDatasetPanel` |
+| 全局可访问性开关 | 灰色模式/减少动效需要压过所有局部 `transition` | `autotest-theme.scss`、`FloatingAssistant` |
+
+新增 `!important` 必须在同一行或上一行写清「压的是谁」，否则按 §15.5 视为未完成。
+
 ### 15.6 全局异常兜底
 
 `main.js` 注册了 `app.config.errorHandler`：组件渲染/生命周期抛错时记录完整堆栈并弹一次「页面渲染异常，请刷新重试」，避免整棵树被卸载后**无声白屏**；同时监听 `unhandledrejection` 记录未处理的 Promise 异常。排查白屏先看控制台 `[渲染异常]` 分组。
