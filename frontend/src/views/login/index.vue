@@ -1,5 +1,5 @@
 <template>
-  <AppPage :show-footer="true" bg-cover :style="{ backgroundImage: `url(${bgImg})` }">
+  <AppPage class="login-page" :show-footer="true" bg-cover :style="loginBackgroundStyle">
     <div
         style="transform: translateY(25px)"
         class="m-auto max-w-1500 min-w-345 f-c-c rounded-10 bg-white bg-opacity-60 p-15 card-shadow"
@@ -10,7 +10,7 @@
       </div>
 
       <div w-320 flex-col px-20 py-35>
-        <h5 f-c-c text-24 font-normal color="#6a6a6a">
+        <h5 class="login-title" f-c-c text-24 font-normal>
           <icon-custom-logo-new mr-10 text-50 color-primary/>
           {{ $t('app_name') }}
         </h5>
@@ -53,6 +53,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import {lStorage, setToken} from '@/utils'
 import {clearPublicKeyCache, encryptPassword} from '@/utils/crypto'
 import bgImg from '@/assets/images/login_bg.webp'
@@ -60,8 +61,9 @@ import api from '@/api'
 import {addDynamicRoutes} from '@/router'
 import {useI18n} from 'vue-i18n'
 import {useRoute, useRouter} from "vue-router";
-import {useUserStore, useTagsStore} from "@/store";
+import {useAppStore, useUserStore, useTagsStore} from "@/store";
 
+const appStore = useAppStore()
 const router = useRouter()
 const {query} = useRoute()
 const {t} = useI18n({useScope: 'global'})
@@ -69,6 +71,19 @@ const {t} = useI18n({useScope: 'global'})
 const loginInfo = ref({
   username: '',
   password: '',
+})
+
+/**
+ * 登录页背景：浅色直接铺原图；深色在图上叠一层深色渐变，
+ * 既保留六边形纹理，又避免整页发白刺眼（原图是浅色插画，不叠加无法适配深色）。
+ */
+const loginBackgroundStyle = computed(() => {
+  const image = `url(${bgImg})`
+  if (!appStore.isDark) return { backgroundImage: image }
+  return {
+    backgroundImage: `linear-gradient(180deg, rgba(18, 18, 18, 0.84), rgba(18, 18, 18, 0.94)), ${image}`,
+    backgroundColor: '#121212',
+  }
 })
 
 initLoginInfo()
@@ -113,7 +128,6 @@ async function handleLogin() {
     lStorage.set('loginInfo', {username})
 
     // 登录成功后设置 token
-    // debugger
     setToken(res.data.access_token)
     const userStore = useUserStore()
     userStore.setUserInfo(res.data)
@@ -131,3 +145,21 @@ async function handleLogin() {
   }
 }
 </script>
+
+<style>
+/* 登录页根容器：保证背景图铺满、居中，不随图片原始尺寸重复平铺 */
+.login-page {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* 标题用主题适配色：浅色沿用原灰，深色提亮，避免在深色卡片上发灰看不清 */
+.login-title {
+  color: #6a6a6a;
+}
+
+html.dark .login-title {
+  color: #d7d8dc;
+}
+</style>

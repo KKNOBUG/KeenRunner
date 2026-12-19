@@ -256,6 +256,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
   border: 0;
   border-radius: 8px;
   background: transparent;
+  /* button 不会继承父级文字色，UA 默认 buttontext 在深色下是黑色，必须显式继承 */
+  color: inherit;
+  font-family: inherit;
   text-align: left;
   cursor: pointer;
 }
