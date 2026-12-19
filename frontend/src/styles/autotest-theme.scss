@@ -507,8 +507,9 @@ pre.log-item,
  * 通过 CrudModal 使用的无需额外写类名。内部卡片同样适用。
  */
 :root {
-  --kc-modal-radius: 26px;
-  --kc-modal-card-radius: 16px;
+  /* 与 design-tokens.scss 的圆角档位同源：改档位只改令牌 */
+  --kc-modal-radius: var(--kc-radius-modal);
+  --kc-modal-card-radius: var(--kc-radius-lg);
 }
 
 .kc-modal-squircle.n-card,
