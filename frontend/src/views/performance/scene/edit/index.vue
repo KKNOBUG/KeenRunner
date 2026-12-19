@@ -954,7 +954,7 @@ onMounted(() => { initPage() })
   min-height: calc(100vh - 120px);
   background: var(--n-color, #fff);
   border-radius: var(--step-editor-card-radius, 12px);
-  box-shadow: var(--step-editor-card-shadow, 0 0 15px rgba(0, 0, 0, 0.04));
+  box-shadow: var(--step-editor-card-shadow, none);
   overflow: hidden;
 }
 

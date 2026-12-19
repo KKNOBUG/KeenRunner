@@ -198,7 +198,7 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 - 命名：`handleXxx`（事件）、`fetchXxx/loadXxx`（取数）、`buildXxx`（payload）、`resolveXxx`（换算）、`useXxx`（组合式）。
 - 请求只经 `api/index.js`，页面不拼 URL；失败提示交给拦截器，`catch` 只释放 loading/`console.error`；复杂逻辑抽 `composables/useXxx.js`。
 - 删除：单行按 `can_delete` 显隐；批量先 `useBatchDeleteGuard().pickDeletableIds`；不自行推断部门范围。
-- 样式复用 `styles/autotest-theme.scss` 与主题变量，不写死颜色，适配深浅色与窄屏；不新增 `.ts`/`tsconfig`、第二个 axios/UI/状态/表格/编辑器库。
+- 样式取 `styles/design-tokens.scss` 的字阶/字重/圆角/间距/表面令牌与 `.kc-card` 原语（FE §14.9）：不写死字号、圆角、间距与投影；语义色取 `--autotest-tone-*`（FE §14.8）；悬浮反馈用描边提亮而不是投影；适配深浅色与窄屏；不新增 `.ts`/`tsconfig`、第二个 axios/UI/状态/表格/编辑器库。
 
 ---
 
