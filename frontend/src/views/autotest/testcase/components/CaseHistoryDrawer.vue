@@ -11,7 +11,6 @@ import {
   NDrawer,
   NDrawerContent,
   NPagination,
-  NTag,
   NTooltip,
 } from 'naive-ui'
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
@@ -202,12 +201,9 @@ function onBatchPageSizeChange(pageSize) {
   loadBatchReports()
 }
 
+/** 执行结果标签：成功绿 / 失败红（与本列表格同一套 tone-tag） */
 function renderResultTag(ok) {
-  return h(
-    NTag,
-    { type: ok ? 'success' : 'error', size: 'small', round: true },
-    { default: () => (ok ? '成功' : '失败') },
-  )
+  return renderToneTag(h, ok ? 'success' : 'error', ok ? '成功' : '失败')
 }
 
 const batchColumns = computed(() => [

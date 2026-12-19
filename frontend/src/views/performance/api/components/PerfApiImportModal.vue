@@ -175,7 +175,7 @@
 import { computed, h, ref } from 'vue'
 import {
   NAlert, NButton, NDataTable, NEmpty, NGi, NGrid, NInput, NModal, NSelect, NSpace,
-  NTabPane, NTabs, NTag, NText,
+  NTabPane, NTabs, NText,
 } from 'naive-ui'
 
 import { formatDateTime } from '@/utils'

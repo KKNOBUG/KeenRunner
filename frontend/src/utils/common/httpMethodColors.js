@@ -6,6 +6,6 @@ export const HTTP_METHOD_COLORS = {
   GET: 'var(--autotest-tone-info)',
   POST: 'var(--autotest-tone-success)',
   PUT: 'var(--autotest-tone-warning)',
-  DELETE: 'var(--autotest-tone-error)',
+  DELETE: 'var(--autotest-tone-danger)',
   PATCH: 'var(--autotest-tone-unknown)',
 }

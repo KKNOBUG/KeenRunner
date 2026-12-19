@@ -50,7 +50,7 @@
 
 <script setup>
 import { computed, h, ref } from 'vue'
-import { NButton, NDatePicker, NInput, NPopconfirm, NSelect, NTag } from 'naive-ui'
+import { NButton, NDatePicker, NInput, NPopconfirm, NSelect } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
@@ -60,6 +60,7 @@ import api from '@/api'
 import { useApiPermission, useBatchDeleteGuard } from '@/composables'
 import { useUserStore } from '@/store'
 import { formatDateTime, renderIcon } from '@/utils'
+import { renderToneTag, resultTone } from '@/utils/common/toneTag'
 import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downloadFile'
 import {
   ASYNC_CENTER_TASK_TYPE_OPTIONS,
@@ -121,7 +122,6 @@ const onPaginationMeta = (meta) => {
 /** 终态状态集合：成功/失败/部分成功；终态行不可刷新、可删除 */
 const FINAL_STATUSES = ['成功', '失败', '部分成功']
 const isFinal = (row) => FINAL_STATUSES.includes(row.celery_status)
-const STATUS_TAG_TYPE = { 成功: 'success', 失败: 'error', 正在执行: 'info', 等待执行: 'default', 部分成功: 'warning' }
 
 /* ---------- 附件与下载 ---------- */
 
@@ -260,11 +260,8 @@ const columns = [
     width: 100,
     align: 'center',
     render(row) {
-      return h(
-          NTag,
-          { type: STATUS_TAG_TYPE[row.celery_status] || 'default', size: 'small', round: true },
-          () => row.celery_status || '-',
-      )
+      // 任务状态：与执行记录同一口径（成功绿 / 失败红 / 部分成功黄 / 正在执行蓝 / 等待执行灰）
+      return renderToneTag(h, resultTone(row.celery_status), row.celery_status || '-')
     },
   },
   { title: '创建人员', key: 'created_user', width: 100, align: 'center', ellipsis: { tooltip: true } },

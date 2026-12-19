@@ -45,7 +45,7 @@
 
 <script setup>
 import { computed, h, ref } from 'vue'
-import { NButton, NDataTable, NInput, NModal, NSpace, NTag, NText } from 'naive-ui'
+import { NButton, NDataTable, NInput, NModal, NSpace, NText } from 'naive-ui'
 
 import api from '@/api'
 import { renderToneTag } from '@/utils/common/toneTag'

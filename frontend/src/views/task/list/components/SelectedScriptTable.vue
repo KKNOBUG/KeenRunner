@@ -5,7 +5,7 @@
  */
 import { computed, h, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { NButton, NCollapse, NCollapseItem, NInputNumber, NTag, NTooltip } from 'naive-ui'
+import { NButton, NCollapse, NCollapseItem, NInputNumber, NTooltip } from 'naive-ui'
 import CrudTable from '@/components/table/CrudTable.vue'
 import { formatDateTime, renderIcon } from '@/utils'
 import { resolveCaseEditorHref } from '@/utils/common/caseEditorSync'

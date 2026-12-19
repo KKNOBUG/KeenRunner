@@ -81,7 +81,7 @@
 
 <script setup>
 import { computed, h, ref } from 'vue'
-import { NInput, NSelect, NTag } from 'naive-ui'
+import { NInput, NSelect } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'

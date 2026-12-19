@@ -14,7 +14,6 @@ import {
   NSpace,
   NTabPane,
   NTabs,
-  NTag,
   NText,
   NTree,
 } from 'naive-ui'
@@ -219,15 +218,6 @@ function buildApiTree(data) {
   return processedData
 }
 
-/** 接口方法标签配色，与列表页的请求方式配色保持一致 */
-const API_METHOD_TAG_TYPE = {
-  GET: 'success',
-  POST: 'info',
-  PUT: 'warning',
-  PATCH: 'warning',
-  DELETE: 'error',
-}
-
 /** 接口权限树标签：分组显示接口数量，叶子显示“方法 + 摘要 + 灰色路径” */
 function renderApiLabel({option}) {
   if (option.children) {
@@ -239,16 +229,8 @@ function renderApiLabel({option}) {
     })
   }
   return h('div', {class: 'role-auth-api-item'}, [
-    h(
-        NTag,
-        {
-          size: 'tiny',
-          bordered: false,
-          type: API_METHOD_TAG_TYPE[option.method] || 'default',
-          class: 'role-auth-api-method',
-        },
-        {default: () => option.method}
-    ),
+    // 接口方法统一蓝色标签，与「路由管理 → 路由方式」列的口径保持一致
+    h('span', {class: 'tone-tag tone-info role-auth-api-method'}, option.method),
     h('span', {class: 'role-auth-api-summary'}, option.summary || ''),
     h(NText, {depth: 3, class: 'role-auth-api-path'}, {default: () => option.path}),
   ])

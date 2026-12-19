@@ -74,7 +74,7 @@ const expandedRoundNames = ref([])
 const detailReportRow = ref(null)
 const reportDetailVisible = ref(false)
 
-const BATCH_RESULT_TAG_TYPE = {
+const BATCH_RESULT_TONE = {
   成功: 'success',
   部分成功: 'warning',
   失败: 'error',
@@ -86,25 +86,14 @@ function isCaseSuccess(state) {
 }
 
 function renderBatchResultTag(row) {
-  return h(
-    NTag,
-    {
-      type: BATCH_RESULT_TAG_TYPE[row.task_exec_status] || 'error',
-      size: 'small',
-      round: true,
-    },
-    { default: () => row.task_exec_status || '失败' },
-  )
+  const status = row.task_exec_status || '失败'
+  return renderToneTag(h, BATCH_RESULT_TONE[status] || 'unknown', status)
 }
 
 function renderScriptResultTag(row) {
   const status = row.case_exec_status
   if (!status) return h('span', '-')
-  return h(
-    NTag,
-    { type: BATCH_RESULT_TAG_TYPE[status] || 'error', size: 'small', round: true },
-    { default: () => status },
-  )
+  return renderToneTag(h, BATCH_RESULT_TONE[status] || 'unknown', status)
 }
 
 function renderCaseStateTag(state) {

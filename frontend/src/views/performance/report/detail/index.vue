@@ -292,7 +292,7 @@ import { computed, h, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   NAlert, NButton, NCard, NDataTable, NDescriptions, NDescriptionsItem, NDivider, NEmpty,
-  NGi, NGrid, NModal, NSelect, NSpace, NSpin, NStatistic, NTag, NText,
+  NGi, NGrid, NModal, NSelect, NSpace, NSpin, NStatistic, NText,
 } from 'naive-ui'
 import VChart from 'vue-echarts'
 

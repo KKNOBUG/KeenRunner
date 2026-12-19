@@ -106,7 +106,7 @@
 import { computed, h, ref } from 'vue'
 import {
   NAlert, NButton, NDataTable, NDescriptions, NDescriptionsItem, NDivider, NDrawer,
-  NDrawerContent, NForm, NFormItem, NGi, NGrid, NInput, NSelect, NSpace, NSwitch, NTag, NText,
+  NDrawerContent, NForm, NFormItem, NGi, NGrid, NInput, NSelect, NSpace, NSwitch, NText,
 } from 'naive-ui'
 
 import api from '@/api'

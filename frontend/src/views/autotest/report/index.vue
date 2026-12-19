@@ -18,8 +18,7 @@ import {
   NSelect,
   NSpace,
   NSpin,
-  NTag,
-} from 'naive-ui'
+  } from 'naive-ui'
 import CommonPage from '@/components/page/CommonPage.vue'
 import { numericColumn } from '@/components/table/numericColumn'
 import QueryBar from '@/components/query-bar/QueryBar.vue'

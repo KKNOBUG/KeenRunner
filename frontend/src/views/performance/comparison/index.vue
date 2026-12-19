@@ -40,7 +40,7 @@
 
 <script setup>
 import { h, ref } from 'vue'
-import { NButton, NInput, NPopconfirm, NSelect, NSpace, NTag } from 'naive-ui'
+import { NButton, NInput, NPopconfirm, NSelect, NSpace } from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
