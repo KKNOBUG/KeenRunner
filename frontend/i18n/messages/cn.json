@@ -118,7 +118,7 @@
         "placeholder_phone": "请输入手机号码",
         "placeholder_password": "请输入密码",
         "placeholder_confirm_password": "请确认密码",
-        "placeholder_dept": "请选择部门",
+        "placeholder_dept": "请选择所属部门",
         "placeholder_role": "请选择所属角色",
         "select_role_required": "请至少选择一个角色",
         "input_username_required": "请输入名称",
