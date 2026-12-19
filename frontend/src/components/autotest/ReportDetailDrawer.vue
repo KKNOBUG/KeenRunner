@@ -308,7 +308,7 @@
 
                 <NCollapse
                     v-if="detailBranchMatched && detailMatchedBranchSnapshot"
-                    style="margin-top: 12px"
+                    style="margin-top: var(--kc-space-3)"
                     arrow-placement="right"
                 >
                   <NCollapseItem title="命中分支快照">

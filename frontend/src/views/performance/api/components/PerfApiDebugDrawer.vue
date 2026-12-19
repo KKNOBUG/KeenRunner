@@ -65,7 +65,7 @@
           <n-text v-if="result.transport_error" type="error" depth="2">传输异常：{{ result.transport_error }}</n-text>
 
           <template v-if="(result.extracts || []).length">
-            <n-divider title-placement="left" style="margin: 4px 0">提取结果</n-divider>
+            <n-divider title-placement="left" style="margin: var(--kc-space-1) 0">提取结果</n-divider>
             <n-data-table
                 :columns="extractColumns"
                 :data="result.extracts"
@@ -76,7 +76,7 @@
           </template>
 
           <template v-if="(result.assertions || []).length">
-            <n-divider title-placement="left" style="margin: 4px 0">断言结果</n-divider>
+            <n-divider title-placement="left" style="margin: var(--kc-space-1) 0">断言结果</n-divider>
             <n-data-table
                 :columns="assertColumns"
                 :data="result.assertions"
@@ -87,7 +87,7 @@
           </template>
 
           <template v-if="result.response_body">
-            <n-divider title-placement="left" style="margin: 4px 0">响应片段</n-divider>
+            <n-divider title-placement="left" style="margin: var(--kc-space-1) 0">响应片段</n-divider>
             <n-input
                 :value="result.response_body"
                 type="textarea"

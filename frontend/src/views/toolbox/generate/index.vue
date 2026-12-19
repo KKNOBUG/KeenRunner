@@ -1,6 +1,6 @@
 <template>
   <AppPage>
-    <n-card style="margin-bottom: 16px">
+    <n-card style="margin-bottom: var(--kc-space-4)">
       <n-form
         ref="formRef"
         :model="model"

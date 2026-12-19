@@ -352,7 +352,7 @@ function renderPassRateBar(ratioNum) {
       }),
     )
   }
-  return h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', width: '100%' } }, [
+  return h('div', { style: { display: 'flex', alignItems: 'center', gap: 'var(--kc-space-2)', width: '100%' } }, [
     h(
       'div',
       {

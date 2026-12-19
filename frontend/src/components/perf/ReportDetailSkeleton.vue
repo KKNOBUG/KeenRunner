@@ -25,11 +25,11 @@
 
     <!-- 判定与接口维度表 -->
     <section v-if="targetColumns.length" class="rs-card">
-      <n-skeleton height="12px" width="96px" style="margin-bottom: 12px" />
+      <n-skeleton height="12px" width="96px" style="margin-bottom: var(--kc-space-3)" />
       <TableSkeleton :columns="targetColumns" :row-count="3" :scroll-x="900" />
     </section>
     <section v-if="apiColumns.length" class="rs-card">
-      <n-skeleton height="12px" width="96px" style="margin-bottom: 12px" />
+      <n-skeleton height="12px" width="96px" style="margin-bottom: var(--kc-space-3)" />
       <TableSkeleton :columns="apiColumns" :row-count="5" :scroll-x="1060" />
     </section>
   </div>

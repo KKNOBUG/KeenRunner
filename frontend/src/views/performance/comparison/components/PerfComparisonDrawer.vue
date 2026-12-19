@@ -68,7 +68,7 @@
 
           <template v-if="snapshot?.merge">
             <n-card title="汇总合并（并行实例聚合）" size="small">
-              <n-alert v-for="warning in snapshot.merge.warnings" :key="warning" type="warning" :show-icon="true" style="margin-bottom: 8px">
+              <n-alert v-for="warning in snapshot.merge.warnings" :key="warning" type="warning" :show-icon="true" style="margin-bottom: var(--kc-space-2)">
                 {{ warning }}
               </n-alert>
               <n-descriptions :column="4" label-placement="left" size="small" bordered>
@@ -90,7 +90,7 @@
                 <n-descriptions-item label="有效时长(s)">{{ fmt(snapshot.merge.duration_seconds, 0) }}</n-descriptions-item>
               </n-descriptions>
 
-              <n-text depth="2" style="font-size: var(--kc-fs-sm); display: block; margin: 10px 0 6px">接口维度聚合</n-text>
+              <n-text depth="2" style="font-size: var(--kc-fs-sm); display: block; margin: var(--kc-space-2) 0 var(--kc-space-1)">接口维度聚合</n-text>
               <n-data-table
                   :columns="apiColumns"
                   :data="snapshot.merge.api_merged"

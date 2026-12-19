@@ -156,10 +156,10 @@
               <template #header-extra>
                 <n-button size="tiny" quaternary type="primary" @click="addTarget">+ 添加</n-button>
               </template>
-              <n-text depth="3" style="font-size: var(--kc-fs-xs); display: block; margin-bottom: 12px">
+              <n-text depth="3" style="font-size: var(--kc-fs-xs); display: block; margin-bottom: var(--kc-space-3)">
                 逐条绝对判定，与熔断、基线退化相互独立；未配置时报告仅呈现统计不做达标判定。
               </n-text>
-              <n-empty v-if="!form.perf_targets.length" description="未配置 SLA 目标" size="small" style="padding: 24px 0" />
+              <n-empty v-if="!form.perf_targets.length" description="未配置 SLA 目标" size="small" style="padding: var(--kc-space-5) 0" />
               <div v-else class="scene-wizard__target-list">
                 <div v-for="(target, index) in form.perf_targets" :key="index" class="scene-wizard__target-row">
                   <span class="scene-wizard__target-idx">{{ index + 1 }}</span>
@@ -214,7 +214,7 @@
                     </n-form-item>
                   </n-gi>
                 </n-grid>
-                <n-divider style="margin: 8px 0" />
+                <n-divider style="margin: var(--kc-space-2) 0" />
                 <n-grid :cols="3" :x-gap="20" :y-gap="0">
                   <n-gi>
                     <n-form-item label="P95 退化(%)">

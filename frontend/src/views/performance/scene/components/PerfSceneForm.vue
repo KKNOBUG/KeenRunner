@@ -76,7 +76,7 @@
                 添加接口
               </n-button>
             </template>
-            <n-alert v-if="!form.scene_project" :bordered="false" type="warning" style="margin-bottom: 8px">
+            <n-alert v-if="!form.scene_project" :bordered="false" type="warning" style="margin-bottom: var(--kc-space-2)">
               请先在「基础信息」中选择所属应用
             </n-alert>
             <n-empty v-else-if="!form.scene_items.length" description="尚未选择接口，点击右上角「添加接口」" class="py-40" />
@@ -250,7 +250,7 @@
                 <n-gi :span="6">
                   <n-form-item label="压测标记" path="inject_perf_tag">
                     <n-switch v-model:value="form.inject_perf_tag" />
-                    <n-text depth="3" style="font-size: var(--kc-fs-xs); margin-left: 8px">注入 x-perf-batch 标记头</n-text>
+                    <n-text depth="3" style="font-size: var(--kc-fs-xs); margin-left: var(--kc-space-2)">注入 x-perf-batch 标记头</n-text>
                   </n-form-item>
                 </n-gi>
               </n-grid>

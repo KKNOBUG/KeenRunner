@@ -29,6 +29,7 @@
       </div>
     </template>
 
+    <!-- 80px 属布局偏移（空态垂直居中），不进间距档位 -->
     <n-empty v-if="!reportCode" description="缺少报告编码，无法加载报告详情" style="margin-top: 80px" />
 
     <!-- 首屏：报告未返回前先给出与真实页面同构的骨架，避免整页只有转圈 -->
@@ -97,7 +98,7 @@
 
         <!-- 区块四：SLA 判定 -->
         <template v-if="targetRows.length">
-          <n-divider title-placement="left" style="margin: 8px 0">SLA 判定</n-divider>
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">SLA 判定</n-divider>
           <n-data-table
               :columns="targetColumns"
               :data="targetRows"
@@ -112,7 +113,7 @@
 
         <!-- 区块五：基线对比 -->
         <template v-if="baselineDiff">
-          <n-divider title-placement="left" style="margin: 8px 0">
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">
             基线对比（{{ report?.baseline_report_code || '基线报告' }}）
           </n-divider>
           <n-alert v-if="baselineDiff.comparable === false" :bordered="false" type="warning">
@@ -146,7 +147,7 @@
           指标服务不可用：{{ metricsReason || '未配置 VictoriaMetrics' }}
         </n-text>
         <template v-if="hasSeries">
-          <n-divider title-placement="left" style="margin: 8px 0">指标曲线</n-divider>
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">指标曲线</n-divider>
           <n-select
               v-if="statTargetOptions.length > 1"
               v-model:value="statTarget"
@@ -159,7 +160,7 @@
 
         <!-- 区块七：接口维度聚合 -->
         <template v-if="apiRows.length">
-          <n-divider title-placement="left" style="margin: 8px 0">接口维度</n-divider>
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">接口维度</n-divider>
           <n-data-table
               :columns="apiColumns"
               :data="apiRows"
@@ -171,7 +172,7 @@
 
         <!-- 区块八：事务维度聚合 -->
         <template v-if="transactionRows.length">
-          <n-divider title-placement="left" style="margin: 8px 0">事务维度</n-divider>
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">事务维度</n-divider>
           <n-data-table
               :columns="transactionColumns"
               :data="transactionRows"
@@ -183,7 +184,7 @@
 
         <!-- 区块九：准备与抽查（不计业务吞吐） -->
         <template v-if="prepare || verify">
-          <n-divider title-placement="left" style="margin: 8px 0">准备与抽查</n-divider>
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">准备与抽查</n-divider>
           <n-grid :cols="2" :x-gap="16">
             <n-gi v-if="prepare">
               <n-descriptions :column="1" size="small" label-placement="left" bordered>
@@ -217,7 +218,7 @@
 
         <!-- 区块十：错误归因 -->
         <template v-if="errorRows.length">
-          <n-divider title-placement="left" style="margin: 8px 0">错误归因</n-divider>
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">错误归因</n-divider>
           <n-data-table
               :columns="errorColumns"
               :data="errorRows"
@@ -234,7 +235,7 @@
 
         <!-- 区块十二：数据作业与备注（带外作业结论回显，场景联动触发后才有值） -->
         <template v-if="jobNotesBlocks.length">
-          <n-divider title-placement="left" style="margin: 8px 0">数据作业与备注</n-divider>
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">数据作业与备注</n-divider>
           <n-descriptions :column="1" size="small" label-placement="left" bordered>
             <n-descriptions-item v-for="block in jobNotesBlocks" :key="block.label" :label="block.label">
               {{ block.value }}
@@ -244,7 +245,7 @@
 
         <!-- 区块十三：原始产物（引擎工作目录白名单文件，报告失败在引擎拉起前无产物则不渲染） -->
         <template v-if="artifacts.length">
-          <n-divider title-placement="left" style="margin: 8px 0">原始产物</n-divider>
+          <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">原始产物</n-divider>
           <n-data-table
               :columns="artifactColumns"
               :data="artifacts"
@@ -254,7 +255,7 @@
         </template>
 
         <!-- 区块十四：附录 · 指标说明（术语释义，帮助阅读本报告各同名指标） -->
-        <n-divider title-placement="left" style="margin: 8px 0">附录：指标说明</n-divider>
+        <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">附录：指标说明</n-divider>
         <n-text depth="3" style="font-size: var(--kc-fs-xs)">
           下列释义适用于本报告中的同名指标；若某区块未出现对应字段可忽略。
         </n-text>

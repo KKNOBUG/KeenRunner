@@ -1151,7 +1151,7 @@ const columns = computed(() => {
             v-if="importErrors.length"
             type="error"
             title="存在不合规行，已取消导入"
-            style="margin-top: 12px">
+            style="margin-top: var(--kc-space-3)">
           <div class="import-error-list">
             <div v-for="(item, index) in importErrors" :key="index">第{{ item.row }}行：{{ item.reason }}</div>
           </div>

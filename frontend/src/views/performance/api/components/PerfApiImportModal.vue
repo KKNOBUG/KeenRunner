@@ -18,7 +18,7 @@
             候选用例
             <n-text depth="3">勾选一条后展示可导入步骤</n-text>
           </div>
-          <n-space :size="8" :wrap-item="false" style="margin-bottom: 8px">
+          <n-space :size="8" :wrap-item="false" style="margin-bottom: var(--kc-space-2)">
             <n-select
                 v-model:value="queryProject"
                 :options="projectOptions"
@@ -72,7 +72,7 @@
             公共接口本身等价一个请求单元，导入后生成 1 个压测接口草稿。
           </n-alert>
           <template v-else>
-            <n-alert v-if="!pressableSteps.length" :bordered="false" type="warning" style="margin-bottom: 8px">
+            <n-alert v-if="!pressableSteps.length" :bordered="false" type="warning" style="margin-bottom: var(--kc-space-2)">
               该用例下没有可施压的 HTTP/TCP 步骤
             </n-alert>
             <n-data-table

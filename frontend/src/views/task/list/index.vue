@@ -415,7 +415,7 @@ function renderTaskInvolveEnvs(row) {
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '4px',
+        gap: 'var(--kc-space-1)',
         maxWidth: '100%',
         minHeight: '22px',
       },

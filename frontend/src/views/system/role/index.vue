@@ -684,7 +684,7 @@ async function updateRoleAuthorized() {
       <NDrawerContent
           title="设置权限"
           body-style="padding: 0; overflow: hidden"
-          body-content-style="height: 100%; min-height: 0; display: flex; flex-direction: column; padding: 12px 20px 16px">
+          body-content-style="height: 100%; min-height: 0; display: flex; flex-direction: column; padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-4)">
         <NAlert v-if="builtinAdmin" type="info" :bordered="false" title="管理员角色">
           该角色始终拥有全部菜单、接口与数据权限，无需配置，也不允许保存绑定。
         </NAlert>
