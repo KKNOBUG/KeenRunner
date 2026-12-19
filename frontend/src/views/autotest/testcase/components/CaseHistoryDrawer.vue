@@ -471,7 +471,6 @@ const datasetColumns = [
           :scroll-x="1800"
           :single-line="true"
           size="small"
-          striped
         />
       </div>
       <div v-else class="case-history-empty">暂无历史记录</div>
@@ -508,7 +507,6 @@ const datasetColumns = [
         :scroll-x="1800"
         :single-line="true"
         size="small"
-        striped
       />
       <div v-else class="case-history-empty">该次执行暂无报告</div>
       <div v-if="batchPagination.itemCount > 0" class="case-history-pagination">

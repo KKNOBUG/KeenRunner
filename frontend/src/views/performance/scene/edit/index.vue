@@ -139,7 +139,6 @@
                   :max-height="480"
                   :scroll-x="1560"
                   :bordered="false"
-                  striped
               />
             </n-card>
           </section>
