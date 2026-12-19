@@ -268,19 +268,12 @@ import {useRoute, useRouter} from 'vue-router'
 import {
   NButton,
   NCard,
-  NCheckbox,
   NEmpty,
-  NInput,
   NPopconfirm,
-  NSelect,
-  NSpace,
-  NSwitch,
-  NSpin,
-  NTooltip,
   useMessage
 } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
-import {formatDateTime, getToken, renderIcon} from '@/utils'
+import {formatDateTime, getToken} from '@/utils'
 import {CASE_ATTR_TONE, CASE_TYPE_TONE, renderToneTag} from '@/utils/common/toneTag'
 import AppPage from "@/components/page/AppPage.vue";
 import CaseInfoPanel from './components/CaseInfoPanel.vue'

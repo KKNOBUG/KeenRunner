@@ -134,21 +134,6 @@ defineExpose({
   border-top: 1px solid var(--n-border-color);
 }
 
-:deep(.case-tags-cell-trigger) {
-  max-width: 100%;
-}
 
-:deep(.case-tags-more) {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--n-text-color-2);
-}
 
-:deep(.case-tags-tooltip-inner) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-width: 320px;
-  justify-content: flex-start;
-}
 </style>

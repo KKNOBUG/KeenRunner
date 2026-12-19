@@ -24,7 +24,7 @@ import CrudModal from '@/components/table/CrudModal.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
 
 import {renderToneTag} from '@/utils/common/toneTag'
-import {apiPermissionKey, formatDate, formatDateTime, renderIcon} from '@/utils'
+import {apiPermissionKey, formatDateTime, renderIcon} from '@/utils'
 import {useApiPermission, useCRUD} from '@/composables'
 import {DATA_SCOPE_DEPT_AND_CHILD, DATA_SCOPE_OPTIONS, DATA_SCOPE_SELF, dataScopeLabel} from '@/constants/dataScope'
 import api from '@/api'
