@@ -239,7 +239,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
 }
 
 html.dark .app-content {
-  background: #101014;
+  /* 与 --kc-surface-subtle（深色 #101014）同源：改用令牌，避免深色底两处维护 */
+  background: var(--kc-surface-subtle);
 }
 
 .app-sider {

@@ -1481,6 +1481,20 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 修改分页/查询契约 | `CrudTable` 的 `getData` 返回值 → 各页面 `queryItems` 字段 → 权限键与菜单 |
 | 修改部署前缀 | `VITE_BASE_API` / `VITE_PUBLIC_PATH` → 部署侧转发规则 → Luckysheet 资源路径验证 |
 
+### 15.5.2 硬编码色值的判定口径
+
+`#RRGGBB` 出现在样式里不一定是问题，按下面四类判定，**只有第 4 类需要改**：
+
+| 类别 | 例子 | 处理 |
+|---|---|---|
+| SVG 插画/图表资产 | `fill="#FFE27A"`、渐变停靠点 | 不动（资产自带配色） |
+| 令牌定义本身 | `--autotest-tone-success: #18A058` | 不动（它就是定义处） |
+| `var(--x, #hex)` 保底值 | `var(--n-border-color, #efeff5)` | 不动（保底写法） |
+| **与令牌值重复的散落使用** | 深色底写死 `#101014`（等于 `--kc-surface-subtle`） | **改用令牌** |
+
+2026-12-19 复核：全仓 268 个十六进制值中，SVG 资产 39、令牌定义 58、注释与 fallback 112、其余为白字/渐变/阴影色（装饰性或单点），"
+"真正"与令牌重复"的只有 1 处（已改）。所以「137 处可令牌化」这个说法不成立，不要按数字去清。
+
 ### 15.5.1 内联 style 政策
 
 内联 `style` 只允许两种情况：**运行期才能算出的值**（`:style` 绑定，如趋势柱高、进度宽度）与**一次性演示代码**。
@@ -1492,7 +1506,7 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 查询条定宽控件 | `.kc-query-w`（180px）、`.kc-query-w-sm`（140px） | `style="width: 180px"` |
 | 弹窗宽度 | `.kc-modal--w-sm/md/lg/xl`（480/560/640/760） | `style="width: 560px; max-width: calc(100vw - 32px)"` |
 
-治理记录：内联含 px 的写法从 95 处降到 38 处（2026-12-19），剩余多为超宽弹窗（1020/1080px）与代码编辑器固定高度，属个别页面定制。
+治理记录：内联含 px 的写法 **95 → 0**（2026-12-19）。新增的收敛类：`.kc-modal--w-2xl`（1080）、`.kc-field-w-xs`（80）、`.kc-panel-h-sm/md/lg/tall`（120/160/200/700）、`.kc-empty-offset`、`.kc-empty-block`、`.kc-illustration-down`、`.kc-inline-actions`、`.kc-hint-inline`、`.kc-scroll-300`。新增页面不要再写内联 px。
 
 ### 15.6 `!important` 的允许范围
 
@@ -1505,6 +1519,8 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 全局可访问性开关 | 灰色模式/减少动效需要压过所有局部 `transition` | `autotest-theme.scss`、`FloatingAssistant` |
 
 新增 `!important` 必须在同一行或上一行写清「压的是谁」，否则按 §15.5 视为未完成。
+
+**已治理**（2026-12-19）：85 处全部具备注释（规则级 37 处 + 文件级 10 个文件），覆盖三类场景——Naive 主题变量与内联宽高、Luckysheet 运行时行内样式、全局动效开关。
 
 ### 15.7 空状态与加载态（现状核查）
 
