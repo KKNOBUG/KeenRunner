@@ -1381,6 +1381,18 @@ domainText('成功')   // 英文环境返回 'Passed'，命中不到时原样返
 
 优先级：显式 `contentWidth` > `wide` > 默认。宽度来源是 `--kc-query-field-w`（令牌默认 220px，供非 QueryBarItem 场景兜底）。
 
+**标签宽度统一 90px**（`QueryBarItem.labelWidth` 默认值）：80px 放不下 5 个字的标签（如「开发负责人：」），
+曾导致同一条查询条里有的行标签窄、控件起点不齐。页面不要再传 `:label-width`。
+
+**日期范围必须撑满**：Naive 的 `.n-date-picker` 内部还有一层 `.n-input`，两层都要 `width: 100%`，
+否则 field 是 340 而内部只有 200，右侧空一大块并把后面的条件挤到下一行。
+
+**页面级定宽一律删除**：历史上各页写过 `.query-input { width: 200px }`、`.query-date-range { width: 280px }`，
+会覆盖容器宽度——已全部移除。查询条控件的宽度只允许由 `QueryBarItem` 决定。
+
+> 另一个坑：`QueryBarItem.vue` 的 `<style>` 是**非 scoped** 的，里面写 `:deep()` 是无效选择器（浏览器直接丢弃整条规则）。
+> 该组件的样式一律用普通后代选择器。
+
 > 背景：`contentWidth` 这个 prop 历史上定义了却没接到模板上，导致各页面"输入框自适应、下拉框写死 180"，同一条查询条里控件一宽一窄。2026-12-20 已接上并全站统一。
 
 ### 14.8.3 按钮尺寸
