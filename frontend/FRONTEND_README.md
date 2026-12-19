@@ -1421,6 +1421,14 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 
 新增 `!important` 必须在同一行或上一行写清「压的是谁」，否则按 §15.5 视为未完成。
 
+### 15.7 空状态与加载态（现状核查）
+
+实测后**不需要统一改造**，避免无收益的批量替换：
+
+- 空状态：`n-empty` 14 个页面在用，描述文案统一为「暂无…」；`n-empty` 之外的「暂无」文本仅 2 处，都是 `$message.warning` 的提示语，不是空状态；
+- 加载态：表格走 `SkeletonDataTable`/`TableSkeleton`（8 处）、面板走 `n-spin`（12 处），两者分工清晰（表格用骨架、局部刷新用 spin），`LoadingEmptyWrapper` 仅骨架屏遗留的 1 处；
+- 结论：新增页面按「表格→骨架屏、局部→n-spin、空数据→n-empty」执行即可，不回头整改存量。
+
 ### 15.6 全局异常兜底
 
 `main.js` 注册了 `app.config.errorHandler`：组件渲染/生命周期抛错时记录完整堆栈并弹一次「页面渲染异常，请刷新重试」，避免整棵树被卸载后**无声白屏**；同时监听 `unhandledrejection` 记录未处理的 Promise 异常。排查白屏先看控制台 `[渲染异常]` 分组。
