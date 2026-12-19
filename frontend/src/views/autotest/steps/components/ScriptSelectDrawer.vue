@@ -11,7 +11,7 @@
 <template>
   <n-drawer
       v-model:show="showModel"
-      :width="'61%'"
+      :width="'60%'"
       placement="right"
       :trap-focus="false"
       block-scroll
