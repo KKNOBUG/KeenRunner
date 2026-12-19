@@ -122,15 +122,6 @@ export const useAppStore = defineStore('app', {
       ...DEFAULT_PREFERENCES,
     }
   },
-  getters: {
-    /** 是否存在尚未保存到账号的偏好改动（抽屉关闭/页面卸载前提示用） */
-    hasUnsavedPreferenceChanges: (state) => {
-      if (!preferenceSessionActive) return false
-      const snapshot = {}
-      for (const key of PREFERENCE_KEYS) snapshot[key] = state[key]
-      return JSON.stringify(snapshot) !== preferenceSavedBaseline
-    },
-  },
   actions: {
     async reloadPage() {
       $loadingBar.start()
@@ -347,12 +338,6 @@ export const useAppStore = defineStore('app', {
     /** 由路由层在拿到用户信息后写入当前账号，供偏好归属判断使用 */
     setPreferenceOwner(username) {
       this.preferenceOwner = String(username || '')
-    },
-    /** 退出登录时重置同步会话态：下次登录重新拉取，且未开启同步时不往后端写 */
-    resetPreferenceSyncSession() {
-      resetAppPreferenceSyncSession()
-      this.preferenceRemoteUpdatedTime = null
-      this.preferenceSyncState = 'idle'
     },
     /** 应用服务端偏好：只接收已知键，非法值丢弃并保留当前值 */
     applyRemotePreference(value) {

@@ -188,17 +188,6 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   reduceMotion: false,
 })
 
-/** 颜色类偏好键：统一按 #RRGGBB 校验，空串表示跟随主题 */
-export const COLOR_PREFERENCE_KEYS = Object.freeze([
-  'headerBgColor',
-  'headerTextColor',
-  'sidebarBgColor',
-  'sidebarTextColor',
-  'sidebarActiveBgColor',
-  'footerBgColor',
-  'footerTextColor',
-])
-
 /** 悬浮球停靠方向与数值边界：与后端 schema 同口径 */
 export const ASSISTANT_SIDE_OPTIONS = [
   { key: 'left', label: '靠左' },

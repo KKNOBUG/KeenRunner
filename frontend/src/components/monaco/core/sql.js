@@ -1,7 +1,5 @@
 /* jshint esversion: 8 */
 
-// import keywords from './keywords';
-
 export default class Snippets {
   constructor(monaco, onInputTableColumn, onInputTableAila, dbSchema = [{
     dbName: '',
@@ -19,7 +17,6 @@ export default class Snippets {
       Keyword: '3'
     };
     this.customKeywords = [];
-    // this.dbKeywords = [...keywords, ...customKeywords]
     this.dbKeywords = [];
     this.dbSchema = dbSchema;
     this.monaco = monaco;
@@ -55,31 +52,20 @@ export default class Snippets {
       endLineNumber: lineNumber,
       endColumn: column
     });
-    console.log("光标前文本", textBeforePointer);
     const textBeforePointerMulti = model.getValueInRange({
       startLineNumber: 1,
       startColumn: 0,
       endLineNumber: lineNumber,
       endColumn: column
     });
-    // 光标后文本
-    // const textAfterPointer = model.getValueInRange({
-    //   startLineNumber: lineNumber,
-    //   startColumn: column,
-    //   endLineNumber: lineNumber,
-    //   endColumn: model.getLineMaxColumn(model.getLineCount())
-    // })
     const textAfterPointerMulti = model.getValueInRange({
       startLineNumber: lineNumber,
       startColumn: column,
       endLineNumber: model.getLineCount(),
       endColumn: model.getLineMaxColumn(model.getLineCount())
     });
-    // const nextTokens = textAfterPointer.trim().split(/\s+/)
-    // const nextToken = nextTokens[0].toLowerCase()
     const tokens = textBeforePointer.trim().split(/\s+/);
     const lastToken = tokens[tokens.length - 1].toLowerCase();
-    console.log("lastToken", lastToken);
     // 数据库名联想
     if (lastToken === 'database') {
       return {
@@ -91,23 +77,18 @@ export default class Snippets {
       const tokenNoDot = lastToken.slice(0, lastToken.length - 1);
       if (this.dbSchema.find(db => db.dbName === tokenNoDot.replace(/^.*,/g, ''))) {
         // <库名>.<表名>联想
-        console.log("库名.表名 联想", lastToken);
         return {
           suggestions: [...this.getTableSuggestByDbName(tokenNoDot.replace(/^.*,/g, ''))]
         };
       } else if (this.getTableNameAndTableAlia(textBeforePointerMulti.split(';')[textBeforePointerMulti.split(';').length - 1] + textAfterPointerMulti.split(';')[0])) {
         const tableInfoList = this.getTableNameAndTableAlia(textBeforePointerMulti.split(';')[textBeforePointerMulti.split(';').length - 1] + textAfterPointerMulti.split(';')[0]);
         const currentTable = tableInfoList.find(item => item.tableAlia === tokenNoDot.replace(/^.*,/g, '') || item.tableName === tokenNoDot.replace(/^.*,/g, ''));
-        console.log("currentTable", currentTable);
         // <别名>.<字段>联想
         if (currentTable && currentTable.tableName) {
-          console.log("别名.字段 联想", lastToken);
-          console.log("别名.字段 联想", await this.getTableColumnSuggestByTableAlia(currentTable.tableName));
           return {
             suggestions: await this.getTableColumnSuggestByTableAlia(currentTable.tableName)
           };
         } else {
-          console.log("别名.字段 联想  -> 空", lastToken);
           return {
             suggestions: []
           };
@@ -119,22 +100,15 @@ export default class Snippets {
       }
       // 库名联想
     } else if (lastToken === 'from' || lastToken === 'join' || /(from|join)\s+.*?\s?,\s*$/.test(textBeforePointer.replace(/.*?\(/gm, '').toLowerCase())) {
-      // const tables = this.getTableSuggest()
       const databases = this.getDataBaseSuggest();
-      console.log("库名联想", lastToken, databases);
       return {
         suggestions: databases
       };
       // 字段联想
     } else if (['select', 'where', 'order by', 'group by', 'by', 'and', 'or', 'having', 'distinct', 'on'].includes(lastToken.replace(/.*?\(/g, '')) || (lastToken.endsWith('.') && !this.dbSchema.find(db => `${db.dbName}.` === lastToken)) || /(select|where|order by|group by|by|and|or|having|distinct|on)\s+.*?\s?,\s*$/.test(textBeforePointer.toLowerCase())) {
-      console.log("字段联想", lastToken);
       return {suggestions : []}
-      // return {
-      //   suggestions: await this.getTableColumnSuggest()
-      // };
       // 自定义字段联想
     } else if (this.customKeywords.toString().includes(lastToken)) {
-      console.log("自定义字段联想", lastToken);
       return {
         suggestions: this.getCustomSuggest(lastToken.startsWith('$'))
       };
@@ -231,7 +205,6 @@ export default class Snippets {
 
   getTableSuggestByDbName(dbName) {
     const currentDb = this.dbSchema.find(db => db.dbName === dbName)
-    console.log("getTableSuggestByDbName", currentDb, dbName);
     const tables = [];
     if (currentDb) {
       currentDb.tables.forEach(table => {
@@ -372,13 +345,6 @@ export default class Snippets {
         });
       });
     });
-    console.log("sqlText", sqlText);
-    console.log("strList", strList);
-    console.log("regTableAliaFromList", regTableAliaFromList);
-    console.log("regTableAliaJoinList", regTableAliaJoinList);
-    console.log("regTableAliaFromList", regTableAliaFromList);
-    console.log("regTableAliaJoinList", regTableAliaJoinList);
-    console.log("获取sql中所有的表名和别名", tableList);
     return tableList;
   }
 }

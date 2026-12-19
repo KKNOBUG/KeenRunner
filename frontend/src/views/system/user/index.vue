@@ -26,7 +26,6 @@ import CrudTable from '@/components/table/CrudTable.vue'
 
 import {apiPermissionKey, formatDateTime, renderIcon} from '@/utils'
 import {useApiPermission, useCRUD} from '@/composables'
-// import { loginTypeMap, loginTypeOptions } from '@/constant/data'
 import api from '@/api'
 import {useUserStore} from '@/store'
 

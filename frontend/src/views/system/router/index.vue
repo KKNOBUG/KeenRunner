@@ -10,7 +10,6 @@ import TheIcon from '@/components/icon/TheIcon.vue'
 
 import { apiPermissionKey, renderIcon } from '@/utils'
 import { useApiPermission, useCRUD } from '@/composables'
-// import { loginTypeMap, loginTypeOptions } from '@/constant/data'
 import api from '@/api'
 
 // 必须与后台菜单「名称」一致（buildRoutes 里 meta.componentName = e_child.name），否则 KeepAlive include 匹配不上，每次切 tab 都会重新挂载并触发 onMounted 请求
