@@ -905,6 +905,7 @@ defineExpose({
 </script>
 
 <style scoped>
+/* 本文件 !important：Luckysheet 运行时写行内 z-index/尺寸，只能强压 */
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .card-header-row--with-actions {
   padding-right: 220px;

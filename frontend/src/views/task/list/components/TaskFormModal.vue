@@ -771,6 +771,7 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
 </template>
 
 <style scoped>
+/* 本文件 !important：Steps 根节点自带 width/display，需强压占满抽屉 */
 .task-wizard {
   display: flex;
   flex-direction: column;

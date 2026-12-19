@@ -1364,6 +1364,7 @@ defineExpose({
 </script>
 
 <style>
+/* 本文件多处 !important：调试配置面板要压过 Naive 折叠面板/表格的主题变量与内联宽高 */
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .exec-config-embedded {
   border: none;
