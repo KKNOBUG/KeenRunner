@@ -297,7 +297,7 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 │  ├─uv.lock                       - uv 依赖锁定
 │  ├─requirements.txt              - pip 全量冻结依赖清单
 │  ├─.env.example                  - 环境配置模板（.env 同名文件不入 git）
-│  └─README.md                     - 项目的说明文档
+│  └─BACKEND_README.md             - 后端说明文档（本文件）
 ```
 
 - `services/*_crud.py` 负责单表持久化；
@@ -530,7 +530,7 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 
 ### 7.3 迁移文件管理
 
-- `migrations/models/*.py` 被 `.gitignore` 忽略，**不纳入 git**；当前磁盘文件编号 0–37 且缺 4、5，编号不连续属正常现象，不能用它推断线上版本。
+- `migrations/models/*.py` 被 `.gitignore` 忽略，**不纳入 git**；当前磁盘文件编号 0–39 且缺 4、5，编号不连续属正常现象，不能用它推断线上版本。
 - 线上迁移状态以数据库 `aerich` 表记录为准；它与磁盘迁移文件对不上时，停掉应用后执行 `scripts/repair_aerich_alignment.py` 对齐，不要手工改 aerich 表。
 - `scripts/repair_legacy_config_data.py` 用于历史数据纠正（`config_name` → `config_mode`、任务/步骤引用键化等），只改数据不改表结构。
 
@@ -630,7 +630,7 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 | `base` | 菜单、角色、路由、审计、文件、权限规则、模型脚手架 | 略（基础设施） |
 | `user` | 登录/迁移登录、令牌、自身信息、白名单用户 | 略 |
 | `department` | 部门树与闭包表 | 略 |
-| `toolbox` | 虚拟数据生成、文本解析、辅助工具 | 略 |
+| `toolbox` | 仅虚拟数据生成（`POST /toolbox/generate/create_info`）；文本解析是纯前端页面，无后端接口 | 略 |
 
 ### 11.1 autotest — 接口自动化
 
@@ -674,7 +674,7 @@ POST /autotest/task/run                     Celery Beat 每 60s
 | `POST /autotest/step/execute_or_debugging`（无 `steps`，无数据场景） | 请求内同步执行已保存步骤树并落库 |
 | `POST /autotest/step/execute_or_debugging`（无 `steps`，带 `selected_dataset_names`） | 转 Celery（`execute_step_tree_task`），按数据场景逐轮执行 |
 | `POST /autotest/step/execute_or_debugging`（有 `steps`） | 调试执行（报告类型 `DEBUG_EXEC`），同步落库；数据场景最多 1 个 |
-| `POST /autotest/step/batch_execute` | 请求内同步批量执行（summary 中的“异步”是旧文案，以代码为准） |
+| `POST /autotest/step/batch_execute` | 请求内同步批量执行（description 里的“异步”是旧文案，以代码为准） |
 
 #### 11.1.2 代码模型拓扑
 
@@ -698,7 +698,7 @@ services/
         protocol_http / protocol_tcp / sandbox / builtin_variables / util_kv
         placeholders/ · datagram/ · exchange/ · validation/
    ▼
-models/*_model.py（12 张表）→ Tortoise → MySQL
+models/*_model.py（12 个模型文件、13 张表，env 与 env_bind 同文件）→ Tortoise → MySQL
 
 旁路：common/（HTTP/TCP 工具、DB/Redis 连接池、excel、jsonpath）
       celery_scheduler/tasks/（任务执行、单用例执行、4 个导入导出任务；另有压测与示例任务）
@@ -744,7 +744,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 #### 11.1.4 步骤种类
 
-`AutoTestStepType` 共 14 种，枚举存储中文值，前端常量与后端枚举必须同步：
+`AutoTestStepType` 共 14 种，枚举存储中文值，前端常量与后端枚举必须同步；其中「报文比对」前端步骤编辑器尚未映射（只出现在明细展示），改编辑器时别漏这一类：
 
 | 存储值 | 关键配置 | 说明 |
 |--------|----------|------|
@@ -802,7 +802,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 - **TCP**：长连接是预留实现，当前按短连接降级；`SEND_ONLY` 只发不收；不要新增连接方式。读超时/对端关闭（0 字节）按“连接建立 + 发送完成”判访达成功。
 - **历史示例与保留接口**：`/autotest/http_xml_test/*` 是历史保险理赔示例，禁止扩展；明细表另有超管维护接口，业务代码不得使用；`/autotest/project/sync` 属外部系统集成边界。
 - **跨模块**：性能压测不接行级数据权限，当前也没有压测定时调度；功能与压测的报文替换/提取/断言是两套实现，契约变更必须双端同批同步。
-- **遗留字段**：数据源 `cache_key` 只落库不读 Redis；步骤与压测接口的旧名称列已删除，不要再引用 `request_config_name`。
+- **遗留字段**：数据源 `cache_key` 只落库不读 Redis；步骤表与压测接口表的旧名称列已删除，但**明细表仍保留 `request_config_name` 作为展示快照**（执行期写入），只能读不能当配置引用。
 
 ## 12. 统一响应与异常
 
@@ -917,7 +917,7 @@ except Exception as e:
 
 - 表 `krun_user_preference`：`user_id + preference_key` 唯一，`preference_value` 为 JSON、`preference_version` 记录结构版本；一人一组，按 `preference_key` 预留后续分组（如编辑器、通知）。
 - 偏好键白名单与默认值在 `schemas/user_preference_schema.py`（`APPEARANCE_DEFAULTS`）；新增偏好项只改白名单 + 前端默认值，历史行缺键由默认值补齐，不需要迁移。
-- 偏好属于个人界面配置，重置为物理删除、不写审计；`created_user/updated_user` 由登录上下文自动回填。
+- 偏好属于个人界面配置，重置为物理删除；`/save` 与 `/reset` 会被审计中间件按 `update` 动作写入 `krun_audit`（仅 `/get` 属 read 不进审计）；`created_user/updated_user` 由登录上下文自动回填。
 
 令牌放在请求头 `token`（不是 `Authorization: Bearer`）。公开白名单（`auth_middleware.PUBLIC_WHITELIST`）：
 
