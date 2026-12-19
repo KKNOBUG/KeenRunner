@@ -573,7 +573,7 @@ login / 启动 → permissionStore.generateRoutes()
 2. **尺寸固定 `size="small"`**：与 `.tone-tag`（22px 高、12px 字号）对齐，避免同一面板里两种高度。
 3. **不得替代语义标签**：凡是「状态 / 类型 / 属性 / 结果」列，一律用 `renderToneTag`，不能因为「反正颜色一样」就用 NTag。
 
-实测差异（可接受的残留）：`.tone-tag` 圆角 4px、带 1px 描边（`--autotest-tone-*-border`）；Naive `size="small"` 标签圆角 3px、`bordered=false` 时无描边。高度、字号、12% 淡底三者一致，故同一面板内观感统一；如需完全一致，改 `naiveThemeOverrides.Tag.borderRadius = '4px'` 并统一 `bordered`，本次未做（避免牵动顶部页签栏）。
+几何一致性：`naiveThemeOverrides.Tag.borderRadius = 4px`（`settings/theme.json`）已把 Naive 标签的圆角对齐到 `.tone-tag`，高度（22px）、字号（12px）、12% 淡底、圆角（4px）四项完全一致；顶部页签栏本身用 `rounded-4`，不受影响。唯一残留差异是描边：`.tone-tag` 恒有 1px 描边，Naive 标签 `bordered=false`（默认）时无描边——这是 Naive 的 `bordered` 语义，不做全局强改。
 
 允许使用 Naive 标签的场景（现状）：
 

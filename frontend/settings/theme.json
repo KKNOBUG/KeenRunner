@@ -40,6 +40,9 @@
       "fontSizeMedium": "13px",
       "fontSizeLarge": "14px",
       "fontSizeHuge": "15px"
+    },
+    "Tag": {
+      "borderRadius": "4px"
     }
   }
 }
