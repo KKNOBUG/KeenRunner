@@ -1124,9 +1124,10 @@ onMounted(() => { initPage() })
 }
 
 /* ===== 内容卡片 ===== */
+/* 内容卡片：描边分层，不投影（全站卡片口径） */
 .scene-wizard__card {
-  border-radius: var(--kc-radius-sm);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--n-border-color, #efeff5) 60%, transparent);
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius-md);
   margin-bottom: var(--kc-space-3);
 }
 
@@ -1209,15 +1210,15 @@ onMounted(() => { initPage() })
 }
 
 .scene-wizard__preset-item {
-  border: 1px solid var(--n-border-color, #efeff5);
+  border: 1px solid var(--kc-border);
   border-radius: var(--kc-radius-sm);
   overflow: hidden;
   transition: all var(--kc-dur-base) ease;
 }
 
+/* 悬浮只提亮描边，不加投影 */
 .scene-wizard__preset-item:hover {
-  border-color: color-mix(in srgb, var(--primary-color, #F4511E) 35%, transparent);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-color, #F4511E) 6%, transparent);
+  border-color: color-mix(in srgb, var(--primary-color) 42%, var(--kc-border));
 }
 
 .scene-wizard__preset-item.is-deleted {

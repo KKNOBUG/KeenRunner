@@ -64,9 +64,9 @@ function valueWidth(index) {
   padding: var(--kc-space-3);
   border-radius: var(--kc-radius-sm);
   background: var(--n-color);
-  box-shadow:
-    0 1px 2px color-mix(in srgb, var(--n-text-color) 5%, transparent),
-    0 12px 30px -26px color-mix(in srgb, var(--n-text-color) 40%, transparent);
+  /* 骨架占位块与全站卡片同口径：描边分层，不投影 */
+  border: 1px solid var(--kc-border);
+  box-shadow: none;
 }
 
 .rs-desc-grid {
@@ -96,9 +96,9 @@ function valueWidth(index) {
   padding: var(--kc-space-3);
   border-radius: var(--kc-radius-sm);
   background: var(--n-color);
-  box-shadow:
-    0 1px 2px color-mix(in srgb, var(--n-text-color) 5%, transparent),
-    0 12px 30px -26px color-mix(in srgb, var(--n-text-color) 40%, transparent);
+  /* 骨架占位块与全站卡片同口径：描边分层，不投影 */
+  border: 1px solid var(--kc-border);
+  box-shadow: none;
 }
 
 @media (max-width: 900px) {

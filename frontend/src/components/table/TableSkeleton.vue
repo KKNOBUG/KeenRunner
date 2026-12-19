@@ -84,7 +84,9 @@ function cellWidth(column, row, index) {
   overflow: hidden;
   border-radius: var(--kc-radius-sm);
   background: var(--n-color);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--n-text-color) 5%, transparent);
+  /* 与报告详情骨架、页面卡片一致：描边分层，不投影 */
+  border: 1px solid var(--kc-border);
+  box-shadow: none;
 }
 
 html.dark .table-skeleton {
