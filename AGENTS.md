@@ -23,7 +23,7 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 | 平台治理 | 用户、角色、部门、菜单、路由、审计；接口 RBAC；角色/资源族配置（含行级 DataScope） | 已实现 |
 | 应用资产 | 应用（项目）、环境绑定、环境配置、标签 | 已实现 |
 | 任务与异步 | Celery 三队列、RedBeat 60s 扫描、执行记录、异步中心、产物下载 | 已实现 |
-| 工具箱 | 虚拟数据生成、HTTP 调试、JSON 处理、Python 帮助 | 辅助能力 |
+| 工具箱 | 虚拟数据生成、文本解析、数据查询（占位）、Python 帮助；另有未挂菜单的 HTTP 调试页（不可达，见 §9） | 辅助能力 |
 | AI 管理 | agent、MCP 两个入口 | 占位页，未实现 |
 
 三条主链路：
@@ -223,7 +223,7 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 
 ### 6.3 新增/修改步骤类型（高风险）
 
-后端 6 处（第 2–6 项相对 `backend/applications/autotest/`）：
+后端 6 处（第 2–6 项位于 `backend/applications/autotest/` 下的 `models/`、`schemas/`、`services/`）：
 
 1. `backend/enums/autotest_enum.py`
 2. `autotest_step_model.py` / `autotest_detail_model.py` 的容器字段
@@ -358,7 +358,7 @@ EOF
 | 文件 | 用途 |
 |---|---|
 | `frontend/src/api/index.js` | 全部接口声明（唯一入口） |
-| `frontend/src/utils/http/index.js`、`interceptors.js`、`permissionKey.js` | axios 实例 / token、成功判定、401 / 权限键 |
+| `frontend/src/utils/http/index.js`、`interceptors.js`、`frontend/src/utils/permissionKey.js` | axios 实例 / token、成功判定、401 / 权限键 |
 | `frontend/src/router/`、`store/modules/permission/` | 动态路由、守卫、菜单→路由 |
 | `frontend/src/store/modules/user/index.js` | 会话、`canDeleteData`、清理 |
 | `frontend/src/views/autotest/steps/index.vue` | 用例编辑器主页面（`stepDefinitions`/`editorMap`） |

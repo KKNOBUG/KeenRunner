@@ -9,7 +9,7 @@ KeenRunner 前端是测试管理平台的 Web 控制台：以单页应用（SPA�
 - **任务与异步**：任务三步向导（任务与调度 → 脚本与执行次数 → 环境与数据源）、立即执行/启停/复制、执行记录、异步中心与产物下载；
 - **平台治理**：用户、角色（菜单与接口权限 + 行级数据范围）、部门、菜单、路由、审计日志；
 - **应用资产**：应用（项目）、环境绑定与环境配置、标签；
-- **工具箱**：虚拟数据生成、HTTP 请求调试、JSON 文本处理、Python 帮助文档。
+- **工具箱**：虚拟数据生成、文本解析、数据查询（占位）、Python 帮助文档；`toolbox/request`（HTTP 调试）页面存在但未挂菜单，当前不可达（见 11.7）。
 
 技术形态为 Vue 3（`<script setup>`）+ Vite 4 + Naive UI 的 SPA：状态用 Pinia、路由由后端菜单动态下发、请求统一走 `src/utils/http` 的 axios 单实例。
 
@@ -149,6 +149,7 @@ pnpm dev              # 等价于 vite，默认 http://localhost:5173，启动�
 | `@guolao/vue-monaco-editor` | 未使用；Monaco 由自研 `src/components/monaco/index.vue` 承载 |
 | CodeMirror 系列（`vue-codemirror`、`@codemirror/*`） | 未使用；代码编辑统一 Monaco |
 | `xlsx` | 未使用；Excel 由后端生成，前端只负责上传与下载文件流 |
+| `vite-plugin-monaco-editor` | 未接入；Monaco worker 由 `components/monaco/index.vue` 按 `?worker` 自行处理，不要让该插件再注入一份 |
 | `qs`、`vue-json-viewer` | 未使用 |
 | `@vicons/fluent` | 未使用；图标来源是 iconify 与本地 SVG 集合，不要混入第二套图标库 |
 
@@ -182,7 +183,8 @@ frontend/
 │  ├─ index.js                                 - createI18n（默认 cn，落本地存储）
 │  └─ messages/{cn,en}.json                    - 框架页文案
 ├─ settings/
-│  ├─ index.js                                 - 导出 theme.json
+│  ├─ index.js                                 - 导出 theme.json / appearance
+│  ├─ appearance.js                            - 品牌色板、默认偏好、主题覆盖计算
 │  └─ theme.json                               - 头部/页签高度、Naive 主题令牌
 ├─ public/
 │  ├─ favicon.svg
@@ -208,16 +210,16 @@ frontend/
    ├─ directives/permission.js                 - v-permission 指令
    ├─ layout/                                  - 侧边栏、头部、页签、AppMain（KeepAlive）
    ├─ router/                                  - 路由实例、静态路由、守卫
-   ├─ store/modules/                           - app / permission / user / tags / autotest / stepEditor
+   ├─ store/modules/                           - app / permission / user / tags / autotest（stepEditor 是 autotest 下的模块）
    ├─ styles/                                  - reset、global、autotest-theme（组件样式基线）
-   ├─ utils/                                   - http、auth、storage、crypto、common、permissionKey
+   ├─ utils/                                   - http、auth、storage、crypto、common（含 toneTag 语义标签入口）、permissionKey
    └─ views/                                   - 业务页面（见 11）
-      ├─ autotest/                             - 用例、步骤编辑、报告、明细、各步骤控制器
-      ├─ performance/                          - 接口、场景、报告、作业、对比
+      ├─ autotest/                             - 用例、步骤编辑、报告、明细、各步骤控制器（app、ui 为占位页）
+      ├─ performance/                          - 接口、场景、报告、作业、对比（machine/schedule 为占位页）
       ├─ task/                                 - 任务列表、执行记录、异步中心
       ├─ program/                              - 应用、环境、标签
-      ├─ system/                               - 用户、角色、菜单、路由、部门、审计
-      ├─ toolbox/                              - 造数、请求调试、文本解析、Python 帮助
+      ├─ system/                               - 用户、角色、菜单、路由、部门、审计（database/redis 为占位页）
+      ├─ toolbox/                              - 造数、文本解析、Python 帮助（databaseSearch 为占位页；request 未挂菜单）
       ├─ workbench/、login/、profile/、interface/、error-page/
       └─ ai_manage/、top-menu/                 - 占位页（见 11.7）
 ```
@@ -297,7 +299,7 @@ index.html（内联 loading）
 
 一次接口调用依次经过：页面事件 → `api.xxx()` → `request` → 请求拦截器（token）→ 代理/网关 → 后端 → 响应拦截器（成功判定/错误提示/401）→ 调用方。
 
-- **失败提示默认由拦截器统一弹出**：`catch` 里正常只需 `console.error` 或释放 loading（见 10.2）；存量部分页面（如报告、执行记录）会在 `catch` 里再弹一次，属历史写法，新增代码不要复制。
+- **失败提示默认由拦截器统一弹出**：`catch` 里正常只需 `console.error` 或释放 loading（见 10.2）；存量部分页面（如报告页、用例历史抽屉）会在 `catch` 里再弹一次，属历史写法，新增代码不要复制。
 - **登录态失效统一出口**：HTTP 401（或错误响应体里的 `400401`）在拦截器里 `clearSession` 并跳登录，页面不得再各写一套；业务成功态返回的 `400401` 只按业务失败提示，不清会话（见 10.3）。
 - **下载是例外**：裸 `axios` 不经过默认拦截器，鉴权失效由 `handleDownloadError` 收口（见 10.4）。
 
@@ -539,6 +541,8 @@ login / 启动 → permissionStore.generateRoutes()
 | `LOCALE` | 语言切换 | i18n 语言（默认 `cn`） |
 | `__THEME_COLOR__` | `AppProvider` | 主题主色（直写 localStorage，由启动前的 `public/resource/loading.js` 读取） |
 | `krun_case_saved_event` | 用例编辑页保存后 | 跨页签通知（见 8.4），值含 `case_id` 与时间戳 |
+| `KRUN-UI-PREFERENCES` | 偏好 store | 界面偏好落盘（见 9.8），刷新后先本地生效再与后端对齐 |
+| `KRUN-UI-PREFERENCE-SYNCED-OWNER` | 偏好 store | 记录偏好所属账号，换号登录时据此重置本地缓存 |
 
 - 认证相关键只在 `utils/auth/token.js` 读写，不要在页面里直接 `localStorage.getItem('access_token')`。
 - 不要把用户输入、接口返回的大对象写进本地存储；步骤树缓存只放内存。
@@ -548,51 +552,6 @@ login / 启动 → permissionStore.generateRoutes()
 - `broadcastCaseSaved(caseId)` 在用例保存成功后写入 localStorage 事件键，同源其他页签通过 `storage` 事件感知（`subscribeCaseSaved`）并刷新已选脚本与环境配置。
 - `storage` 事件不会在写入页签自身触发，天然满足“编辑页广播、订阅方刷新”的单向语义；值里带时间戳是为了让连续两次保存也能触发。
 - 任务抽屉用锚点新页签打开用例编辑（`resolveCaseEditorHref`），当用例编辑路由未授权时返回 `null`，渲染为纯文本而不是死链。
-
-
-### 表格语义标签（统一色板）
-
-所有数据表格里的「状态 / 类型 / 属性 / 结果」类标签统一走 `--autotest-tone-*` 六色板，落地为 `.tone-tag.tone-*`（`styles/autotest-theme.scss`），渲染入口 `utils/common/toneTag.js` 的 `renderToneTag(h, tone, text)`。页面禁止再写 `h(NTag, { type: 'success' })` 或自定义色值。
-
-| 色调 | 令牌 | 语义示例 |
-|---|---|---|
-| success | `--autotest-tone-success` #18A058 | 成功、正案例、公共接口、已上线、启用、DB |
-| warning | `--autotest-tone-warning` #F0A020 | 部分成功、公共脚本、定时执行、FILE |
-| error | `--autotest-tone-error` #D03050 | 失败、反案例、禁用、维护中/已下线、REDIS |
-| danger | `--autotest-tone-danger` #F4511E | 品牌橙（HTTP DELETE 方法色、失败率曲线等）；**不再承担失败语义** |
-| info | `--autotest-tone-info` #2080F0 | 用户脚本、所属角色、超级用户、菜单类型、路由方式、APP、开发中/测试中 |
-| unknown | `--autotest-tone-unknown` #9CA3AF | 规划中、等待执行、未登记取值 |
-
-共享映射：`CASE_TYPE_TONE`、`CASE_ATTR_TONE`、`RESULT_TONE` + `resultTone()`；其余页面级映射（应用状态、节点类型、对比模式等）就近定义并注释取值口径。深色主题下 success/warning/info/error 会自动提亮（`html.dark` 覆盖），border 由 `color-mix` 跟随基色。
-
-#### 信息徽章（非表格列）
-
-计数、耗时、端口、轮次、报文参数等**不表达业务状态**的徽章，允许继续用 `<n-tag size="small">`，但必须遵守三条边界：
-
-1. **颜色只准来自六色板**：`type` 只用 `success / warning / error / info` 或 `default`（对应的 Naive `common` 令牌与 `--autotest-tone-*` 逐值相同），**禁止** `color`、`:style="{color:…}"`、自定义 `background`。
-2. **尺寸固定 `size="small"`**：与 `.tone-tag`（22px 高、12px 字号）对齐，避免同一面板里两种高度。
-3. **不得替代语义标签**：凡是「状态 / 类型 / 属性 / 结果」列，一律用 `renderToneTag`，不能因为「反正颜色一样」就用 NTag。
-
-几何一致性：`naiveThemeOverrides.Tag.borderRadius = 4px`（`settings/theme.json`）已把 Naive 标签的圆角对齐到 `.tone-tag`，高度（22px）、字号（12px）、12% 淡底、圆角（4px）四项完全一致；顶部页签栏本身用 `rounded-4`，不受影响。唯一残留差异是描边：`.tone-tag` 恒有 1px 描边，Naive 标签 `bordered=false`（默认）时无描边——这是 Naive 的 `bordered` 语义，不做全局强改。
-
-允许使用 Naive 标签的场景（现状）：
-
-| 场景 | 示例取值 | 位置 |
-|---|---|---|
-| HTTP / TCP / Redis 响应头 | `Status: 200`、`Time: 0.32s`、`Size: 1.2KB`、`Type: json` | 各 controller、`perf/DebugResponsePanel` |
-| 步骤/报文属性 | 等待时长、步骤耗时、端口、循环条件、轮次 | `ReportDetailDrawer` |
-| 数量汇总 | `12 个接口项`、`3 份预设`、`启用 8`、`N 条` | 场景编辑器、预检弹窗、执行配置面板 |
-
-自查命令（提交前跑一次）：
-
-```shell
-# 1) 表格列内不得再出现 Naive 标签（应为 0 行）
-grep -rn "h(NTag" frontend/src/views frontend/src/components
-# 2) 标签体系内不得写死色值（应只命中 styles/autotest-theme.scss 的令牌定义）
-grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep -E "#[0-9a-fA-F]{3,6}"
-```
-
-> HTTP 方法下拉项里的 `color: '#FCA130'`（`http_controller`、`perf/api/edit`）是**选项文字色**，不属于标签体系，无需处理。
 
 ## 9. 主题、样式与国际化
 
@@ -605,6 +564,7 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 | `header.height` | `60` | 头部高度（`layout/index.vue` 使用） |
 | `tags.visible` / `tags.height` | `true` / `50` | 页签栏显隐与高度 |
 | `naiveThemeOverrides.common` | 主色 `#F4511E`、info `#2080F0`、success `#18A058`、warning `#F0A020`、error `#D03050` 及其 hover/pressed/suppl | Naive UI 主题令牌 |
+| `naiveThemeOverrides.Tag.borderRadius` | `4px` | 让 Naive 标签与 `.tone-tag` 圆角一致（14.8）；页签栏自带 `rounded-4`，不受影响 |
 | 字号 | `fontSize` 13px，mini/tiny 12px，large 14px，huge 15px | 全站基准；`html` 字号 4px 供 UnoCSS rem 换算 |
 
 - `AppProvider` 用 `kebabCase` 把上述 camelCase 键写成 CSS 变量（`--primary-color`、`--font-size-mini` 等），UnoCSS 的 `theme.colors` 与 `autotest-theme.scss` 都消费这些变量。
@@ -662,9 +622,12 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 - 入口：页头用户头像左侧齿轮（`layout/components/header/components/PreferencesButton.vue`），抽屉组件为 `layout/components/preferences/index.vue`，`appStore.preferencesVisible` 控制显隐；顶栏隐藏时由布局层保留兜底齿轮，避免入口丢失。
 - 品牌色与主题：色板、主题模式与主题覆盖计算集中在 `settings/appearance.js`（`BRAND_PRESETS`、`buildPrimaryPalette`、`buildThemeOverrides`）；`AppProvider` 只负责把 Naive `common` 令牌同步到 `--primary-color(-hover/-pressed/-suppl)` 等 CSS 变量，UnoCSS `color-primary` 与自定义 SCSS 自动跟随，不要在新页面写死品牌色。深色下按 HSL 提亮并校验 4.5:1 对比度，极深基色（如克莱因蓝）会自动提亮。
 - 扩展色板：在 `BRAND_PRESETS` 追加 `{ key, label, color }` 即可（`key` 全局唯一，列表顺序即展示顺序）；面板固定显示 3 行、其余靠容器内滚动查看，不再提供“展开全部”按钮。
-- 语义色与 HTTP 方法色：状态色统一用 `--autotest-tone-*`（success/warning/danger/info/unknown），方法色用 `utils/common/httpMethodColors.js` 的 `HTTP_METHOD_COLORS`；页面内不要再写 `#18A058`/`#2080F0` 等固定值。
+- 语义色与 HTTP 方法色：状态色统一用 `--autotest-tone-*`（success/warning/error/danger/info/unknown；失败语义用 error，danger 只做品牌橙），方法色用 `utils/common/httpMethodColors.js` 的 `HTTP_METHOD_COLORS`；页面内不要再写 `#18A058`/`#2080F0` 等固定值。
 - 智能悬浮球（`layout/components/FloatingAssistant.vue`，常驻渲染、不可关闭）：SVG 玩偶（云朵头 + 深色屏幕脸 + **颈部过渡段** + 蛋形身体 + 双段四肢（关节球 + 胶囊 + 手掌/脚掌），`userSpaceOnUse` 渐变保证多部件共享同一光源、不会出现逐圆接缝）；三态表情（终端 `>_` / 开心弯眼 / 拖拽圆眼），眨眼与蹦跳同周期（7.6s）并落在四次落地的瞬间，其中一跳落地连眨两下；右眼在两次向右腾空时由 `_` 换行成 `<`（`>_` → `><`），落地后换回；自由蹦跳 `robot-hop`（7.6s 内朝左下/右上/左上/右下各跳一次，含腾空拉长、落地压扁与轻微旋转，位移同时改变 x/y），叠加头部轻摆、四肢摆动与投影收缩；悬停切 `robot-cheer`（1.15s，节奏放缓、幅度收敛）连跳并举手蹬腿。气泡背景由主题色派生（深色下向深底混合，浅色下向白混合），尺寸 45~120px、默认 80px（滑杆 1px 步进），不透明度 50~100%、默认 90%，停靠默认靠左、纵向默认 95%（0~100% 可调，100% 贴底且展开卡片自动上移避让），空闲渐隐到 50% 透明度；拖拽自实现（pointerdown 时 `preventDefault` 防原生选区拖拽打断，移动/抬起监听挂在 window 上，超过 5px 判定为拖动，轻微放大），松手按屏幕中线吸附到左/右，并用与渲染轨道**互逆**的换算把球心 y 写回 `assistantOffset`（因此拖到贴底就是 100%）；长按 420ms 或单击展开卡片菜单，`↑`/`Esc` 可关；4s 无交互进入淡出态，光标进入球心 72px 感应圈即唤醒；偏好抽屉打开时整体暂停动画（球在抽屉下方，继续跑会持续重算 backdrop 模糊、拖慢抽屉内操作），关抽屉后恢复；拖拽在窗口失焦/鼠标已抬起时自愈复位，避免动画停在 paused；表面为 `backdrop-filter` 磨砂玻璃 + 分层阴影，动作图标用线性渐变，展开项按 28ms 递增弹入。尺寸/透明度/停靠侧/纵向位置/是否渐隐由 `assistantSize|assistantOpacity|assistantSide|assistantOffset|assistantIdleFade` 控制（偏好抽屉「通用 → 智能悬浮球」），`html.reduce-motion` 下停用全部关键帧动画。
-- 登录页背景：浅色 `assets/images/login_bg.webp`、深色 `assets/images/login_bg_dark.webp`，由 `appStore.isDark` 切换，标题浅色 `#6a6a6a`、深色 `#d7d8dc`。登录卡片的品牌行（logo + 产品名）用固定 50px 行高 + `align-items: center` + `line-height: 1` 构建，深浅色下几何完全一致（不随字体行高/主题差异漂移）；深色卡片另用 `inset 0 0 0 1px rgba(255,255,255,.07)` 内描边替代浅色的黑色投影做边界，全部是 `box-shadow`，不占布局、不挪动任何元素。登录卡片左侧的内联插画（`assets/svg/front-page.svg`）自带一块 `#fafafa` 地面椭圆，在浅色卡片上不可见、在深色卡片上会变成突兀白盘，故深色下由 `.login-illustration #freepik--floor--inject-266 { fill: transparent !important }` 隐藏，保证深浅两版插画的视觉占位与尺寸一致。深色图是**按形状矢量重建**的，不是遮罩、整体变暗或简单调色：六边形拟合为「正六边形 + 统一圆角」（中心/半径/旋转/圆角半径按 IoU 做坐标下降搜索），右侧大色块取平滑后的轮廓重采样成闭合路径（IoU 0.993），两者都按 4× 超采样光栅化后降采样，再以无损 WebP 输出；因此边缘连续、无毛刺与脏边，圆角不塌陷。整体形状掩码与原图 IoU≈0.984，青绿→蓝紫渐变由线性拟合场还原。改配色只需调整生成脚本里的色相关键帧（深色取值：底 `#121212`、暗金、暗酒红、青绿 `#25474A`、蓝紫 `#2A3B52`）。
+- 登录页背景：浅色 `assets/images/login_bg.webp`、深色 `assets/images/login_bg_dark.webp`，由 `appStore.isDark` 切换；标题浅色 `#6a6a6a`、深色 `#d7d8dc`。
+- 登录卡片品牌行（logo + 产品名）：固定 50px 行高 + `align-items: center` + `line-height: 1`，深浅色几何完全一致；深色卡片用 `inset 0 0 0 1px rgba(255,255,255,.07)` 内描边替代浅色的黑色投影（都是 `box-shadow`，不占布局）。
+- 左侧内联插画 `assets/svg/front-page.svg` 自带 `#fafafa` 地面椭圆：浅色卡片上看不出，深色会变成白盘，故深色下由 `.login-illustration #freepik--floor--inject-266 { fill: transparent !important }` 隐藏。
+- 深色背景图是按形状**矢量重建**的（不是遮罩或整体变暗）：六边形参数化拟合成「正六边形 + 统一圆角」，右侧色块取平滑轮廓重采样，均 4× 超采样后以无损 WebP 输出；整体形状掩码与原图 IoU≈0.984。重新配色改生成脚本的关键帧即可，不需要动组件。
 - 顶栏工具区：搜索（`MenuSearch`，⌘K/Ctrl+K 唤起，数据来自 `permissionStore.menus` 经 `buildMenuItem` 展开的叶子菜单，回车/点击跳转）、全屏、偏好设置、头像菜单（个人信息 / GitHub / 退出登录）。主题模式与界面语言不再放在顶栏，分别由偏好抽屉的「外观 → 主题模式」和「通用 → 语言」承担；语言切换后整页重载（菜单文案在启动阶段注入）。
 - 偏好抽屉内文字色用 `.pref-shell` / `.pref-head` 上派生的 `--pref-text-2/3`：Naive 只保证 `--n-text-color` 在该作用域可用，`--n-text-color-2/3` 未定义，深色下会退化为继承色（主题模式图标曾因此不可见）。
 - 偏好项对账表：`settings/appearance.js` 的 `DEFAULT_PREFERENCES` 上方注释按「设置值 → 预期效果 → 消费点」逐键列出 36 个偏好，排查“设置没生效”时按表核对（值是否落库 → 是否被 sanitize 夹取/丢弃 → 消费点是否真的读它）。
@@ -947,7 +910,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | 个人信息（`profile`） | 资料编辑、改密、头像上传；弹窗圆角对齐环境配置弹窗 |
 | Swagger / ReDoc（`interface/*`） | iframe 直连后端文档页（必须同源后端，见 5.3） |
 | 虚拟数据（`toolbox/generate`） | 选字段与范围生成假数据，结果 JSON 高亮展示 |
-| 请求调试（`toolbox/request`） | 简易 HTTP 客户端（方法/URL/头/体），用于快速验证接口 |
+| 请求调试（`toolbox/request`） | 简易 HTTP 客户端（方法/URL/头/体）；**未挂菜单、当前不可达**（见 11.7），不要据此认为工具箱有调试入口 |
 | 文本解析（`toolbox/textAnalysis`） | JSON 美化/压缩/转义/Unicode 互转/比对/折叠，基于 Monaco |
 | Python 帮助（`toolbox/pythonHelpDoc`） | iframe 加载后端静态文档 |
 
@@ -966,6 +929,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | `views/toolbox/databaseSearch` | 「数据库查询」标题占位 |
 | `views/ai_manage/*` | AI 能力占位，未接入任何接口 |
 | `views/top-menu` | 「一级菜单」演示页 |
+| `views/toolbox/request` | HTTP 调试页存在但未注册菜单/路由，直接访问落 404；后端也无对应接口 |
 
 ### 11.8 页面 → 接口速查
 
@@ -1210,7 +1174,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 2. `queryBarProps` 用 `computed` 包一层，按接口权限决定 `addCreate/addDelete`；
 3. 行操作列拆“常用动作平铺 + 更多下拉”，下拉项与平铺项不要重复；
 4. 单行删除走 `useCRUD` 的 `handleDelete`（按钮已按 `can_delete` 显隐）；批量删除先 `pickDeletableIds` 再发请求；
-5. 时间列统一 `formatDateTime`；空值 `-`；布尔状态用 `n-tag` 表达而非原始 `true/false`。
+5. 时间列统一 `formatDateTime`；空值 `-`；布尔/状态列用 `renderToneTag`（14.8）表达，不要直接展示 `true/false`，也不要用 Naive 标签。
 
 ### 14.3 表单弹窗
 
@@ -1258,11 +1222,55 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
   - 弹窗/卡片/表格的边框与背景跟随 `--n-border-color`、`--n-color-embedded`。
 - 字号基准 13px；说明性文字 11–12px 主题灰；间距以 8px 为基本单位。
 
+### 14.8 表格语义标签（统一色板）
+
+所有数据表格里的「状态 / 类型 / 属性 / 结果」类标签统一走 `--autotest-tone-*` 六色板，落地为 `.tone-tag.tone-*`（`styles/autotest-theme.scss`），渲染入口 `utils/common/toneTag.js` 的 `renderToneTag(h, tone, text)`。页面禁止再写 `h(NTag, { type: 'success' })` 或自定义色值。
+
+| 色调 | 令牌 | 语义示例 |
+|---|---|---|
+| success | `--autotest-tone-success` #18A058 | 成功、正案例、公共接口、已上线、启用、DB |
+| warning | `--autotest-tone-warning` #F0A020 | 部分成功、公共脚本、定时执行、FILE |
+| error | `--autotest-tone-error` #D03050 | 失败、反案例、禁用、维护中/已下线、REDIS |
+| danger | `--autotest-tone-danger` #F4511E | 品牌橙；仅剩 HTTP DELETE 方法色（`httpMethodColors.js`），**不承担失败语义** |
+| info | `--autotest-tone-info` #2080F0 | 用户脚本、所属角色、超级用户、菜单类型、路由方式、APP、开发中/测试中 |
+| unknown | `--autotest-tone-unknown` #9CA3AF | 规划中、等待执行、未登记取值 |
+
+共享映射：`CASE_TYPE_TONE`、`CASE_ATTR_TONE`、`RESULT_TONE` + `resultTone()`；其余页面级映射（应用状态、节点类型、对比模式等）就近定义并注释取值口径。深色主题下 success/warning/info/error 会自动提亮（`html.dark` 覆盖），border 由 `color-mix` 跟随基色。
+
+#### 信息徽章（非表格列）
+
+计数、耗时、端口、轮次、报文参数等**不表达业务状态**的徽章，允许继续用 `<n-tag size="small">`，但必须遵守三条边界：
+
+1. **颜色只准来自六色板**：`type` 只用 `success / warning / error / info` 或 `default`（对应的 Naive `common` 令牌与 `--autotest-tone-*` 逐值相同），**禁止** `color`、`:style="{color:…}"`、自定义 `background`。
+2. **尺寸固定 `size="small"`**：与 `.tone-tag`（22px 高、12px 字号）对齐，避免同一面板里两种高度。
+3. **不得替代语义标签**：凡是「状态 / 类型 / 属性 / 结果」列，一律用 `renderToneTag`，不能因为「反正颜色一样」就用 NTag。
+
+几何一致性：`naiveThemeOverrides.Tag.borderRadius = 4px`（`settings/theme.json`）已把 Naive 标签的圆角对齐到 `.tone-tag`，高度（22px）、字号（12px）、12% 淡底、圆角（4px）四项完全一致；顶部页签栏本身用 `rounded-4`，不受影响。唯一残留差异是描边：`.tone-tag` 恒有 1px 描边，Naive 标签 `bordered=false`（默认）时无描边——这是 Naive 的 `bordered` 语义，不做全局强改。
+
+允许使用 Naive 标签的场景（现状）：
+
+| 场景 | 示例取值 | 位置 |
+|---|---|---|
+| HTTP / TCP / Redis 响应头 | `Status: 200`、`Time: 0.32s`、`Size: 1.2KB`、`Type: json` | 各 controller、`perf/DebugResponsePanel` |
+| 步骤/报文属性 | 等待时长、步骤耗时、端口、循环条件、轮次 | `ReportDetailDrawer` |
+| 数量汇总 | `12 个接口项`、`3 份预设`、`启用 8`、`N 条` | 场景编辑器、预检弹窗、执行配置面板 |
+
+自查命令（提交前跑一次）：
+
+```shell
+# 1) 表格列内不得再出现 Naive 标签（应为 0 行）
+grep -rn "h(NTag" frontend/src/views frontend/src/components
+# 2) 标签体系内不得写死色值（应只命中 styles/autotest-theme.scss 的令牌定义）
+grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep -E "#[0-9a-fA-F]{3,6}"
+```
+
+> HTTP 方法下拉项里的 `color: '#FCA130'`（`http_controller`、`perf/api/edit`）是**选项文字色**，不属于标签体系，无需处理。
+
 ## 15. 编码规范与交付自检
 
 ### 15.1 代码风格与结构
 
-- 新组件一律 `<script setup>`，复杂逻辑抽 `composables/useXxx.js`；页面只做装配与事件编排。存量只有 `components/page/KeyValueTable.vue` 与 `views/toolbox/generate/index.vue` 仍是 Options API，不要模仿。
+- 新组件一律 `<script setup>`，复杂逻辑抽 `composables/useXxx.js`；页面只做装配与事件编排。存量只有 `components/page/KeyValueTable.vue` 是 Options API（`views/toolbox/generate/index.vue` 是 `defineComponent + setup()` 的过渡写法），新代码不要模仿这两种。
 - `defineOptions({ name })` 必须与菜单名一致（KeepAlive 依赖）；新增页面别忘。
 - 页面内分区注释（模板/状态/方法/样式）保持现有风格；不要新增装饰性分隔或长篇设计说明。
 - 命名见名知意：`handleXxx`（事件）、`fetchXxx/loadXxx`（取数）、`buildXxx`（构造 payload）、`resolveXxx`（解析/换算）、`useXxx`（组合式）。
