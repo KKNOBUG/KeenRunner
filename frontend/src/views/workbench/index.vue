@@ -16,9 +16,9 @@
           </div>
           <div class="statistic-container">
             <n-space :size="20" :wrap="false">
-              <n-card v-for="item in statisticData" :key="item.id" class="statistic-card kc-card kc-card--subtle">
+              <div v-for="item in statisticData" :key="item.id" class="statistic-card kc-card kc-card--subtle">
                 <n-statistic v-bind="item"></n-statistic>
-              </n-card>
+              </div>
             </n-space>
           </div>
         </div>
@@ -36,12 +36,10 @@
         </template>
         <n-spin :show="projectLoading">
           <div v-if="projectList.length" class="project-grid">
-            <n-card
+            <div
                 v-for="item in projectList"
                 :key="item.project_id"
                 class="project-card kc-card kc-card--subtle kc-card--hover"
-                size="small"
-                :bordered="true"
                 @click="goProjects">
               <div class="project-card__head">
                 <span class="project-card__name kc-title-section kc-ellipsis" :title="item.project_name">{{ item.project_name || '-' }}</span>
@@ -56,7 +54,7 @@
                 <span v-if="item.project_phase">{{ item.project_phase }}</span>
                 <span>{{ formatDateTime(item.updated_time) || '-' }}</span>
               </div>
-            </n-card>
+            </div>
           </div>
           <n-empty v-else :description="$t('views.workbench.text_empty_project')" class="project-empty">
             <template #extra>
@@ -202,6 +200,10 @@ const userStore = useUserStore()
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--kc-space-3);
+}
+
+.project-card {
+  padding: var(--kc-space-3) var(--kc-space-4);
 }
 
 .project-card__head {
