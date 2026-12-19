@@ -71,14 +71,97 @@
     "errors": {
       "label_error": "错误页面",
       "text_back_to_home": "返回首页"
+    },
+    "system": {
+      "user": {
+        "title": "用户列表",
+        "label_dept_list": "部门列表",
+        "label_username": "用户账号",
+        "label_alias": "用户名称",
+        "label_email": "电子邮箱",
+        "label_role": "所属角色",
+        "label_dept": "所属部门",
+        "label_superuser": "超级用户",
+        "label_state": "用户状态",
+        "label_last_login": "上次登录时间",
+        "label_password": "用户密码",
+        "label_confirm_password": "确认密码",
+        "label_phone": "手机号码",
+        "placeholder_username": "请输入用户账号",
+        "placeholder_alias": "请输入用户名称",
+        "placeholder_email": "请输入电子邮箱（选填）",
+        "placeholder_phone": "请输入手机号码",
+        "placeholder_password": "请输入密码",
+        "placeholder_confirm_password": "请确认密码",
+        "placeholder_dept": "请选择部门",
+        "placeholder_role": "请选择所属角色",
+        "select_role_required": "请至少选择一个角色",
+        "input_username_required": "请输入名称",
+        "reset_password_tip": "确定重置用户密码吗？",
+        "reset_password_success": "重置密码成功",
+        "reset_password_failed": "重置密码失败：{reason}",
+        "delete_self_forbidden": "请先勾选要删除的用户，且不能仅包含当前登录账号",
+        "delete_self_excluded": "已自动排除当前登录用户",
+        "confirm_delete_batch": "确定删除选中的 {count} 个用户吗？",
+        "confirm_delete_one": "确定删除该用户吗？",
+        "entity": "用户"
+      }
     }
   },
   "common": {
     "text": {
-      "update_success": "修改成功"
+      "update_success": "修改成功",
+      "create_success": "新增成功",
+      "delete_success": "删除成功",
+      "save_success": "保存成功",
+      "reset_success": "重置成功",
+      "confirm_delete_one": "确定删除该条记录吗？",
+      "confirm_delete_batch": "确定删除选中的 {count} 条记录吗？",
+      "tip": "提示",
+      "no_data": "暂无数据",
+      "total_items": "共 {count} 条",
+      "modal_title": "{action}{entity}"
     },
     "buttons": {
-      "update": "修改"
+      "update": "修改",
+      "create": "新增",
+      "edit": "编辑",
+      "delete": "删除",
+      "reset": "重置",
+      "search": "搜索",
+      "save": "保存",
+      "cancel": "取消",
+      "confirm": "确定",
+      "detail": "详情"
+    },
+    "label": {
+      "seq": "序号",
+      "actions": "操作",
+      "status": "状态",
+      "remark": "备注",
+      "description": "描述",
+      "created_time": "创建时间",
+      "updated_time": "更新时间",
+      "yes": "是",
+      "no": "否",
+      "enabled": "启用",
+      "disabled": "禁用",
+      "more": "更多",
+      "more_actions": "更多操作"
+    },
+    "placeholder": {
+      "input": "请输入",
+      "select": "请选择"
+    },
+    "validate": {
+      "required": "此项为必填项",
+      "email": "邮箱格式错误",
+      "password_min": "密码长度不能少于 6 位",
+      "password_max": "密码长度不能超过 {max} 位",
+      "password_mismatch": "两次密码输入不一致"
+    },
+    "actions": {
+      "view": "查看"
     }
   },
   "welcome": {

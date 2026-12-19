@@ -19,16 +19,16 @@
           <!-- 平铺：各操作独立按钮 -->
           <template v-if="actionMode === 'inline'">
             <n-button v-if="addReset" secondary type="primary" size="small" @click="emit('reset')">
-              重置
+              {{ t('common.buttons.reset') }}
             </n-button>
             <n-button v-if="addSearch" secondary type="primary" size="small" @click="emit('search')">
-              搜索
+              {{ t('common.buttons.search') }}
             </n-button>
             <n-button v-if="addCreate" secondary type="primary" size="small" @click="emit('create')">
-              新增
+              {{ t('common.buttons.create') }}
             </n-button>
             <n-button v-if="addDelete" secondary type="primary" size="small" @click="emit('delete')">
-              删除
+              {{ t('common.buttons.delete') }}
             </n-button>
           </template>
 
@@ -38,7 +38,7 @@
               <n-button secondary type="primary" class="query-bar-split__main" @click="emit('search')">
                 <span inline-flex items-center gap-4>
                   <TheIcon icon="material-symbols:search" :size="16" />
-                  搜索
+                  {{ t('common.buttons.search') }}
                 </span>
               </n-button>
               <n-dropdown trigger="click" :options="moreMenuOptions" @select="onDropdownSelect">
@@ -46,8 +46,8 @@
                     secondary
                     type="primary"
                     class="query-bar-split__caret"
-                    title="更多操作"
-                    aria-label="更多操作"
+                    :title="t('common.label.more_actions')"
+                    :aria-label="t('common.label.more_actions')"
                 >
                   <TheIcon icon="material-symbols:expand-more" :size="16" />
                 </n-button>
@@ -62,7 +62,7 @@
             >
               <span inline-flex items-center gap-4>
                 <TheIcon icon="material-symbols:search" :size="16" />
-                搜索
+                {{ t('common.buttons.search') }}
               </span>
             </n-button>
             <n-dropdown
@@ -71,10 +71,10 @@
                 :options="moreMenuOptions"
                 @select="onDropdownSelect"
             >
-              <n-button secondary type="primary" size="small" title="更多操作">
+              <n-button secondary type="primary" size="small" :title="t('common.label.more_actions')">
                 <span inline-flex items-center gap-6>
                   <TheIcon icon="material-symbols:more-horiz" :size="16" />
-                  更多
+                  {{ t('common.label.more') }}
                 </span>
               </n-button>
             </n-dropdown>
@@ -90,7 +90,7 @@
             <n-button secondary type="primary" size="small">
               <span inline-flex items-center gap-6>
                 <TheIcon icon="material-symbols:more-horiz" :size="16" />
-                操作
+                {{ t('common.label.actions') }}
               </span>
             </n-button>
           </n-dropdown>
@@ -104,9 +104,12 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { NButton, NButtonGroup, NConfigProvider, NDropdown, NSpace } from 'naive-ui'
 import { renderIcon } from '@/utils'
 import TheIcon from '@/components/icon/TheIcon.vue'
+
+const { t } = useI18n()
 
 const props = defineProps({
   /** 显示「重置」 */
@@ -166,21 +169,21 @@ const moreMenuOptions = computed(() => {
   const opts = []
   if (props.addReset) {
     opts.push({
-      label: '重置',
+      label: t('common.buttons.reset'),
       key: 'reset',
       icon: renderIcon('material-symbols:restart-alt', { size: 16 }),
     })
   }
   if (props.addCreate) {
     opts.push({
-      label: '新增',
+      label: t('common.buttons.create'),
       key: 'create',
       icon: renderIcon('material-symbols:add', { size: 16 }),
     })
   }
   if (props.addDelete) {
     opts.push({
-      label: '删除',
+      label: t('common.buttons.delete'),
       key: 'delete',
       icon: renderIcon('material-symbols:delete-outline', { size: 16 }),
     })
@@ -204,7 +207,7 @@ const dropdownOptions = computed(() => {
   const opts = []
   if (props.addSearch) {
     opts.push({
-      label: '搜索',
+      label: t('common.buttons.search'),
       key: 'search',
       icon: renderIcon('material-symbols:search', { size: 16 }),
     })

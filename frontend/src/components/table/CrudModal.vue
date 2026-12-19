@@ -14,8 +14,8 @@
     <template v-if="showFooter" #footer>
       <footer flex justify-end>
         <slot name="footer">
-          <n-button :disabled="loading" @click="show = false">取消</n-button>
-          <n-button :loading="loading" :disabled="loading" ml-20 type="primary" @click="emit('save')">保存</n-button>
+          <n-button :disabled="loading" @click="show = false">{{ t('common.buttons.cancel') }}</n-button>
+          <n-button :loading="loading" :disabled="loading" ml-20 type="primary" @click="emit('save')">{{ t('common.buttons.save') }}</n-button>
         </slot>
       </footer>
     </template>
@@ -23,6 +23,10 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 const props = defineProps({
   width: {
     type: String,

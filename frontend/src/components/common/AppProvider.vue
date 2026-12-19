@@ -1,8 +1,8 @@
 <template>
   <n-config-provider
     wh-full
-    :locale="zhCN"
-    :date-locale="dateZhCN"
+    :locale="naiveLocale"
+    :date-locale="naiveDateLocale"
     :theme="appStore.isDark ? darkTheme : undefined"
     :theme-overrides="themeOverrides"
   >
@@ -24,6 +24,8 @@ import { computed, defineComponent, h, watchEffect } from 'vue'
 import {
   zhCN,
   dateZhCN,
+  enUS,
+  dateEnUS,
   darkTheme,
   useLoadingBar,
   useDialog,
@@ -37,6 +39,13 @@ import { buildThemeOverrides } from '~/settings/appearance'
 import { useAppStore } from '@/store'
 
 const appStore = useAppStore()
+
+/**
+ * Naive 组件内置文案（分页「/ 页」、日期选择器、空数据、表格等）随界面语言切换。
+ * 只切 vue-i18n 会让这些内置文案一直是中文，英文界面里留下「10 / 页」这类断点。
+ */
+const naiveLocale = computed(() => (appStore.locale === 'en' ? enUS : zhCN))
+const naiveDateLocale = computed(() => (appStore.locale === 'en' ? dateEnUS : dateZhCN))
 
 // 启动时应用本地偏好（主题模式/品牌色/布局），必须在首屏渲染前完成
 appStore.initPreferences()

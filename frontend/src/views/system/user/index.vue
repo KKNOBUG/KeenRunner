@@ -28,8 +28,12 @@ import {apiPermissionKey, formatDateTime, renderIcon} from '@/utils'
 import {useApiPermission, useCRUD} from '@/composables'
 import api from '@/api'
 import {useUserStore} from '@/store'
+import {useI18n} from 'vue-i18n'
 
 defineOptions({name: '用户管理'})
+
+/** 界面文案统一走 i18n：key 见 i18n/messages/{cn,en}.json 的 views.system.user / common */
+const {t} = useI18n()
 
 const $table = ref(null)
 /** 与 CrudTable 分页同步，用于「序号」列跨页连续编号 */
@@ -59,19 +63,19 @@ async function handleBatchDelete() {
   const originalLen = ids.length
   ids = ids.filter((id) => id !== myId)
   if (!ids.length) {
-    $message.warning('请先勾选要删除的用户，且不能仅包含当前登录账号')
+    $message.warning(t('views.system.user.delete_self_forbidden'))
     return
   }
   if (ids.length < originalLen) {
-    $message.info('已自动排除当前登录用户')
+    $message.info(t('views.system.user.delete_self_excluded'))
   }
   await $dialog.confirm({
-    title: '提示',
+    title: t('common.text.tip'),
     type: 'warning',
-    content: `确定删除选中的 ${ids.length} 个用户吗？`,
+    content: t('views.system.user.confirm_delete_batch', {count: ids.length}),
     async confirm() {
       await api.deleteUserBatch({ user_ids: ids })
-      $message.success('删除成功')
+      $message.success(t('common.text.delete_success'))
       checkedRowKeys.value = []
       $table.value?.handleSearch?.()
     },
@@ -90,7 +94,7 @@ const {
   handleDelete,
   handleAdd,
 } = useCRUD({
-  name: '用户',
+  name: () => t('views.system.user.entity'),
   initForm: {},
   doCreate: api.createUser,
   doUpdate: api.updateUser,
@@ -137,7 +141,7 @@ const columns = computed(() => {
   return [
     { type: 'selection', fixed: 'left', width: 48 },
     {
-      title: '序号',
+      title: t('common.label.seq'),
       key: '__seq',
       width: 64,
       align: 'center',
@@ -146,28 +150,28 @@ const columns = computed(() => {
       },
     },
     {
-      title: '用户账号',
+      title: t('views.system.user.label_username'),
       key: 'username',
       width: 100,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '用户名称',
+      title: t('views.system.user.label_alias'),
       key: 'alias',
       width: 100,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '电子邮箱',
+      title: t('views.system.user.label_email'),
       key: 'email',
       width: 200,
       align: 'center',
       ellipsis: {tooltip: true},
     },
     {
-      title: '所属角色',
+      title: t('views.system.user.label_role'),
       key: 'role',
       width: 100,
       align: 'center',
@@ -179,34 +183,34 @@ const columns = computed(() => {
       },
     },
     {
-      title: '所属部门',
+      title: t('views.system.user.label_dept'),
       key: 'dept.name',
       align: 'center',
       width: 100,
       ellipsis: {tooltip: true},
     },
     {
-      title: '超级用户',
+      title: t('views.system.user.label_superuser'),
       key: 'is_superuser',
       align: 'center',
       width: 100,
       render(row) {
-        return renderToneTag(h, 'info', row.is_superuser ? '是' : '否')
+        return renderToneTag(h, 'info', row.is_superuser ? t('common.label.yes') : t('common.label.no'))
       },
     },
     {
-      title: '用户状态',
+      title: t('views.system.user.label_state'),
       key: 'state',
       align: 'center',
       width: 100,
       render(row) {
         const state = Number(row.state)
         if (state !== 0 && state !== 1) return h('span', '-')
-        return renderToneTag(h, state === 0 ? 'success' : 'error', state === 0 ? '启用' : '禁用')
+        return renderToneTag(h, state === 0 ? 'success' : 'error', state === 0 ? t('common.label.enabled') : t('common.label.disabled'))
       },
     },
     {
-      title: '上次登录时间',
+      title: t('views.system.user.label_last_login'),
       key: 'last_login',
       align: 'center',
       width: 180,
@@ -216,7 +220,7 @@ const columns = computed(() => {
       },
     },
     {
-      title: '操作',
+      title: t('common.label.actions'),
       key: 'actions',
       width: 80,
       align: 'center',
@@ -238,7 +242,7 @@ const columns = computed(() => {
                     },
                   },
                   {
-                    default: () => '编辑',
+                    default: () => t('common.buttons.edit'),
                     icon: renderIcon('material-symbols:edit', {size: 16}),
                   }
               ),
@@ -262,13 +266,13 @@ const columns = computed(() => {
                               type: 'error',
                             },
                             {
-                              default: () => '删除',
+                              default: () => t('common.buttons.delete'),
                               icon: renderIcon('material-symbols:delete-outline', {size: 16}),
                             }
                         ),
                         [[vPermission, apiPermissionKey('delete', '/user/delete')]]
                     ),
-                default: () => h('div', {}, '确定删除该用户吗?'),
+                default: () => h('div', {}, t('views.system.user.confirm_delete_one')),
               }
           ),
           !row.is_superuser && h(
@@ -277,10 +281,10 @@ const columns = computed(() => {
                 onPositiveClick: async () => {
                   try {
                     await api.resetPassword({user_id: row.user_id});
-                    $message.success('重置密码成功');
+                    $message.success(t('views.system.user.reset_password_success'));
                     await $table.value?.handleSearch();
                   } catch (error) {
-                    $message.error('重置密码失败: ' + error.message);
+                    $message.error(t('views.system.user.reset_password_failed', {reason: error.message}));
                   }
                 },
                 onNegativeClick: () => {
@@ -297,13 +301,13 @@ const columns = computed(() => {
                               type: 'warning',
                             },
                             {
-                              default: () => '重置',
+                              default: () => t('common.buttons.reset'),
                               icon: renderIcon('material-symbols:lock-reset', {size: 16}),
                             }
                         ),
                         [[vPermission, apiPermissionKey('post', '/user/reset_password')]]
                     ),
-                default: () => h('div', {}, '确定重置用户密码吗?'),
+                default: () => h('div', {}, t('views.system.user.reset_password_tip')),
               }
           ),
         ]
@@ -334,7 +338,7 @@ const validateAddUser = {
   username: [
     {
       required: true,
-      message: '请输入名称',
+      message: t('views.system.user.input_username_required'),
       trigger: ['input', 'blur'],
     },
   ],
@@ -350,7 +354,7 @@ const validateAddUser = {
         }
         const re = /^[a-zA-Z0-9_-]+@[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)+$/
         if (!re.test(email)) {
-          callback('邮箱格式错误')
+          callback(t('common.validate.email'))
           return
         }
         callback()
@@ -360,7 +364,7 @@ const validateAddUser = {
   password: [
     {
       required: true,
-      message: '请输入密码',
+      message: t('views.system.user.placeholder_password'),
       trigger: ['input', 'blur', 'change'],
     },
     {
@@ -368,7 +372,7 @@ const validateAddUser = {
       // 与后端 32 位明文上限对齐：超长不静默截断，直接提示
       validator: (rule, value, callback) => {
         if ((value || '').length > 32) {
-          callback('密码长度不能超过32位')
+          callback(t('common.validate.password_max', {max: 32}))
           return
         }
         callback()
@@ -378,14 +382,14 @@ const validateAddUser = {
   confirmPassword: [
     {
       required: true,
-      message: '请再次输入密码',
+      message: t('views.system.user.placeholder_confirm_password'),
       trigger: ['input'],
     },
     {
       trigger: ['blur'],
       validator: (rule, value, callback) => {
         if (value !== modalForm.value.password) {
-          callback('两次密码输入不一致')
+          callback(t('common.validate.password_mismatch'))
           return
         }
         callback()
@@ -396,7 +400,7 @@ const validateAddUser = {
     {
       type: 'array',
       required: true,
-      message: '请至少选择一个角色',
+      message: t('views.system.user.select_role_required'),
       trigger: ['blur', 'change'],
     },
   ],
@@ -413,7 +417,7 @@ const validateAddUser = {
         :collapsed-width="0"
         :width="240"
         show-trigger="arrow-circle">
-      <h1>部门列表</h1>
+      <h1>{{ t('views.system.user.label_dept_list') }}</h1>
       <br/>
       <NTree
           block-line
@@ -427,7 +431,7 @@ const validateAddUser = {
 
     <!--  用户列表  -->
     <NLayoutContent>
-      <CommonPage show-footer title="用户列表">
+      <CommonPage show-footer :title="t('views.system.user.title')">
 
         <!-- 表格 -->
         <CrudTable
@@ -448,43 +452,43 @@ const validateAddUser = {
 
           <!--  搜索行  -->
           <template #queryBar>
-            <QueryBarItem label="用户账号：">
+            <QueryBarItem :label="t('views.system.user.label_username') + '：'">
               <NInput
                   v-model:value="queryItems.username"
                   clearable
                   type="text"
-                  placeholder="请输入用户账号"
+                  :placeholder="t('views.system.user.placeholder_username')"
                   @keypress.enter="$table?.handleSearch()"
               />
             </QueryBarItem>
-            <QueryBarItem label="用户名称：">
+            <QueryBarItem :label="t('views.system.user.label_alias') + '：'">
               <NInput
                   v-model:value="queryItems.alias"
                   clearable
                   type="text"
-                  placeholder="请输入用户名称"
+                  :placeholder="t('views.system.user.placeholder_alias')"
                   @keypress.enter="$table?.handleSearch()"
               />
             </QueryBarItem>
-            <QueryBarItem label="所属部门：">
+            <QueryBarItem :label="t('views.system.user.label_dept') + '：'">
               <NTreeSelect
                   v-model:value="queryItems.dept_id"
                   style="width: 180px"
                   :options="deptOption"
                   key-field="dept_id"
                   label-field="name"
-                  placeholder="请选择部门"
+                  :placeholder="t('views.system.user.placeholder_dept')"
                   clearable
                   default-expand-all
               />
             </QueryBarItem>
-            <QueryBarItem label="所属角色：">
+            <QueryBarItem :label="t('views.system.user.label_role') + '：'">
               <NSelect
                   v-model:value="queryItems.role_id"
                   style="width: 180px"
                   :options="roleSelectOptions"
                   clearable
-                  placeholder="请选择所属角色"
+                  :placeholder="t('views.system.user.placeholder_role')"
               />
             </QueryBarItem>
           </template>
@@ -503,41 +507,41 @@ const validateAddUser = {
             require-mark-placement="right-hanging"
             :model="modalForm"
             :rules="validateAddUser">
-            <NFormItem label="用户账号" path="username">
-              <NInput v-model:value="modalForm.username" maxlength="16" clearable placeholder="请输入用户名称"/>
+            <NFormItem :label="t('views.system.user.label_username')" path="username">
+              <NInput v-model:value="modalForm.username" maxlength="16" clearable :placeholder="t('views.system.user.placeholder_alias')"/>
             </NFormItem>
-            <NFormItem v-if="modalAction === 'add'" label="用户密码" path="password">
+            <NFormItem v-if="modalAction === 'add'" :label="t('views.system.user.label_password')" path="password">
               <NInput
                   v-model:value="modalForm.password"
                   show-password-on="mousedown"
                   type="password"
                   clearable
-                  placeholder="请输入密码"/>
+                  :placeholder="t('views.system.user.placeholder_password')"/>
             </NFormItem>
-            <NFormItem v-if="modalAction === 'add'" label="确认密码" path="confirmPassword">
+            <NFormItem v-if="modalAction === 'add'" :label="t('views.system.user.label_confirm_password')" path="confirmPassword">
               <NInput
                   v-model:value="modalForm.confirmPassword"
                   show-password-on="mousedown"
                   type="password"
                   clearable
-                  placeholder="请确认密码"/>
+                  :placeholder="t('views.system.user.placeholder_confirm_password')"/>
             </NFormItem>
-            <NFormItem label="用户名称" path="alias">
-              <NInput v-model:value="modalForm.alias" clearable placeholder="请输入用户名称"/>
+            <NFormItem :label="t('views.system.user.label_alias')" path="alias">
+              <NInput v-model:value="modalForm.alias" clearable :placeholder="t('views.system.user.placeholder_alias')"/>
             </NFormItem>
             <NGrid :cols="2" :x-gap="16">
               <NGi>
-                <NFormItem label="电子邮箱" path="email">
-                  <NInput v-model:value="modalForm.email" clearable placeholder="请输入电子邮箱（选填）"/>
+                <NFormItem :label="t('views.system.user.label_email')" path="email">
+                  <NInput v-model:value="modalForm.email" clearable :placeholder="t('views.system.user.placeholder_email')"/>
                 </NFormItem>
               </NGi>
               <NGi>
-                <NFormItem label="手机号码" path="phone">
-                  <NInput v-model:value="modalForm.phone" clearable placeholder="请输入手机号码"/>
+                <NFormItem :label="t('views.system.user.label_phone')" path="phone">
+                  <NInput v-model:value="modalForm.phone" clearable :placeholder="t('views.system.user.placeholder_phone')"/>
                 </NFormItem>
               </NGi>
             </NGrid>
-            <NFormItem label="所属角色" path="role_ids">
+            <NFormItem :label="t('views.system.user.label_role')" path="role_ids">
               <NCheckboxGroup v-model:value="modalForm.role_ids">
                 <NSpace item-style="display: flex;">
                   <NCheckbox
@@ -548,7 +552,7 @@ const validateAddUser = {
                 </NSpace>
               </NCheckboxGroup>
             </NFormItem>
-            <NFormItem label="超级用户" path="is_superuser" label-placement="left"
+            <NFormItem :label="t('views.system.user.label_superuser')" path="is_superuser" label-placement="left"
                       class="form-switch-row" :show-feedback="false">
               <NSwitch
                   v-model:value="modalForm.is_superuser"
@@ -556,13 +560,13 @@ const validateAddUser = {
                   :checked-value="true"
                   :unchecked-value="false"/>
             </NFormItem>
-            <NFormItem label="所属部门" path="dept_id">
+            <NFormItem :label="t('views.system.user.label_dept')" path="dept_id">
               <NTreeSelect
                   v-model:value="modalForm.dept_id"
                   :options="deptOption"
                   key-field="dept_id"
                   label-field="name"
-                  placeholder="请选择部门"
+                  :placeholder="t('views.system.user.placeholder_dept')"
                   clearable
                   default-expand-all/>
             </NFormItem>

@@ -1,15 +1,16 @@
+import { useI18n } from 'vue-i18n'
 import { isNullOrWhitespace } from '@/utils'
 
-// ACTIONS 是一个对象，用于将操作类型（view、edit、add）映射为对应的中文描述。
+/** 操作类型 → i18n key（弹窗标题由「动作 + 数据名称」拼接，两段都要可翻译） */
 const ACTIONS = {
-  view: '查看',
-  edit: '编辑',
-  add: '新增',
+  view: 'common.actions.view',
+  edit: 'common.buttons.edit',
+  add: 'common.buttons.create',
 }
 
 /**
  * 默认导出的组合式函数
- * @param name 操作的数据名称，用于生成模态框的标题。
+ * @param name 操作的数据名称，用于生成模态框的标题；传函数可随语言切换联动，例如 () => t('views.system.user.entity')。
  * @param initForm 初始化表单数据，默认为空对象。
  * @param doCreate 新增数据的 API 调用函数。
  * @param doDelete 删除数据的 API 调用函数。
@@ -18,6 +19,9 @@ const ACTIONS = {
  * @returns
  */
 export default function ({ name, initForm = {}, doCreate, doDelete, doUpdate, refresh }) {
+  const { t } = useI18n()
+  /** name 允许传函数，保证切换语言时标题跟着变 */
+  const resolveName = () => (typeof name === 'function' ? name() : name)
   /**
    * modalVisible：用于控制模态框的显示与隐藏，初始值为 false。
    * modalAction：表示当前模态框的操作类型（view、edit、add），初始值为空字符串。
@@ -28,7 +32,11 @@ export default function ({ name, initForm = {}, doCreate, doDelete, doUpdate, re
    */
   const modalVisible = ref(false)
   const modalAction = ref('')
-  const modalTitle = computed(() => ACTIONS[modalAction.value] + name)
+  // 中文「编辑用户」直接拼接，英文需要空格：由语言包里的 common.text.modal_title 决定
+  const modalTitle = computed(() => t('common.text.modal_title', {
+    action: t(ACTIONS[modalAction.value] || ''),
+    entity: resolveName(),
+  }))
   const modalLoading = ref(false)
   const modalFormRef = ref(null)
   const modalForm = ref({ ...initForm })

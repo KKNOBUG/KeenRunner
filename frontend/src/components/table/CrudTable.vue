@@ -56,8 +56,12 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
 import QueryBar from "@/components/query-bar/QueryBar.vue";
 import TableSkeleton from "@/components/table/TableSkeleton.vue";
+
+/** 分页文案随语言切换 */
+const { t } = useI18n()
 
 const props = defineProps({
   /**
@@ -186,7 +190,7 @@ const pagination = reactive({
   pageSizes: [10, 20, 50, 100],
   showSizePicker: true,
   prefix({ itemCount }) {
-    return `共 ${itemCount} 条`
+    return t('common.text.total_items', { count: itemCount })
   },
   onChange: (page) => {
     pagination.page = page

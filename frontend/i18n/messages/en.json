@@ -71,14 +71,97 @@
     "errors": {
       "label_error": "Error",
       "text_back_to_home": "Back to home"
+    },
+    "system": {
+      "user": {
+        "title": "Users",
+        "label_dept_list": "Departments",
+        "label_username": "Account",
+        "label_alias": "Display name",
+        "label_email": "Email",
+        "label_role": "Roles",
+        "label_dept": "Department",
+        "label_superuser": "Superuser",
+        "label_state": "Status",
+        "label_last_login": "Last login",
+        "label_password": "Password",
+        "label_confirm_password": "Confirm password",
+        "label_phone": "Phone",
+        "placeholder_username": "Enter account",
+        "placeholder_alias": "Enter display name",
+        "placeholder_email": "Enter email (optional)",
+        "placeholder_phone": "Enter phone number",
+        "placeholder_password": "Enter password",
+        "placeholder_confirm_password": "Confirm the password",
+        "placeholder_dept": "Select department",
+        "placeholder_role": "Select roles",
+        "select_role_required": "Select at least one role",
+        "input_username_required": "Enter account",
+        "reset_password_tip": "Reset this user password?",
+        "reset_password_success": "Password reset",
+        "reset_password_failed": "Reset failed: {reason}",
+        "delete_self_forbidden": "Select users to delete; the current account cannot be the only one selected",
+        "delete_self_excluded": "Current account excluded automatically",
+        "confirm_delete_batch": "Delete the {count} selected users?",
+        "confirm_delete_one": "Delete this user?",
+        "entity": "User"
+      }
     }
   },
   "common": {
     "text": {
-      "update_success": "Update success"
+      "update_success": "Updated successfully",
+      "create_success": "Created successfully",
+      "delete_success": "Deleted successfully",
+      "save_success": "Saved successfully",
+      "reset_success": "Reset successfully",
+      "confirm_delete_one": "Delete this record?",
+      "confirm_delete_batch": "Delete the {count} selected records?",
+      "tip": "Notice",
+      "no_data": "No data",
+      "total_items": "{count} in total",
+      "modal_title": "{action} {entity}"
     },
     "buttons": {
-      "update": "Update"
+      "update": "Update",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "reset": "Reset",
+      "search": "Search",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "detail": "Detail"
+    },
+    "label": {
+      "seq": "No.",
+      "actions": "Actions",
+      "status": "Status",
+      "remark": "Remark",
+      "description": "Description",
+      "created_time": "Created at",
+      "updated_time": "Updated at",
+      "yes": "Yes",
+      "no": "No",
+      "enabled": "Enabled",
+      "disabled": "Disabled",
+      "more": "More",
+      "more_actions": "More actions"
+    },
+    "placeholder": {
+      "input": "Enter",
+      "select": "Select"
+    },
+    "validate": {
+      "required": "This field is required",
+      "email": "Invalid email format",
+      "password_min": "Password must be at least 6 characters",
+      "password_max": "Password must be at most {max} characters",
+      "password_mismatch": "Passwords do not match"
+    },
+    "actions": {
+      "view": "View"
     }
   },
   "welcome": {
@@ -181,6 +264,7 @@
     "97": "生活原本沉闷，但跑起来就有风，向着目标全力奔跑吧",
     "98": "别慌，月亮也在大海某处迷茫，我们只需努力静待曙光",
     "99": "困局是生命的试炼场，破局的钥匙永远握在坚持者手中",
-    "100": "哪怕只有萤火之光，也要照亮脚下的路，等待黎明破晓"
+    "100": "哪怕只有萤火之光，也要照亮脚下的路，等待黎明破晓",
+    "101": "未来遥不可期，但今天还请继续努力"
   }
 }
