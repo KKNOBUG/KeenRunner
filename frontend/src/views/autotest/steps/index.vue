@@ -2730,8 +2730,8 @@ provide('stepTreeContext', {
 .step-card :deep(.n-card-header) {
   flex-shrink: 0;
   /* 标题与树内容共用同一条 10px 内容线（容器 5px + 行内 5px），避免头部比步骤行更靠右 */
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-left: var(--kc-space-2);
+  padding-right: var(--kc-space-2);
 }
 
 /* 步骤卡片内容区域：可滚动 */
@@ -2765,7 +2765,7 @@ provide('stepTreeContext', {
 }
 
 .step-tree-container {
-  padding: 2px 5px 10px;
+  padding: 2px var(--kc-space-1) var(--kc-space-2);
 }
 
 .step-header {
@@ -2788,7 +2788,7 @@ provide('stepTreeContext', {
 
 :deep(.step-add-btn .add-step-trigger-btn) {
   width: 100%;
-  margin: 2px 0 3px;
+  margin: 2px 0 var(--kc-space-1);
   border-radius: var(--kc-radius-sm);
 }
 
@@ -2886,7 +2886,7 @@ provide('stepTreeContext', {
 :deep(.step-drop-zone) {
   min-height: 28px;
   /* 左对齐到同级子步骤行（20px），右侧与行内容同一条 5px 内容边 */
-  margin: 3px 0 3px 20px;
+  margin: var(--kc-space-1) 0 var(--kc-space-1) var(--kc-space-4);
   border: 1px dashed var(--n-border-color);
   border-radius: var(--kc-radius-sm);
   display: flex;
@@ -2905,7 +2905,7 @@ provide('stepTreeContext', {
   color: var(--n-text-color-3);
   font-size: var(--kc-fs-xs);
   font-weight: 400;
-  padding: 4px;
+  padding: var(--kc-space-1);
 }
 
 :deep(.step-drop-zone.is-drag-over .step-drop-zone-hint) {
@@ -2914,7 +2914,7 @@ provide('stepTreeContext', {
 
 /* 层次缩进的唯一机制：每层 20px（左侧同时留出箭头槽与子级轨道），全树统一 */
 :deep(.step-item-child) {
-  padding-left: 20px;
+  padding-left: var(--kc-space-4);
   position: relative;
 }
 
@@ -2926,12 +2926,12 @@ provide('stepTreeContext', {
 :deep(.step-name) {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   min-height: 30px;
   font-size: var(--kc-fs-sm);
   font-weight: 400;
   color: inherit;
-  padding: 3px 5px;
+  padding: var(--kc-space-1) var(--kc-space-1);
   border-radius: var(--kc-radius-sm);
   box-sizing: border-box;
   position: relative;
@@ -2971,7 +2971,7 @@ provide('stepTreeContext', {
 /* 折叠态下提示被隐藏的步骤数 */
 :deep(.step-collapsed-count) {
   flex-shrink: 0;
-  padding: 0 6px;
+  padding: 0 var(--kc-space-1);
   border-radius: var(--kc-radius-pill);
   background-color: color-mix(in srgb, var(--n-text-color) 6%, transparent);
   color: var(--n-text-color-3);
@@ -3040,15 +3040,15 @@ provide('stepTreeContext', {
 }
 
 :deep(.step-add-btn) {
-  padding: 1px 0 1px 20px;
+  padding: 1px 0 1px var(--kc-space-4);
 }
 
 /* 引用步骤内容区：只读的公共用例内容，用主题色淡底 + 标题说明与可编辑步骤区分 */
 :deep(.quote-inner-steps) {
   /* 面板左沿对齐子级轨道（10px），内部再留 10px 使只读步骤与同级子步骤行同一条 20px 网格；
      右侧与步骤行同一条内容边，面板底色因此在左侧形成 10px 归属槽 */
-  margin: 1px 0 4px 10px;
-  padding: 2px 0 4px 10px;
+  margin: 1px 0 var(--kc-space-1) var(--kc-space-2);
+  padding: 2px 0 var(--kc-space-1) var(--kc-space-2);
   border-radius: var(--kc-radius-sm);
   background-color: color-mix(in srgb, var(--primary-color, #F4511E) 5%, var(--n-color-embedded));
 }
@@ -3066,7 +3066,7 @@ provide('stepTreeContext', {
   font-size: var(--kc-fs-xs);
   font-weight: 400;
   color: var(--n-text-color-3);
-  padding: 4px 2px;
+  padding: var(--kc-space-1) 2px;
 }
 
 

@@ -21,10 +21,10 @@
         :type="loadError.level"
         :title="loadError.title"
         show-icon
-        style="margin-bottom: 8px;"
+        style="margin-bottom: var(--kc-space-2);"
     >
       {{ loadError.detail }}
-      <n-button text type="primary" style="margin-left: 8px;" @click="handleQuery">重新加载</n-button>
+      <n-button text type="primary" style="margin-left: var(--kc-space-2);" @click="handleQuery">重新加载</n-button>
     </n-alert>
 
     <TableSkeleton

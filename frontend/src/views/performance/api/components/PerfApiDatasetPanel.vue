@@ -63,7 +63,7 @@
             <n-text depth="3" class="data-source-axis-tip">
               {{ axis === 0 ? '场景为行、字段为列' : '场景为列、字段为行' }}
             </n-text>
-            <n-text v-if="hasDbRecord" depth="3" class="data-source-axis-tip" style="margin-left: 16px;">
+            <n-text v-if="hasDbRecord" depth="3" class="data-source-axis-tip" style="margin-left: var(--kc-space-4);">
               {{ sceneCount }} 个场景
             </n-text>
           </div>
@@ -762,7 +762,7 @@ watch(() => props.apiRow?.api_id, (val) => {
 .panel-title-wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   cursor: pointer;
   user-select: none;
 }
@@ -781,13 +781,13 @@ watch(() => props.apiRow?.api_id, (val) => {
 }
 
 .data-source-content {
-  padding-top: 4px;
+  padding-top: var(--kc-space-1);
 }
 
 .data-source-axis-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .data-source-axis-label {
@@ -836,7 +836,7 @@ watch(() => props.apiRow?.api_id, (val) => {
   border-radius: 0;
   border: none;
   background: var(--n-color);
-  padding: 8px;
+  padding: var(--kc-space-2);
 }
 
 .luckysheet-wrap.is-fullscreen > .luckysheet-more-dropdown {

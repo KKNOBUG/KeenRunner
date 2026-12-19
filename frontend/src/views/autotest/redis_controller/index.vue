@@ -57,14 +57,14 @@
         </n-form-item>
       </n-form>
 
-      <n-tabs type="line" animated style="margin-top: 12px;">
+      <n-tabs type="line" animated style="margin-top: var(--kc-space-3);">
         <n-tab-pane name="request" tab="请求">
           <template #tab>
             <n-badge :value="opKeys.length" :max="99" show-zero>
               <span>请求</span>
             </n-badge>
           </template>
-          <n-space vertical :size="12" class="extract-validator-list" style="margin-top: 4px;">
+          <n-space vertical :size="12" class="extract-validator-list" style="margin-top: var(--kc-space-1);">
             <div v-for="(item, key) in state.form.redis_operates" :key="key" class="db-op-card-wrap">
               <n-card
                   size="small"
@@ -217,7 +217,7 @@
   <n-card
       v-if="response || debugLoading"
       :bordered="false"
-      style="width: 100%; margin-top: 8px;"
+      style="width: 100%; margin-top: var(--kc-space-2);"
       :class="['step-editor-card', { 'is-collapsed': responseCardCollapsed }]"
       ref="debugResultRef"
   >
@@ -340,8 +340,8 @@
       negative-text="取消"
       @positive-click="confirmDebugModal"
   >
-    <div style="padding: 8px 0;">
-      <div style="margin-bottom: 8px;">执行环境：</div>
+    <div style="padding: var(--kc-space-2) 0;">
+      <div style="margin-bottom: var(--kc-space-2);">执行环境：</div>
       <n-select
           v-model:value="selectedDebugEnvId"
           :options="envOptions"
@@ -919,13 +919,13 @@ const doDebugRequest = async (env_id) => {
 }
 
 .card-header-actions {
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 
 .redis-step-name-debug {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--kc-space-3);
   width: 100%;
 }
 
@@ -937,13 +937,13 @@ const doDebugRequest = async (env_id) => {
 /* db-stop-label / db-op-* 公共部分 / json-editor / debug-loading 样式见全局 autotest-theme.scss（.step-editor-card 作用域） */
 
 .db-op-body {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 
 .db-op-field-row--cols3 {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr);
-  gap: 12px;
+  gap: var(--kc-space-3);
   align-items: start;
 }
 

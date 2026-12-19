@@ -643,20 +643,20 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 
 .report-header-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--kc-space-2);
   min-width: 0;
 }
 
 .report-header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex-shrink: 0;
 }
 

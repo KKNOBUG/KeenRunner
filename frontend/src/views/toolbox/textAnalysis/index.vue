@@ -164,7 +164,7 @@ const setValue = (value) => {
   height: calc(100% - 80px);
 
   .monaco-box {
-    padding: 20px;
+    padding: var(--kc-space-4);
   }
 }
 

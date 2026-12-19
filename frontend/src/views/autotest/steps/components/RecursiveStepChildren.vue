@@ -363,7 +363,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 .branch-group {
   --branch-tone: var(--autotest-tone-unknown);
   /* 左侧对齐子级轨道（10px），右侧不再内缩，与步骤行共用同一条内容边 */
-  margin: 3px 0 4px 10px;
+  margin: var(--kc-space-1) 0 var(--kc-space-1) var(--kc-space-2);
   border-left: 2px solid var(--branch-tone);
   border-radius: 0 6px 6px 0;
   background: color-mix(in srgb, var(--branch-tone) 5%, transparent);
@@ -393,9 +393,9 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 .branch-group-header {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   min-height: 30px;
-  padding: 0 6px;
+  padding: 0 var(--kc-space-1);
   font-size: var(--kc-fs-sm);
   font-weight: 400;
 }
@@ -441,20 +441,20 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 }
 
 .branch-group-body {
-  padding: 0 0 3px;
+  padding: 0 0 var(--kc-space-1);
 }
 
 /* 分支内的直接子步骤：分支框线(10px)+2px 边框已占 12px，此处再补 8px，
    使「条件分支 + 子步骤」与「循环 + 子步骤」保持同一 20px 缩进节奏 */
 .branch-group-body > .step-item > .step-item-child {
-  padding-left: 8px;
+  padding-left: var(--kc-space-2);
 }
 
 .branch-group-body > .step-add-btn {
-  padding-left: 8px;
+  padding-left: var(--kc-space-2);
 }
 
 .branch-group-body > .step-drop-zone {
-  margin-left: 8px;
+  margin-left: var(--kc-space-2);
 }
 </style>

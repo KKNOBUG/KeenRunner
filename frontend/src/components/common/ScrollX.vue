@@ -120,14 +120,14 @@ defineExpose({
   overflow: hidden;
   position: relative;
   .content {
-    padding: 0 10px;
+    padding: 0 var(--kc-space-2);
     display: flex;
     align-items: center;
     flex-wrap: nowrap;
     transition: transform 0.5s;
     &.overflow {
-      padding-left: 30px;
-      padding-right: 30px;
+      padding-left: var(--kc-space-6);
+      padding-right: var(--kc-space-6);
     }
   }
   .left,

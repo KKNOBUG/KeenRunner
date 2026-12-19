@@ -537,7 +537,7 @@ const datasetColumns = [
 .drawer-title-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
 }
 .drawer-title {
   font-size: var(--kc-fs-lg);
@@ -558,13 +558,13 @@ const datasetColumns = [
   overflow-x: auto;
 }
 .case-history-empty {
-  padding: 48px 16px;
+  padding: 48px var(--kc-space-4);
   text-align: center;
   color: var(--n-text-color-3);
 }
 .case-history-pagination {
   display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 </style>

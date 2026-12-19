@@ -609,7 +609,7 @@ defineExpose({
 /* 卡片壳 / 标题 / 折叠见 styles/autotest-theme.scss .step-editor-card */
 
 .case-info-card {
-  margin-bottom: 16px;
+  margin-bottom: var(--kc-space-4);
 }
 
 .card-header-row {
@@ -683,7 +683,7 @@ defineExpose({
 .case-info-fields {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 8px 16px;
+  gap: var(--kc-space-2) var(--kc-space-4);
 }
 
 .case-field {
@@ -702,7 +702,7 @@ defineExpose({
 .case-field-label-with-tip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
 }
 
 .case-field-tip-icon {
@@ -775,7 +775,7 @@ defineExpose({
 
 .tag-mode-item {
   cursor: pointer;
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .tag-mode-text {
@@ -788,10 +788,10 @@ defineExpose({
 
 .tag-list-item {
   cursor: pointer;
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .tag-checkbox {

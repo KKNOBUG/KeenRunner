@@ -104,8 +104,8 @@ const editorOptions = {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 0 10px 0 12px;
+  gap: var(--kc-space-2);
+  padding: 0 var(--kc-space-2) 0 var(--kc-space-3);
   height: 34px;
   flex: none;
   border-bottom: 1px solid var(--n-border-color);
@@ -115,7 +115,7 @@ const editorOptions = {
 .audit-code-panel-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   min-width: 0;
   font-size: var(--kc-fs-xs);
   font-weight: 600;

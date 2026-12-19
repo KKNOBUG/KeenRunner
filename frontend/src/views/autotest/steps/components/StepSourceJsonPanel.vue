@@ -62,14 +62,14 @@ const editorOptions = {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding-top: 8px;
+  padding-top: var(--kc-space-2);
 }
 
 .source-json-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--kc-space-3);
   width: 100%;
 }
 

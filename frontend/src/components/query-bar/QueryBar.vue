@@ -223,13 +223,13 @@ function onDropdownSelect(key) {
 
 <style scoped>
 .query-bar-split :deep(.query-bar-split__main) {
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-left: var(--kc-space-2);
+  padding-right: var(--kc-space-2);
 }
 
 .query-bar-split :deep(.query-bar-split__caret) {
-  padding-left: 6px;
-  padding-right: 6px;
+  padding-left: var(--kc-space-1);
+  padding-right: var(--kc-space-1);
   min-width: 28px;
 }
 </style>

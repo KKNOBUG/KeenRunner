@@ -273,8 +273,8 @@
                     <div class="step-info-value">{{ currentDetail.loop_timeout ? `${currentDetail.loop_timeout}s` : '-' }}</div>
                   </div>
                 </div>
-                <div v-if="currentDetail.loop_conditions" style="margin-top: 12px;">
-                  <div style="margin-bottom: 8px; color: var(--n-text-color-2);">条件循环判断条件（loop_conditions）：</div>
+                <div v-if="currentDetail.loop_conditions" style="margin-top: var(--kc-space-3);">
+                  <div style="margin-bottom: var(--kc-space-2); color: var(--n-text-color-2);">条件循环判断条件（loop_conditions）：</div>
                   <MonacoEditor
                       :value="formatJson(currentDetail.loop_conditions)"
                       :options="monacoEditorOptions(true)"
@@ -1607,10 +1607,10 @@ const getMethodTagType = (method) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--kc-space-4);
   width: 100%;
   min-width: 0;
-  padding-right: 8px;
+  padding-right: var(--kc-space-2);
 }
 
 :deep(.n-drawer-header__main) {
@@ -1621,7 +1621,7 @@ const getMethodTagType = (method) => {
 .rpt-drawer-title-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
 }
 
 .rpt-drawer-title {
@@ -1656,7 +1656,7 @@ const getMethodTagType = (method) => {
 .rpt-drawer-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--kc-space-3);
   flex-shrink: 0;
 }
 
@@ -1681,10 +1681,10 @@ const getMethodTagType = (method) => {
 .rpt-insight {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   flex-shrink: 0;
   min-height: 32px;
-  padding: 6px 14px;
+  padding: var(--kc-space-1) var(--kc-space-3);
   border-top: 1px solid var(--n-border-color);
   background: var(--n-color);
   color: var(--n-text-color-3);
@@ -1726,9 +1726,9 @@ const getMethodTagType = (method) => {
 .rpt-detail-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex-shrink: 0;
-  padding: 12px 18px 10px;
+  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
   border-bottom: 1px solid var(--n-border-color);
 }
 
@@ -1765,8 +1765,8 @@ const getMethodTagType = (method) => {
 .rpt-breadcrumb :deep(.n-breadcrumb-item__link) {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 6px;
+  gap: var(--kc-space-1);
+  padding: 2px var(--kc-space-1);
   border-radius: var(--kc-radius-sm);
   font-size: var(--kc-fs-xs);
   line-height: 20px;
@@ -1788,7 +1788,7 @@ const getMethodTagType = (method) => {
 .rpt-crumb {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   max-width: 240px;
   min-width: 0;
   font-size: var(--kc-fs-xs);
@@ -1829,7 +1829,7 @@ const getMethodTagType = (method) => {
 
 .rpt-back-btn {
   display: none;
-  margin-right: 4px;
+  margin-right: var(--kc-space-1);
 }
 
 .rpt-detail-loading-inline {
@@ -1841,9 +1841,9 @@ const getMethodTagType = (method) => {
 .rpt-tabs-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-left: 12px;
-  padding-left: 12px;
+  gap: var(--kc-space-1);
+  margin-left: var(--kc-space-3);
+  padding-left: var(--kc-space-3);
   border-left: 1px solid var(--n-border-color);
   flex-shrink: 0;
 }
@@ -1871,14 +1871,14 @@ const getMethodTagType = (method) => {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 4px 18px 24px;
+  padding: var(--kc-space-1) var(--kc-space-4) var(--kc-space-5);
 }
 
 .rpt-detail-scroll :deep(.n-tabs-nav) {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding-top: 4px;
+  padding-top: var(--kc-space-1);
   background: var(--n-color);
 }
 
@@ -1888,8 +1888,8 @@ const getMethodTagType = (method) => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 32px;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-6);
   text-align: center;
   color: var(--n-text-color-3);
 }
@@ -1921,14 +1921,14 @@ const getMethodTagType = (method) => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .rpt-inline-chip {
   display: inline-flex;
   align-items: center;
   height: 20px;
-  padding: 0 8px;
+  padding: 0 var(--kc-space-2);
   border-radius: var(--kc-radius-xs);
   border: 1px solid transparent;
   font-size: var(--kc-fs-2xs);
@@ -1971,11 +1971,11 @@ const getMethodTagType = (method) => {
   gap: 2px;
   max-height: 300px;
   overflow: auto;
-  padding-right: 4px;
+  padding-right: var(--kc-space-1);
 }
 
 .rpt-round-hint {
-  padding: 0 2px 6px;
+  padding: 0 2px var(--kc-space-1);
   font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
@@ -1983,9 +1983,9 @@ const getMethodTagType = (method) => {
 .rpt-round-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   width: 100%;
-  padding: 6px 8px;
+  padding: var(--kc-space-1) var(--kc-space-2);
   border: none;
   border-radius: var(--kc-radius-sm);
   background: var(--n-color-embedded);
@@ -2032,7 +2032,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-round-empty {
-  padding: 12px 4px;
+  padding: var(--kc-space-3) var(--kc-space-1);
   font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
@@ -2040,8 +2040,8 @@ const getMethodTagType = (method) => {
 .rpt-branch-hero {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--kc-space-3);
+  padding: var(--kc-space-3) var(--kc-space-3);
   border: 1px solid var(--n-border-color);
   border-left: 3px solid var(--n-text-color-3);
   border-radius: var(--kc-radius-sm);
@@ -2072,7 +2072,7 @@ const getMethodTagType = (method) => {
   display: inline-flex;
   align-items: center;
   height: 20px;
-  padding: 0 8px;
+  padding: 0 var(--kc-space-2);
   border-radius: var(--kc-radius-sm);
   border: 1px solid var(--autotest-tone-unknown-border);
   background: color-mix(in srgb, var(--autotest-tone-unknown) 12%, transparent);
@@ -2104,7 +2104,7 @@ const getMethodTagType = (method) => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--kc-space-1);
 }
 
 .rpt-branch-hero-desc {
@@ -2117,7 +2117,7 @@ const getMethodTagType = (method) => {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--kc-space-2);
   font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
@@ -2127,7 +2127,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-branch-hero-cond code {
-  padding: 1px 6px;
+  padding: 1px var(--kc-space-1);
   border: 1px solid var(--n-border-color);
   border-radius: var(--kc-radius-xs);
   background: var(--n-color);
@@ -2139,12 +2139,12 @@ const getMethodTagType = (method) => {
 .step-info-grid {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 .step-info-row {
   display: grid;
   grid-template-columns: 120px 1fr;
-  gap: 16px;
+  gap: var(--kc-space-4);
   align-items: center;
 }
 .step-info-label {
@@ -2198,8 +2198,8 @@ const getMethodTagType = (method) => {
   }
 
   .rpt-tabs-actions {
-    margin-left: 4px;
-    padding-left: 4px;
+    margin-left: var(--kc-space-1);
+    padding-left: var(--kc-space-1);
     gap: 0;
   }
 

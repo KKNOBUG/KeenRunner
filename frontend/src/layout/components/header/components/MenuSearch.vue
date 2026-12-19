@@ -174,10 +174,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 .menu-search-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   height: 28px;
-  padding: 0 6px 0 10px;
-  margin-right: 8px;
+  padding: 0 var(--kc-space-1) 0 var(--kc-space-2);
+  margin-right: var(--kc-space-2);
   border: 0;
   border-radius: var(--kc-radius-pill);
   color: inherit;
@@ -197,7 +197,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 }
 
 .menu-search-trigger__kbd {
-  padding: 1px 6px;
+  padding: 1px var(--kc-space-1);
   border-radius: var(--kc-radius-pill);
   background: color-mix(in srgb, currentColor 10%, transparent);
   font-family: inherit;
@@ -209,8 +209,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 .menu-search__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding-bottom: 8px;
+  gap: var(--kc-space-2);
+  padding-bottom: var(--kc-space-2);
   border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
 }
 
@@ -242,18 +242,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 .menu-search__list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--kc-space-1);
   max-height: 320px;
   overflow-y: auto;
-  padding: 8px 0;
+  padding: var(--kc-space-2) 0;
 }
 
 .menu-search__item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--kc-space-2);
   width: 100%;
-  padding: 9px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   border: 0;
   border-radius: var(--kc-radius-sm);
   background: transparent;
@@ -293,7 +293,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 }
 
 .menu-search__empty {
-  padding: 28px 12px;
+  padding: 28px var(--kc-space-3);
   text-align: center;
   font-size: var(--kc-fs-xs);
   opacity: 0.45;
@@ -302,16 +302,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 .menu-search__foot {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding-top: 8px;
+  gap: var(--kc-space-3);
+  padding-top: var(--kc-space-2);
   border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
   font-size: var(--kc-fs-2xs);
   opacity: 0.55;
 }
 
 .menu-search__foot kbd {
-  margin-right: 3px;
-  padding: 1px 4px;
+  margin-right: var(--kc-space-1);
+  padding: 1px var(--kc-space-1);
   border-radius: var(--kc-radius-xs);
   background: color-mix(in srgb, currentColor 10%, transparent);
   font-family: inherit;
@@ -333,7 +333,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
   }
 
   .menu-search-trigger {
-    padding: 0 8px;
+    padding: 0 var(--kc-space-2);
   }
 }
 </style>
@@ -346,6 +346,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 }
 
 .menu-search-modal .n-card__content {
-  padding: 14px 16px 12px;
+  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-3);
 }
 </style>

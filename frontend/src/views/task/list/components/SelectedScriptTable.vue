@@ -379,7 +379,7 @@ const columns = computed(() => {
 <style scoped>
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .task-script-collapse :deep(.n-collapse-item__header) {
-  padding: 10px 0;
+  padding: var(--kc-space-2) 0;
   font-weight: 600;
   font-size: var(--kc-fs-md);
 }
@@ -417,7 +417,7 @@ const columns = computed(() => {
 :deep(.case-tags-tooltip-inner) {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--kc-space-1);
   max-width: 320px;
   justify-content: flex-start;
 }
@@ -425,7 +425,7 @@ const columns = computed(() => {
 :deep(.execute-count-title) {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
 }
 
 :deep(.execute-count-help) {
@@ -445,7 +445,7 @@ const columns = computed(() => {
   align-items: center;
   justify-content: center;
   min-width: 32px;
-  padding: 2px 8px;
+  padding: 2px var(--kc-space-2);
   border-radius: var(--kc-radius-xs);
   cursor: pointer;
   font-variant-numeric: tabular-nums;

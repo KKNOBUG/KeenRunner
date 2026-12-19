@@ -129,8 +129,8 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 0;
-  margin-top: 12px;
+  padding: var(--kc-space-3) 0;
+  margin-top: var(--kc-space-3);
   border-top: 1px solid var(--n-border-color);
 }
 

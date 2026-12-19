@@ -448,7 +448,7 @@ const handleDebug = async () => {
 .code-container {
   display: flex;
   flex-direction: column;
-  gap: var(--step-editor-gap, 8px);
+  gap: var(--step-editor-gap, var(--kc-space-2));
   font-size: var(--step-editor-font-size, 13px);
 }
 
@@ -483,8 +483,8 @@ const handleDebug = async () => {
 .hint-box {
   background-color: color-mix(in srgb, var(--step-editor-accent, #f4511e) 12%, transparent);
   border-radius: var(--kc-radius-sm);
-  padding: 10px 12px;
-  margin-bottom: 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
+  margin-bottom: var(--kc-space-3);
 }
 
 .hint-content {
@@ -493,12 +493,12 @@ const handleDebug = async () => {
 }
 
 .hint-content p {
-  margin: 4px 0;
+  margin: var(--kc-space-1) 0;
 }
 
 .hint-content code {
   background-color: var(--n-color-embedded);
-  padding: 1px 5px;
+  padding: 1px var(--kc-space-1);
   border-radius: var(--kc-radius-xs);
   font-family: 'Fira Code', monospace;
   font-size: var(--step-editor-meta-size, 12px);
@@ -506,18 +506,18 @@ const handleDebug = async () => {
 }
 
 .code-tabs {
-  margin-top: 4px;
+  margin-top: var(--kc-space-1);
 }
 
 .code-tabs :deep(.n-tab-pane),
 .debug-tabs :deep(.n-tab-pane) {
-  padding-top: 12px;
+  padding-top: var(--kc-space-3);
 }
 
 .code-editor-row {
   display: flex;
   align-items: stretch;
-  gap: 12px;
+  gap: var(--kc-space-3);
   width: 100%;
 }
 
@@ -531,7 +531,7 @@ const handleDebug = async () => {
   flex: 0 0 15%;
   max-width: 15%;
   min-width: 0;
-  padding: 2px 4px 8px 8px;
+  padding: 2px var(--kc-space-1) var(--kc-space-2) var(--kc-space-2);
   border-left: 1px solid var(--n-border-color);
   box-sizing: border-box;
   line-height: 1.2;
@@ -540,7 +540,7 @@ const handleDebug = async () => {
 .code-snippets-title {
   font-size: var(--step-editor-font-size, 13px);
   font-weight: 600;
-  margin-bottom: 10px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .code-snippets-list {
@@ -550,13 +550,13 @@ const handleDebug = async () => {
 }
 
 .code-snippets-list li + li {
-  margin-top: 8px;
+  margin-top: var(--kc-space-2);
 }
 
 .code-snippet-link {
   display: block;
   width: 100%;
-  padding: 0 0 4px 8px;
+  padding: 0 0 var(--kc-space-1) var(--kc-space-2);
   border: none;
   background: none;
   text-align: left;

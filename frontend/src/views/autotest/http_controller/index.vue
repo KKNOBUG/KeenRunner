@@ -131,7 +131,7 @@
       </n-form>
 
       <!-- 请求配置 -->
-      <n-tabs type="line" animated style="margin-top: 16px;">
+      <n-tabs type="line" animated style="margin-top: var(--kc-space-4);">
         <n-tab-pane name="headers" tab="请求头">
           <template #tab>
             <n-badge :value="state.form.headers.length" :max="99" show-zero>
@@ -207,7 +207,7 @@
                 :options="monacoEditorOptionsForBody()"
                 :read-only="props.readonly"
                 class="json-editor"
-                style="min-height: 400px; height: auto; margin-top: 12px;"
+                style="min-height: 400px; height: auto; margin-top: var(--kc-space-3);"
             />
           </div>
           <div v-if="state.form.bodyType === 'xml'">
@@ -217,7 +217,7 @@
                 :options="monacoEditorOptionsForBody()"
                 :read-only="props.readonly"
                 class="json-editor"
-                style="min-height: 400px; height: auto; margin-top: 12px;"
+                style="min-height: 400px; height: auto; margin-top: var(--kc-space-3);"
             />
           </div>
           <div v-if="state.form.bodyType === 'raw'">
@@ -226,7 +226,7 @@
                 type="textarea"
                 placeholder="请输入 raw 请求体文本"
                 :rows="12"
-                style="margin-top: 12px;"
+                style="margin-top: var(--kc-space-3);"
                 :disabled="props.readonly"
             />
           </div>
@@ -282,7 +282,7 @@
   <n-card
       v-if="response || debugLoading"
       :bordered="false"
-      style="width: 100%; margin-top: 8px;"
+      style="width: 100%; margin-top: var(--kc-space-2);"
       :class="['step-editor-card', { 'is-collapsed': responseCardCollapsed }]"
       ref="debugResultRef"
   >
@@ -470,8 +470,8 @@
       negative-text="取消"
       @positive-click="confirmDebugModal"
   >
-    <div style="padding: 8px 0;">
-      <div style="margin-bottom: 8px;">执行环境：</div>
+    <div style="padding: var(--kc-space-2) 0;">
+      <div style="margin-bottom: var(--kc-space-2);">执行环境：</div>
       <n-select
           v-model:value="selectedDebugEnvId"
           :options="envOptions"
@@ -1699,15 +1699,15 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 /* 卡片壳见 styles/autotest-theme.scss .step-editor-card */
 
 .header-tags {
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 /* 行间距统一与用例信息面板 8px 行距对齐 */
 .http-request-rows {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-2);
 }
 
 /* 移除 n-form-item 默认下边距，由容器 gap 统一控制行距 */
@@ -1723,7 +1723,7 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 .http-request-row-top {
   display: grid;
   grid-template-columns: 4fr 2.5fr 3.5fr;
-  gap: 12px;
+  gap: var(--kc-space-3);
   align-items: start;
 }
 
@@ -1754,7 +1754,7 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 .http-request-row-bottom {
   display: grid;
   grid-template-columns: minmax(0, 20%) minmax(0, 1fr);
-  column-gap: 12px;
+  column-gap: var(--kc-space-3);
   align-items: start;
   width: 100%;
 }

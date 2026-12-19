@@ -776,7 +776,7 @@ async function updateRoleAuthorized() {
 .role-auth-toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--kc-space-3);
   flex: none;
 }
 
@@ -789,13 +789,13 @@ async function updateRoleAuthorized() {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .role-auth-tabs {
   flex: 1;
   min-height: 0;
-  margin-top: 8px;
+  margin-top: var(--kc-space-2);
 }
 
 .role-auth-tabs :deep(.n-tabs-nav) {
@@ -817,7 +817,7 @@ async function updateRoleAuthorized() {
 .role-auth-scroll {
   height: 100%;
   overflow: auto;
-  padding-right: 4px;
+  padding-right: var(--kc-space-1);
 }
 
 .role-auth-scroll :deep(.n-tree-node-content__text) {
@@ -839,7 +839,7 @@ async function updateRoleAuthorized() {
 .role-auth-scroll :deep(.role-auth-api-item) {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   min-width: 0;
 }
 

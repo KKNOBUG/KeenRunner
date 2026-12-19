@@ -968,7 +968,7 @@ onMounted(() => { initPage() })
 }
 
 .scene-wizard__nav-header {
-  padding: 20px 16px 14px;
+  padding: var(--kc-space-4) var(--kc-space-4) var(--kc-space-3);
   border-bottom: 1px solid var(--n-border-color, #efeff5);
 }
 
@@ -976,7 +976,7 @@ onMounted(() => { initPage() })
   font-size: var(--font-size-huge, 15px);
   font-weight: 600;
   color: var(--n-text-color, #333);
-  margin-bottom: 4px;
+  margin-bottom: var(--kc-space-1);
 }
 
 .scene-wizard__nav-progress {
@@ -986,7 +986,7 @@ onMounted(() => { initPage() })
 
 .scene-wizard__nav-list {
   flex: 1;
-  padding: 10px 8px;
+  padding: var(--kc-space-2) var(--kc-space-2);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -995,8 +995,8 @@ onMounted(() => { initPage() })
 .scene-wizard__nav-item {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-2) var(--kc-space-3);
   border-radius: var(--kc-radius-sm);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -1076,7 +1076,7 @@ onMounted(() => { initPage() })
 }
 
 .scene-wizard__nav-footer {
-  padding: 10px 14px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   border-top: 1px solid var(--n-border-color, #efeff5);
 }
 
@@ -1091,7 +1091,7 @@ onMounted(() => { initPage() })
 .scene-wizard__content {
   flex: 1;
   overflow-y: auto;
-  padding: 24px 28px 16px;
+  padding: var(--kc-space-5) 28px var(--kc-space-4);
 }
 
 /* ===== 步骤区块 ===== */
@@ -1105,11 +1105,11 @@ onMounted(() => { initPage() })
 }
 
 .scene-wizard__section-header {
-  margin-bottom: 16px;
+  margin-bottom: var(--kc-space-4);
 }
 
 .scene-wizard__section-title {
-  margin: 0 0 4px;
+  margin: 0 0 var(--kc-space-1);
   font-size: var(--font-size-huge, 15px);
   font-weight: 600;
   color: var(--n-text-color, #333);
@@ -1127,15 +1127,15 @@ onMounted(() => { initPage() })
 .scene-wizard__card {
   border-radius: var(--kc-radius-sm);
   box-shadow: 0 0 8px color-mix(in srgb, var(--n-border-color, #efeff5) 60%, transparent);
-  margin-bottom: 12px;
+  margin-bottom: var(--kc-space-3);
 }
 
 .scene-wizard__card :deep(.n-card-header) {
-  padding: 12px 16px 8px;
+  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
 }
 
 .scene-wizard__card :deep(.n-card__content) {
-  padding: 10px 16px 16px;
+  padding: var(--kc-space-2) var(--kc-space-4) var(--kc-space-4);
 }
 
 .scene-wizard__card-toolbar {
@@ -1147,7 +1147,7 @@ onMounted(() => { initPage() })
 
 .scene-wizard__alert {
   border-radius: var(--kc-radius-sm);
-  margin-top: 4px;
+  margin-top: var(--kc-space-1);
 }
 
 /* ===== 底部操作栏 ===== */
@@ -1155,7 +1155,7 @@ onMounted(() => { initPage() })
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 28px;
+  padding: var(--kc-space-3) 28px;
   border-top: 1px solid var(--n-border-color, #efeff5);
   background: var(--n-action-color, rgba(128, 128, 128, 0.04));
   flex-shrink: 0;
@@ -1165,14 +1165,14 @@ onMounted(() => { initPage() })
 .scene-wizard__target-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .scene-wizard__target-row {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-2) var(--kc-space-3);
   background: var(--n-action-color, rgba(128, 128, 128, 0.04));
   border-radius: var(--kc-radius-sm);
   border: 1px solid var(--n-border-color, #efeff5);
@@ -1205,7 +1205,7 @@ onMounted(() => { initPage() })
 .scene-wizard__preset-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--kc-space-2);
 }
 
 .scene-wizard__preset-item {
@@ -1230,7 +1230,7 @@ onMounted(() => { initPage() })
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px 14px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   background: var(--n-action-color, rgba(128, 128, 128, 0.04));
   border-bottom: 1px solid var(--n-border-color, #efeff5);
 }
@@ -1238,7 +1238,7 @@ onMounted(() => { initPage() })
 .scene-wizard__preset-id {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .scene-wizard__preset-num {
@@ -1267,12 +1267,12 @@ onMounted(() => { initPage() })
 }
 
 .scene-wizard__preset-body {
-  padding: 12px 14px;
+  padding: var(--kc-space-3) var(--kc-space-3);
 }
 
 .scene-wizard__preset-params {
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: var(--kc-space-2);
+  padding-top: var(--kc-space-2);
   border-top: 1px dashed var(--n-border-color, #efeff5);
 }
 

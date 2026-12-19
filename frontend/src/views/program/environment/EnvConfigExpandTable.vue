@@ -254,6 +254,6 @@ defineExpose({ reload })
 
 <style scoped>
 .env-config-expand {
-  padding: 8px 12px 8px 44px;
+  padding: var(--kc-space-2) var(--kc-space-3) var(--kc-space-2) 44px;
 }
 </style>

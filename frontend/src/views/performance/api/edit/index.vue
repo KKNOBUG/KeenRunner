@@ -142,13 +142,13 @@
               />
             </n-form-item>
 
-            <n-alert v-if="!isHttp" :bordered="false" type="warning" style="margin-bottom: 8px;">
+            <n-alert v-if="!isHttp" :bordered="false" type="warning" style="margin-bottom: var(--kc-space-2);">
               当前引擎仅支持 HTTP 施压：TCP 接口允许保存与编排，执行前闸门会拒绝下发。
             </n-alert>
           </n-form>
 
           <!-- 请求配置 tabs（受控 activeTab；:key 随类型重挂载：请求头 pane 动态移除后 naive 墨线按旧索引定位会错位） -->
-          <n-tabs v-model:value="activeTab" :key="form.step_type" type="line" animated style="margin-top: 16px;">
+          <n-tabs v-model:value="activeTab" :key="form.step_type" type="line" animated style="margin-top: var(--kc-space-4);">
             <n-tab-pane v-if="isHttp" name="headers" tab="请求头">
               <template #tab>
                 <n-badge :value="form.request_header.length" :max="99" show-zero>
@@ -270,9 +270,9 @@
         :loading="debugLoading"
         @positive-click="confirmDebug"
     >
-      <div style="padding: 8px 0; display: flex; flex-direction: column; gap: 12px;">
+      <div style="padding: var(--kc-space-2) 0; display: flex; flex-direction: column; gap: var(--kc-space-3);">
         <div>
-          <div style="margin-bottom: 8px;">调试环境：</div>
+          <div style="margin-bottom: var(--kc-space-2);">调试环境：</div>
           <n-select
               v-model:value="debugForm.envId"
               :options="debugEnvOptions"
@@ -283,7 +283,7 @@
               style="width: 100%;"
           />
         </div>
-        <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="display: flex; align-items: center; gap: var(--kc-space-3);">
           <n-switch v-model:value="debugForm.enableDataSource" @update:value="onDebugEnableDataSourceChange">
             <template #checked>请选择数据源</template>
             <template #unchecked>未启用数据源</template>
@@ -322,7 +322,7 @@
           </div>
           <div class="perf-dataset-footer">
             已选 {{ debugForm.selectedDatasetIds.length }} 项
-            <span style="margin-left: 6px; color: var(--n-text-color-3); font-size: var(--kc-fs-xs);">(调试模式仅可选 1 条)</span>
+            <span style="margin-left: var(--kc-space-1); color: var(--n-text-color-3); font-size: var(--kc-fs-xs);">(调试模式仅可选 1 条)</span>
           </div>
         </div>
       </div>
@@ -865,7 +865,7 @@ async function confirmDebug() {
 .panel-title-wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   user-select: none;
 }
 
@@ -876,7 +876,7 @@ async function confirmDebug() {
 /* Request 表单行：flex 多列（对齐 http_controller 行式布局） */
 .request-row {
   display: flex;
-  gap: 16px;
+  gap: var(--kc-space-4);
   align-items: flex-start;
 }
 
@@ -893,9 +893,9 @@ async function confirmDebug() {
 
 .request-field-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex-shrink: 0;
-  padding-top: 4px;
+  padding-top: var(--kc-space-1);
 }
 
 .request-field-method {
@@ -914,7 +914,7 @@ async function confirmDebug() {
 }
 
 .body-editor {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 
 .debug-loading {

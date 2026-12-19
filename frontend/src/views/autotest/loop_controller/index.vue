@@ -371,6 +371,6 @@ const { form } = useStepEditorForm({
 
 <style scoped>
 :deep(.n-radio-group) {
-  padding: 4px 0;
+  padding: var(--kc-space-1) 0;
 }
 </style>

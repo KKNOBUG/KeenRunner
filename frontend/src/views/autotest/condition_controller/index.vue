@@ -280,7 +280,7 @@ const moveBranch = (index, direction) => {
   display: flex;
   align-items: center;
   min-height: 36px;
-  padding: 6px 12px;
+  padding: var(--kc-space-1) var(--kc-space-3);
   box-sizing: border-box;
   background-color: var(--n-color-embedded);
 }
@@ -293,7 +293,7 @@ const moveBranch = (index, direction) => {
 }
 
 .branch-card :deep(.n-card__content) {
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .branch-card.is-else-only :deep(.n-card-header) {
@@ -309,7 +309,7 @@ const moveBranch = (index, direction) => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--kc-space-2);
   width: 100%;
   min-height: 24px;
   line-height: 1.35;
@@ -319,7 +319,7 @@ const moveBranch = (index, direction) => {
 .branch-card-title-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   min-width: 0;
   flex: 1;
 }

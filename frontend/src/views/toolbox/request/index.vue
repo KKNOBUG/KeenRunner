@@ -227,14 +227,14 @@ function buildBody() {
 <style scoped>
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .request-container {
-  padding: 20px;
+  padding: var(--kc-space-4);
   border-bottom: 1px solid #eee;
 }
 
 .request-line {
   display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-4);
 }
 
 .url-input {
@@ -246,18 +246,18 @@ function buildBody() {
 }
 
 .param-tabs {
-  margin-top: 20px;
+  margin-top: var(--kc-space-4);
 }
 
 .response-container {
-  padding: 20px;
+  padding: var(--kc-space-4);
 }
 
 .status-bar {
-  padding: 10px;
+  padding: var(--kc-space-2);
   background: var(--n-color-embedded);
   border-radius: var(--kc-radius-xs);
-  margin-bottom: 20px;
+  margin-bottom: var(--kc-space-4);
 }
 
 .n-code {

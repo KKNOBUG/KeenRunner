@@ -21,7 +21,7 @@ const appStore = useAppStore()
 
 <style scoped>
 .header-action {
-  margin-right: 20px;
+  margin-right: var(--kc-space-4);
   cursor: pointer;
   color: var(--n-text-color-2);
   transition: color 0.16s ease;

@@ -488,7 +488,7 @@ defineExpose({ collapse })
 <style scoped>
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .task-script-collapse :deep(.n-collapse-item__header) {
-  padding: 10px 0;
+  padding: var(--kc-space-2) 0;
   font-weight: 600;
   font-size: var(--kc-fs-md);
 }
@@ -510,7 +510,7 @@ defineExpose({ collapse })
 .tag-list-item,
 .tag-mode-item {
   cursor: pointer;
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .tag-checkbox {
@@ -528,7 +528,7 @@ defineExpose({ collapse })
 }
 
 .empty-hint {
-  padding: 12px;
+  padding: var(--kc-space-3);
   color: var(--n-text-color-3);
   font-size: var(--kc-fs-sm);
 }

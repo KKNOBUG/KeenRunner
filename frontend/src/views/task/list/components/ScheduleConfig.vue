@@ -302,7 +302,7 @@ fetchPreview(payloadSignature.value)
 <style scoped>
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .schedule-card :deep(.n-card__content) {
-  padding: 12px 16px;
+  padding: var(--kc-space-3) var(--kc-space-4);
 }
 
 .schedule-hint {
@@ -323,13 +323,13 @@ fetchPreview(payloadSignature.value)
 .schedule-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 
 .schedule-row {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 
 .schedule-label {
@@ -350,7 +350,7 @@ fetchPreview(payloadSignature.value)
 .chip-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex: 1;
   min-width: 0;
 }
@@ -358,14 +358,14 @@ fetchPreview(payloadSignature.value)
 .chip-line {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex: 1;
   min-width: 0;
 }
 
 .chip {
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--kc-space-2);
   border: 1px solid var(--n-border-color);
   border-radius: var(--kc-radius-xs);
   background: var(--n-color);
@@ -425,7 +425,7 @@ fetchPreview(payloadSignature.value)
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex: 1;
   min-width: 0;
 }
@@ -433,13 +433,13 @@ fetchPreview(payloadSignature.value)
 .time-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
 }
 
 .time-actions {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   visibility: hidden;
 }
 
@@ -478,11 +478,11 @@ fetchPreview(payloadSignature.value)
 .preview-grid {
   display: grid;
   grid-template-columns: repeat(5, max-content);
-  gap: 8px 10px;
+  gap: var(--kc-space-2) var(--kc-space-2);
 }
 
 .preview-chip {
-  padding: 4px 10px;
+  padding: var(--kc-space-1) var(--kc-space-2);
   border-radius: var(--kc-radius-xs);
   background: color-mix(in srgb, var(--primary-color) 8%, transparent);
   color: var(--primary-color);
@@ -493,7 +493,7 @@ fetchPreview(payloadSignature.value)
 }
 
 .preview-tip {
-  margin-top: 4px;
+  margin-top: var(--kc-space-1);
   font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }

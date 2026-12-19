@@ -9,7 +9,7 @@
 <template>
   <n-card
       :bordered="false"
-      style="width: 100%; margin-top: 8px;"
+      style="width: 100%; margin-top: var(--kc-space-2);"
       :class="['step-editor-card', { 'is-collapsed': collapsed }]"
   >
     <template #header>
@@ -566,7 +566,7 @@ const assertColumns = computed(() => {
 <style scoped>
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .header-tags {
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .response-editor {
@@ -578,7 +578,7 @@ const assertColumns = computed(() => {
 
 .request-raw-body pre {
   margin: 0;
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   font-family: 'Fira Code', monospace;
   font-size: var(--kc-fs-sm);
   white-space: pre-wrap;
@@ -589,7 +589,7 @@ const assertColumns = computed(() => {
 
 .log-item {
   margin: 0;
-  padding: 6px 12px;
+  padding: var(--kc-space-1) var(--kc-space-3);
   font-family: 'Fira Code', monospace;
   font-size: var(--kc-fs-sm);
   white-space: pre-wrap;

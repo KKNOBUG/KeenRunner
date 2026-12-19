@@ -57,11 +57,11 @@ function valueWidth(index) {
 .report-skeleton {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--kc-space-4);
 }
 
 .rs-card {
-  padding: 14px;
+  padding: var(--kc-space-3);
   border-radius: var(--kc-radius-sm);
   background: var(--n-color);
   box-shadow:
@@ -72,13 +72,13 @@ function valueWidth(index) {
 .rs-desc-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 24px;
+  gap: var(--kc-space-3) var(--kc-space-5);
 }
 
 .rs-desc-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--kc-space-2);
   min-width: 0;
   min-height: 18px;
 }
@@ -86,14 +86,14 @@ function valueWidth(index) {
 .rs-stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--kc-space-2);
 }
 
 .rs-stat-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-3);
   border-radius: var(--kc-radius-sm);
   background: var(--n-color);
   box-shadow:

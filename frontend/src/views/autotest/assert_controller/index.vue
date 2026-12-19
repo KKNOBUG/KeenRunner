@@ -140,12 +140,12 @@ const validatorsCount = computed(() => countDictKeys(form.assert_validators))
 }
 
 .assert-tabs {
-  margin-top: 4px;
+  margin-top: var(--kc-space-1);
 }
 
 .hint-box {
-  margin-bottom: 12px;
-  padding: 10px 12px;
+  margin-bottom: var(--kc-space-3);
+  padding: var(--kc-space-2) var(--kc-space-3);
   border-radius: var(--kc-radius-sm);
   background: color-mix(in srgb, var(--n-color-embedded, #fafafa) 88%, transparent);
   border: 1px solid var(--n-border-color);
@@ -158,7 +158,7 @@ const validatorsCount = computed(() => countDictKeys(form.assert_validators))
 }
 
 .hint-content p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--kc-space-1);
 }
 
 .hint-content p:last-child {
@@ -166,7 +166,7 @@ const validatorsCount = computed(() => countDictKeys(form.assert_validators))
 }
 
 .hint-content code {
-  padding: 0 4px;
+  padding: 0 var(--kc-space-1);
   border-radius: var(--kc-radius-xs);
   font-size: var(--kc-fs-2xs);
   background: color-mix(in srgb, var(--n-border-color) 35%, transparent);

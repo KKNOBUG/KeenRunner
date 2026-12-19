@@ -409,7 +409,7 @@ const validateAddUser = {
     <!--  部门树  -->
     <NLayoutSider
         bordered
-        content-style="padding: 24px;"
+        content-style="padding: var(--kc-space-5);"
         :collapsed-width="0"
         :width="240"
         show-trigger="arrow-circle">

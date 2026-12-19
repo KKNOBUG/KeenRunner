@@ -432,8 +432,8 @@ if (!panel) {
 }
 
 .exec-config-task-toolbar {
-  margin-bottom: 12px;
-  padding: 10px 12px;
+  margin-bottom: var(--kc-space-3);
+  padding: var(--kc-space-2) var(--kc-space-3);
   border: 1px solid var(--n-border-color);
   border-radius: var(--kc-radius-sm);
   background: var(--n-color);
@@ -443,14 +443,14 @@ if (!panel) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
+  gap: var(--kc-space-3) var(--kc-space-4);
 }
 
 .exec-config-datasource-radio {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .exec-config-datasource-radio-label {

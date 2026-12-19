@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--kc-space-2);
   width: 100%;
   min-height: 24px;
   line-height: 1.35;
@@ -20,7 +20,7 @@
 .extract-validator-title-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   min-width: 0;
   cursor: pointer;
   user-select: none;
@@ -54,7 +54,7 @@
   display: flex;
   align-items: center;
   min-height: 36px;
-  padding: 6px 12px;
+  padding: var(--kc-space-1) var(--kc-space-3);
   box-sizing: border-box;
   background-color: var(--n-color-embedded);
 }
@@ -71,7 +71,7 @@
 
 .extract_variables-item :deep(.n-card__content),
 .validator-item :deep(.n-card__content) {
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .extract_variables-item :deep(.n-card.is-item-collapsed .n-card-header),
@@ -111,7 +111,7 @@
 
 .step-ev-row {
   display: grid;
-  gap: 12px;
+  gap: var(--kc-space-3);
   align-items: start;
   width: 100%;
 }
@@ -134,7 +134,7 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 6px;
+  gap: var(--kc-space-1);
   white-space: nowrap;
   max-width: 100%;
 }
@@ -143,7 +143,7 @@
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .extract-scope-inline :deep(.n-radio) {

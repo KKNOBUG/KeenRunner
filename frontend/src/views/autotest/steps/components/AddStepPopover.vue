@@ -250,7 +250,7 @@ const handleSelectItem = (item) => {
 }
 
 .add-step-section + .add-step-section {
-  margin-top: 10px;
+  margin-top: var(--kc-space-2);
 }
 
 .add-step-section-title {
@@ -264,8 +264,8 @@ const handleSelectItem = (item) => {
 .add-step-item {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 8px;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-2);
   margin-bottom: 1px;
   cursor: pointer;
 }
@@ -296,7 +296,7 @@ const handleSelectItem = (item) => {
 }
 
 .add-step-item-desc {
-  margin-top: 5px;
+  margin-top: var(--kc-space-1);
   font-size: var(--kc-fs-2xs);
   color: var(--n-text-color-3, #999);
   line-height: 1.15;

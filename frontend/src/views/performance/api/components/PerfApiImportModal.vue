@@ -434,7 +434,7 @@ defineExpose({ open })
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: var(--kc-space-2);
   font-weight: 600;
 }
 </style>

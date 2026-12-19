@@ -559,11 +559,11 @@ const confirmAssociationValue = (index) => {
 <style scoped>
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .key-value-row {
-  margin-top: 10px;
+  margin-top: var(--kc-space-2);
 }
 
 .add-button-container {
-  margin-top: 24px;
+  margin-top: var(--kc-space-5);
   padding: 0;
   width: 98.6%;
 }
@@ -573,7 +573,7 @@ const confirmAssociationValue = (index) => {
 .text-input-wrapper {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--kc-space-1);
   width: 100%;
 }
 
@@ -602,12 +602,12 @@ const confirmAssociationValue = (index) => {
 }
 
 .association-menu {
-  padding: 4px 0 0;
+  padding: var(--kc-space-1) 0 0;
   min-width: 520px;
 }
 
 .association-search {
-  margin-bottom: 10px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .association-menu-body {
@@ -616,7 +616,7 @@ const confirmAssociationValue = (index) => {
   border: 1px solid var(--n-border-color);
   border-radius: var(--kc-radius-sm);
   overflow: hidden;
-  margin-bottom: 10px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .association-sidebar {
@@ -624,11 +624,11 @@ const confirmAssociationValue = (index) => {
   width: 128px;
   border-right: 1px solid var(--n-border-color);
   background: var(--n-color-modal);
-  padding: 6px 0;
+  padding: var(--kc-space-1) 0;
 }
 
 .association-sidebar-item {
-  padding: 10px 8px 10px 8px;
+  padding: var(--kc-space-2) var(--kc-space-2) var(--kc-space-2) var(--kc-space-2);
   font-size: var(--kc-fs-xs);
   line-height: 1.35;
   word-break: break-all;
@@ -657,7 +657,7 @@ const confirmAssociationValue = (index) => {
 }
 
 .association-list-item {
-  padding: 8px 8px;
+  padding: var(--kc-space-2) var(--kc-space-2);
   cursor: pointer;
   border-bottom: 1px solid var(--n-border-color);
   transition: background 0.15s;
@@ -685,7 +685,7 @@ const confirmAssociationValue = (index) => {
 }
 
 .association-list-item-fn .association-list-item-desc {
-  margin: 6px 0 0;
+  margin: var(--kc-space-1) 0 0;
   padding: 0;
   font-family: inherit;
   font-size: var(--kc-fs-2xs);
@@ -698,14 +698,14 @@ const confirmAssociationValue = (index) => {
 }
 
 .association-preview-wrap {
-  margin-bottom: 10px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .association-preview-label {
   display: block;
   font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
-  margin-bottom: 6px;
+  margin-bottom: var(--kc-space-1);
 }
 
 .association-preview-input :deep(.n-input__textarea-el) {
@@ -718,7 +718,7 @@ const confirmAssociationValue = (index) => {
 }
 
 .association-empty {
-  padding: 24px 16px;
+  padding: var(--kc-space-5) var(--kc-space-4);
   text-align: center;
   color: var(--n-text-color-3);
   font-size: var(--kc-fs-sm);

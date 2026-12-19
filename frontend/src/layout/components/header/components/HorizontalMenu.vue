@@ -29,7 +29,7 @@ const { menuOptions, activeKey, handleMenuSelect } = useMenuOptions()
 .horizontal-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -38,9 +38,9 @@ const { menuOptions, activeKey, handleMenuSelect } = useMenuOptions()
 .horizontal-brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex-shrink: 0;
-  margin-right: 10px;
+  margin-right: var(--kc-space-2);
   min-width: 0;
 }
 

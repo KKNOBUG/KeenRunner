@@ -282,10 +282,10 @@ html.dark .app-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--kc-space-3);
   flex-shrink: 0;
   height: var(--app-footer-height);
-  padding: 0 16px;
+  padding: 0 var(--kc-space-4);
   font-size: var(--kc-fs-2xs);
   line-height: 1;
   color: var(--app-footer-text, var(--n-text-color-3));
@@ -298,7 +298,7 @@ html.dark .app-content {
 .app-footer__meta {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .app-footer__sep {

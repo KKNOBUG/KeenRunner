@@ -845,8 +845,8 @@ function handleReset() {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
   flex-shrink: 0;
-  margin: 4px 16px 0;
-  padding: 3px;
+  margin: var(--kc-space-1) var(--kc-space-4) 0;
+  padding: var(--kc-space-1);
   border-radius: var(--kc-radius-md);
   background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
 }
@@ -855,9 +855,9 @@ function handleReset() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: var(--kc-space-1);
   height: 30px;
-  padding: 0 6px;
+  padding: 0 var(--kc-space-1);
   border: 0;
   border-radius: var(--kc-radius-sm);
   background: transparent;
@@ -884,8 +884,8 @@ function handleReset() {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px 16px 18px;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-4);
   background: color-mix(in srgb, var(--n-text-color) 3%, var(--n-color));
 }
 
@@ -946,14 +946,14 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .mode-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .mode-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   padding: 0;
   border: 0;
   background: transparent;
@@ -1002,7 +1002,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   max-height: 208px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding-right: 4px;
+  padding-right: var(--kc-space-1);
 }
 
 /* 细滚动条常显：让“还有更多颜色”这件事被看见，又不像按钮那样抢注意力 */
@@ -1022,14 +1022,14 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .swatch {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   padding: 0;
   border: 0;
   background: transparent;
@@ -1090,7 +1090,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .pref-note {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--kc-space-1);
   flex-shrink: 0;
   font-size: var(--kc-fs-2xs);
   color: var(--autotest-tone-success);
@@ -1104,18 +1104,18 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .pref-rows {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--kc-space-3);
 }
 
 .pref-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--kc-space-3);
   min-width: 0;
 }
 
 .pref-row + .pref-row {
-  margin-top: 14px;
+  margin-top: var(--kc-space-3);
 }
 
 .pref-rows .pref-row + .pref-row {
@@ -1153,7 +1153,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .pref-inline-slider {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex: 0 0 168px;
   width: 168px;
 }
@@ -1170,15 +1170,15 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .layout-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .layout-card {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--kc-space-3);
   width: 100%;
-  padding: 10px;
+  padding: var(--kc-space-2);
   border: 1px solid transparent;
   border-radius: var(--kc-radius-md);
   background: color-mix(in srgb, var(--n-text-color) 4%, transparent);
@@ -1270,7 +1270,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .layout-card__body {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--kc-space-1);
   flex: 1;
   min-width: 0;
 }
@@ -1307,8 +1307,8 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .about-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-bottom: 12px;
+  gap: var(--kc-space-2);
+  padding-bottom: var(--kc-space-3);
 }
 
 .about-brand__logo {
@@ -1338,7 +1338,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .about-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--kc-space-2);
   margin: 0;
 }
 
@@ -1346,7 +1346,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--kc-space-3);
   font-size: var(--kc-fs-xs);
 }
 
@@ -1363,7 +1363,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .about-row__value {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -1377,7 +1377,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .pref-foot__right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .pref-foot {
@@ -1385,7 +1385,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
-  padding: 12px 16px;
+  padding: var(--kc-space-3) var(--kc-space-4);
   background: var(--n-color);
   box-shadow: 0 -10px 28px -26px color-mix(in srgb, var(--n-text-color) 55%, transparent);
 }
@@ -1396,7 +1396,7 @@ html.dark .pref-foot {
 }
 
 :deep(.n-drawer-header) {
-  padding-bottom: 10px;
+  padding-bottom: var(--kc-space-2);
 }
 
 :deep(.n-drawer-body) {

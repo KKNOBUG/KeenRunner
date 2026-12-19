@@ -43,7 +43,7 @@
       <n-divider/>
       <div v-if="showResult" class="result-container">
         <n-card>
-          <div style="display: flex; justify-content: flex-end; margin-bottom: 8px;">
+          <div style="display: flex; justify-content: flex-end; margin-bottom: var(--kc-space-2);">
             <n-button @click="copyResult">复制结果</n-button>
           </div>
           <pre ref="jsonPre">{{ JSON.stringify(resultData, null, 4) }}</pre>

@@ -112,10 +112,10 @@ function handleRootClick(item) {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: var(--kc-space-2);
   flex: 0 0 64px;
   width: 64px;
-  padding: 10px 0 14px;
+  padding: var(--kc-space-2) 0 var(--kc-space-3);
   background: color-mix(in srgb, var(--n-text-color) 4%, var(--n-color));
 }
 
@@ -143,7 +143,7 @@ html.dark .double-rail {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
@@ -201,7 +201,7 @@ html.dark .double-panel {
 
 .double-panel__head {
   flex-shrink: 0;
-  padding: 18px 16px 8px;
+  padding: var(--kc-space-4) var(--kc-space-4) var(--kc-space-2);
   font-size: var(--kc-fs-xs);
   font-weight: 600;
   line-height: 1.4;
@@ -215,7 +215,7 @@ html.dark .double-panel {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-top: 6px;
+  padding-top: var(--kc-space-1);
 }
 
 .double-panel__head + .double-panel__menu {

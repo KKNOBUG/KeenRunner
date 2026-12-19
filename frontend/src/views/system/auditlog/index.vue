@@ -588,8 +588,8 @@ const columns = computed(() => {
 .audit-summary {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 16px;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-3) var(--kc-space-4);
   border: 1px solid var(--n-border-color);
   border-radius: var(--kc-modal-card-radius);
   corner-shape: squircle;
@@ -599,7 +599,7 @@ const columns = computed(() => {
 .audit-summary-identity {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   min-width: 0;
 }
 
@@ -612,14 +612,14 @@ const columns = computed(() => {
 .audit-summary-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 24px;
+  gap: var(--kc-space-2) var(--kc-space-5);
   margin: 0;
 }
 
 .audit-fact {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--kc-space-2);
   min-width: 0;
   font-size: var(--kc-fs-xs);
   line-height: 1.6;
@@ -661,13 +661,13 @@ const columns = computed(() => {
 
 /* 两页签内容区等高等宽：固定高度 + 双列网格，内容多少不再改变弹窗尺寸 */
 .audit-detail-tabs {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 
 .audit-params-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--kc-space-3);
   height: var(--audit-detail-panel-height);
 }
 

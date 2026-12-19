@@ -1306,7 +1306,7 @@ const columns = computed(() => {
 /* 导入公共接口弹窗：拖拽上传区提示 */
 .import-drag-icon {
   color: var(--n-text-color-3);
-  margin-bottom: 8px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .import-drag-text {
@@ -1314,7 +1314,7 @@ const columns = computed(() => {
 }
 
 .import-drag-hint {
-  margin-top: 6px;
+  margin-top: var(--kc-space-1);
   font-size: var(--kc-fs-sm);
   color: var(--n-text-color-3);
 }
@@ -1328,7 +1328,7 @@ const columns = computed(() => {
 .env-fields {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  gap: var(--kc-space-4);
 }
 
 .field {
@@ -1336,7 +1336,7 @@ const columns = computed(() => {
 }
 
 :deep(.n-collapse-item__header) {
-  padding: 12px;
+  padding: var(--kc-space-3);
 }
 
 .tag-mode-selected {
@@ -1382,10 +1382,10 @@ const columns = computed(() => {
 /* 标签列表项样式 */
 .tag-list-item {
   cursor: pointer;
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .tag-checkbox {
@@ -1407,7 +1407,7 @@ const columns = computed(() => {
 /* 标签分类列表项样式 */
 .tag-mode-item {
   cursor: pointer;
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .tag-mode-text {
@@ -1451,11 +1451,11 @@ const columns = computed(() => {
 
 .generate-section :deep(.n-card__content),
 .import-section :deep(.n-card__content) {
-  padding: 14px 16px 8px;
+  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
 }
 
 .generate-section :deep(.n-form-item) {
-  margin-bottom: 8px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .generate-section :deep(.n-form-item:last-child) {
@@ -1472,14 +1472,14 @@ const columns = computed(() => {
 }
 
 .section-hint :deep(.n-alert-body) {
-  padding: 10px 14px;
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .section-hint-content {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
+  gap: var(--kc-space-1) var(--kc-space-2);
   min-width: 0;
 }
 

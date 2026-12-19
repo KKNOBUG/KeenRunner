@@ -23,7 +23,7 @@ defineProps({
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 柔和阴影替代描边：卡片在浅色/深色底上都能自然融入，避免一圈生硬灰线 */
 .pref-section {
-  padding: 14px;
+  padding: var(--kc-space-3);
   border-radius: var(--kc-radius-lg);
   background: var(--n-color);
   box-shadow:
@@ -38,7 +38,7 @@ html.dark .pref-section {
 }
 
 .pref-section__head {
-  margin-bottom: 12px;
+  margin-bottom: var(--kc-space-3);
 }
 
 .pref-section__title {
@@ -50,7 +50,7 @@ html.dark .pref-section {
 }
 
 .pref-section__desc {
-  margin: 4px 0 0;
+  margin: var(--kc-space-1) 0 0;
   font-size: var(--kc-fs-2xs);
   line-height: 1.7;
   color: var(--n-text-color-3);

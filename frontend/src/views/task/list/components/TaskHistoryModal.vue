@@ -817,12 +817,12 @@ const modalStyle = {
 .history-table-wrap {
   overflow-x: auto;
   max-height: calc(100vh - 280px);
-  margin-bottom: 16px;
+  margin-bottom: var(--kc-space-4);
 }
 .history-empty {
   color: var(--n-text-color-3);
   text-align: center;
-  padding: 24px;
+  padding: var(--kc-space-5);
 }
 .history-pagination {
   display: flex;
@@ -835,18 +835,18 @@ const modalStyle = {
 .script-drawer-body {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 .round-header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 .script-run-card {
   background: transparent;
 }
 .round-pagination {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 </style>
 
@@ -863,6 +863,6 @@ const modalStyle = {
   border-radius: var(--kc-radius-sm);
 }
 .task-history-modal .n-card__content {
-  padding: 20px;
+  padding: var(--kc-space-4);
 }
 </style>

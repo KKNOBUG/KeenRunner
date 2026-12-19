@@ -98,8 +98,8 @@ html.dark .table-skeleton {
 .table-skeleton__row {
   display: grid;
   align-items: center;
-  gap: 16px;
-  padding: 0 16px;
+  gap: var(--kc-space-4);
+  padding: 0 var(--kc-space-4);
 }
 
 .table-skeleton__head {

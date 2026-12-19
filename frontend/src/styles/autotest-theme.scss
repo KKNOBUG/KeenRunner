@@ -23,9 +23,9 @@
   --step-editor-meta-size: 12px;
   --step-editor-accent: color-mix(in srgb, var(--primary-color, #F4511E) 92%, transparent);
   --step-editor-card-radius: 12px;
-  --step-editor-card-margin: 8px 0;
+  --step-editor-card-margin: var(--kc-space-2) 0;
   --step-editor-card-shadow: 0 0 15px color-mix(in srgb, var(--n-border-color) 45%, transparent);
-  --step-editor-gap: 8px;
+  --step-editor-gap: var(--kc-space-2);
 }
 
 /* ========== 用例编辑器：统一卡片壳 ========== */
@@ -51,7 +51,7 @@
 .step-editor-card .panel-title-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   cursor: pointer;
   user-select: none;
   min-width: 0;
@@ -78,7 +78,7 @@
   transform: translateY(-50%);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .step-editor-card .collapse-tiny-btn .n-button__content {
@@ -164,7 +164,7 @@ html.dark {
   justify-content: center;
   box-sizing: border-box;
   height: 22px;
-  padding: 0 8px;
+  padding: 0 var(--kc-space-2);
   border: 1px solid transparent;
   border-radius: var(--kc-radius-xs);
   font-size: var(--kc-fs-xs);
@@ -211,7 +211,7 @@ html.dark {
 
 /* 同一列出现多个标签时的行内间距 */
 .tone-tag + .tone-tag {
-  margin-left: 4px;
+  margin-left: var(--kc-space-1);
 }
 
 /* 条件分支语义 → 色板映射（步骤树、条件编辑器、报告明细共用） */
@@ -230,7 +230,7 @@ html.dark {
   font-size: var(--kc-fs-2xs);
   font-weight: 700;
   line-height: 1;
-  padding: 0 6px;
+  padding: 0 var(--kc-space-1);
   border-radius: var(--kc-radius-xs);
   border: 1px solid transparent;
   letter-spacing: 0.3px;
@@ -315,7 +315,7 @@ html.dark {
 
 /* 工具类 */
 .autotest-empty-hint {
-  padding: 20px;
+  padding: var(--kc-space-4);
   text-align: center;
   color: var(--n-text-color-3);
 }
@@ -325,7 +325,7 @@ html.dark {
   word-wrap: break-word;
   background: var(--autotest-pre-bg-color);
   color: var(--autotest-pre-text-color);
-  padding: 12px;
+  padding: var(--kc-space-3);
   border-radius: var(--kc-radius-xs);
 }
 
@@ -334,7 +334,7 @@ html.dark {
   word-wrap: break-word;
   color: var(--n-color-error);
   background: var(--n-color-error-hover);
-  padding: 12px;
+  padding: var(--kc-space-3);
   border-radius: var(--kc-radius-xs);
   border: 1px solid var(--n-color-error-suppl);
 }
@@ -382,14 +382,14 @@ pre.log-item,
 .step-editor-card .top-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: var(--kc-space-3);
+  margin-bottom: var(--kc-space-2);
 }
 
 .step-editor-card .hint-title {
   font-size: var(--step-editor-font-size, 13px);
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: var(--kc-space-1);
 }
 
 /* ========== 数据库/Redis 多操作卡片通用样式（database/redis_controller 共用） ==========
@@ -412,7 +412,7 @@ pre.log-item,
 .step-editor-card .db-op-title-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   min-width: 0;
   flex: 1;
   font-size: var(--kc-fs-sm);
@@ -456,7 +456,7 @@ pre.log-item,
   display: flex;
   align-items: center;
   min-height: 44px;
-  padding: 10px 16px;
+  padding: var(--kc-space-2) var(--kc-space-4);
   box-sizing: border-box;
   background-color: var(--n-color-embedded);
   border-bottom: 1px solid var(--n-border-color);
@@ -545,8 +545,8 @@ pre.log-item,
  * 旧版写 var(--n-text-color-1, #1f2225) 在深色下取到浅色兜底值，文字与深底同色，直接看不见。
  */
 .form-section-title {
-  margin: 4px 0 12px;
-  padding-bottom: 6px;
+  margin: var(--kc-space-1) 0 var(--kc-space-3);
+  padding-bottom: var(--kc-space-1);
   font-size: var(--kc-fs-sm);
   font-weight: 600;
   line-height: 1.4;
@@ -555,7 +555,7 @@ pre.log-item,
 }
 
 .form-section-title:not(:first-child) {
-  margin-top: 20px;
+  margin-top: var(--kc-space-4);
 }
 
 /*
@@ -564,11 +564,11 @@ pre.log-item,
  * 错误文案仍然完整可见且不引起布局跳动。
  */
 .kc-modal--form .n-form-item {
-  margin-bottom: 4px;
+  margin-bottom: var(--kc-space-1);
 }
 
 .kc-modal--form .n-form-item .n-form-item-label {
-  padding-bottom: 4px;
+  padding-bottom: var(--kc-space-1);
 }
 
 .kc-modal--form .n-form-item .n-form-item-feedback-wrapper {
@@ -582,13 +582,13 @@ pre.log-item,
  * 单选组/复选组不用这一行型——选项本身需要整行宽度。
  */
 .kc-modal--form .n-form-item.form-switch-row {
-  margin: 2px 0 12px;
+  margin: 2px 0 var(--kc-space-3);
   padding-top: 2px;
 }
 
 .kc-modal--form .form-switch-row .n-form-item-label {
   width: auto;
-  padding-right: 16px;
+  padding-right: var(--kc-space-4);
   padding-bottom: 0;
 }
 

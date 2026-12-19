@@ -774,14 +774,14 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
 .task-wizard {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--kc-space-4);
   min-height: calc(100vh - 160px);
 }
 
 .task-wizard-header {
   flex-shrink: 0;
   width: 100%;
-  padding-bottom: 12px;
+  padding-bottom: var(--kc-space-3);
   border-bottom: 1px solid var(--n-border-color);
 }
 
@@ -823,12 +823,12 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
 .task-wizard-merged {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 
 /* 基本信息折叠卡片：行高/间距对齐「数据库请求」步骤页配置项（.db-op-* 同款） */
 .basic-card :deep(.n-card__content) {
-  padding: 12px 16px;
+  padding: var(--kc-space-3) var(--kc-space-4);
 }
 
 .basic-form :deep(.n-form-item) {
@@ -852,19 +852,19 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
 .basic-field-row--cols3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--kc-space-3);
   align-items: start;
 }
 
 .basic-field-row--cols1 {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: var(--kc-space-3);
   align-items: start;
 }
 
 .basic-field-rows .basic-field-row + .basic-field-row {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 
 .basic-field-row :deep(.n-form-item) {
@@ -883,13 +883,13 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
 }
 
 .task-wizard-script :deep(.task-script-collapse + .task-script-collapse) {
-  margin-top: 8px;
+  margin-top: var(--kc-space-2);
 }
 
 .task-wizard-exec {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 
 .exec-config-wrap {
@@ -918,6 +918,6 @@ const modalTitle = computed(() => (isEdit.value ? '编辑任务' : '新增任务
 
 <style>
 .task-form-drawer-content .n-drawer-body-content-wrapper {
-  padding-bottom: 8px;
+  padding-bottom: var(--kc-space-2);
 }
 </style>

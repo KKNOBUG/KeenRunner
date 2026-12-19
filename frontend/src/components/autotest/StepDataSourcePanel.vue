@@ -920,7 +920,7 @@ defineExpose({
 }
 
 .data-source-content {
-  padding-top: 4px;
+  padding-top: var(--kc-space-1);
 }
 
 .step-editor-card.is-unavailable {
@@ -935,7 +935,7 @@ defineExpose({
 .data-source-axis-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .data-source-axis-label {
@@ -977,7 +977,7 @@ defineExpose({
   border-radius: 0;
   border: none;
   background: var(--n-color);
-  padding: 8px;
+  padding: var(--kc-space-2);
 }
 
 .luckysheet-wrap.is-fullscreen > .luckysheet-more-dropdown {

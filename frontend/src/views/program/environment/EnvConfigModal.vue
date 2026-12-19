@@ -450,7 +450,7 @@ watch(
 }
 
 .config-section + .config-section {
-  margin-top: 8px;
+  margin-top: var(--kc-space-2);
 }
 
 .config-section :deep(.n-card-header) {
@@ -476,7 +476,7 @@ watch(
 }
 
 .config-section :deep(.n-card__content) {
-  padding: 14px 16px 8px;
+  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
 }
 
 .section-hint {
@@ -484,14 +484,14 @@ watch(
 }
 
 .section-hint :deep(.n-alert-body) {
-  padding: 10px 14px;
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .section-hint-content {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
+  gap: var(--kc-space-1) var(--kc-space-2);
   min-width: 0;
 }
 
@@ -506,7 +506,7 @@ watch(
 }
 
 .config-section :deep(.n-form-item) {
-  margin-bottom: 8px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .config-section :deep(.n-form-item:last-child) {

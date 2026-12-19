@@ -178,7 +178,7 @@ html.dark .login-illustration #freepik--floor--inject-266 {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--kc-space-2);
   height: 50px;
 }
 

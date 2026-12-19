@@ -1368,7 +1368,7 @@ defineExpose({
 .exec-config-embedded {
   border: none;
   border-radius: 0;
-  padding: 0 12px;
+  padding: 0 var(--kc-space-3);
   margin-bottom: 0;
   background: transparent;
   box-sizing: border-box;
@@ -1395,13 +1395,13 @@ defineExpose({
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  row-gap: 8px;
+  row-gap: var(--kc-space-2);
 }
 
 .exec-config-env-collapse-item :deep(.n-collapse-item__header-extra) {
   flex: 1;
   min-width: 0;
-  margin-left: 12px;
+  margin-left: var(--kc-space-3);
 }
 
 .exec-config-env-header-extra {
@@ -1409,7 +1409,7 @@ defineExpose({
   align-items: center;
   justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--kc-space-2) var(--kc-space-3);
   width: 100%;
   font-size: var(--autotest-font-size);
   font-weight: 400;
@@ -1421,7 +1421,7 @@ defineExpose({
   align-items: center;
   justify-content: flex-start;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: var(--kc-space-2) var(--kc-space-3);
   min-width: 0;
 }
 
@@ -1449,13 +1449,13 @@ defineExpose({
 }
 
 .exec-config-collapse :deep(.n-collapse-item + .n-collapse-item) {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 
 .exec-config-collapse :deep(.n-collapse-item__header) {
   display: flex;
   align-items: center;
-  padding: 10px 12px !important;
+  padding: var(--kc-space-2) var(--kc-space-3) !important;
   font-size: var(--autotest-font-size);
   font-weight: 500;
   color: var(--n-text-color);
@@ -1472,7 +1472,7 @@ defineExpose({
 }
 
 .exec-config-collapse :deep(.n-collapse-item__content-inner) {
-  padding: 0 12px 12px;
+  padding: 0 var(--kc-space-3) var(--kc-space-3);
   background: transparent !important;
 }
 
@@ -1524,7 +1524,7 @@ defineExpose({
   display: grid;
   grid-template-columns: 44px 72px 1fr;
   gap: 0;
-  padding: 10px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   font-size: var(--autotest-font-size);
   font-weight: 600;
   color: var(--n-text-color-2);
@@ -1543,7 +1543,7 @@ defineExpose({
   align-items: center;
   justify-content: center;
   min-height: 0;
-  padding: 24px 16px;
+  padding: var(--kc-space-5) var(--kc-space-4);
 }
 
 .exec-config-dataset-body {
@@ -1557,7 +1557,7 @@ defineExpose({
 .exec-config-dataset-row {
   display: grid;
   grid-template-columns: 44px 72px 1fr;
-  padding: 10px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   font-size: var(--autotest-font-size);
   border-bottom: 1px solid var(--n-border-color);
 }
@@ -1568,8 +1568,8 @@ defineExpose({
 
 .exec-config-dataset-footer {
   flex-shrink: 0;
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: var(--kc-space-2);
+  padding-top: var(--kc-space-2);
   font-size: var(--autotest-font-size-mini);
   color: var(--n-text-color-3);
 }
@@ -1578,7 +1578,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--kc-space-3);
   flex-wrap: wrap;
 }
 
@@ -1588,7 +1588,7 @@ defineExpose({
 }
 
 .exec-config-dataset-mode-tip {
-  margin-left: 6px;
+  margin-left: var(--kc-space-1);
   color: var(--n-text-color-3);
   font-size: var(--autotest-font-size-mini);
 }
@@ -1623,18 +1623,18 @@ defineExpose({
 }
 
 .exec-config-app-list {
-  padding: 8px;
+  padding: var(--kc-space-2);
   overflow-y: auto;
   min-height: 0;
 }
 
 .exec-config-app-item {
   border-radius: var(--kc-radius-sm);
-  padding: 10px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   cursor: pointer;
   border: 1px solid transparent;
   transition: all 0.15s ease;
-  margin-bottom: 8px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .exec-config-app-item:hover {
@@ -1657,13 +1657,13 @@ defineExpose({
 
 .exec-config-app-count {
   color: var(--n-text-color-3);
-  margin-top: 4px;
+  margin-top: var(--kc-space-1);
   font-size: var(--autotest-font-size-mini);
 }
 
 .exec-config-empty {
   color: var(--n-text-color-3);
-  padding: 16px 12px;
+  padding: var(--kc-space-4) var(--kc-space-3);
   font-size: var(--autotest-font-size-mini);
 }
 
@@ -1675,7 +1675,7 @@ defineExpose({
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 0 0 0 14px;
+  padding: 0 0 0 var(--kc-space-3);
   background: transparent;
 }
 
@@ -1687,7 +1687,7 @@ defineExpose({
 }
 
 .exec-config-section {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
   flex-shrink: 0;
 }
 
@@ -1696,15 +1696,15 @@ defineExpose({
 }
 
 .exec-config-section + .exec-config-section {
-  margin-top: 16px;
+  margin-top: var(--kc-space-4);
 }
 
 .exec-config-section-title {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: var(--kc-space-2);
+  margin-bottom: var(--kc-space-2);
   font-weight: 800;
   font-size: var(--autotest-font-size-huge);
   color: var(--n-text-color);
@@ -1728,9 +1728,9 @@ defineExpose({
 .exec-config-table-row {
   display: grid;
   grid-template-columns: 3fr 17fr 30fr 50fr;
-  gap: 8px;
+  gap: var(--kc-space-2);
   align-items: center;
-  padding: 10px 10px;
+  padding: var(--kc-space-2) var(--kc-space-2);
 }
 
 .exec-config-table.is-db .exec-config-table-header,
@@ -1801,7 +1801,7 @@ defineExpose({
 }
 
 .exec-config-embedded .exec-config-collapse > .n-collapse-item + .n-collapse-item {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 
 .exec-config-embedded .exec-config-collapse {
@@ -1816,6 +1816,6 @@ defineExpose({
 .exec-config-mode {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 </style>

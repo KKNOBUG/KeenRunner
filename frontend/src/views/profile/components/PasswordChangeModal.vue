@@ -154,37 +154,37 @@ watch(
 <style scoped>
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .password-form :deep(.n-form-item) {
-  margin-bottom: 12px;
+  margin-bottom: var(--kc-space-3);
 }
 
 .password-tips {
-  margin-top: 4px;
-  padding: 14px 18px;
+  margin-top: var(--kc-space-1);
+  padding: var(--kc-space-3) var(--kc-space-4);
   background: color-mix(in srgb, var(--n-border-color) 18%, transparent);
 }
 
 .tips-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   font-size: var(--kc-fs-sm);
   font-weight: 600;
   color: var(--primary-color, #f4511e);
 }
 
 .tips-list {
-  margin: 10px 0 0;
+  margin: var(--kc-space-2) 0 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .tips-list li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   font-size: var(--kc-fs-xs);
   opacity: 0.65;
 }

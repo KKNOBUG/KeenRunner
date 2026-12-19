@@ -300,7 +300,7 @@ watch(
 /* 卡片壳 / 标题 / 折叠见 styles/autotest-theme.scss .step-editor-card */
 
 .case-info-card {
-  margin-bottom: 16px;
+  margin-bottom: var(--kc-space-4);
 }
 
 .card-header-row {
@@ -314,7 +314,7 @@ watch(
 .case-info-fields {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 8px 16px;
+  gap: var(--kc-space-2) var(--kc-space-4);
 }
 
 .case-field {
@@ -339,7 +339,7 @@ watch(
 }
 
 .quote-case-hint {
-  padding: 8px 0;
+  padding: var(--kc-space-2) 0;
 }
 
 @media (max-width: 768px) {

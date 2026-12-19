@@ -665,7 +665,7 @@ onBeforeUnmount(() => {
   z-index: 18;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--kc-space-2);
 }
 
 html.dark .assistant-dock {
@@ -1024,7 +1024,7 @@ html.dark .assistant-dock {
 
 .assistant-card {
   width: 184px;
-  padding: 8px;
+  padding: var(--kc-space-2);
   border-radius: var(--kc-radius-lg);
   background: var(--assistant-surface-strong);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
@@ -1038,9 +1038,9 @@ html.dark .assistant-dock {
 .assistant-card__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 2px 4px 8px;
-  margin-bottom: 4px;
+  gap: var(--kc-space-2);
+  padding: 2px var(--kc-space-1) var(--kc-space-2);
+  margin-bottom: var(--kc-space-1);
   border-bottom: 1px solid var(--assistant-border);
 }
 
@@ -1083,10 +1083,10 @@ html.dark .assistant-dock {
 .assistant-action {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   width: 100%;
   height: 32px;
-  padding: 0 6px;
+  padding: 0 var(--kc-space-1);
   border: 0;
   border-radius: var(--kc-radius-sm);
   background: transparent;
@@ -1137,7 +1137,7 @@ html.dark .assistant-dock {
 
 .assistant-action__kbd {
   flex-shrink: 0;
-  padding: 1px 5px;
+  padding: 1px var(--kc-space-1);
   border-radius: var(--kc-radius-xs);
   background: color-mix(in srgb, currentColor 10%, transparent);
   font-family: inherit;

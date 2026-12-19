@@ -788,7 +788,7 @@ const datasetColumns = [
 }
 
 .report-empty {
-  padding: 48px 16px;
+  padding: 48px var(--kc-space-4);
   text-align: center;
   color: var(--n-text-color-3);
 }

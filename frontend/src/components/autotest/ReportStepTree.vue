@@ -409,8 +409,8 @@ defineExpose({ revealKey, revealDetail })
 .rpt-tree-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px 6px;
+  gap: var(--kc-space-2);
+  padding: var(--kc-space-2) var(--kc-space-3) var(--kc-space-1);
   flex-shrink: 0;
 }
 
@@ -431,7 +431,7 @@ defineExpose({ revealKey, revealDetail })
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding-bottom: 12px;
+  padding-bottom: var(--kc-space-3);
 }
 
 .rpt-tree-scroll::-webkit-scrollbar {
@@ -448,8 +448,8 @@ defineExpose({ revealKey, revealDetail })
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 48px 16px;
+  gap: var(--kc-space-2);
+  padding: 48px var(--kc-space-4);
   color: var(--n-text-color-3);
   font-size: var(--kc-fs-xs);
   text-align: center;
@@ -458,9 +458,9 @@ defineExpose({ revealKey, revealDetail })
 .rpt-row {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   min-height: 34px;
-  padding: 3px 10px 3px 6px;
+  padding: var(--kc-space-1) var(--kc-space-2) var(--kc-space-1) var(--kc-space-1);
   border-left: 3px solid transparent;
   cursor: pointer;
   outline: none;
@@ -632,7 +632,7 @@ defineExpose({ revealKey, revealDetail })
 .rpt-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--kc-space-1);
   min-width: 0;
 }
 
@@ -661,7 +661,7 @@ defineExpose({ revealKey, revealDetail })
 .rpt-sub.is-round-sub {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--kc-space-1);
   white-space: nowrap;
 }
 
@@ -669,7 +669,7 @@ defineExpose({ revealKey, revealDetail })
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  padding: 0 6px;
+  padding: 0 var(--kc-space-1);
   height: 18px;
   border-radius: var(--kc-radius-pill);
   border: 1px solid transparent;
@@ -725,7 +725,7 @@ defineExpose({ revealKey, revealDetail })
 .rpt-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   flex-shrink: 0;
   color: var(--n-text-color-3);
   font-size: var(--kc-fs-xs);

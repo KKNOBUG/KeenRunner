@@ -48,14 +48,14 @@
         </n-form-item>
       </n-form>
 
-      <n-tabs type="line" animated style="margin-top: 12px;">
+      <n-tabs type="line" animated style="margin-top: var(--kc-space-3);">
         <n-tab-pane name="request" tab="请求">
           <template #tab>
             <n-badge :value="opKeys.length" :max="99" show-zero>
               <span>请求</span>
             </n-badge>
           </template>
-          <n-space vertical :size="12" class="extract-validator-list" style="margin-top: 4px;">
+          <n-space vertical :size="12" class="extract-validator-list" style="margin-top: var(--kc-space-1);">
             <div v-for="(item, key) in state.form.database_operates" :key="key" class="db-op-card-wrap">
               <n-card
                   size="small"
@@ -406,26 +406,26 @@ watch(
 }
 
 .card-header-actions {
-  gap: 12px;
+  gap: var(--kc-space-3);
 }
 
 /* db-stop-label / db-op-* 公共部分样式见全局 autotest-theme.scss（.step-editor-card 作用域） */
 
 .db-op-card-wrap :deep(.n-card__content) {
-  padding: 12px 16px;
+  padding: var(--kc-space-3) var(--kc-space-4);
 }
 
 .db-op-field-row--cols3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--kc-space-3);
   align-items: start;
 }
 
 .db-op-field-row--sql {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 12px;
+  gap: var(--kc-space-3);
   align-items: start;
 }
 

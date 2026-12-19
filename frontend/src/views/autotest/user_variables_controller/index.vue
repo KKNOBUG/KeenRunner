@@ -114,7 +114,7 @@ const { form } = useStepEditorForm({
 
 <style scoped>
 .variables-section {
-  margin-top: 12px;
+  margin-top: var(--kc-space-3);
 }
 </style>
 

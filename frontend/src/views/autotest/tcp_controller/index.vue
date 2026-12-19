@@ -187,7 +187,7 @@
         </n-form-item>
       </n-form>
 
-      <n-tabs type="line" animated style="margin-top: 16px;">
+      <n-tabs type="line" animated style="margin-top: var(--kc-space-4);">
         <n-tab-pane name="body" tab="请求体">
           <template #tab>
             <n-badge :value="getBodyCount" :max="99" show-zero>
@@ -208,7 +208,7 @@
                 lang="xml"
                 :options="monacoEditorOptionsForBody()"
                 class="json-editor"
-                style="min-height: 400px; height: auto; margin-top: 12px;"
+                style="min-height: 400px; height: auto; margin-top: var(--kc-space-3);"
                 :readOnly="props.readonly"
             />
           </div>
@@ -219,7 +219,7 @@
                 lang="json"
                 :options="monacoEditorOptionsForBody()"
                 class="json-editor"
-                style="min-height: 400px; height: auto; margin-top: 12px;"
+                style="min-height: 400px; height: auto; margin-top: var(--kc-space-3);"
                 :readOnly="props.readonly"
             />
           </div>
@@ -230,7 +230,7 @@
                 type="textarea"
                 placeholder="请输入 raw 请求体文本"
                 :rows="12"
-                style="margin-top: 12px;"
+                style="margin-top: var(--kc-space-3);"
                 :disabled="props.readonly"
             />
           </div>
@@ -284,7 +284,7 @@
   <n-card
       v-if="response || debugLoading"
       :bordered="false"
-      style="width: 100%; margin-top: 8px;"
+      style="width: 100%; margin-top: var(--kc-space-2);"
       :class="['step-editor-card', { 'is-collapsed': responseCardCollapsed }]"
   >
     <template #header>
@@ -411,8 +411,8 @@
   </n-card>
 
   <n-modal v-model:show="debugModalVisible" preset="dialog" title="选择调试环境" :show-icon="false">
-    <div style="padding: 8px 0;">
-      <div style="margin-bottom: 8px;">执行环境：</div>
+    <div style="padding: var(--kc-space-2) 0;">
+      <div style="margin-bottom: var(--kc-space-2);">执行环境：</div>
       <n-select
           v-model:value="selectedDebugEnvId"
           :options="envOptions"
@@ -1670,11 +1670,11 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 .tcp-request-row-top {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 2.5fr) minmax(0, 3.5fr);
-  gap: 12px;
+  gap: var(--kc-space-3);
   align-items: start;
   width: 100%;
   box-sizing: border-box;
-  margin-bottom: 8px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .tcp-request-row-top :deep(.n-form-item) {
@@ -1686,12 +1686,12 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 .tcp-request-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
-  row-gap: 8px;
-  column-gap: 12px;
+  row-gap: var(--kc-space-2);
+  column-gap: var(--kc-space-3);
   align-items: start;
   width: 100%;
   box-sizing: border-box;
-  margin-bottom: 8px;
+  margin-bottom: var(--kc-space-2);
 }
 
 .tcp-request-grid :deep(.n-form-item) {
@@ -1707,7 +1707,7 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
   width: 100%;
   min-width: 0;
 }
@@ -1722,7 +1722,7 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--kc-space-2);
   width: 100%;
   min-width: 0;
 }
@@ -1753,7 +1753,7 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 }
 
 .header-tags {
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 </style>
 

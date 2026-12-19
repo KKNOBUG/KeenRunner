@@ -99,7 +99,7 @@ onMounted(() => {
 
       <div class="profile-body">
         <!-- 身份与账户信息卡 -->
-        <NCard class="profile-card identity-card" content-style="padding: 32px 36px;">
+        <NCard class="profile-card identity-card" content-style="padding: var(--kc-space-6) 36px;">
           <div class="identity-side">
             <!-- 头像与顶部导航栏同口径：始终展示 avatar 字段图片（getter 内置默认头像回落） -->
             <div class="identity-avatar">
@@ -140,7 +140,7 @@ onMounted(() => {
             v-for="card in statCards"
             :key="card.label"
             class="profile-card stat-card"
-            content-style="padding: 22px 24px;"
+            content-style="padding: var(--kc-space-5) var(--kc-space-5);"
           >
             <div class="stat-icon" :class="`stat-icon-${card.tone}`">
               <TheIcon :icon="card.icon" :size="20" />
@@ -173,14 +173,14 @@ onMounted(() => {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 18px;
+  gap: var(--kc-space-3);
+  margin-bottom: var(--kc-space-4);
 }
 
 .profile-title {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--kc-space-3);
 }
 
 .profile-title-icon {
@@ -209,7 +209,7 @@ onMounted(() => {
 
 .profile-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--kc-space-2);
 }
 
 /* ==================== 卡片通用（圆角对齐环境配置模态框内卡 16px squircle） ==================== */
@@ -223,7 +223,7 @@ onMounted(() => {
 .profile-body {
   display: flex;
   align-items: stretch;
-  gap: 18px;
+  gap: var(--kc-space-4);
 }
 
 /* ==================== 身份与账户信息卡 ==================== */
@@ -265,28 +265,28 @@ onMounted(() => {
 }
 
 .identity-name {
-  margin-top: 16px;
+  margin-top: var(--kc-space-4);
   font-size: var(--kc-fs-xl);
   font-weight: 700;
 }
 
 .identity-sub {
-  margin-top: 6px;
+  margin-top: var(--kc-space-1);
   font-size: var(--kc-fs-sm);
   opacity: 0.55;
 }
 
 .identity-tags {
-  margin-top: 14px;
+  margin-top: var(--kc-space-3);
   display: flex;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 12px;
+  gap: var(--kc-space-1);
+  padding: var(--kc-space-1) var(--kc-space-3);
   border-radius: var(--kc-radius-pill);
   font-size: var(--kc-fs-xs);
   font-weight: 600;
@@ -313,14 +313,14 @@ onMounted(() => {
   display: grid;
   /* 邮箱/手机号/注册时间/最后登录四项竖向单列排列 */
   grid-template-columns: 1fr;
-  gap: 20px;
+  gap: var(--kc-space-4);
   align-content: center;
 }
 
 .info-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--kc-space-3);
   min-width: 0;
 }
 
@@ -340,7 +340,7 @@ onMounted(() => {
 .info-text {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--kc-space-1);
   min-width: 0;
 }
 
@@ -363,7 +363,7 @@ onMounted(() => {
   min-width: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  gap: var(--kc-space-4);
 }
 
 .stat-card {
@@ -401,16 +401,16 @@ onMounted(() => {
 }
 
 .stat-label {
-  margin-top: 14px;
+  margin-top: var(--kc-space-3);
   font-size: var(--kc-fs-sm);
   opacity: 0.6;
 }
 
 .stat-line {
-  margin-top: 6px;
+  margin-top: var(--kc-space-1);
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--kc-space-2);
   min-width: 0;
 }
 

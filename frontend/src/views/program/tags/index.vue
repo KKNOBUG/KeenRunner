@@ -639,7 +639,7 @@ const columns = computed(() => {
 
 .tag-mode-item {
   cursor: pointer;
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
 .tag-mode-text {
@@ -652,10 +652,10 @@ const columns = computed(() => {
 
 .tag-list-item {
   cursor: pointer;
-  padding: 8px 12px;
+  padding: var(--kc-space-2) var(--kc-space-3);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .tag-checkbox {

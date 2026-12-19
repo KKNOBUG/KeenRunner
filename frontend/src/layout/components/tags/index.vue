@@ -189,7 +189,7 @@ async function handleContextMenu(e, tagItem) {
 .case-editor-dirty-dot {
   color: var(--primary-color, #F4511E);
   font-size: var(--kc-fs-2xs);
-  margin-right: 4px;
+  margin-right: var(--kc-space-1);
   line-height: 1;
 }
 
@@ -210,7 +210,7 @@ async function handleContextMenu(e, tagItem) {
 }
 
 .tag-icon {
-  margin-right: 4px;
+  margin-right: var(--kc-space-1);
   opacity: 0.75;
   vertical-align: -2px;
 }

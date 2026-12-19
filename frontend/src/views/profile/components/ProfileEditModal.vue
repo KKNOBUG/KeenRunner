@@ -172,8 +172,8 @@ watch(
 .avatar-section {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 18px 20px;
+  gap: var(--kc-space-4);
+  padding: var(--kc-space-4) var(--kc-space-4);
   background: color-mix(in srgb, var(--n-border-color) 18%, transparent);
 }
 
@@ -201,7 +201,7 @@ watch(
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--kc-space-1);
   min-width: 0;
 }
 
@@ -216,11 +216,11 @@ watch(
 }
 
 .profile-form {
-  margin-top: 16px;
+  margin-top: var(--kc-space-4);
 }
 
 .profile-form :deep(.n-form-item) {
-  margin-bottom: 12px;
+  margin-bottom: var(--kc-space-3);
 }
 
 html.dark .avatar-section {

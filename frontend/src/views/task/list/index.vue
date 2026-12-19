@@ -907,19 +907,19 @@ onMounted(() => {
 }
 
 .task-modal :deep(.n-card__content) {
-  padding: 20px;
+  padding: var(--kc-space-4);
 }
 
 /* 执行日志弹框：表格横向滚动 + 分页 */
 .log-modal-table-wrap {
   overflow-x: auto;
   max-height: calc(100vh - 280px);
-  margin-bottom: 16px;
+  margin-bottom: var(--kc-space-4);
 }
 .log-modal-empty {
   color: var(--n-text-color-3);
   text-align: center;
-  padding: 24px;
+  padding: var(--kc-space-5);
 }
 .log-modal-pagination {
   display: flex;
