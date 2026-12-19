@@ -157,7 +157,7 @@
                     <n-gi :span="5">
                       <n-form-item label="判定" size="small">
                         <n-input-group>
-                          <n-select v-model:value="target.op" :options="PERF_TARGET_OP_OPTIONS" style="width: 74px" />
+                          <n-select v-model:value="target.op" :options="PERF_TARGET_OP_OPTIONS" class="kc-field-w-xs" />
                           <n-input-number v-model:value="target.expect" placeholder="期望值" style="width: 100%" :show-button="false" />
                         </n-input-group>
                       </n-form-item>

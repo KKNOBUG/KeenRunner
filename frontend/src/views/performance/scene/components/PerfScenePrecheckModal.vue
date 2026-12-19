@@ -5,7 +5,7 @@
   连通/业务两列分开回显便于区分「网络不通」与「业务不达标」；接口地址为绝对地址时环境可留空。
 -->
 <template>
-  <n-modal v-model:show="show" preset="card" title="场景连通性预检" style="width: 960px">
+  <n-modal v-model:show="show" preset="card" title="场景连通性预检" class="kc-modal--w-2xl">
     <n-space vertical :size="12">
       <n-alert type="info" :show-icon="true">
         预检会对每个启用接口各发 1 次真实请求（请求构造与环境解析口径与施压一致），结论同步回写接口调试状态；
@@ -32,10 +32,10 @@
             placeholder="缺省APP配置(可选)"
             clearable
             filterable
-            style="width: 200px"
+            class="kc-query-w"
         />
         <n-button type="primary" secondary :loading="checking" @click="handleRun">开始预检</n-button>
-        <n-text v-if="sceneName" depth="3" style="font-size: var(--kc-fs-xs); line-height: 28px">{{ sceneName }}</n-text>
+        <n-text v-if="sceneName" depth="3" class="kc-hint-inline">{{ sceneName }}</n-text>
       </n-space>
 
       <n-space v-if="summary" :size="8" :wrap-item="false">

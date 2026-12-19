@@ -255,7 +255,7 @@ fetchPreview(payloadSignature.value)
                   value-format="HH:mm:ss"
                   format="HH:mm:ss"
                   size="small"
-                  style="width: 116px"
+                  class="kc-field-w-xs"
                   placeholder="点击选择"
                   @update:formatted-value="(v) => setTime(idx, v || '')"
               />

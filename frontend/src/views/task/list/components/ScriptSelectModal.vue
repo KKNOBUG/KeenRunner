@@ -436,7 +436,7 @@ defineExpose({ collapse })
                   @click="tagPopoverShow = !tagPopoverShow"
                 />
               </template>
-              <div style="display: flex; height: 300px; width: 400px;">
+              <div class="kc-inline-actions">
                 <div style="width: 45%; overflow-y: auto;">
                   <NList v-if="Object.keys(tagModeGroups).length > 0">
                     <NListItem

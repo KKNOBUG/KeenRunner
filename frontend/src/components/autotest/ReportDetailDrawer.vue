@@ -278,7 +278,7 @@
                   <MonacoEditor
                       :value="formatJson(currentDetail.loop_conditions)"
                       :options="monacoEditorOptions(true)"
-                      style="min-height: 120px; height: auto;"
+                      class="kc-panel-h-sm"
                   />
                 </div>
               </NCard>
@@ -315,7 +315,7 @@
                     <MonacoEditor
                         :value="formatJson(detailMatchedBranchSnapshot)"
                         :options="monacoEditorOptions(true)"
-                        style="min-height: 160px; height: auto;"
+                        class="kc-panel-h-md"
                     />
                   </NCollapseItem>
                 </NCollapse>
@@ -369,7 +369,7 @@
                       <MonacoEditor
                           :value="formatJson(currentDetail.dataset_snapshot)"
                           :options="monacoEditorOptions(true)"
-                          style="min-height: 120px; height: auto;"
+                          class="kc-panel-h-sm"
                       />
                     </div>
                   </div>
@@ -489,7 +489,7 @@
                     <MonacoEditor
                         :value="formatJson(normalizedRequestHeaders)"
                         :options="monacoEditorOptions(true)"
-                        style="min-height: 200px; height: auto;"
+                        class="kc-panel-h-lg"
                     />
                   </div>
                   <pre v-else class="autotest-pre-block">{{ formatRequestHeadersText() }}</pre>
@@ -499,7 +499,7 @@
                     <MonacoEditor
                         :value="formatJson(normalizedRequestParams)"
                         :options="monacoEditorOptions(true)"
-                        style="min-height: 200px; height: auto;"
+                        class="kc-panel-h-lg"
                     />
                   </div>
                   <pre v-else class="autotest-pre-block">{{ formatJson(normalizedRequestParams) }}</pre>
@@ -570,7 +570,7 @@
                   <MonacoEditor
                       :value="formatJson(currentDetail.response_header)"
                       :options="monacoEditorOptions(true)"
-                      style="min-height: 200px; height: auto;"
+                      class="kc-panel-h-lg"
                   />
                 </NCollapseItem>
                 <NCollapseItem title="Cookies" name="responseCookies" v-if="currentDetail.response_cookie">
@@ -629,7 +629,7 @@
               <MonacoEditor
                   :value="formatJson(currentDetail.session_variables)"
                   :options="monacoEditorOptions(true)"
-                  style="min-height: 700px; height: auto;"
+                  class="kc-panel-h-tall"
               />
             </div>
             <pre v-else style="white-space: pre-wrap; word-wrap: break-word;">{{

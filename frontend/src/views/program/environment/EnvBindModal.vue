@@ -2,8 +2,7 @@
   <NModal
       :show="show"
       preset="card"
-      class="env-bind-modal kc-modal-squircle"
-      style="width: 640px"
+      class="env-bind-modal kc-modal-squircle kc-modal--w-lg"
       :mask-closable="true"
       :title="isEdit ? '编辑环境' : '新建环境'"
       @update:show="(v) => emit('update:show', v)">

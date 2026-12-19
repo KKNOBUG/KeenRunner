@@ -5,7 +5,7 @@
   compare 横向对比指定基准逐份看变化；merge 同场景汇总聚合；hybrid 两者兼出。
 -->
 <template>
-  <n-modal v-model:show="show" preset="card" title="新建对比/汇总" style="width: 720px">
+  <n-modal v-model:show="show" preset="card" title="新建对比/汇总" class="kc-modal--w-xl">
     <n-form label-placement="top"
       require-mark-placement="right-hanging">
       <n-form-item label="名称" required>

@@ -5,7 +5,7 @@
   可读摘要 + 结构化差异明细；基线候选默认列出同场景已完成报告，支撑「同场景梯度并发对比」。
 -->
 <template>
-  <n-modal v-model:show="show" preset="card" title="报告对比" style="width: 1080px">
+  <n-modal v-model:show="show" preset="card" title="报告对比" class="kc-modal--w-2xl">
     <n-space vertical :size="12">
       <n-space :size="8" :wrap-item="false">
         <n-select
@@ -15,12 +15,12 @@
             placeholder="选择基线报告(默认同场景已完成报告)"
             clearable
             filterable
-            style="width: 420px"
+            class="kc-query-w-sm"
         />
         <n-button type="primary" secondary :disabled="!baselineCode" :loading="comparing" @click="handleCompare">
           开始对比
         </n-button>
-        <n-text depth="3" style="font-size: var(--kc-fs-xs); line-height: 28px">
+        <n-text depth="3" class="kc-hint-inline">
           当前：{{ currentRow?.report_code || '-' }}（{{ currentRow?.scene_name || '-' }}）
         </n-text>
       </n-space>

@@ -122,7 +122,7 @@
                         v-model:value="item.extractIndex"
                         :min="0"
                         size="small"
-                        style="width: 80px;"
+                        class="kc-field-w-xs"
                         :disabled="readonly || item._locked || item.extractScope !== '部分提取' || !item.extractContinue"
                     />
                     <n-tooltip v-if="!isVariableSource" trigger="hover">

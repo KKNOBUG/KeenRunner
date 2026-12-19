@@ -46,7 +46,7 @@
                     { label: 'File', value: 'file' }
                   ]"
                   size="medium"
-                  style="width: 80px; flex-shrink: 0;"
+                  class="kc-field-w-xs"
                   :disabled="disabled || item._locked"
                   @update:value="(value) => handleTypeChange(value, index)"
               />
@@ -140,7 +140,7 @@
                     </div>
                   </div>
                   <div class="association-list-panel">
-                    <n-scrollbar style="max-height: 300px;">
+                    <n-scrollbar class="kc-scroll-300">
                       <template v-if="associationTab === 'variables'">
                         <div
                             v-for="(name, i) in filteredVariableList"
@@ -280,7 +280,7 @@
         :header-style="{ display: 'none' }"
         positive-text="确认"
         @positive-click="handleBatchAdd"
-        style="width: 600px;"
+        class="kc-modal--w-lg"
     >
       <n-input
           type="textarea"

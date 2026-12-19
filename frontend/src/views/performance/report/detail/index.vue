@@ -30,7 +30,7 @@
     </template>
 
     <!-- 80px 属布局偏移（空态垂直居中），不进间距档位 -->
-    <n-empty v-if="!reportCode" description="缺少报告编码，无法加载报告详情" style="margin-top: 80px" />
+    <n-empty v-if="!reportCode" description="缺少报告编码，无法加载报告详情" class="kc-empty-offset" />
 
     <!-- 首屏：报告未返回前先给出与真实页面同构的骨架，避免整页只有转圈 -->
     <ReportDetailSkeleton
@@ -39,7 +39,7 @@
         :api-columns="apiColumns"
     />
 
-    <n-empty v-else-if="!report" description="报告不存在或加载失败" style="margin-top: 80px" />
+    <n-empty v-else-if="!report" description="报告不存在或加载失败" class="kc-empty-offset" />
 
     <n-spin v-else :show="loading">
       <n-space vertical :size="16">
@@ -153,9 +153,9 @@
               v-model:value="statTarget"
               :options="statTargetOptions"
               size="small"
-              style="width: 320px"
+              class="kc-query-w"
           />
-          <v-chart :option="chartOption" autoresize style="height: 680px" />
+          <v-chart :option="chartOption" autoresize class="kc-panel-h-tall" />
         </template>
 
         <!-- 区块七：接口维度聚合 -->
@@ -273,7 +273,7 @@
           v-model:show="configSnapshotShow"
           preset="card"
           title="配置快照（执行时刻）"
-          style="width: 760px"
+          class="kc-modal--w-xl"
       >
         <n-space vertical :size="8">
           <n-space justify="end">

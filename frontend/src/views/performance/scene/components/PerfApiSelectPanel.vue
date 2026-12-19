@@ -5,7 +5,7 @@
   父组件传入已引用的 api_code 集合做重复排除，确认后回传选中的接口行。
 -->
 <template>
-  <n-modal v-model:show="show" preset="card" title="选择压测接口" style="width: 760px">
+  <n-modal v-model:show="show" preset="card" title="选择压测接口" class="kc-modal--w-xl">
     <n-space vertical :size="12">
       <n-space :size="8" :wrap-item="false">
         <n-input
@@ -16,7 +16,7 @@
             @keypress.enter="loadApis"
         />
         <n-button size="small" type="primary" secondary @click="loadApis">查询</n-button>
-        <n-text v-if="excludedCount" depth="3" style="font-size: var(--kc-fs-xs); line-height: 28px">
+        <n-text v-if="excludedCount" depth="3" class="kc-hint-inline">
           已引用 {{ excludedCount }} 个接口不在候选中重复展示
         </n-text>
       </n-space>

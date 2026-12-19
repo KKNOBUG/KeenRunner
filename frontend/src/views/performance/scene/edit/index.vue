@@ -124,7 +124,7 @@
                 </div>
               </template>
 
-              <n-empty v-if="!form.scene_items.length" description="尚未选择被测接口，点击上方按钮添加" style="padding: 48px 0">
+              <n-empty v-if="!form.scene_items.length" description="尚未选择被测接口，点击上方按钮添加" class="kc-empty-block">
                 <template #extra>
                   <n-button size="small" type="primary" :disabled="!form.scene_project" @click="openSelectPanel">添加接口</n-button>
                 </template>
@@ -177,7 +177,7 @@
                     </n-gi>
                     <n-gi :span="6">
                       <n-input-group size="small">
-                        <n-select v-model:value="target.op" :options="PERF_TARGET_OP_OPTIONS" style="width: 70px" size="small" />
+                        <n-select v-model:value="target.op" :options="PERF_TARGET_OP_OPTIONS" class="kc-field-w-xs" size="small" />
                         <n-input-number v-model:value="target.expect" placeholder="期望值" style="width: 100%" :show-button="false" size="small" />
                       </n-input-group>
                     </n-gi>
@@ -280,7 +280,7 @@
                 </div>
               </template>
 
-              <n-empty v-if="!form.presets.length" description="尚未配置负载预设" style="padding: 48px 0">
+              <n-empty v-if="!form.presets.length" description="尚未配置负载预设" class="kc-empty-block">
                 <template #extra>
                   <n-button size="small" type="primary" @click="addPreset">新增预设</n-button>
                 </template>

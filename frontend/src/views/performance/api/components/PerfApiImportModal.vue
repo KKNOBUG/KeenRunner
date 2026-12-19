@@ -7,7 +7,7 @@
   导入仅返回草稿不落库，由父页面跳转编辑子页逐条确认保存（溯源字段随草稿写入）。
 -->
 <template>
-  <n-modal v-model:show="show" type="warning" preset="card" title="导入压测接口" style="width: 1020px">
+  <n-modal v-model:show="show" type="warning" preset="card" title="导入压测接口" class="kc-modal--w-2xl">
     <n-tabs v-model:value="activeTab" type="line" size="small" animated>
       <!-- 渠道一：功能资产 -->
       <n-tab-pane name="case" tab="从功能资产导入">
@@ -25,7 +25,7 @@
                 placeholder="所属应用"
                 clearable
                 filterable
-                style="width: 170px"
+                class="kc-query-w-sm"
                 @update:value="handleSearch"
             />
             <n-input

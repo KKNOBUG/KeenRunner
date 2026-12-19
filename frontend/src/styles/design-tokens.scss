@@ -187,6 +187,68 @@ html.dark {
   width: 180px;
 }
 
+/** 行内极窄控件（预设权重、序号输入等）：80px，且不参与 flex 收缩 */
+.kc-field-w-xs {
+  width: 80px;
+  flex-shrink: 0;
+}
+
+/** 超宽弹窗（压测对比、批量导入这类需要并排多列的表）：1080px，窄屏留 48px 边距 */
+.kc-modal--w-2xl {
+  width: 1080px;
+  max-width: calc(100vw - 48px);
+}
+
+/** 抽屉/面板里的可滚动内容高度档位（替代逐个内联 min-height） */
+.kc-panel-h-sm {
+  min-height: 120px;
+}
+
+.kc-panel-h-md {
+  min-height: 160px;
+}
+
+.kc-panel-h-lg {
+  min-height: 200px;
+}
+
+.kc-panel-h-tall {
+  min-height: 700px;
+}
+
+/** 空状态垂直居中偏移（把空态往下压，属布局偏移而非间距档位） */
+.kc-empty-offset {
+  margin-top: 80px;
+}
+
+/** 空状态区块上下留白 */
+.kc-empty-block {
+  padding: var(--kc-space-6) 0;
+}
+
+/** 登录插画的轻微下移（原内联 transform） */
+.kc-illustration-down {
+  transform: translateY(25px);
+}
+
+/** 抽屉底部小工具条（原内联 flex + 固定高宽） */
+.kc-inline-actions {
+  display: flex;
+  height: 300px;
+  width: 400px;
+}
+
+/** 工具条上的辅助文字（原内联 font-size + line-height） */
+.kc-hint-inline {
+  font-size: var(--kc-fs-xs);
+  line-height: 28px;
+}
+
+/** 下拉/输入旁的说明列（原内联 max-height） */
+.kc-scroll-300 {
+  max-height: 300px;
+}
+
 /* ==================== 工具类：卡片悬浮（描边，不用投影） ==================== */
 
 /**
