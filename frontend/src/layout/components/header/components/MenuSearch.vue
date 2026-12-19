@@ -168,6 +168,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 触发器：胶囊底 + 快捷键提示。颜色一律由 currentColor 派生（不改写元素自身 color，
    否则 color: color-mix(... currentColor ...) 会形成自引用而失效），深浅主题与自定义顶栏色都能自适应。 */
 .menu-search-trigger {
@@ -178,11 +179,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
   padding: 0 6px 0 10px;
   margin-right: 8px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--kc-radius-pill);
   color: inherit;
   font-family: inherit;
   background: color-mix(in srgb, currentColor 8%, transparent);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   cursor: pointer;
   transition: background-color 0.16s ease;
 }
@@ -197,10 +198,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 
 .menu-search-trigger__kbd {
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--kc-radius-pill);
   background: color-mix(in srgb, currentColor 10%, transparent);
   font-family: inherit;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 16px;
   opacity: 0.72;
 }
@@ -226,7 +227,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   background: transparent;
   color: inherit;
   opacity: 0.45;
@@ -254,7 +255,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
   width: 100%;
   padding: 9px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background: transparent;
   /* button 不会继承父级文字色，UA 默认 buttontext 在深色下是黑色，必须显式继承 */
   color: inherit;
@@ -281,12 +282,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 }
 
 .menu-search__item-title {
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   line-height: 1.4;
 }
 
 .menu-search__item-trail {
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.3;
   opacity: 0.55;
 }
@@ -294,7 +295,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 .menu-search__empty {
   padding: 28px 12px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   opacity: 0.45;
 }
 
@@ -304,17 +305,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
   gap: 14px;
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   opacity: 0.55;
 }
 
 .menu-search__foot kbd {
   margin-right: 3px;
   padding: 1px 4px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   background: color-mix(in srgb, currentColor 10%, transparent);
   font-family: inherit;
-  font-size: 10px;
+  font-size: var(--kc-fs-2xs);
 }
 </style>
 
@@ -341,7 +342,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleGlobalKeydown)
 /* 弹窗宽度与圆角在这里设置：preset 卡片的样式挂在 teleport 出去的节点上，scoped 命中不到 */
 .menu-search-modal {
   width: min(560px, 92vw);
-  border-radius: 14px;
+  border-radius: var(--kc-radius-lg);
 }
 
 .menu-search-modal .n-card__content {

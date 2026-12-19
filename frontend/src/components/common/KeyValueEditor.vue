@@ -557,6 +557,7 @@ const confirmAssociationValue = (index) => {
 
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .key-value-row {
   margin-top: 10px;
 }
@@ -613,7 +614,7 @@ const confirmAssociationValue = (index) => {
   display: flex;
   min-height: 300px;
   border: 1px solid var(--n-border-color);
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   overflow: hidden;
   margin-bottom: 10px;
 }
@@ -628,7 +629,7 @@ const confirmAssociationValue = (index) => {
 
 .association-sidebar-item {
   padding: 10px 8px 10px 8px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 1.35;
   word-break: break-all;
   cursor: pointer;
@@ -678,7 +679,7 @@ const confirmAssociationValue = (index) => {
 
 .association-list-item-name {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 600;
   line-height: 1.5;
 }
@@ -687,7 +688,7 @@ const confirmAssociationValue = (index) => {
   margin: 6px 0 0;
   padding: 0;
   font-family: inherit;
-  font-size: 10px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.5;
   color: var(--n-text-color-3);
   white-space: pre-wrap;
@@ -702,14 +703,14 @@ const confirmAssociationValue = (index) => {
 
 .association-preview-label {
   display: block;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
   margin-bottom: 6px;
 }
 
 .association-preview-input :deep(.n-input__textarea-el) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
 }
 
 .association-confirm-btn {
@@ -720,7 +721,7 @@ const confirmAssociationValue = (index) => {
   padding: 24px 16px;
   text-align: center;
   color: var(--n-text-color-3);
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
 }
 
 </style>

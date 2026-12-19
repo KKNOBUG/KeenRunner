@@ -85,6 +85,7 @@ const editorOptions = {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .audit-code-panel {
   display: flex;
   flex-direction: column;
@@ -116,18 +117,18 @@ const editorOptions = {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 600;
 }
 
 .audit-code-lang {
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   font-weight: 400;
   color: var(--n-text-color-3);
 }
 
 .audit-code-action {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 .audit-code-empty {
@@ -135,7 +136,7 @@ const editorOptions = {
   flex: 1;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
 

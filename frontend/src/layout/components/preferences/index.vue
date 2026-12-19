@@ -802,6 +802,7 @@ function handleReset() {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .pref-head {
   --pref-text-2: color-mix(in srgb, var(--n-text-color) 82%, transparent);
   --pref-text-3: color-mix(in srgb, var(--n-text-color) 62%, transparent);
@@ -812,7 +813,7 @@ function handleReset() {
 }
 
 .pref-head__title {
-  font-size: 15px;
+  font-size: var(--kc-fs-lg);
   font-weight: 600;
   line-height: 1.4;
   color: var(--n-text-color);
@@ -820,7 +821,7 @@ function handleReset() {
 
 
 .pref-head__hint {
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.5;
   color: var(--pref-text-3);
 }
@@ -846,7 +847,7 @@ function handleReset() {
   flex-shrink: 0;
   margin: 4px 16px 0;
   padding: 3px;
-  border-radius: 11px;
+  border-radius: var(--kc-radius-md);
   background: color-mix(in srgb, var(--n-text-color) 6%, transparent);
 }
 
@@ -858,10 +859,10 @@ function handleReset() {
   height: 30px;
   padding: 0 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background: transparent;
   color: var(--pref-text-3);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   cursor: pointer;
   transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -967,7 +968,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   width: 100%;
   height: 56px;
   border: 1px solid color-mix(in srgb, var(--n-text-color) 14%, transparent);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   color: var(--pref-text-2);
   background: var(--n-color);
   transition: border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
@@ -985,7 +986,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 }
 
 .mode-card__label {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 1.4;
   color: var(--pref-text-2);
 }
@@ -1011,7 +1012,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 
 .swatch-scroll::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--pref-text-3) 32%, transparent);
-  border-radius: 2px;
+  border-radius: var(--kc-radius-xs);
 }
 
 .swatch-scroll:hover::-webkit-scrollbar-thumb {
@@ -1041,7 +1042,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   width: 100%;
   height: 44px;
   border: 1px solid color-mix(in srgb, var(--n-text-color) 14%, transparent);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background-color: var(--n-color);
   position: relative;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -1055,7 +1056,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   top: 50%;
   width: 22px;
   height: 22px;
-  border-radius: 3px;
+  border-radius: var(--kc-radius-xs);
   transform: translate(-50%, -50%);
   background: var(--swatch);
   box-shadow: inset 0 0 0 1px var(--kc-border);
@@ -1075,7 +1076,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.3;
   color: var(--pref-text-2);
 }
@@ -1091,7 +1092,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   align-items: center;
   gap: 3px;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   color: var(--autotest-tone-success);
 }
 
@@ -1130,14 +1131,14 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 }
 
 .pref-row__title {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 500;
   line-height: 1.4;
   color: var(--n-text-color);
 }
 
 .pref-row__desc {
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.6;
   color: var(--pref-text-3);
   text-wrap: pretty;
@@ -1160,7 +1161,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .pref-inline-slider__value {
   flex-shrink: 0;
   min-width: 32px;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: var(--pref-text-3);
@@ -1179,7 +1180,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   width: 100%;
   padding: 10px;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: var(--kc-radius-md);
   background: color-mix(in srgb, var(--n-text-color) 4%, transparent);
   text-align: left;
   cursor: pointer;
@@ -1200,7 +1201,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   flex-shrink: 0;
   width: 48px;
   height: 36px;
-  border-radius: 7px;
+  border-radius: var(--kc-radius-sm);
   background: var(--n-color);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--n-text-color) 9%, transparent);
 }
@@ -1208,7 +1209,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 .layout-mini i {
   position: absolute;
   display: block;
-  border-radius: 2px;
+  border-radius: var(--kc-radius-xs);
   background: color-mix(in srgb, var(--primary-color) 26%, transparent);
 }
 
@@ -1275,7 +1276,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 }
 
 .layout-card__title {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 600;
   line-height: 1.4;
   color: var(--n-text-color);
@@ -1286,7 +1287,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 }
 
 .layout-card__desc {
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.6;
   color: var(--pref-text-3);
 }
@@ -1316,7 +1317,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--kc-radius-md);
   color: var(--primary-color);
   background: color-mix(in srgb, var(--primary-color) 10%, transparent);
 }
@@ -1329,7 +1330,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
 }
 
 .about-brand__name {
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 600;
   color: var(--n-text-color);
 }
@@ -1346,7 +1347,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 .about-row dt {

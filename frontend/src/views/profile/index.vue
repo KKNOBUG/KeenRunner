@@ -162,6 +162,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .profile-page {
   padding: 2px;
 }
@@ -185,7 +186,7 @@ onMounted(() => {
 .profile-title-icon {
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--kc-radius-md);
   corner-shape: squircle;
   display: flex;
   align-items: center;
@@ -196,13 +197,13 @@ onMounted(() => {
 
 .profile-title-text h1 {
   margin: 0;
-  font-size: 21px;
+  font-size: var(--kc-fs-xl);
   font-weight: 700;
 }
 
 .profile-title-text p {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   opacity: 0.6;
 }
 
@@ -213,7 +214,7 @@ onMounted(() => {
 
 /* ==================== 卡片通用（圆角对齐环境配置模态框内卡 16px squircle） ==================== */
 .profile-card {
-  border-radius: 16px;
+  border-radius: var(--kc-radius-lg);
   corner-shape: squircle;
   overflow: hidden;
   box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
@@ -265,13 +266,13 @@ onMounted(() => {
 
 .identity-name {
   margin-top: 16px;
-  font-size: 20px;
+  font-size: var(--kc-fs-xl);
   font-weight: 700;
 }
 
 .identity-sub {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   opacity: 0.55;
 }
 
@@ -286,8 +287,8 @@ onMounted(() => {
   align-items: center;
   gap: 5px;
   padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--kc-radius-pill);
+  font-size: var(--kc-fs-xs);
   font-weight: 600;
   color: var(--autotest-tone-success);
   background: color-mix(in srgb, var(--autotest-tone-success) 14%, transparent);
@@ -327,7 +328,7 @@ onMounted(() => {
   width: 38px;
   height: 38px;
   flex: none;
-  border-radius: 10px;
+  border-radius: var(--kc-radius-md);
   corner-shape: squircle;
   display: flex;
   align-items: center;
@@ -344,12 +345,12 @@ onMounted(() => {
 }
 
 .info-label {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   opacity: 0.55;
 }
 
 .info-value {
-  font-size: 14px;
+  font-size: var(--kc-fs-md);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -372,7 +373,7 @@ onMounted(() => {
 .stat-icon {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--kc-radius-md);
   corner-shape: squircle;
   display: flex;
   align-items: center;
@@ -401,7 +402,7 @@ onMounted(() => {
 
 .stat-label {
   margin-top: 14px;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   opacity: 0.6;
 }
 
@@ -414,13 +415,13 @@ onMounted(() => {
 }
 
 .stat-value {
-  font-size: 26px;
+  font-size: var(--kc-fs-2xl);
   font-weight: 700;
   line-height: 1.1;
 }
 
 .stat-suffix {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   opacity: 0.55;
   white-space: nowrap;
   overflow: hidden;
