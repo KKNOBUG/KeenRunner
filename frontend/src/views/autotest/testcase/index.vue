@@ -1134,7 +1134,7 @@ const columns = computed(() => {
         class="import-script-modal"
         style="width: 640px; max-width: calc(100vw - 32px)"
         title="导入公共接口">
-      <NCard tag="section" size="small" bordered class="import-section">
+      <NCard tag="section" size="small" bordered class="kc-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
             <div class="section-hint-content">
@@ -1179,7 +1179,7 @@ const columns = computed(() => {
         class="generate-script-modal"
         style="width: 560px; max-width: calc(100vw - 32px)"
         title="接口生成脚本">
-      <NCard tag="section" size="small" bordered class="generate-section">
+      <NCard tag="section" size="small" bordered class="kc-section">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
             <div class="section-hint-content">
@@ -1431,80 +1431,7 @@ const columns = computed(() => {
   overflow-y: auto;
 }
 
-.generate-section,
-.import-section {
-  border-radius: var(--kc-radius-lg);
-  corner-shape: squircle;
-  overflow: hidden;
-  border-color: color-mix(in srgb, var(--primary-color, #F4511E) 22%, var(--n-border-color));
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
-}
 
-.generate-section :deep(.n-card-header),
-.import-section :deep(.n-card-header) {
-  padding: 0;
-  /* 栏头自身保持直角，顶部由卡片的 squircle 溢出裁剪统一塑形 */
-  border-radius: 0;
-  background: color-mix(in srgb, var(--primary-color, #F4511E) 10%, transparent);
-}
-
-.generate-section :deep(.n-card__content),
-.import-section :deep(.n-card__content) {
-  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
-}
-
-.generate-section :deep(.n-form-item) {
-  margin-bottom: var(--kc-space-2);
-}
-
-.generate-section :deep(.n-form-item:last-child) {
-  margin-bottom: 0;
-}
-
-.section-hint {
-  border-radius: 0;
-}
-
-.generate-section .section-hint,
-.import-section .section-hint {
-  background-color: transparent;
-}
-
-.section-hint :deep(.n-alert-body) {
-  padding: var(--kc-space-2) var(--kc-space-3);
-}
-
-.section-hint-content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--kc-space-1) var(--kc-space-2);
-  min-width: 0;
-}
-
-.section-hint-title {
-  font-weight: 600;
-  color: var(--primary-color, #F4511E);
-}
-
-.section-hint-desc {
-  color: color-mix(in srgb, var(--n-content-text-color) 62%, transparent);
-  font-size: var(--kc-fs-2xs);
-  line-height: 1.4;
-}
-
-html.dark .generate-section :deep(.n-card-header),
-html.dark .import-section :deep(.n-card-header) {
-  background: color-mix(in srgb, var(--primary-color, #F4511E) 15%, transparent);
-}
-
-
-/* 脚本生成弹窗：footer 左下角已选数量与右侧按钮分列两端 */
-.generate-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
 
 /* 脚本生成弹窗：已选接口数量提示，数量用主题色强调 */
 .generate-selected-hint {

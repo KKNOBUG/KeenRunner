@@ -120,6 +120,75 @@ html.dark {
   overflow: hidden;
 }
 
+/* ==================== 原语：弹窗内分区卡 ==================== */
+
+/**
+ * .kc-section：弹窗里的语义分区（NCard + 彩色 NAlert header）
+ * 用法：<NCard tag="section" size="small" bordered class="kc-section">
+ *         <template #header><NAlert ... class="section-hint">…</NAlert></template>
+ *       需要换强调色时在分区上覆盖 --kc-accent（默认主色）。
+ * 分区卡 16px squircle、描边与 header 底色都由 --kc-accent 派生，只需改一处换色。
+ */
+.kc-section {
+  border-radius: var(--kc-radius-lg);
+  corner-shape: squircle;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--kc-accent, var(--primary-color)) 22%, var(--n-border-color));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
+}
+
+.kc-section .n-card-header {
+  padding: 0;
+  /* 栏头保持直角，顶部圆角交给分区卡的 squircle 裁剪 */
+  border-radius: 0;
+  background: color-mix(in srgb, var(--kc-accent, var(--primary-color)) 10%, transparent);
+}
+
+html.dark .kc-section .n-card-header {
+  background: color-mix(in srgb, var(--kc-accent, var(--primary-color)) 15%, transparent);
+}
+
+.kc-section .n-card__content {
+  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
+}
+
+.kc-section .n-form-item {
+  margin-bottom: var(--kc-space-2);
+}
+
+.kc-section .n-form-item:last-child {
+  margin-bottom: 0;
+}
+
+/* 分区 header 里的提示条：去掉自身圆角与底色，由分区 header 统一着色 */
+.kc-section .section-hint {
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.kc-section .section-hint .n-alert-body {
+  padding: var(--kc-space-2) var(--kc-space-3);
+}
+
+.kc-section .section-hint-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--kc-space-1) var(--kc-space-2);
+  min-width: 0;
+}
+
+.kc-section .section-hint-title {
+  font-weight: var(--kc-fw-semibold);
+  color: var(--kc-accent, var(--primary-color));
+}
+
+.kc-section .section-hint-desc {
+  font-size: var(--kc-fs-2xs);
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--n-content-text-color) 62%, transparent);
+}
+
 /* ==================== 工具类：排版 ==================== */
 
 .kc-text-1 {

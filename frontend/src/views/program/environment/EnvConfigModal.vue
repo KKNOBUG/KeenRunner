@@ -8,7 +8,7 @@
       @update:show="(v) => emit('update:show', v)">
     <NForm ref="formRef" :model="form" label-placement="top"
       require-mark-placement="right-hanging">
-      <NCard tag="section" size="small" bordered class="env-section env-section--linked">
+      <NCard tag="section" size="small" bordered class="kc-section env-section--linked">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
             <div class="section-hint-content">
@@ -25,7 +25,7 @@
         </NFormItem>
       </NCard>
 
-      <NCard tag="section" size="small" bordered class="env-section env-section--independent">
+      <NCard tag="section" size="small" bordered class="kc-section env-section--independent">
         <template #header>
           <NAlert type="info" :bordered="false" :show-icon="false" class="section-hint">
             <div class="section-hint-content">
@@ -435,87 +435,17 @@ watch(
   overflow-y: auto;
 }
 
-.env-section + .env-section {
+.kc-section + .kc-section {
   margin-top: var(--kc-space-3);
 }
 
-/*
- * 分区样式对齐「测试用例 → 接口生成脚本」弹窗的 .generate-section：
- * 16px squircle 分区卡 + 语义色描边/淡底 header + 内容区统一内边距。
- * 颜色由 --env-accent 按分区切换（联动=主色、独立=信息色），换色只改这一处。
- */
-.env-section {
-  border-radius: var(--kc-radius-lg);
-  corner-shape: squircle;
-  overflow: hidden;
-  border-color: color-mix(in srgb, var(--env-accent) 22%, var(--n-border-color));
-  box-shadow: 0 2px 10px color-mix(in srgb, var(--n-border-color) 18%, transparent);
-}
-
+/* 分区强调色：联动字段会被同步修改 → 主色提醒；独立字段是默认情况 → 信息色 */
 .env-section--linked {
-  --env-accent: var(--primary-color, #F4511E);
+  --kc-accent: var(--primary-color, #F4511E);
 }
 
 .env-section--independent {
-  --env-accent: var(--info-color, #2080F0);
-}
-
-.env-section :deep(.n-card-header) {
-  padding: 0;
-  /* 栏头保持直角，顶部圆角交给分区卡的 squircle 裁剪 */
-  border-radius: 0;
-  background: color-mix(in srgb, var(--env-accent) 10%, transparent);
-}
-
-html.dark .env-section :deep(.n-card-header) {
-  background: color-mix(in srgb, var(--env-accent) 15%, transparent);
-}
-
-.env-section :deep(.n-card__content) {
-  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
-}
-
-.env-section :deep(.n-form-item) {
-  margin-bottom: var(--kc-space-2);
-}
-
-.env-section :deep(.n-form-item:last-child) {
-  margin-bottom: 0;
-}
-
-.section-hint {
-  border-radius: 0;
-  background-color: transparent;
-}
-
-.section-hint :deep(.n-alert-body) {
-  padding: var(--kc-space-2) var(--kc-space-3);
-}
-
-.section-hint-content {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--kc-space-1) var(--kc-space-2);
-  min-width: 0;
-}
-
-.section-hint-title {
-  font-weight: 600;
-  color: var(--env-accent);
-}
-
-.section-hint-desc {
-  color: color-mix(in srgb, var(--n-content-text-color) 62%, transparent);
-  font-size: var(--kc-fs-2xs);
-  line-height: 1.4;
-}
-
-
-
-
-.config-section :deep(.n-card__content) {
-  padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-2);
+  --kc-accent: var(--info-color, #2080F0);
 }
 
 
