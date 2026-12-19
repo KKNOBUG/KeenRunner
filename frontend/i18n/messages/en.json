@@ -60,7 +60,12 @@
       "shortcut_records": "Executions",
       "shortcut_perf": "Perf scenes",
       "shortcut_env": "Environments",
-      "shortcut_tags": "Tags"
+      "shortcut_tags": "Tags",
+      "label_number_of_failed": "Failed reports",
+      "meta_project": "All active applications",
+      "meta_case": "UI and API cases",
+      "meta_report": "Debug, async and task runs",
+      "meta_failed": "Failures needing attention"
     },
     "profile": {
       "label_profile": "Profile",

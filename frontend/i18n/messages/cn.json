@@ -60,7 +60,12 @@
       "shortcut_records": "执行记录",
       "shortcut_perf": "压测场景",
       "shortcut_env": "环境管理",
-      "shortcut_tags": "标签管理"
+      "shortcut_tags": "标签管理",
+      "label_number_of_failed": "失败报告",
+      "meta_project": "全部在管应用",
+      "meta_case": "覆盖 UI 与接口用例",
+      "meta_report": "调试/异步/任务执行",
+      "meta_failed": "需关注的失败记录"
     },
     "profile": {
       "label_profile": "个人中心",

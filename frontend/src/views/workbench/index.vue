@@ -1,7 +1,7 @@
 <template>
   <AppPage :show-footer="false">
     <div flex-1 class="cockpit">
-      <!-- ==================== 顶部：问候 + KPI ==================== -->
+      <!-- ==================== 顶部：问候 + 指标（与项目卡同一骨架） ==================== -->
       <section class="cockpit-hero kc-card">
         <div class="cockpit-hero__greeting">
           <img rounded-full width="64" :src="userStore.avatar" alt="" />
@@ -14,32 +14,27 @@
           </div>
         </div>
         <div class="kpi-grid">
-          <div v-for="item in kpis" :key="item.key" class="kpi kc-card kc-card--subtle" @click="item.to && router.push(item.to)">
-            <span class="kpi__label">{{ item.label }}</span>
-            <span class="kpi__value" :class="item.tone ? `kpi__value--${item.tone}` : ''">{{ item.value }}</span>
-            <span v-if="item.hint" class="kpi__hint">{{ item.hint }}</span>
+          <div
+              v-for="item in kpis"
+              :key="item.key"
+              class="project-card kc-card kc-card--subtle kc-card--hover"
+              @click="item.to && router.push(item.to)">
+            <div class="project-card__head">
+              <span class="project-card__name kc-title-section kc-ellipsis" :title="item.label">{{ item.label }}</span>
+              <span v-if="item.badge" :class="toneTagClass(item.tone)">{{ item.badge }}</span>
+            </div>
+            <p class="kpi__desc">
+              <span class="kpi__value" :class="item.tone ? `kpi__value--${item.tone}` : ''">{{ item.value }}</span>
+            </p>
+            <div class="project-card__meta kc-text-secondary">
+              <span>{{ item.meta }}</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== 中部：执行趋势 + 最近执行 ==================== -->
+      <!-- ==================== 中部：最近执行 + 快捷入口 ==================== -->
       <div class="cockpit-row">
-        <section class="cockpit-panel kc-card">
-          <header class="cockpit-panel__head">
-            <span class="kc-title-section">{{ $t('views.workbench.label_trend') }}</span>
-            <span class="kc-text-secondary">{{ $t('views.workbench.text_trend_hint') }}</span>
-          </header>
-          <div class="trend">
-            <div v-for="day in trend" :key="day.date" class="trend__col" :title="`${day.date}：${day.total}`">
-              <span class="trend__count">{{ day.total || '' }}</span>
-              <div class="trend__bar-wrap">
-                <div class="trend__bar" :class="{ 'trend__bar--fail': day.failed > 0 }" :style="{ height: barHeight(day.total) }" />
-              </div>
-              <span class="trend__label">{{ day.label }}</span>
-            </div>
-          </div>
-        </section>
-
         <section class="cockpit-panel kc-card">
           <header class="cockpit-panel__head">
             <span class="kc-title-section">{{ $t('views.workbench.label_recent_runs') }}</span>
@@ -57,31 +52,17 @@
           </ul>
           <NEmpty v-else :description="$t('views.workbench.text_empty_run')" class="panel-empty" />
         </section>
-      </div>
-
-      <!-- ==================== 下部：失败待办 + 快捷入口 ==================== -->
-      <div class="cockpit-row">
-        <section class="cockpit-panel kc-card">
-          <header class="cockpit-panel__head">
-            <span class="kc-title-section">{{ $t('views.workbench.label_todo') }}</span>
-            <span class="kc-text-secondary">{{ $t('views.workbench.text_todo_hint', {count: failedTotal}) }}</span>
-          </header>
-          <ul v-if="failedRuns.length" class="run-list">
-            <li v-for="run in failedRuns" :key="run.report_code" class="run-item run-item--fail" @click="router.push('/autotest/report')">
-              <span :class="toneTagClass('error')">{{ $t('views.workbench.text_fail') }}</span>
-              <span class="run-item__name kc-ellipsis" :title="run.caseName">{{ run.caseName }}</span>
-              <span class="run-item__time">{{ run.time }}</span>
-            </li>
-          </ul>
-          <NEmpty v-else :description="$t('views.workbench.text_empty_todo')" class="panel-empty" />
-        </section>
 
         <section class="cockpit-panel kc-card">
           <header class="cockpit-panel__head">
             <span class="kc-title-section">{{ $t('views.workbench.label_shortcut') }}</span>
           </header>
           <div class="shortcut-grid">
-            <button v-for="item in shortcuts" :key="item.path" class="shortcut kc-card kc-card--subtle kc-card--hover" @click="router.push(item.path)">
+            <button
+                v-for="item in shortcuts"
+                :key="item.path"
+                class="shortcut kc-card kc-card--subtle kc-card--hover"
+                @click="router.push(item.path)">
               <TheIcon :icon="item.icon" :size="18" />
               <span>{{ item.label }}</span>
             </button>
@@ -89,7 +70,7 @@
         </section>
       </div>
 
-      <!-- ==================== 项目卡 ==================== -->
+      <!-- ==================== 底部：项目卡 ==================== -->
       <section class="cockpit-panel kc-card">
         <header class="cockpit-panel__head">
           <span class="kc-title-section">{{ $t('views.workbench.label_project') }}</span>
@@ -177,33 +158,17 @@ function stateTone(state) {
 const goProjects = () => router.push('/program/project')
 
 // ==================== 驾驶舱数据 ====================
-/** 口径说明：全部来自已实现接口的 total / 列表，不做任何假数据 */
-const counts = ref({ project: 0, case: 0, report: 0, failed: 0, weekRuns: 0, weekFailed: 0 })
+/** 口径说明：全部来自已实现接口的 total，不做任何假数据 */
+const counts = ref({ project: 0, case: 0, report: 0, failed: 0 })
 const recentRuns = ref([])
-const failedRuns = ref([])
-const failedTotal = ref(0)
-const trend = ref([])
 
 /** 报告 state 为布尔：true=通过、false=失败（与测试报告列表同口径） */
 const isOk = (row) => row?.case_state !== false
 
-/** 近 7 天（含今天）的日期键，用于趋势聚合 */
-function last7Days() {
-  const days = []
-  const today = new Date()
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i)
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    days.push({ key, label: `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, total: 0, failed: 0 })
-  }
-  return days
-}
-
-/** 时间戳 → MD HH:mm（工作台只做"最近"判断，不展示秒） */
+/** 时间戳 → MM-DD HH:mm */
 function shortTime(value) {
   if (!value) return '-'
-  const text = String(value).replace('T', ' ').slice(5, 16)
-  return text || '-'
+  return String(value).replace('T', ' ').slice(5, 16) || '-'
 }
 
 /** 用例 id → 名称：报告行只带回 case_id，名称从用例列表补一次 */
@@ -217,58 +182,26 @@ async function loadCaseNames() {
   }
 }
 
-async function loadReports() {
+/** 最近执行：取报告第一页（按时间倒序），只展示 8 条 */
+async function loadRecentRuns() {
   if (!hasApiPermission('post', '/autotest/report/search')) return
-  const names = await loadCaseNames()
   try {
-    const res = await api.getApiReportList({ page: 1, page_size: 200 })
+    const res = await api.getApiReportList({ page: 1, page_size: 8 })
     const rows = res?.data || []
-    counts.value.report = res?.total ?? rows.length
-
-    const days = last7Days()
-    const byKey = new Map(days.map((d) => [d.key, d]))
-    rows.forEach((row) => {
-      const key = String(row.case_st_time || '').slice(0, 10)
-      const day = byKey.get(key)
-      if (!day) return
-      day.total += 1
-      if (!isOk(row)) day.failed += 1
-    })
-    trend.value = days
-
-    const toRun = (row) => ({
+    const names = await loadCaseNames()
+    recentRuns.value = rows.slice(0, 8).map((row) => ({
       report_code: row.report_code,
       ok: isOk(row),
       caseName: names.get(row.case_id) || `#${row.case_id ?? '-'}`,
       elapsed: row.case_elapsed ?? '-',
       time: shortTime(row.case_st_time),
-      rawTime: row.case_st_time,
-    })
-    recentRuns.value = rows.slice(0, 8).map(toRun)
-    counts.value.weekRuns = rows.filter((row) => byKey.has(String(row.case_st_time || '').slice(0, 10))).length
-    counts.value.weekFailed = days.reduce((sum, d) => sum + d.failed, 0)
-  } catch (_) {
-    trend.value = last7Days()
-  }
-}
-
-async function loadFailed() {
-  if (!hasApiPermission('post', '/autotest/report/search')) return
-  try {
-    const res = await api.getApiReportList({ page: 1, page_size: 5, case_state: false })
-    failedTotal.value = res?.total ?? 0
-    counts.value.failed = res?.total ?? 0
-    const names = await loadCaseNames()
-    failedRuns.value = (res?.data || []).slice(0, 5).map((row) => ({
-      report_code: row.report_code,
-      caseName: names.get(row.case_id) || `#${row.case_id ?? '-'}`,
-      time: shortTime(row.case_st_time),
     }))
   } catch (_) {
-    failedRuns.value = []
+    recentRuns.value = []
   }
 }
 
+/** 指标：项目 / 用例 / 报告 / 失败报告，均为真实 total */
 async function loadCounts() {
   const safe = async (fn) => {
     try {
@@ -278,17 +211,21 @@ async function loadCounts() {
       return 0
     }
   }
-  // page_size 有下限（10），这里取最小合法页再读 total，避免参数校验失败导致统计恒为 0
-  const [project, cases] = await Promise.all([
+  const [project, cases, reports, failed] = await Promise.all([
     hasApiPermission('post', '/autotest/project/search')
         ? safe(() => api.getProjectList({ page: 1, page_size: 10, state: 0 }))
         : 0,
     hasApiPermission('post', '/autotest/case/search')
         ? safe(() => api.getApiTestcaseList({ page: 1, page_size: 10 }))
         : 0,
+    hasApiPermission('post', '/autotest/report/search')
+        ? safe(() => api.getApiReportList({ page: 1, page_size: 10 }))
+        : 0,
+    hasApiPermission('post', '/autotest/report/search')
+        ? safe(() => api.getApiReportList({ page: 1, page_size: 10, case_state: false }))
+        : 0,
   ])
-  counts.value.project = project
-  counts.value.case = cases
+  counts.value = { project, case: cases, report: reports, failed }
 }
 
 async function loadProjects() {
@@ -306,30 +243,42 @@ async function loadProjects() {
 }
 
 onMounted(async () => {
-  await Promise.all([loadProjects(), loadCounts(), loadReports(), loadFailed()])
+  await Promise.all([loadProjects(), loadCounts(), loadRecentRuns()])
 })
 
-/** KPI：数量全部为真实统计，点击跳到对应页面 */
+/** 指标卡：与项目卡同一骨架（head/描述行/meta 行），点击跳到对应页面 */
 const kpis = computed(() => [
-  { key: 'project', label: t('views.workbench.label_number_of_items'), value: counts.value.project, to: '/program/project' },
-  { key: 'case', label: t('views.workbench.label_number_of_cases'), value: counts.value.case, to: '/autotest/testcase' },
-  { key: 'report', label: t('views.workbench.label_number_of_reports'), value: counts.value.report, to: '/autotest/report' },
   {
-    key: 'week',
-    label: t('views.workbench.label_week_runs'),
-    value: counts.value.weekRuns,
-    hint: counts.value.weekFailed ? t('views.workbench.text_week_failed', { count: counts.value.weekFailed }) : '',
-    tone: counts.value.weekFailed ? 'error' : '',
+    key: 'project',
+    label: t('views.workbench.label_number_of_items'),
+    value: counts.value.project,
+    meta: t('views.workbench.meta_project'),
+    to: '/program/project',
+  },
+  {
+    key: 'case',
+    label: t('views.workbench.label_number_of_cases'),
+    value: counts.value.case,
+    meta: t('views.workbench.meta_case'),
+    to: '/autotest/testcase',
+  },
+  {
+    key: 'report',
+    label: t('views.workbench.label_number_of_reports'),
+    value: counts.value.report,
+    meta: t('views.workbench.meta_report'),
+    to: '/autotest/report',
+  },
+  {
+    key: 'failed',
+    label: t('views.workbench.label_number_of_failed'),
+    value: counts.value.failed,
+    meta: t('views.workbench.meta_failed'),
+    tone: counts.value.failed ? 'error' : '',
+    badge: counts.value.failed ? t('views.workbench.text_fail') : '',
     to: '/autotest/report',
   },
 ])
-
-/** 趋势柱高：以 7 天内最大值为 100%；当天为 0 时不画柱（只留日期），避免出现"伪基线" */
-const barHeight = (total) => {
-  if (!total) return '0'
-  const max = Math.max(1, ...trend.value.map((d) => d.total))
-  return `${Math.max(8, Math.round((total / max) * 100))}%`
-}
 
 /** 快捷入口：按接口权限显隐，无权限的入口不出现，避免点进去 403 */
 const shortcuts = computed(() =>
@@ -392,24 +341,18 @@ const welcomeMessage = computed(() => {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: var(--kc-space-2);
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--kc-space-3);
   flex: 1;
   min-width: 260px;
-  max-width: 640px;
 }
 
-.kpi {
+/* 指标卡沿用 .project-card 骨架（同内边距/描边/圆角/悬浮），这里只调整数值行 */
+.kpi__desc {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--kc-space-2) var(--kc-space-3);
-  cursor: pointer;
-}
-
-.kpi__label {
-  font-size: var(--kc-fs-xs);
-  color: var(--n-text-color-3);
+  align-items: center;
+  height: 40px;
+  margin: var(--kc-space-1) 0 var(--kc-space-3);
 }
 
 .kpi__value {
@@ -420,11 +363,6 @@ const welcomeMessage = computed(() => {
 }
 
 .kpi__value--error {
-  color: var(--autotest-tone-error);
-}
-
-.kpi__hint {
-  font-size: var(--kc-fs-2xs);
   color: var(--autotest-tone-error);
 }
 
@@ -446,56 +384,6 @@ const welcomeMessage = computed(() => {
 
 .panel-empty {
   padding: var(--kc-space-4) 0;
-}
-
-/* ---------- 趋势 ---------- */
-.trend {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--kc-space-2);
-  height: 140px;
-}
-
-.trend__col {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--kc-space-1);
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-}
-
-.trend__count {
-  font-size: var(--kc-fs-2xs);
-  color: var(--n-text-color-3);
-  font-variant-numeric: tabular-nums;
-}
-
-.trend__bar-wrap {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  align-items: flex-end;
-}
-
-.trend__bar {
-  width: 100%;
-  max-width: 28px;
-  margin: 0 auto;
-  border-radius: var(--kc-radius-xs) var(--kc-radius-xs) 0 0;
-  background: color-mix(in srgb, var(--primary-color) 55%, transparent);
-  transition: height var(--kc-dur-base) ease;
-}
-
-.trend__bar--fail {
-  background: color-mix(in srgb, var(--autotest-tone-error) 55%, transparent);
-}
-
-.trend__label {
-  font-size: var(--kc-fs-2xs);
-  color: var(--n-text-color-3);
 }
 
 /* ---------- 列表 ---------- */
