@@ -636,7 +636,6 @@
                 </span>
                 <div class="about-brand__body">
                   <span class="about-brand__name">{{ appTitle }}</span>
-                  
                 </div>
               </div>
               <dl class="about-list">
@@ -1333,11 +1332,6 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   font-size: 13px;
   font-weight: 600;
   color: var(--n-text-color);
-}
-
-.about-brand__desc {
-  font-size: 11px;
-  color: var(--pref-text-3);
 }
 
 .about-list {
