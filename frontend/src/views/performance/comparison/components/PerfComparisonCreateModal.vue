@@ -17,7 +17,7 @@
         </n-radio-group>
       </n-form-item>
       <n-form-item :label="' '">
-        <n-text depth="3" style="font-size: 12px">{{ modeHint }}</n-text>
+        <n-text depth="3" style="font-size: var(--kc-fs-xs)">{{ modeHint }}</n-text>
       </n-form-item>
       <n-form-item label="参与报告" required>
         <n-select

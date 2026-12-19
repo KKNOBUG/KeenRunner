@@ -173,6 +173,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', handleBeforeUnl
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 以柔和阴影替代硬描边：切换深浅色底色时边界自然过渡 */
 .app-shell {
   --app-header-height: 60px;
@@ -285,7 +286,7 @@ html.dark .app-content {
   flex-shrink: 0;
   height: var(--app-footer-height);
   padding: 0 16px;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1;
   color: var(--app-footer-text, var(--n-text-color-3));
   background: var(--app-footer-bg, var(--n-color));
@@ -321,7 +322,7 @@ html.dark .app-content {
   height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--kc-radius-md);
   color: var(--n-text-color-2);
   background: var(--n-color);
   box-shadow:

@@ -72,16 +72,17 @@ function cellWidth(column, row, index) {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .table-skeleton-scroll {
   overflow-x: auto;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
 }
 
 .table-skeleton {
   --skeleton-base: color-mix(in srgb, var(--n-text-color) 7%, transparent);
   --skeleton-shine: color-mix(in srgb, var(--n-color) 80%, transparent);
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background: var(--n-color);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--n-text-color) 5%, transparent);
 }
@@ -120,7 +121,7 @@ html.dark .table-skeleton {
 .skeleton-block {
   display: block;
   height: 12px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   background-color: var(--skeleton-base);
   background-image: linear-gradient(
       90deg,

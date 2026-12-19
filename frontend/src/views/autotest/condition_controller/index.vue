@@ -260,6 +260,7 @@ const moveBranch = (index, direction) => {
 </script>
 
 <style scoped lang="scss">
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 @import '@/components/autotest/step-extract-assert-panel.scss';
 
 .branch-list {
@@ -312,7 +313,7 @@ const moveBranch = (index, direction) => {
   width: 100%;
   min-height: 24px;
   line-height: 1.35;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
 }
 
 .branch-card-title-wrap {
@@ -325,7 +326,7 @@ const moveBranch = (index, direction) => {
 
 .branch-card-title {
   flex-shrink: 0;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 500;
 }
 
@@ -334,7 +335,7 @@ const moveBranch = (index, direction) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 400;
   color: var(--n-text-color-3);
 }

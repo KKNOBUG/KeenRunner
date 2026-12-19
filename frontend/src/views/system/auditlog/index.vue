@@ -566,6 +566,7 @@ const columns = computed(() => {
 </template>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 详情窗口宽度/高度统一在此调整 */
 :global(.audit-log-detail-modal) {
   /* 窗口宽度：当前 80% 视口宽 */
@@ -603,7 +604,7 @@ const columns = computed(() => {
 }
 
 .audit-summary-user {
-  font-size: 14px;
+  font-size: var(--kc-fs-md);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -620,7 +621,7 @@ const columns = computed(() => {
   align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 1.6;
 }
 

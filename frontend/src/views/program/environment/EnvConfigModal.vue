@@ -428,6 +428,7 @@ watch(
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 圆角由全局 .kc-modal-squircle / .kc-card-squircle 提供 */
 .env-config-modal > :deep(.n-card__content) {
   max-height: calc(100vh - 180px);
@@ -500,7 +501,7 @@ watch(
 
 .section-hint-desc {
   color: color-mix(in srgb, var(--n-content-text-color) 62%, transparent);
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.4;
 }
 

@@ -35,7 +35,7 @@
             style="width: 200px"
         />
         <n-button type="primary" secondary :loading="checking" @click="handleRun">开始预检</n-button>
-        <n-text v-if="sceneName" depth="3" style="font-size: 12px; line-height: 28px">{{ sceneName }}</n-text>
+        <n-text v-if="sceneName" depth="3" style="font-size: var(--kc-fs-xs); line-height: 28px">{{ sceneName }}</n-text>
       </n-space>
 
       <n-space v-if="summary" :size="8" :wrap-item="false">

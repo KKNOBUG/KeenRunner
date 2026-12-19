@@ -53,6 +53,7 @@ function valueWidth(index) {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .report-skeleton {
   display: flex;
   flex-direction: column;
@@ -61,7 +62,7 @@ function valueWidth(index) {
 
 .rs-card {
   padding: 14px;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background: var(--n-color);
   box-shadow:
     0 1px 2px color-mix(in srgb, var(--n-text-color) 5%, transparent),
@@ -93,7 +94,7 @@ function valueWidth(index) {
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background: var(--n-color);
   box-shadow:
     0 1px 2px color-mix(in srgb, var(--n-text-color) 5%, transparent),

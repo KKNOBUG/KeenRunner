@@ -26,15 +26,16 @@ function doCopy() {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .copyable-pre {
   margin: 0;
   padding: 8px 12px;
   font-family: 'Fira Code', monospace;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   white-space: pre-wrap;
   word-break: break-all;
   background: var(--n-action-color, rgba(128, 128, 128, 0.08));
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   cursor: copy;
 }
 </style>

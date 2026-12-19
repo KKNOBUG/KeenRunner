@@ -426,6 +426,7 @@ if (!panel) {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .exec-config-panel-root {
   width: 100%;
 }
@@ -434,7 +435,7 @@ if (!panel) {
   margin-bottom: 12px;
   padding: 10px 12px;
   border: 1px solid var(--n-border-color);
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
   background: var(--n-color);
 }
 
@@ -453,13 +454,13 @@ if (!panel) {
 }
 
 .exec-config-datasource-radio-label {
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   color: var(--n-text-color-2);
   white-space: nowrap;
 }
 
 .exec-config-datasource-tip {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
 

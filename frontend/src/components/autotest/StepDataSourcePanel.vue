@@ -905,13 +905,14 @@ defineExpose({
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .card-header-row--with-actions {
   padding-right: 220px;
 }
 
 .data-source-tip {
   display: inline-block;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -938,11 +939,11 @@ defineExpose({
 }
 
 .data-source-axis-label {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 .data-source-axis-tip {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 .luckysheet-wrap {
@@ -950,7 +951,7 @@ defineExpose({
   min-height: 400px;
   height: 520px;
   border: 1px solid var(--n-border-color);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   overflow: hidden;
   position: relative;
 }

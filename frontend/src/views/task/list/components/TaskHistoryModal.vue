@@ -813,6 +813,7 @@ const modalStyle = {
 </template>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .history-table-wrap {
   overflow-x: auto;
   max-height: calc(100vh - 280px);
@@ -859,7 +860,7 @@ const modalStyle = {
   margin-bottom: 5vh !important;
   max-width: none;
   box-shadow: var(--kc-shadow-pop);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
 }
 .task-history-modal .n-card__content {
   padding: 20px;

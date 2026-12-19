@@ -300,6 +300,7 @@ fetchPreview(payloadSignature.value)
 </template>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .schedule-card :deep(.n-card__content) {
   padding: 12px 16px;
 }
@@ -366,10 +367,10 @@ fetchPreview(payloadSignature.value)
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--n-border-color);
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   background: var(--n-color);
   color: var(--n-text-color-2);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   cursor: pointer;
   transition: all 0.15s;
 }
@@ -482,10 +483,10 @@ fetchPreview(payloadSignature.value)
 
 .preview-chip {
   padding: 4px 10px;
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   background: color-mix(in srgb, var(--primary-color) 8%, transparent);
   color: var(--primary-color);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-variant-numeric: tabular-nums;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   white-space: nowrap;
@@ -493,12 +494,12 @@ fetchPreview(payloadSignature.value)
 
 .preview-tip {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
 }
 
 .preview-empty {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   color: var(--n-text-color-3);
   line-height: 28px;
 }

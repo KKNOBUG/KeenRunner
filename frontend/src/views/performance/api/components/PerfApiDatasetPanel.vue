@@ -745,6 +745,7 @@ watch(() => props.apiRow?.api_id, (val) => {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 卡片壳/标题/折叠见 styles/autotest-theme.scss .step-editor-card；行规格与 Luckysheet 容器对齐 StepDataSourcePanel */
 
 .card-header-row {
@@ -772,7 +773,7 @@ watch(() => props.apiRow?.api_id, (val) => {
 
 .data-source-tip {
   display: inline-block;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -790,12 +791,12 @@ watch(() => props.apiRow?.api_id, (val) => {
 }
 
 .data-source-axis-label {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   flex-shrink: 0;
 }
 
 .data-source-axis-tip {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
 }
 
 /* 接口未落库时整卡置灰：降低不透明度 + 禁止交互 */
@@ -809,7 +810,7 @@ watch(() => props.apiRow?.api_id, (val) => {
   min-height: 400px;
   height: 520px;
   border: 1px solid var(--n-border-color);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   overflow: hidden;
   position: relative;
 }

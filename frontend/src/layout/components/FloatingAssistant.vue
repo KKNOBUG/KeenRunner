@@ -646,6 +646,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .assistant-dock {
   --assistant-brand-glow: color-mix(in srgb, var(--primary-color) 42%, #FFFFFF);
   --assistant-brand-light: color-mix(in srgb, var(--primary-color) 78%, #FFFFFF);
@@ -1024,7 +1025,7 @@ html.dark .assistant-dock {
 .assistant-card {
   width: 184px;
   padding: 8px;
-  border-radius: 14px;
+  border-radius: var(--kc-radius-lg);
   background: var(--assistant-surface-strong);
   -webkit-backdrop-filter: blur(16px) saturate(180%);
   backdrop-filter: blur(16px) saturate(180%);
@@ -1049,7 +1050,7 @@ html.dark .assistant-dock {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   color: #fff;
   background: linear-gradient(135deg, var(--assistant-brand-light), var(--assistant-brand-deep));
 }
@@ -1062,13 +1063,13 @@ html.dark .assistant-dock {
 }
 
 .assistant-card__name {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   font-weight: 600;
   color: var(--assistant-text);
 }
 
 .assistant-card__hint {
-  font-size: 10px;
+  font-size: var(--kc-fs-2xs);
   opacity: 0.55;
   color: var(--assistant-text);
 }
@@ -1087,10 +1088,10 @@ html.dark .assistant-dock {
   height: 32px;
   padding: 0 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background: transparent;
   color: var(--assistant-text);
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   text-align: left;
   cursor: pointer;
   opacity: 0;
@@ -1115,7 +1116,7 @@ html.dark .assistant-dock {
   width: 22px;
   height: 22px;
   flex-shrink: 0;
-  border-radius: 7px;
+  border-radius: var(--kc-radius-sm);
   color: #fff;
 }
 
@@ -1137,10 +1138,10 @@ html.dark .assistant-dock {
 .assistant-action__kbd {
   flex-shrink: 0;
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: var(--kc-radius-xs);
   background: color-mix(in srgb, currentColor 10%, transparent);
   font-family: inherit;
-  font-size: 10px;
+  font-size: var(--kc-fs-2xs);
   opacity: 0.6;
 }
 

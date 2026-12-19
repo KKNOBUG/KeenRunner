@@ -152,6 +152,7 @@ watch(
 </template>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .password-form :deep(.n-form-item) {
   margin-bottom: 12px;
 }
@@ -166,7 +167,7 @@ watch(
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 600;
   color: var(--primary-color, #f4511e);
 }
@@ -184,7 +185,7 @@ watch(
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   opacity: 0.65;
 }
 

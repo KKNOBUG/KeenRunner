@@ -20,7 +20,7 @@
         <n-button type="primary" secondary :disabled="!baselineCode" :loading="comparing" @click="handleCompare">
           开始对比
         </n-button>
-        <n-text depth="3" style="font-size: 12px; line-height: 28px">
+        <n-text depth="3" style="font-size: var(--kc-fs-xs); line-height: 28px">
           当前：{{ currentRow?.report_code || '-' }}（{{ currentRow?.scene_name || '-' }}）
         </n-text>
       </n-space>
@@ -45,7 +45,7 @@
 
         <n-alert v-if="!detailRows.length" type="success" :show-icon="true">配置完全一致，指标差异可归因于运行波动。</n-alert>
         <template v-else>
-          <n-text depth="2" style="font-size: 13px">配置差异明细</n-text>
+          <n-text depth="2" style="font-size: var(--kc-fs-sm)">配置差异明细</n-text>
           <n-data-table
               :columns="detailColumns"
               :data="detailRows"

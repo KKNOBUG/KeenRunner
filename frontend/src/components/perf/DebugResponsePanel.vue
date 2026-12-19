@@ -564,6 +564,7 @@ const assertColumns = computed(() => {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .header-tags {
   gap: 8px;
 }
@@ -571,7 +572,7 @@ const assertColumns = computed(() => {
 .response-editor {
   min-height: 400px;
   height: auto;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   overflow: hidden;
 }
 
@@ -579,22 +580,22 @@ const assertColumns = computed(() => {
   margin: 0;
   padding: 8px 12px;
   font-family: 'Fira Code', monospace;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   white-space: pre-wrap;
   word-break: break-all;
   background: var(--n-action-color, rgba(128, 128, 128, 0.08));
-  border-radius: 6px;
+  border-radius: var(--kc-radius-sm);
 }
 
 .log-item {
   margin: 0;
   padding: 6px 12px;
   font-family: 'Fira Code', monospace;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   white-space: pre-wrap;
   word-break: break-all;
   background: var(--n-action-color, rgba(128, 128, 128, 0.08));
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
 }
 
 .debug-loading {

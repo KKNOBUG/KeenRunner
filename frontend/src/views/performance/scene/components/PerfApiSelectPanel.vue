@@ -16,7 +16,7 @@
             @keypress.enter="loadApis"
         />
         <n-button size="small" type="primary" secondary @click="loadApis">查询</n-button>
-        <n-text v-if="excludedCount" depth="3" style="font-size: 12px; line-height: 28px">
+        <n-text v-if="excludedCount" depth="3" style="font-size: var(--kc-fs-xs); line-height: 28px">
           已引用 {{ excludedCount }} 个接口不在候选中重复展示
         </n-text>
       </n-space>

@@ -230,9 +230,10 @@ const handleSelectItem = (item) => {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .add-step-trigger-btn {
-  font-size: 13px;
-  border-radius: 8px;
+  font-size: var(--kc-fs-sm);
+  border-radius: var(--kc-radius-sm);
   width: 99%;
 }
 
@@ -254,8 +255,8 @@ const handleSelectItem = (item) => {
 
 .add-step-section-title {
   padding: 1px 1px;
-  border-radius: 12px;
-  font-size: 11px;
+  border-radius: var(--kc-radius-md);
+  font-size: var(--kc-fs-2xs);
   font-weight: 500;
   line-height: 1.15;
 }
@@ -289,14 +290,14 @@ const handleSelectItem = (item) => {
 }
 
 .add-step-item-title {
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 1.15;
   transition: color 0.15s;
 }
 
 .add-step-item-desc {
   margin-top: 5px;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   color: var(--n-text-color-3, #999);
   line-height: 1.15;
   word-break: break-word;

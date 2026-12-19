@@ -20,10 +20,11 @@ defineProps({
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 柔和阴影替代描边：卡片在浅色/深色底上都能自然融入，避免一圈生硬灰线 */
 .pref-section {
   padding: 14px;
-  border-radius: 14px;
+  border-radius: var(--kc-radius-lg);
   background: var(--n-color);
   box-shadow:
     0 1px 2px color-mix(in srgb, var(--n-text-color) 6%, transparent),
@@ -42,7 +43,7 @@ html.dark .pref-section {
 
 .pref-section__title {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 600;
   line-height: 1.5;
   color: var(--n-text-color);
@@ -50,7 +51,7 @@ html.dark .pref-section {
 
 .pref-section__desc {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.7;
   color: var(--n-text-color-3);
   text-wrap: pretty;

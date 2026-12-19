@@ -143,6 +143,7 @@ async function handleLogin() {
 </script>
 
 <style>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 登录页根容器：保证背景图铺满、居中，不随图片原始尺寸重复平铺 */
 .login-page {
   background-position: center;
@@ -188,7 +189,7 @@ html.dark .login-illustration #freepik--floor--inject-266 {
 }
 
 .login-brand__name {
-  font-size: 24px;
+  font-size: var(--kc-fs-2xl);
   line-height: 1;
   font-weight: 400;
   color: #6a6a6a;

@@ -123,6 +123,7 @@ const validatorsCount = computed(() => countDictKeys(form.assert_validators))
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* top-bar / hint-title 公共样式见全局 autotest-theme.scss（.step-editor-card 作用域） */
 
 .assert-container {
@@ -145,7 +146,7 @@ const validatorsCount = computed(() => countDictKeys(form.assert_validators))
 .hint-box {
   margin-bottom: 12px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   background: color-mix(in srgb, var(--n-color-embedded, #fafafa) 88%, transparent);
   border: 1px solid var(--n-border-color);
 }
@@ -166,8 +167,8 @@ const validatorsCount = computed(() => countDictKeys(form.assert_validators))
 
 .hint-content code {
   padding: 0 4px;
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: var(--kc-radius-xs);
+  font-size: var(--kc-fs-2xs);
   background: color-mix(in srgb, var(--n-border-color) 35%, transparent);
 }
 </style>

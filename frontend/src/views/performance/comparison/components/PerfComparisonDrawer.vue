@@ -50,7 +50,7 @@
                   :scroll-x="1180"
                   :max-height="360"
               />
-              <n-text v-if="snapshot.compare.baseline_code" depth="3" style="font-size: 12px">
+              <n-text v-if="snapshot.compare.baseline_code" depth="3" style="font-size: var(--kc-fs-xs)">
                 基准：{{ snapshot.compare.baseline_code }}；变化列为相对基准的百分比（错误率另附百分点差、总请求为计数差）
               </n-text>
             </n-card>
@@ -90,7 +90,7 @@
                 <n-descriptions-item label="有效时长(s)">{{ fmt(snapshot.merge.duration_seconds, 0) }}</n-descriptions-item>
               </n-descriptions>
 
-              <n-text depth="2" style="font-size: 13px; display: block; margin: 10px 0 6px">接口维度聚合</n-text>
+              <n-text depth="2" style="font-size: var(--kc-fs-sm); display: block; margin: 10px 0 6px">接口维度聚合</n-text>
               <n-data-table
                   :columns="apiColumns"
                   :data="snapshot.merge.api_merged"
@@ -178,7 +178,7 @@ function renderMetricCell(row, column) {
   const deltaText = `${deltaValue >= 0 ? '+' : ''}${Number(deltaValue).toFixed(2)}${unit}`
   return h('div', null, [
     h('div', null, main),
-    h('div', { style: 'font-size: 12px; color: var(--n-text-color-disabled, #999)' }, deltaText),
+    h('div', { style: 'font-size: var(--kc-fs-xs); color: var(--n-text-color-disabled, #999)' }, deltaText),
   ])
 }
 

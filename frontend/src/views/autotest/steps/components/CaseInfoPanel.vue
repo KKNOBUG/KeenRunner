@@ -605,6 +605,7 @@ defineExpose({
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 卡片壳 / 标题 / 折叠见 styles/autotest-theme.scss .step-editor-card */
 
 .case-info-card {
@@ -635,12 +636,12 @@ defineExpose({
 .case-mode-switch :deep(.n-switch__rail) {
   height: 28px;
   min-width: 108px;
-  border-radius: 2px;
+  border-radius: var(--kc-radius-xs);
   box-sizing: border-box;
 }
 
 .case-mode-switch :deep(.n-switch__button) {
-  border-radius: 2px;
+  border-radius: var(--kc-radius-xs);
   width: 22px;
   height: 22px;
   top: 3px;
@@ -654,7 +655,7 @@ defineExpose({
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 1;
   white-space: nowrap;
   pointer-events: none;

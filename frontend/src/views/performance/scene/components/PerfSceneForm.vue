@@ -105,7 +105,7 @@
                 :max-height="520"
                 :scroll-x="1560"
             />
-            <n-text depth="3" style="font-size: 12px">
+            <n-text depth="3" style="font-size: var(--kc-fs-xs)">
               权重仅混合流量模式生效；思考时间为接口项执行前的停顿；数据集按策略将行分配给虚拟用户。
             </n-text>
           </n-card>
@@ -118,7 +118,7 @@
               <template #header>
                 <n-space align="center" :size="8">
                   <span class="card-title">SLA 目标</span>
-                  <n-text depth="3" style="font-size: 12px">逐条绝对判定，与熔断、基线退化相互独立</n-text>
+                  <n-text depth="3" style="font-size: var(--kc-fs-xs)">逐条绝对判定，与熔断、基线退化相互独立</n-text>
                 </n-space>
               </template>
               <template #header-extra>
@@ -250,7 +250,7 @@
                 <n-gi :span="6">
                   <n-form-item label="压测标记" path="inject_perf_tag">
                     <n-switch v-model:value="form.inject_perf_tag" />
-                    <n-text depth="3" style="font-size: 12px; margin-left: 8px">注入 x-perf-batch 标记头</n-text>
+                    <n-text depth="3" style="font-size: var(--kc-fs-xs); margin-left: 8px">注入 x-perf-batch 标记头</n-text>
                   </n-form-item>
                 </n-gi>
               </n-grid>
@@ -853,6 +853,7 @@ defineExpose({ open })
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .card-title {
   font-weight: 600;
 }

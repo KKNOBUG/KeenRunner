@@ -533,13 +533,14 @@ const datasetColumns = [
 </template>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .drawer-title-row {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .drawer-title {
-  font-size: 16px;
+  font-size: var(--kc-fs-lg);
   font-weight: 600;
   line-height: 1.4;
 }

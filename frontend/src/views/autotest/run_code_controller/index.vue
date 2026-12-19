@@ -444,6 +444,7 @@ const handleDebug = async () => {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .code-container {
   display: flex;
   flex-direction: column;
@@ -481,7 +482,7 @@ const handleDebug = async () => {
 
 .hint-box {
   background-color: color-mix(in srgb, var(--step-editor-accent, #f4511e) 12%, transparent);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   padding: 10px 12px;
   margin-bottom: 12px;
 }
@@ -498,7 +499,7 @@ const handleDebug = async () => {
 .hint-content code {
   background-color: var(--n-color-embedded);
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: var(--kc-radius-xs);
   font-family: 'Fira Code', monospace;
   font-size: var(--step-editor-meta-size, 12px);
   color: var(--step-editor-accent, #f4511e);
@@ -578,7 +579,7 @@ const handleDebug = async () => {
 .code-editor,
 .response-editor {
   font-family: 'Fira Code', monospace;
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   overflow: hidden;
 }
 </style>

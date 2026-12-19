@@ -50,6 +50,7 @@ const editorOptions = {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .step-source-json-card {
   height: 100%;
   display: flex;
@@ -73,7 +74,7 @@ const editorOptions = {
 }
 
 .source-json-title {
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 500;
 }
 
@@ -82,7 +83,7 @@ const editorOptions = {
   min-height: 480px;
   height: calc(100vh - 280px);
   border: 1px solid var(--n-border-color);
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   overflow: hidden;
 }
 

@@ -225,6 +225,7 @@ function buildBody() {
 
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .request-container {
   padding: 20px;
   border-bottom: 1px solid #eee;
@@ -255,7 +256,7 @@ function buildBody() {
 .status-bar {
   padding: 10px;
   background: var(--n-color-embedded);
-  border-radius: 4px;
+  border-radius: var(--kc-radius-xs);
   margin-bottom: 20px;
 }
 

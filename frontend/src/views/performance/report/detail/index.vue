@@ -88,7 +88,7 @@
               <n-statistic :label="card.label">
                 <n-text :type="card.type || undefined">{{ card.value }}</n-text>
                 <template #suffix>
-                  <n-text depth="4" style="font-size: 12px">{{ card.suffix }}</n-text>
+                  <n-text depth="4" style="font-size: var(--kc-fs-xs)">{{ card.suffix }}</n-text>
                 </template>
               </n-statistic>
             </n-card>
@@ -255,7 +255,7 @@
 
         <!-- 区块十四：附录 · 指标说明（术语释义，帮助阅读本报告各同名指标） -->
         <n-divider title-placement="left" style="margin: 8px 0">附录：指标说明</n-divider>
-        <n-text depth="3" style="font-size: 12px">
+        <n-text depth="3" style="font-size: var(--kc-fs-xs)">
           下列释义适用于本报告中的同名指标；若某区块未出现对应字段可忽略。
         </n-text>
         <n-data-table
@@ -636,6 +636,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 顶部栏：左侧返回+标题+状态，右侧页级操作，两端对齐 */
 .report-header {
   display: flex;
@@ -660,7 +661,7 @@ onMounted(() => {
 }
 
 .report-title {
-  font-size: 16px;
+  font-size: var(--kc-fs-lg);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -672,7 +673,7 @@ onMounted(() => {
   margin: 0;
   max-height: 60vh;
   overflow: auto;
-  font-size: 12px;
+  font-size: var(--kc-fs-xs);
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-all;

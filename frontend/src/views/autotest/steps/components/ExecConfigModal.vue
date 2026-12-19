@@ -1364,6 +1364,7 @@ defineExpose({
 </script>
 
 <style>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .exec-config-embedded {
   border: none;
   border-radius: 0;
@@ -1442,7 +1443,7 @@ defineExpose({
 
 .exec-config-collapse :deep(.n-collapse-item) {
   border: 1px solid var(--n-border-color);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   overflow: hidden;
   background: transparent;
 }
@@ -1512,7 +1513,7 @@ defineExpose({
   display: flex;
   flex-direction: column;
   border: 1px solid var(--n-border-color);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   overflow: hidden;
   background: transparent;
   --exec-config-dataset-visible-rows: 5;
@@ -1628,7 +1629,7 @@ defineExpose({
 }
 
 .exec-config-app-item {
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
   padding: 10px 12px;
   cursor: pointer;
   border: 1px solid transparent;
@@ -1711,7 +1712,7 @@ defineExpose({
 
 .exec-config-table {
   border: 1px solid var(--n-border-color);
-  border-radius: 10px;
+  border-radius: var(--kc-radius-md);
   overflow: hidden;
   --exec-config-visible-rows: 5;
   --exec-config-row-height: 51px;

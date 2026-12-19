@@ -322,7 +322,7 @@
           </div>
           <div class="perf-dataset-footer">
             已选 {{ debugForm.selectedDatasetIds.length }} 项
-            <span style="margin-left: 6px; color: var(--n-text-color-3); font-size: 12px;">(调试模式仅可选 1 条)</span>
+            <span style="margin-left: 6px; color: var(--n-text-color-3); font-size: var(--kc-fs-xs);">(调试模式仅可选 1 条)</span>
           </div>
         </div>
       </div>
@@ -849,6 +849,7 @@ async function confirmDebug() {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 卡片壳 / 标题 / 折叠见 styles/autotest-theme.scss .step-editor-card */
 
 .card-header-row {

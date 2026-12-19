@@ -67,7 +67,7 @@
                 </n-form-item>
               </n-gi>
             </n-grid>
-            <n-text depth="3" style="font-size: 12px">
+            <n-text depth="3" style="font-size: var(--kc-fs-xs)">
               顺序执行 N 轮，每轮一次完整功能执行并独立出报告；任一轮失败即中止，不产出半成品数据。
             </n-text>
           </n-card>
@@ -110,7 +110,7 @@
                   filterable
               />
             </n-form-item>
-            <n-text depth="3" style="font-size: 12px">
+            <n-text depth="3" style="font-size: var(--kc-fs-xs)">
               校验/清理作业关联场景后，可在施压后自动触发；造数作业关联后可在施压前自动铺底（联动逐步开放）。
             </n-text>
           </n-card>

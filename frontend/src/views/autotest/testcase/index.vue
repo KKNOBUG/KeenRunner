@@ -1302,6 +1302,7 @@ const columns = computed(() => {
 
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 导入公共接口弹窗：拖拽上传区提示 */
 .import-drag-icon {
   color: var(--n-text-color-3);
@@ -1309,12 +1310,12 @@ const columns = computed(() => {
 }
 
 .import-drag-text {
-  font-size: 14px;
+  font-size: var(--kc-fs-md);
 }
 
 .import-drag-hint {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   color: var(--n-text-color-3);
 }
 
@@ -1420,7 +1421,7 @@ const columns = computed(() => {
 /* 导入/生成脚本弹窗：圆角对齐环境配置（编辑DB配置）弹窗 */
 :global(.generate-script-modal.n-card),
 :global(.import-script-modal.n-card) {
-  border-radius: 26px;
+  border-radius: var(--kc-radius-pill);
   corner-shape: squircle;
   overflow: hidden;
 }
@@ -1433,7 +1434,7 @@ const columns = computed(() => {
 
 .generate-section,
 .import-section {
-  border-radius: 16px;
+  border-radius: var(--kc-radius-lg);
   corner-shape: squircle;
   overflow: hidden;
   border-color: color-mix(in srgb, var(--primary-color, #F4511E) 22%, var(--n-border-color));
@@ -1489,7 +1490,7 @@ const columns = computed(() => {
 
 .section-hint-desc {
   color: color-mix(in srgb, var(--n-content-text-color) 62%, transparent);
-  font-size: 11px;
+  font-size: var(--kc-fs-2xs);
   line-height: 1.4;
 }
 
@@ -1509,7 +1510,7 @@ html.dark .import-section :deep(.n-card-header) {
 /* 脚本生成弹窗：已选接口数量提示，数量用主题色强调 */
 .generate-selected-hint {
   color: var(--n-text-color-3);
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
 }
 
 .generate-selected-count {

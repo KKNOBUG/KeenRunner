@@ -911,6 +911,7 @@ const doDebugRequest = async (env_id) => {
 </script>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 卡片壳 / 标题 / 折叠见 .step-editor-card */
 
 .card-header-row {
@@ -981,7 +982,7 @@ const doDebugRequest = async (env_id) => {
   width: 100%;
   min-height: 28px;
   line-height: 1.5;
-  font-size: 13px;
+  font-size: var(--kc-fs-sm);
   font-weight: 500;
 }
 </style>

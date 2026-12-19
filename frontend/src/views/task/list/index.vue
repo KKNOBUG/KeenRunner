@@ -884,6 +884,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
+/* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .query-input {
   width: 200px;
 }
@@ -902,7 +903,7 @@ onMounted(() => {
   margin-bottom: 5vh !important;
   max-width: none;
   box-shadow: var(--kc-shadow-pop);
-  border-radius: 8px;
+  border-radius: var(--kc-radius-sm);
 }
 
 .task-modal :deep(.n-card__content) {
