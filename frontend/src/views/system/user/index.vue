@@ -548,7 +548,8 @@ const validateAddUser = {
                 </NSpace>
               </NCheckboxGroup>
             </NFormItem>
-            <NFormItem label="超级用户" path="is_superuser">
+            <NFormItem label="超级用户" path="is_superuser" label-placement="left"
+                      class="form-switch-row" :show-feedback="false">
               <NSwitch
                   v-model:value="modalForm.is_superuser"
                   size="small"

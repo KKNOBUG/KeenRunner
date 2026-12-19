@@ -557,23 +557,6 @@ pre.log-item,
   margin-top: 20px;
 }
 
-.form-meta {
-  margin-bottom: 16px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--n-text-color-3);
-}
-
-.form-meta__code {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
 /*
  * 上下文紧凑化：上下结构本身比左标签高，10 个字段的弹窗会撑到 950px。
  * 这里只压缩「标签底距 8→4px」和「校验预留行 24→18px」，不改控件高度、不隐藏反馈，
@@ -590,6 +573,31 @@ pre.log-item,
 .kc-modal--form .n-form-item .n-form-item-feedback-wrapper {
   --n-feedback-height: 18px;
   font-size: 12px;
+}
+
+/*
+ * 开关行（布尔设置的专用行型）：标签在左、开关靠右，单行约 32px。
+ * 只用于「纯布尔、无校验」的设置项（超级用户、是否隐藏、保活）；
+ * 单选组/复选组不用这一行型——选项本身需要整行宽度。
+ */
+.kc-modal--form .n-form-item.form-switch-row {
+  margin: 2px 0 12px;
+  padding-top: 2px;
+}
+
+.kc-modal--form .form-switch-row .n-form-item-label {
+  width: auto;
+  padding-right: 16px;
+  padding-bottom: 0;
+}
+
+.kc-modal--form .form-switch-row .n-form-item-label__text {
+  color: var(--n-text-color);
+}
+
+.kc-modal--form .form-switch-row .n-form-item-blank {
+  justify-content: flex-end;
+  min-height: 28px;
 }
 
 .kc-modal-squircle.n-card {

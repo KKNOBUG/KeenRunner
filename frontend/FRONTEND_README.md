@@ -1196,6 +1196,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 | 只读元信息 | 系统生成的编码（`project_code`、`report_code`）放标题下方副标题行（`.form-meta`，12px 灰字 + 等宽），**不进表单** | 只读值占一个表单项会浪费首屏黄金位置，且让「必填项」的视觉动线被打断 |
 | 弹窗宽度 | 单列表单 600px；两列 720px；复杂向导用抽屉 | 与 `kc-modal-squircle` 圆角基线（26px）配套 |
 | 按钮 | 取消（次要）+ 保存（主要），右下角；`loading` 绑 `modalLoading` | 沿用 `CrudModal` 默认 footer |
+| 纯布尔开关 | 用**开关行**（`label-placement="left"` + `class="form-switch-row"` + `:show-feedback="false"`）：标签在左、开关靠右对齐，单行 36px | 布尔是“设置”不是“录入”，一行读完；上下结构单开关要 76px（标签行 + 控件行 + 校验预留），改后省 40px/行。单选组/复选组**不用**这一行型——选项本身需要整行宽度 |
 
 **不使用浮动标签（Floating Label）**：Naive UI 的 `n-input` 没有原生浮动标签，落地必须自研包装组件（违反“不新增第二套 UI/表单库”）；且本系统字段名短、以“选择 + 动态标签 + 文本域”为主，浮动标签要求输入框内常驻标签，会把 `placeholder` 的示例/格式提示挤掉。参考实现见 `views/program/project/index.vue` 的「编辑应用」弹窗。
 

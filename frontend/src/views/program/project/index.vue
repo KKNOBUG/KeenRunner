@@ -565,12 +565,8 @@ const columns = computed(() => {
         1. 弹窗内一律「上下结构」（label 在控件上方）——中文标签 2~6 字，上下结构不需要 label-width，
            也就没有「标签宽度不统一导致控件起点错位」的问题；
         2. 必填星号用 right-hanging 悬挂在标签区右端，标签文本左对齐不受星号影响；
-        3. 按语义分组（基本信息 / 描述 / 成员），组内两列并排，组间用极淡分隔标题；
-        4. 只读元信息（应用代码）不进表单，放在标题下的副标题行，避免占用首屏黄金位置。
+        3. 按语义分组（基本信息 / 应用描述 / 成员），组内两列并排，组间用极淡分隔标题。
       -->
-      <div class="form-meta" v-if="modalAction === 'edit' && modalForm.project_code">
-        应用代码 · <span class="form-meta__code">{{ modalForm.project_code }}</span>
-      </div>
       <NForm
           ref="modalFormRef"
           label-placement="top"

@@ -405,10 +405,12 @@ async function getTreeSelect() {
           <NInputNumber v-model:value="modalForm.order" :min="1"/>
         </NFormItem>
         <div class="form-section-title">显示控制</div>
-        <NFormItem label="是否隐藏" path="is_hidden">
+        <NFormItem label="是否隐藏" path="is_hidden" label-placement="left"
+                  class="form-switch-row" :show-feedback="false">
           <NSwitch v-model:value="modalForm.is_hidden"/>
         </NFormItem>
-        <NFormItem label="保活" path="keepalive">
+        <NFormItem label="保活" path="keepalive" label-placement="left"
+                  class="form-switch-row" :show-feedback="false">
           <NSwitch v-model:value="modalForm.keepalive"/>
         </NFormItem>
       </NForm>
