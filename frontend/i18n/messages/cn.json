@@ -35,7 +35,12 @@
       "label_number_of_api_cases": "API用例数量",
       "label_number_of_tasks": "任务数量",
       "label_project": "项目",
-      "label_more": "更多"
+      "label_more": "更多",
+      "label_view_all": "查看全部",
+      "text_empty_project": "暂无项目数据",
+      "text_empty_project_hint": "在「应用管理 → 项目管理」新建应用后，这里会展示最近更新的项目",
+      "text_no_desc": "暂无描述",
+      "text_go_project": "前往项目管理"
     },
     "profile": {
       "label_profile": "个人中心",

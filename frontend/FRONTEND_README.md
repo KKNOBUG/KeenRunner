@@ -905,7 +905,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 
 | 页面 | 说明 |
 |------|------|
-| 工作台（`workbench`） | 欢迎信息、最近登录、占位统计与项目卡片；`keepAlive` 且不可关闭 |
+| 工作台（`workbench`） | 欢迎信息、最近登录；统计卡仍为占位数值（后端暂无聚合接口）；项目卡已接 `/autotest/project/search`，展示最近更新 6 条，无数据时给空状态与跳转；`keepAlive` 且不可关闭 |
 | 登录（`login`） | 账号密码（RSA 加密）、登录后重建动态路由、重置页签 |
 | 个人信息（`profile`） | 资料编辑、改密、头像上传；弹窗圆角对齐环境配置弹窗 |
 | Swagger / ReDoc（`interface/*`） | iframe 直连后端文档页（必须同源后端，见 5.3） |
