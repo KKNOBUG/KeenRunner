@@ -3,8 +3,7 @@
     <div v-for="(item, key) in model" :key="key" class="validator-item">
       <n-card
           size="small"
-          hoverable
-          :class="{ 'is-item-collapsed': collapseState[key] }"
+          :class="['kc-hover-border', { 'is-item-collapsed': collapseState[key] }]"
       >
         <template #header>
           <div class="extract-validator-card-header">

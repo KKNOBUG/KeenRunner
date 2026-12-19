@@ -27,7 +27,7 @@
             class="left-column"
             :style="{ width: `${leftPanelWidth}px` }"
         >
-          <n-card size="small" hoverable class="step-card">
+          <n-card size="small" class="step-card kc-hover-border">
             <template #header>
               <div class="step-header">
                 <span class="step-count">{{ totalStepsCount }}个步骤</span>

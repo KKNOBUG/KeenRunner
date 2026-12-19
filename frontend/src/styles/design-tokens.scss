@@ -132,6 +132,20 @@ html.dark {
   border-radius: var(--kc-radius-md);
 }
 
+/* ==================== 工具类：卡片悬浮（描边，不用投影） ==================== */
+
+/**
+ * Naive 的 `hoverable` 会在悬浮时加 box-shadow，与「卡片只用描边分层」冲突，
+ * 深色下还会发白。需要悬浮反馈的 n-card 改用这个类：只提亮描边。
+ */
+.n-card.kc-hover-border {
+  transition: border-color var(--kc-dur-hover) ease;
+}
+
+.n-card.kc-hover-border:hover {
+  border-color: color-mix(in srgb, var(--primary-color) 42%, var(--n-border-color));
+}
+
 /* ==================== 原语：弹窗外壳 ==================== */
 
 /**

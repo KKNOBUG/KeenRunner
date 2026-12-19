@@ -953,7 +953,8 @@ onMounted(() => { initPage() })
   min-height: calc(100vh - 120px);
   background: var(--n-color, #fff);
   border-radius: var(--step-editor-card-radius, 12px);
-  box-shadow: var(--step-editor-card-shadow, none);
+  /* 卡片不用投影（全站口径）：删掉令牌后这里显式置 none，避免继承到别处的阴影 */
+  box-shadow: none;
   overflow: hidden;
 }
 

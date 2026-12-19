@@ -22,20 +22,23 @@
   --step-editor-title-size: 13px;
   --step-editor-meta-size: 12px;
   --step-editor-accent: color-mix(in srgb, var(--primary-color, #F4511E) 92%, transparent);
-  --step-editor-card-radius: 12px;
+  --step-editor-card-radius: var(--kc-radius-md);
   --step-editor-card-margin: var(--kc-space-2) 0;
-  --step-editor-card-shadow: 0 0 15px color-mix(in srgb, var(--n-border-color) 45%, transparent);
   --step-editor-gap: var(--kc-space-2);
 }
 
 /* ========== 用例编辑器：统一卡片壳 ========== */
+/*
+ * 卡片壳：不用投影，改「描边分层 + 左侧语义色强调条」，与全站卡片同一口径。
+ * 原先的 --step-editor-card-shadow 是柔光投影，深色下会发白、浅色下叠成灰雾。
+ */
 .step-editor-card {
   width: 100%;
   margin: var(--step-editor-card-margin);
   border-radius: var(--step-editor-card-radius);
-  box-shadow: var(--step-editor-card-shadow);
+  border: 1px solid var(--kc-border);
   border-left: 2px solid var(--step-editor-accent);
-  border-right: 0.5px solid var(--step-editor-accent);
+  box-shadow: none;
   font-size: var(--step-editor-font-size);
   font-weight: 400;
   color: var(--n-text-color);

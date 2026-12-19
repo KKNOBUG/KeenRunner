@@ -43,12 +43,16 @@
   width: 100%;
 }
 
+/* 与全站卡片同一口径：表面色 + 描边 + 令牌圆角，不用嵌入式底色与投影 */
 .extract_variables-item :deep(.n-card),
 .validator-item :deep(.n-card) {
-  border: 1px solid var(--n-border-color);
-  background-color: var(--n-color);
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius-md);
+  background-color: var(--kc-surface);
+  box-shadow: none;
 }
 
+/* header 与内容同一表面，只用一条细线分层（原先是 --n-color-embedded 色块，观感偏旧） */
 .extract_variables-item :deep(.n-card-header),
 .validator-item :deep(.n-card-header) {
   display: flex;
@@ -56,7 +60,9 @@
   min-height: 36px;
   padding: var(--kc-space-1) var(--kc-space-3);
   box-sizing: border-box;
-  background-color: var(--n-color-embedded);
+  background-color: transparent;
+  /* 用 inset 阴影画分隔线：Naive 的 n-card-header 自带 border 规则，直接写 border 会被压掉 */
+  box-shadow: inset 0 -1px 0 var(--kc-border);
 }
 
 .extract_variables-item :deep(.n-card-header__main),
@@ -74,9 +80,15 @@
   padding: var(--kc-space-2) var(--kc-space-3);
 }
 
+/* 悬浮只用描边提亮（不用 Naive hoverable 的投影）；放在 scoped 里保证压过上面的基础描边 */
+.extract_variables-item :deep(.n-card.kc-hover-border:hover),
+.validator-item :deep(.n-card.kc-hover-border:hover) {
+  border-color: color-mix(in srgb, var(--primary-color) 42%, var(--kc-border));
+}
+
 .extract_variables-item :deep(.n-card.is-item-collapsed .n-card-header),
 .validator-item :deep(.n-card.is-item-collapsed .n-card-header) {
-  border-bottom: none;
+  border-bottom-color: transparent;
 }
 
 .extract_variables-item :deep(.n-card.is-item-collapsed .n-card__content),

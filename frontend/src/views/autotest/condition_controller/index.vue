@@ -12,7 +12,6 @@
       >
         <n-card
             size="small"
-            hoverable
             :bordered="true"
             class="branch-card"
             :class="{ 'is-else-only': branch.branch_type === 'else' }"

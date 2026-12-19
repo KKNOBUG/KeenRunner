@@ -68,8 +68,7 @@
             <div v-for="(item, key) in state.form.redis_operates" :key="key" class="db-op-card-wrap">
               <n-card
                   size="small"
-                  hoverable
-                  :class="{ 'is-item-collapsed': opCollapseState[key] }"
+                  :class="['kc-hover-border', { 'is-item-collapsed': opCollapseState[key] }]"
               >
                 <template #header>
                   <div class="extract-validator-card-header db-op-header">
