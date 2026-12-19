@@ -14,9 +14,9 @@
         <div class="report-header-left">
           <n-button size="small" quaternary @click="handleBack">← 返回列表</n-button>
           <span class="report-title">压测报告 · {{ report?.scene_name || reportCode || '' }}</span>
-          <n-tag v-if="report" :type="STATUS_TAG_TYPES[report.status] || 'default'" size="small" round>
+          <span v-if="report" class="tone-tag" :class="`tone-${STATUS_TONES[report.status] || 'unknown'}`">
             {{ STATUS_LABELS[report.status] || report.status }}
-          </n-tag>
+          </span>
         </div>
         <div class="report-header-right">
           <n-button size="small" secondary type="primary" :loading="exporting" :disabled="!reportCode || !report" @click="handleExport">
@@ -46,9 +46,9 @@
         <n-descriptions v-if="report" :column="3" size="small" label-placement="left" bordered>
           <n-descriptions-item label="报告编码">{{ report.report_code }}</n-descriptions-item>
           <n-descriptions-item label="状态">
-            <n-tag :type="STATUS_TAG_TYPES[report.status] || 'default'" size="small">
+            <span class="tone-tag" :class="`tone-${STATUS_TONES[report.status] || 'unknown'}`">
               {{ STATUS_LABELS[report.status] || report.status }}
-            </n-tag>
+            </span>
           </n-descriptions-item>
           <n-descriptions-item label="结束原因">
             {{ STOPPED_REASON_LABELS[report.stopped_reason] || report.stopped_reason || '-' }}
@@ -315,7 +315,8 @@ const route = useRoute()
 const tagsStore = useTagsStore()
 
 const STATUS_LABELS = { running: '执行中', completed: '已完成', failed: '失败', stopped: '已停止' }
-const STATUS_TAG_TYPES = { running: 'info', completed: 'success', failed: 'error', stopped: 'warning' }
+/** 压测状态 → 语义色调（与压测报告列表同一口径） */
+const STATUS_TONES = { running: 'info', completed: 'success', failed: 'error', stopped: 'warning' }
 const RUN_MODE_LABELS = { single: '单接口', mixed: '混合流量', journey: '业务链路' }
 const STOPPED_REASON_LABELS = {
   completed: '正常完成', manual: '手动停止', circuit_break: '熔断触发',

@@ -155,9 +155,9 @@
                   <div class="step-info-row">
                     <div class="step-info-label">步骤状态：</div>
                     <div class="step-info-value">
-                      <NTag :type="detailStateOk ? 'success' : 'error'">
+                      <span class="tone-tag" :class="detailStateOk ? 'tone-success' : 'tone-error'">
                         {{ detailStateText }}
-                      </NTag>
+                      </span>
                     </div>
                   </div>
                   <div class="step-info-row">
@@ -169,13 +169,13 @@
                   <div class="step-info-row">
                     <div class="step-info-label">步骤类型：</div>
                     <div class="step-info-value">
-                      <NTag type="info">{{ currentDetail.step_type || '-' }}</NTag>
+                      <span class="tone-tag tone-info">{{ currentDetail.step_type || '-' }}</span>
                     </div>
                   </div>
                   <div class="step-info-row" v-if="selectedCycle != null">
                     <div class="step-info-label">所属轮次：</div>
                     <div class="step-info-value">
-                      <NTag type="warning" size="small">第 {{ selectedCycle }} 轮</NTag>
+                      <span class="tone-tag tone-warning">第 {{ selectedCycle }} 轮</span>
                     </div>
                   </div>
                   <div class="step-info-row" v-if="detailBranch && !isConditionDetail">
