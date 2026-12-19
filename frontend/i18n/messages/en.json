@@ -147,6 +147,62 @@
         "builtin_admin": "Administrator role",
         "builtin_admin_hint": "This role always has full menu, API and data permissions. It cannot be configured or bound."
       }
+    },
+    "task": {
+      "list": {
+        "title": "Task list",
+        "entity": "Task",
+        "label_task_code": "Task code",
+        "label_task_name": "Task name",
+        "label_trigger_source": "Trigger",
+        "label_batch_code": "Batch code",
+        "label_case_ids": "Case IDs",
+        "label_exec_params": "Parameters",
+        "label_exec_result": "Result",
+        "label_exec_state": "State",
+        "label_error_info": "Error",
+        "label_schedule_id": "Schedule ID",
+        "label_start_time": "Started at",
+        "label_end_time": "Ended at",
+        "label_cost": "Duration",
+        "label_desc": "Description",
+        "label_project": "Application",
+        "label_start_state": "Enabled",
+        "label_schedule": "Schedule",
+        "label_case_count": "Cases",
+        "label_env": "Environment",
+        "label_last_exec_time": "Last run",
+        "label_last_exec_user": "Last run by",
+        "label_record_id": "Record ID",
+        "state_pending": "Pending",
+        "state_running": "Running",
+        "state_started": "Enabled",
+        "state_not_started": "Disabled",
+        "no_schedule": "No schedule configured",
+        "view_schedule": "Click to view schedule details",
+        "select_required": "Select tasks to delete first",
+        "none_deletable": "None of the selected tasks can be deleted",
+        "missing_task_id": "Missing task ID",
+        "dispatch_ok": "Dispatched",
+        "started": "Task started",
+        "stopped": "Task stopped",
+        "copy_ok": "Copied",
+        "project_load_failed": "Failed to load projects: ",
+        "action_stop": "Stop",
+        "action_start": "Start",
+        "action_copy": "Copy",
+        "action_log": "Logs",
+        "action_history": "History",
+        "action_run": "Run",
+        "confirm_delete_one": "Delete this task?",
+        "label_last_exec_result": "Last result",
+        "label_maintainer": "Maintainer",
+        "label_exec_time": "Executed at",
+        "placeholder_task_name": "Enter task name",
+        "placeholder_project": "Select application",
+        "placeholder_maintainer": "Enter maintainer",
+        "placeholder_env": "Select environment"
+      }
     }
   },
   "common": {
@@ -161,7 +217,8 @@
       "tip": "Notice",
       "no_data": "No data",
       "total_items": "{count} in total",
-      "modal_title": "{action} {entity}"
+      "modal_title": "{action} {entity}",
+      "data_unavailable": "Data unavailable, please fix the issue above and reload"
     },
     "buttons": {
       "update": "Update",
@@ -188,7 +245,14 @@
       "enabled": "Enabled",
       "disabled": "Disabled",
       "more": "More",
-      "more_actions": "More actions"
+      "more_actions": "More actions",
+      "success": "Succeeded",
+      "failed": "Failed",
+      "partial_success": "Partially succeeded",
+      "created_by": "Created by",
+      "updated_by": "Updated by",
+      "start_time": "Start",
+      "end_time": "End"
     },
     "placeholder": {
       "input": "Enter",

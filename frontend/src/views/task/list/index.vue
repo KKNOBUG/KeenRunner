@@ -1,4 +1,5 @@
 <script setup>
+import { useI18n } from 'vue-i18n'
 import { computed, h, onMounted, ref, watch } from 'vue'
 import {
   NButton,
@@ -31,6 +32,9 @@ import api from '@/api'
 
 defineOptions({ name: '任务列表' }) // 与菜单名一致，供 KeepAlive include 匹配
 
+/** 界面文案走 i18n：key 见 i18n/messages/{cn,en}.json 的 views.task.list / common */
+const { t } = useI18n()
+
 const TASK_STATUS_MAP = {
   等待执行: '等待执行',
   正在执行: '正在执行',
@@ -38,6 +42,16 @@ const TASK_STATUS_MAP = {
   失败: '失败',
   部分成功: '部分成功',
 }
+
+/** 状态展示文案（后端存中文，展示时按语言取值） */
+const TASK_STATUS_I18N = {
+  等待执行: 'views.task.list.state_pending',
+  正在执行: 'views.task.list.state_running',
+  成功: 'common.label.success',
+  失败: 'common.label.failed',
+  部分成功: 'common.label.partial_success',
+}
+const taskStatusText = (value) => (TASK_STATUS_I18N[value] ? t(TASK_STATUS_I18N[value]) : value)
 
 const $table = ref(null)
 const userStore = useUserStore()
@@ -71,7 +85,7 @@ const queryBarProps = {
 async function handleBatchDelete() {
   const ids = taskTableCheckedRowKeys.value || []
   if (!ids.length) {
-    window.$message?.warning?.('请先勾选要删除的任务')
+    window.$message?.warning?.(t('views.task.list.select_required'))
     return
   }
   // 先剔除不在可删范围的任务，避免逐条删除时中途失败
@@ -79,19 +93,19 @@ async function handleBatchDelete() {
     ids,
     rows: $table.value?.tableData || [],
     keyField: 'task_id',
-    label: '任务',
+    label: () => t('views.task.list.entity'),
   })
   if (!deletableIds.length) {
-    window.$message?.warning?.('选中的任务均不在可删范围，无法删除')
+    window.$message?.warning?.(t('views.task.list.none_deletable'))
     return
   }
   await $dialog.confirm({
-    title: '提示',
+    title: t('common.text.tip'),
     type: 'warning',
-    content: `确定删除选中的 ${deletableIds.length} 个任务吗？`,
+    content: t('common.text.confirm_delete_batch', { count: deletableIds.length }),
     async confirm() {
       await Promise.all(deletableIds.map((task_id) => api.deleteApiTaskList({ task_id })))
-      window.$message?.success?.('删除成功')
+      window.$message?.success?.(t('common.text.delete_success'))
       taskTableCheckedRowKeys.value = []
       $table.value?.handleSearch?.()
     },
@@ -99,7 +113,7 @@ async function handleBatchDelete() {
 }
 
 const { handleDelete } = useCRUD({
-  name: '任务',
+  name: () => t('views.task.list.entity'),
   doDelete: api.deleteApiTaskList,
   refresh: () => $table.value?.handleSearch(),
 })
@@ -134,11 +148,11 @@ const {
 const logPageSizes = [10, 20, 50, 100]
 const logTableScrollX = 2000
 const logRecordColumns = [
-  { title: '记录ID', key: 'record_id', width: 80, align: 'center', ellipsis: { tooltip: true }, render: (row) => h('span', row.record_id ?? row.id ?? '-') },
-  { title: '任务标识', key: 'task_code', width: 160, ellipsis: { tooltip: true } },
-  { title: '任务名称', key: 'task_name', width: 160, ellipsis: { tooltip: true } },
+  { title: t('views.task.list.label_record_id'), key: 'record_id', width: 80, align: 'center', ellipsis: { tooltip: true }, render: (row) => h('span', row.record_id ?? row.id ?? '-') },
+  { title: t('views.task.list.label_task_code'), key: 'task_code', width: 160, ellipsis: { tooltip: true } },
+  { title: t('views.task.list.label_task_name'), key: 'task_name', width: 160, ellipsis: { tooltip: true } },
   {
-    title: '触发来源',
+    title: t('views.task.list.label_trigger_source'),
     key: 'trigger_type',
     width: 100,
     align: 'center',
@@ -147,23 +161,23 @@ const logRecordColumns = [
       return renderToneTag(h, toneMap[row.trigger_type] || 'unknown', row.trigger_type || '-')
     },
   },
-  { title: '批次码', key: 'batch_code', width: 160, ellipsis: { tooltip: true } },
+  { title: t('views.task.list.label_batch_code'), key: 'batch_code', width: 160, ellipsis: { tooltip: true } },
   {
-    title: '用例IDs',
+    title: t('views.task.list.label_case_ids'),
     key: 'case_ids',
     width: 140,
     ellipsis: { tooltip: true },
     render: (row) => h('span', { title: Array.isArray(row.case_ids) ? row.case_ids.join(', ') : '' }, Array.isArray(row.case_ids) && row.case_ids.length ? row.case_ids.join(', ') : '-'),
   },
   {
-    title: '执行参数',
+    title: t('views.task.list.label_exec_params'),
     key: 'exec_snapshot',
     width: 200,
     ellipsis: { tooltip: true },
     render: (row) => h('span', { title: row.exec_snapshot ? JSON.stringify(row.exec_snapshot) : '' }, formatJsonBrief(row.exec_snapshot, 40)),
   },
   {
-    title: '执行结果',
+    title: t('views.task.list.label_exec_result'),
     key: 'task_summary',
     width: 220,
     ellipsis: { tooltip: true },
@@ -173,7 +187,7 @@ const logRecordColumns = [
     },
   },
   {
-    title: '执行状态',
+    title: t('views.task.list.label_exec_state'),
     key: 'celery_status',
     width: 100,
     align: 'center',
@@ -181,11 +195,11 @@ const logRecordColumns = [
       return renderToneTag(h, resultTone(row.celery_status), row.celery_status || '-')
     },
   },
-  { title: '错误信息', key: 'task_error', width: 180, ellipsis: { tooltip: true }, render: (row) => (row.task_error ? (row.task_error.length > 50 ? row.task_error.slice(0, 50) + '...' : row.task_error) : '-') },
-  { title: '调度ID', key: 'celery_id', width: 200, ellipsis: { tooltip: true } },
-  { title: '开始时间', key: 'celery_start_time', width: 180, align: 'center', render: (row) => h('span', formatDateTime(row.celery_start_time) || '-') },
-  { title: '结束时间', key: 'celery_end_time', width: 180, align: 'center', render: (row) => h('span', formatDateTime(row.celery_end_time) || '-') },
-  numericColumn({ title: '耗时', key: 'celery_elapsed', width: 80, ellipsis: { tooltip: true } }),
+  { title: t('views.task.list.label_error_info'), key: 'task_error', width: 180, ellipsis: { tooltip: true }, render: (row) => (row.task_error ? (row.task_error.length > 50 ? row.task_error.slice(0, 50) + '...' : row.task_error) : '-') },
+  { title: t('views.task.list.label_schedule_id'), key: 'celery_id', width: 200, ellipsis: { tooltip: true } },
+  { title: t('views.task.list.label_start_time'), key: 'celery_start_time', width: 180, align: 'center', render: (row) => h('span', formatDateTime(row.celery_start_time) || '-') },
+  { title: t('views.task.list.label_end_time'), key: 'celery_end_time', width: 180, align: 'center', render: (row) => h('span', formatDateTime(row.celery_end_time) || '-') },
+  numericColumn({ title: t('views.task.list.label_cost'), key: 'celery_elapsed', width: 80, ellipsis: { tooltip: true } }),
 ]
 
 // 历史/日志弹窗样式
@@ -215,12 +229,12 @@ const openEdit = (row) => {
 async function handleRunTask(row) {
   const taskId = row?.task_id
   if (taskId == null) {
-    window.$message?.warning?.('缺少任务 ID')
+    window.$message?.warning?.(t('views.task.list.missing_task_id'))
     return
   }
   try {
     const res = await api.runApiTask({ task_id: taskId })
-    window.$message?.success?.(res?.message || '已下发执行')
+    window.$message?.success?.(res?.message || t('views.task.list.dispatch_ok'))
     $table.value?.handleSearch?.()
   } catch (_) {
     /* 错误由 http 拦截器提示 */
@@ -231,12 +245,12 @@ async function handleRunTask(row) {
 async function handleStartTask(row) {
   const taskId = row?.task_id
   if (taskId == null) {
-    window.$message?.warning?.('缺少任务 ID')
+    window.$message?.warning?.(t('views.task.list.missing_task_id'))
     return
   }
   try {
     const res = await api.startApiTask({ task_id: taskId })
-    window.$message?.success?.(res?.message || '任务已启动')
+    window.$message?.success?.(res?.message || t('views.task.list.started'))
     $table.value?.handleSearch?.()
   } catch (_) {
     /* 错误由 http 拦截器提示 */
@@ -247,12 +261,12 @@ async function handleStartTask(row) {
 async function handleCopyTask(row) {
   const taskId = row?.task_id
   if (taskId == null) {
-    window.$message?.warning?.('缺少任务 ID')
+    window.$message?.warning?.(t('views.task.list.missing_task_id'))
     return
   }
   try {
     const res = await api.copyApiTask({ task_id: taskId })
-    window.$message?.success?.(res?.message || '复制成功')
+    window.$message?.success?.(res?.message || t('views.task.list.copy_ok'))
     $table.value?.handleSearch?.()
   } catch (_) {
     /* 错误由 http 拦截器提示 */
@@ -263,12 +277,12 @@ async function handleCopyTask(row) {
 async function handleStopTask(row) {
   const taskId = row?.task_id
   if (taskId == null) {
-    window.$message?.warning?.('缺少任务 ID')
+    window.$message?.warning?.(t('views.task.list.missing_task_id'))
     return
   }
   try {
     const res = await api.stopApiTask({ task_id: taskId })
-    window.$message?.success?.(res?.message || '任务已停止')
+    window.$message?.success?.(res?.message || t('views.task.list.stopped'))
     $table.value?.handleSearch?.()
   } catch (_) {
     /* 错误由 http 拦截器提示 */
@@ -294,7 +308,7 @@ const loadProjects = async () => {
       }))
     }
   } catch (error) {
-    console.error('加载项目列表失败:', error)
+    console.error(t('views.task.list.project_load_failed'), error)
   } finally {
     projectLoading.value = false
   }
@@ -374,7 +388,7 @@ const previewContent = ref('')
 
 const openScheduleModal = (row) => {
   if (!row.task_periodic_expr && !row.task_schedule_expr) {
-    window.$message?.warning?.('暂无定时配置')
+    window.$message?.warning?.(t('views.task.list.no_schedule'))
     return
   }
   // 直接将时效与定时表达式两字段组成对象展示 JSON
@@ -394,7 +408,7 @@ function renderScheduleCell(row) {
     'div',
     {
       class: 'schedule-cell-tags',
-      title: '点击查看定时配置明细',
+      title: t('views.task.list.view_schedule'),
       onClick: () => openScheduleModal(row),
     },
     tags.flatMap((tag) => [
@@ -445,7 +459,7 @@ const columns = computed(() => {
   return [
   { type: 'selection', fixed: 'left', width: 48 },
   {
-    title: '序号',
+    title: t('common.label.seq'),
     key: '__seq',
     width: 50,
     align: 'center',
@@ -455,7 +469,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '任务名称',
+    title: t('views.task.list.label_task_name'),
     key: 'task_name',
     width: 200,
     align: 'center',
@@ -488,7 +502,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '任务描述',
+    title: t('views.task.list.label_desc'),
     key: 'task_desc',
     width: 300,
     align: 'center',
@@ -498,7 +512,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '所属应用',
+    title: t('views.task.list.label_project'),
     key: 'task_project',
     width: 150,
     align: 'center',
@@ -509,7 +523,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '启动状态',
+    title: t('views.task.list.label_start_state'),
     key: 'task_enabled',
     width: 100,
     align: 'center',
@@ -518,7 +532,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '定时配置',
+    title: t('views.task.list.label_schedule'),
     key: 'task_schedule_expr',
     width: 400,
     align: 'center',
@@ -527,30 +541,31 @@ const columns = computed(() => {
     },
   },
   {
-    title: '用例数量',
+    title: t('views.task.list.label_case_count'),
     key: 'task_case_ids',
     width: 100,
     align: 'center',
     render(row) {
       const ids = row.task_case_ids
       const count = Array.isArray(ids) ? ids.length : 0
-      return h('span', `${count} 个`)
+      return h('span', `${count}`)
     },
   },
   {
-    title: '最后执行结果',
+    title: t('views.task.list.label_last_exec_result'),
     key: 'last_execute_state',
     width: 110,
     align: 'center',
     render(row) {
       const v = row.last_execute_state
       if (v == null || v === '') return h('span', '-')
-      const label = TASK_STATUS_MAP[v] || v
-      return renderToneTag(h, resultTone(label), label)
+      const raw = TASK_STATUS_MAP[v] || v
+      // 色调按原始值判定（颜色不随语言变），文案随语言切换
+      return renderToneTag(h, resultTone(raw), taskStatusText(raw))
     },
   },
    {
-    title: '任务环境',
+    title: t('views.task.list.label_env'),
     key: 'task_involve_envs',
     width: 130,
     align: 'center',
@@ -559,7 +574,7 @@ const columns = computed(() => {
     },
   },
     {
-      title: '最后执行时间',
+      title: t('views.task.list.label_last_exec_time'),
       key: 'last_execute_time',
       width: 180,
       align: 'center',
@@ -571,7 +586,7 @@ const columns = computed(() => {
       },
     },
   {
-    title: '最后执行人',
+    title: t('views.task.list.label_last_exec_user'),
     key: 'last_execute_user',
     width: 150,
     align: 'center',
@@ -581,7 +596,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '更新人员',
+    title: t('common.label.updated_by'),
     key: 'updated_user',
     width: 150,
     align: 'center',
@@ -591,7 +606,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '更新时间',
+    title: t('common.label.updated_time'),
     key: 'updated_time',
     width: 180,
     align: 'center',
@@ -600,7 +615,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '创建人员',
+    title: t('common.label.created_by'),
     key: 'created_user',
     width: 150,
     align: 'center',
@@ -610,7 +625,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '创建时间',
+    title: t('common.label.created_time'),
     key: 'created_time',
     width: 180,
     align: 'center',
@@ -619,7 +634,7 @@ const columns = computed(() => {
     },
   },
   {
-    title: '操作',
+    title: t('common.label.actions'),
     key: 'actions',
     width: 120,
     align: 'center',
@@ -751,7 +766,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <CommonPage show-footer title="任务管理">
+  <CommonPage show-footer :title="t('views.task.list.title')">
     <CrudTable
         ref="$table"
         v-model:query-items="queryItems"
@@ -769,54 +784,54 @@ onMounted(() => {
         @pagination-meta="onPaginationMeta"
     >
       <template #queryBar>
-        <QueryBarItem label="任务名称：">
+        <QueryBarItem :label="t('views.task.list.label_task_name') + '：'">
           <NInput
               v-model:value="queryItems.task_name"
               clearable
-              placeholder="请输入任务名称"
+              :placeholder="t('views.task.list.placeholder_task_name')"
               class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="所属应用：">
+        <QueryBarItem :label="t('views.task.list.label_project') + '：'">
           <NSelect
               v-model:value="queryItems.task_project"
               :options="projectOptions"
               :loading="projectLoading"
               clearable
               filterable
-              placeholder="请选择所属应用"
+              :placeholder="t('views.task.list.placeholder_project')"
               class="query-input"
           />
         </QueryBarItem>
-        <QueryBarItem label="维护人员：">
+        <QueryBarItem :label="t('views.task.list.label_maintainer') + '：'">
           <NInput
               v-model:value="queryItems.updated_user"
               clearable
-              placeholder="请输入维护人员"
+              :placeholder="t('views.task.list.placeholder_maintainer')"
               class="query-input"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="执行时间：">
+        <QueryBarItem :label="t('views.task.list.label_exec_time') + '：'">
           <NDatePicker
               v-model:value="dateRange"
               type="daterange"
               clearable
               class="query-input query-date-range"
-              start-placeholder="开始时间"
-              end-placeholder="结束时间"
+              :start-placeholder="t('common.label.start_time')"
+              :end-placeholder="t('common.label.end_time')"
               @update:value="handleDateRangeChange"
           />
         </QueryBarItem>
-        <QueryBarItem label="执行环境：">
+        <QueryBarItem :label="t('views.task.list.label_env') + '：'">
           <NSelect
               v-model:value="queryItems.env_id"
               :options="envOptions"
               :loading="envLoading"
               clearable
               filterable
-              placeholder="请选择执行环境"
+              :placeholder="t('views.task.list.placeholder_env')"
               class="query-input"
           />
         </QueryBarItem>

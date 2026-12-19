@@ -147,6 +147,62 @@
         "builtin_admin": "管理员角色",
         "builtin_admin_hint": "该角色始终拥有全部菜单、接口与数据权限，无需配置，也不允许保存绑定。"
       }
+    },
+    "task": {
+      "list": {
+        "title": "任务列表",
+        "entity": "任务",
+        "label_task_code": "任务标识",
+        "label_task_name": "任务名称",
+        "label_trigger_source": "触发来源",
+        "label_batch_code": "批次码",
+        "label_case_ids": "用例IDs",
+        "label_exec_params": "执行参数",
+        "label_exec_result": "执行结果",
+        "label_exec_state": "执行状态",
+        "label_error_info": "错误信息",
+        "label_schedule_id": "调度ID",
+        "label_start_time": "开始时间",
+        "label_end_time": "结束时间",
+        "label_cost": "耗时",
+        "label_desc": "任务描述",
+        "label_project": "所属应用",
+        "label_start_state": "启动状态",
+        "label_schedule": "定时配置",
+        "label_case_count": "用例数量",
+        "label_env": "任务环境",
+        "label_last_exec_time": "最后执行时间",
+        "label_last_exec_user": "最后执行人",
+        "label_record_id": "记录ID",
+        "state_pending": "等待执行",
+        "state_running": "正在执行",
+        "state_started": "已启动",
+        "state_not_started": "未启动",
+        "no_schedule": "暂无定时配置",
+        "view_schedule": "点击查看定时配置明细",
+        "select_required": "请先勾选要删除的任务",
+        "none_deletable": "选中的任务均不在可删范围，无法删除",
+        "missing_task_id": "缺少任务 ID",
+        "dispatch_ok": "已下发执行",
+        "started": "任务已启动",
+        "stopped": "任务已停止",
+        "copy_ok": "复制成功",
+        "project_load_failed": "加载项目列表失败：",
+        "action_stop": "停止",
+        "action_start": "启动",
+        "action_copy": "复制",
+        "action_log": "日志",
+        "action_history": "历史",
+        "action_run": "执行",
+        "confirm_delete_one": "确定删除该任务吗？",
+        "label_last_exec_result": "最后执行结果",
+        "label_maintainer": "维护人员",
+        "label_exec_time": "执行时间",
+        "placeholder_task_name": "请输入任务名称",
+        "placeholder_project": "请选择所属应用",
+        "placeholder_maintainer": "请输入维护人员",
+        "placeholder_env": "请选择执行环境"
+      }
     }
   },
   "common": {
@@ -161,7 +217,8 @@
       "tip": "提示",
       "no_data": "暂无数据",
       "total_items": "共 {count} 条",
-      "modal_title": "{action}{entity}"
+      "modal_title": "{action}{entity}",
+      "data_unavailable": "数据暂不可用，按上方提示处理后重新加载"
     },
     "buttons": {
       "update": "修改",
@@ -188,7 +245,14 @@
       "enabled": "启用",
       "disabled": "禁用",
       "more": "更多",
-      "more_actions": "更多操作"
+      "more_actions": "更多操作",
+      "success": "成功",
+      "failed": "失败",
+      "partial_success": "部分成功",
+      "created_by": "创建人员",
+      "updated_by": "更新人员",
+      "start_time": "开始时间",
+      "end_time": "结束时间"
     },
     "placeholder": {
       "input": "请输入",

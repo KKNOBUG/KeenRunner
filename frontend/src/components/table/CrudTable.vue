@@ -48,7 +48,7 @@
     >
       <template #empty>
         <n-empty
-            :description="loadError ? '数据暂不可用，按上方提示处理后重新加载' : '暂无数据'"
+            :description="loadError ? t('common.text.data_unavailable') : t('common.text.no_data')"
         />
       </template>
     </n-data-table>
