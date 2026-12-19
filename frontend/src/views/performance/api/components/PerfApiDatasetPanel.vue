@@ -159,7 +159,6 @@ const collapsedTip = computed(() => {
 /** 「更多」下拉：12 项结构与文案逐字对齐 StepDataSourcePanel（同步/导出/解绑仅对已落库数据源可用） */
 const moreOptions = computed(() => {
   const canUse = Boolean(props.apiRow?.api_id);
-  console.log(canUse);
   return [
     { label: '撤销', key: 'undo', disabled: !canUse },
     { label: '重做', key: 'redo', disabled: !canUse },
