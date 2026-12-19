@@ -47,13 +47,16 @@ body {
  * 旧写法 `.cus-scroll*`（8px）与 `.overlay-scroll`（2px）保留类名以兼容存量页面，
  * 但规格已合并到此，不要再新增第二套。
  */
+/*
+ * 关键：这里**不能**写 scrollbar-width / scrollbar-color。
+ * Chrome 121+ 一旦出现这两个标准属性，就会忽略 ::-webkit-scrollbar，
+ * 退回原生滚动条——悬浮时明显比菜单栏的 5px 宽（这正是"滚动条比菜单栏宽"的原因）。
+ * Firefox 没有 ::-webkit-scrollbar，用 @supports 单独兜底。
+ */
 .cus-scroll,
 .cus-scroll-x,
 .cus-scroll-y,
 .overlay-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--kc-scrollbar-thumb) transparent;
-
   &::-webkit-scrollbar {
     width: var(--kc-scrollbar-w);
     height: var(--kc-scrollbar-w);
@@ -83,6 +86,17 @@ body {
 
 .cus-scroll-y {
   overflow-y: auto;
+}
+
+/* 仅 Firefox：没有 -webkit-scrollbar 时才用标准属性，粗细取 5px 一档 */
+@supports not selector(::-webkit-scrollbar) {
+  .cus-scroll,
+  .cus-scroll-x,
+  .cus-scroll-y,
+  .overlay-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--kc-scrollbar-thumb) transparent;
+  }
 }
 
 /**

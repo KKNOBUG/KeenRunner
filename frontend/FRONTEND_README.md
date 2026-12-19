@@ -1519,7 +1519,7 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 宽度 | **5px**（横竖一致） |
 | 圆角 | **5px**（胶囊） |
 | 轨道 | 透明 |
-| 滑块 | 文字色 20%（浅色 `rgba(0,0,0,.20)` / 深色 `rgba(255,255,255,.20)`），悬停 28~30% |
+| 滑块 | **`rgba(0,0,0,.20)`（浅）/ `rgba(255,255,255,.20)`（深）**，悬停 28~30%——与 Naive 主题里的值字面相同 |
 
 两个落地点，改规格要同时改：
 
@@ -1530,6 +1530,8 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
    它们共用 `--kc-scrollbar-w` / `--kc-scrollbar-thumb` 令牌。
 
 **禁止**在组件里自写 `::-webkit-scrollbar` 宽度或颜色（本轮删掉了 3 处：报告步骤树、偏好色板、Luckysheet 深色覆盖）。
+
+**不要在 ::-webkit-scrollbar 之外再写 `scrollbar-width` / `scrollbar-color`**：Chrome 121+ 一旦出现这两个标准属性，就会忽略 `::-webkit-scrollbar`，退回原生滚动条（悬浮时明显比菜单栏宽）。Firefox 用 `@supports not selector(::-webkit-scrollbar)` 单独兜底。
 Monaco 编辑器保留自带滚动条（内部布局依赖，强改会错位）。
 
 ### 15.5.2 硬编码色值的判定口径
