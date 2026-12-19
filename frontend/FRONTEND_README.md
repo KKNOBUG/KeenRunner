@@ -565,6 +565,35 @@ login / 启动 → permissionStore.generateRoutes()
 
 共享映射：`CASE_TYPE_TONE`、`CASE_ATTR_TONE`、`RESULT_TONE` + `resultTone()`；其余页面级映射（应用状态、节点类型、对比模式等）就近定义并注释取值口径。深色主题下 success/warning/info/error 会自动提亮（`html.dark` 覆盖），border 由 `color-mix` 跟随基色。
 
+#### 信息徽章（非表格列）
+
+计数、耗时、端口、轮次、报文参数等**不表达业务状态**的徽章，允许继续用 `<n-tag size="small">`，但必须遵守三条边界：
+
+1. **颜色只准来自六色板**：`type` 只用 `success / warning / error / info` 或 `default`（对应的 Naive `common` 令牌与 `--autotest-tone-*` 逐值相同），**禁止** `color`、`:style="{color:…}"`、自定义 `background`。
+2. **尺寸固定 `size="small"`**：与 `.tone-tag`（22px 高、12px 字号）对齐，避免同一面板里两种高度。
+3. **不得替代语义标签**：凡是「状态 / 类型 / 属性 / 结果」列，一律用 `renderToneTag`，不能因为「反正颜色一样」就用 NTag。
+
+实测差异（可接受的残留）：`.tone-tag` 圆角 4px、带 1px 描边（`--autotest-tone-*-border`）；Naive `size="small"` 标签圆角 3px、`bordered=false` 时无描边。高度、字号、12% 淡底三者一致，故同一面板内观感统一；如需完全一致，改 `naiveThemeOverrides.Tag.borderRadius = '4px'` 并统一 `bordered`，本次未做（避免牵动顶部页签栏）。
+
+允许使用 Naive 标签的场景（现状）：
+
+| 场景 | 示例取值 | 位置 |
+|---|---|---|
+| HTTP / TCP / Redis 响应头 | `Status: 200`、`Time: 0.32s`、`Size: 1.2KB`、`Type: json` | 各 controller、`perf/DebugResponsePanel` |
+| 步骤/报文属性 | 等待时长、步骤耗时、端口、循环条件、轮次 | `ReportDetailDrawer` |
+| 数量汇总 | `12 个接口项`、`3 份预设`、`启用 8`、`N 条` | 场景编辑器、预检弹窗、执行配置面板 |
+
+自查命令（提交前跑一次）：
+
+```shell
+# 1) 表格列内不得再出现 Naive 标签（应为 0 行）
+grep -rn "h(NTag" frontend/src/views frontend/src/components
+# 2) 标签体系内不得写死色值（应只命中 styles/autotest-theme.scss 的令牌定义）
+grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep -E "#[0-9a-fA-F]{3,6}"
+```
+
+> HTTP 方法下拉项里的 `color: '#FCA130'`（`http_controller`、`perf/api/edit`）是**选项文字色**，不属于标签体系，无需处理。
+
 ## 9. 主题、样式与国际化
 
 ### 9.1 主题令牌
