@@ -66,12 +66,26 @@ body {
     background: transparent;
   }
 
+  /*
+   * 平时滑块透明、悬停容器时才显现——与左侧菜单栏一致：
+   * Naive 的 rail 也是空闲隐藏、hover/滚动时淡入，滚动条不会常驻抢视线。
+   * 宽度始终占 5px（不因显隐而抖动）。
+   */
   &::-webkit-scrollbar-thumb {
-    background: var(--kc-scrollbar-thumb);
+    background: transparent;
     border-radius: var(--kc-scrollbar-radius);
   }
 
-  &::-webkit-scrollbar-thumb:hover {
+  /*
+   * 着色由 JS 打的 .kc-scroll-active 类驱动（见 utils/common/scrollbarHint.js）：
+   * Chrome 对「容器 :hover 驱动滚动条伪元素」的重绘不可靠，实测悬停时也不刷新。
+   * 行为与左侧菜单栏一致：空闲隐藏、悬停/滚动时出现。
+   */
+  &.kc-scroll-active::-webkit-scrollbar-thumb {
+    background: var(--kc-scrollbar-thumb);
+  }
+
+  &.kc-scroll-active::-webkit-scrollbar-thumb:hover {
     background: var(--kc-scrollbar-thumb-hover);
   }
 }
@@ -88,13 +102,24 @@ body {
   overflow-y: auto;
 }
 
-/* 仅 Firefox：没有 -webkit-scrollbar 时才用标准属性，粗细取 5px 一档 */
-@supports not selector(::-webkit-scrollbar) {
+/*
+ * 仅 Firefox：用 -moz-appearance 探测（Firefox 专属属性）。
+ * 原先写的是 @supports not selector(::-webkit-scrollbar)，实测在 Chrome 里被判定为"不支持"，
+ * 于是整块生效 → 浏览器改用标准属性、忽略 ::-webkit-scrollbar，滚动条又退回原生 7px（比菜单栏宽）。
+ */
+@supports (-moz-appearance: none) {
   .cus-scroll,
   .cus-scroll-x,
   .cus-scroll-y,
   .overlay-scroll {
     scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .cus-scroll:hover,
+  .cus-scroll-x:hover,
+  .cus-scroll-y:hover,
+  .overlay-scroll:hover {
     scrollbar-color: var(--kc-scrollbar-thumb) transparent;
   }
 }
