@@ -6,6 +6,8 @@
  * 统一入口是本模块 + `styles/autotest-theme.scss` 的 `.tone-tag` 区块。
  */
 
+import { domainText } from '@/utils/common/domainText'
+
 /** 允许的色调：与 `.tone-tag.tone-*` 一一对应 */
 export const TONE_TAGS = Object.freeze(['success', 'warning', 'danger', 'error', 'info', 'unknown'])
 
@@ -27,7 +29,8 @@ export function toneTagClass(tone) {
  * @returns {import('vue').VNode}
  */
 export function renderToneTag(h, tone, text) {
-  return h('span', { class: toneTagClass(tone) }, text ?? '-')
+  // 标签文案多为后端枚举（成功/失败/启用…），统一过一遍展示层字典，切英文时不再残留中文
+  return h('span', { class: toneTagClass(tone) }, text == null ? '-' : domainText(text))
 }
 
 /**

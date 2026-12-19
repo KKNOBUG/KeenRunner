@@ -6,12 +6,16 @@
       @click="handleBreadClick(item.path)"
     >
       <component :is="item.icon" v-if="showIcon && item.icon" />
-      {{ item.meta.title }}
+      {{ dt(item.meta.title) }}
     </n-breadcrumb-item>
   </n-breadcrumb>
 </template>
 
 <script setup>
+import { useDomainText } from '@/utils/common/domainText'
+
+const { dt } = useDomainText()
+
 import { computed } from 'vue'
 import { renderCustomIcon, renderIcon } from '@/utils'
 import { useAppStore } from '@/store'

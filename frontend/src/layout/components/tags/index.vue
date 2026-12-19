@@ -49,6 +49,7 @@ import TheIcon from '@/components/icon/TheIcon.vue'
 import { WORKBENCH_TAG_PATH } from '@/store/modules/tags/helpers'
 import ScrollX from '@/components/common/ScrollX.vue'
 import { isCaseEditorPath, resolveCaseEditorKey } from '@/utils/common/caseEditorOpen'
+import { domainText } from '@/utils/common/domainText'
 
 const workbenchTagPath = WORKBENCH_TAG_PATH
 const route = useRoute()
@@ -140,10 +141,10 @@ function isCaseEditorDirty(path) {
   return !!stepEditorStore.getEditorState(resolveCaseEditorKey(path))?.dirty
 }
 
-/** 页签标题：用例编辑页签显示注册表回写的用例名，其余显示菜单标题 */
+/** 页签标题：用例编辑页签显示注册表回写的用例名，其余显示菜单标题（菜单名走展示层字典翻译） */
 function displayTagTitle(tag) {
-  if (!isCaseEditorPath(tag.path)) return tag.title
-  return stepEditorStore.getEditorState(resolveCaseEditorKey(tag.path))?.caseName || tag.title
+  if (!isCaseEditorPath(tag.path)) return domainText(tag.title)
+  return stepEditorStore.getEditorState(resolveCaseEditorKey(tag.path))?.caseName || domainText(tag.title)
 }
 
 const handleTagClick = async (path) => {

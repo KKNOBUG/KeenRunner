@@ -1347,7 +1347,25 @@ title: t('views.system.user.label_username')          // 脚本（表格列、�
 - `AppProvider` 按语言切换 Naive 组件内置文案（`zhCN`/`enUS`、`dateZhCN`/`dateEnUS`），分页「/ 页」、日期选择器、空数据等不再残留中文；
 - 语言切换入口在偏好设置，`appStore.locale` 变化即生效，无需刷新。
 
-**不能翻译的部分**：`defineOptions({ name })` 必须与后端菜单名一致（是标识符不是文案）；后端下发的菜单名、部门名、角色名、枚举值属数据，需后端 i18n 或映射层，客户端不做硬编码翻译。
+**后端下发值的翻译（`domain` 字典，不改数据库）**
+
+菜单名、步骤类型、执行结果、用例类型这些文案由后端以中文存储，前端拿到的"值"就是中文原文，`t()` 取不到。做法是在同一份语言包里加 `domain` 命名空间做**展示层查表**：
+
+```json
+// en.json
+"domain": { "测试用例": "Test cases", "成功": "Passed", "HTTP请求": "HTTP request" }
+```
+
+```js
+import { domainText } from '@/utils/common/domainText'
+domainText('成功')   // 英文环境返回 'Passed'，命中不到时原样返回
+```
+
+已接入的渲染入口（改一处即全站生效）：`renderToneTag`（所有状态/类型/结果标签）、侧边栏菜单标题、面包屑、页签标题。
+
+**边界**：只把全站统一的枚举与菜单名放进 `domain`；用户录入的数据（用例名、部门名、角色名、昵称）**不翻译**，否则会出现"人名被翻译"。
+
+**不能翻译的部分**：`defineOptions({ name })` 必须与后端菜单名一致（是标识符不是文案，不要翻译）。
 
 **迁移步骤**：抽出文案 → 定 key（先查 `common` 是否已有）→ 同时写 cn/en → `pnpm build` → 切到英文逐页核对（重点看按钮、表头、校验、分页）。
 

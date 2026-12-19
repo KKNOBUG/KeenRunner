@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore, usePermissionStore } from '@/store'
 import { isExternal, renderCustomIcon, renderIcon } from '@/utils'
+import { domainText } from '@/utils/common/domainText'
 
 /**
  * 菜单树构建与选中/跳转逻辑：侧边栏、双列主栏、水平导航共用同一份数据，
@@ -27,7 +28,7 @@ function resolveMenuIcon(meta) {
 /** 把后端菜单路由转换成 n-menu 的 options，并处理“单子路由折叠”与排序 */
 export function buildMenuItem(route, basePath = '') {
   let menuItem = {
-    label: (route.meta && route.meta.title) || route.name,
+    label: domainText((route.meta && route.meta.title) || route.name),
     key: route.name,
     path: resolveMenuPath(basePath, route.path),
     icon: resolveMenuIcon(route.meta),
@@ -45,7 +46,7 @@ export function buildMenuItem(route, basePath = '') {
     const singleRoute = visibleChildren[0]
     menuItem = {
       ...menuItem,
-      label: singleRoute.meta?.title || singleRoute.name,
+      label: domainText(singleRoute.meta?.title || singleRoute.name),
       key: singleRoute.name,
       path: resolveMenuPath(menuItem.path, singleRoute.path),
       icon: resolveMenuIcon(singleRoute.meta),
