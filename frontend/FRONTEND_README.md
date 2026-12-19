@@ -1301,7 +1301,7 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 | 字阶 | `--kc-fs-*` | 2xs 11 / xs 12 / sm 13（正文基准）/ md 14 / lg 16 / xl 20 / 2xl 24 |
 | 字重 | `--kc-fw-*` | regular 400 / medium 500 / semibold 600 |
 | 圆角 | `--kc-radius-*` | xs 4 / sm 8 / md 12 / lg 16 / modal 26（弹窗外壳）/ pill 999 |
-| 间距 | `--kc-space-*` | 1=4 / 2=8 / 3=12 / 4=16 / 5=24 / 6=32（4px 栅格） |
+| 间距 | `--kc-space-*` | 1=4 / 2=8 / 3=12 / 4=16 / 5=24 / 6=32（4px 栅格）；等距时取更小档位（B 端密度优先）；1–2px 发丝线与 220/360 等布局尺寸不并入 |
 | 表面/文字 | `--kc-surface`、`--kc-surface-subtle`、`--kc-border`、`--kc-text-1/2/3` | `html.dark` 成对覆盖，自定义元素（非 Naive 组件）只准用这组 |
 | 投影 | `--kc-shadow-pop` | **只用于浮层**（抽屉、浮标、下拉），卡片不用 |
 
