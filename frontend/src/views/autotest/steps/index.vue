@@ -2630,7 +2630,6 @@ provide('stepTreeContext', {
   border-radius: 999px;
   background: var(--n-color, #fff);
   border: 1px solid var(--n-border-color, rgba(0, 0, 0, 0.1));
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   opacity: 0.55;
   transform: scale(0.92);
   transition:

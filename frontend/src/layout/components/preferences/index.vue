@@ -1058,7 +1058,7 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   border-radius: 3px;
   transform: translate(-50%, -50%);
   background: var(--swatch);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #000 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--kc-border);
 }
 
 .swatch:hover .swatch__dot {

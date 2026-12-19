@@ -1498,10 +1498,6 @@ html.dark .import-section :deep(.n-card-header) {
   background: color-mix(in srgb, var(--primary-color, #F4511E) 15%, transparent);
 }
 
-html.dark .generate-section,
-html.dark .import-section {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
-}
 
 /* 脚本生成弹窗：footer 左下角已选数量与右侧按钮分列两端 */
 .generate-footer {

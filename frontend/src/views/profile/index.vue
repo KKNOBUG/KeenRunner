@@ -443,9 +443,6 @@ onMounted(() => {
 .stat-deco-cyan { color: #0891b2; }
 
 /* ==================== 暗色与响应式 ==================== */
-html.dark .profile-card {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
-}
 
 @media (max-width: 1200px) {
   .profile-body {

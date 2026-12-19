@@ -520,7 +520,4 @@ html.dark .non-linked-section {
   --env-non-linked-color: var(--info-color-suppl, #4098FC);
 }
 
-html.dark .config-section {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
-}
 </style>

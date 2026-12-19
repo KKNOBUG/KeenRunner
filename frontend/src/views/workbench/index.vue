@@ -16,7 +16,7 @@
           </div>
           <div class="statistic-container">
             <n-space :size="20" :wrap="false">
-              <n-card v-for="item in statisticData" :key="item.id" class="statistic-card">
+              <n-card v-for="item in statisticData" :key="item.id" class="statistic-card kc-card kc-card--subtle">
                 <n-statistic v-bind="item"></n-statistic>
               </n-card>
             </n-space>
@@ -39,20 +39,20 @@
             <n-card
                 v-for="item in projectList"
                 :key="item.project_id"
-                class="project-card"
+                class="project-card kc-card kc-card--subtle kc-card--hover"
                 size="small"
                 :bordered="true"
                 @click="goProjects">
               <div class="project-card__head">
-                <span class="project-card__name" :title="item.project_name">{{ item.project_name || '-' }}</span>
+                <span class="project-card__name kc-title-section kc-ellipsis" :title="item.project_name">{{ item.project_name || '-' }}</span>
                 <span v-if="item.project_state" :class="toneTagClass(stateTone(item.project_state))">
                   {{ item.project_state }}
                 </span>
               </div>
-              <p class="project-card__desc" :title="item.project_desc || ''">
+              <p class="project-card__desc kc-text-secondary kc-clamp-2" :title="item.project_desc || ''">
                 {{ item.project_desc || $t('views.workbench.text_no_desc') }}
               </p>
-              <div class="project-card__meta">
+              <div class="project-card__meta kc-text-secondary">
                 <span v-if="item.project_phase">{{ item.project_phase }}</span>
                 <span>{{ formatDateTime(item.updated_time) || '-' }}</span>
               </div>
@@ -183,18 +183,10 @@ const userStore = useUserStore()
   }
 }
 
-/*
- * 卡片悬浮反馈：只改描边与底色，不用投影。
- * 旧写法 hover:card-shadow 是写死的黑色投影（0 5px 12px 4px #00000017）——浅色下是一圈发亮的光晕，
- * 深色下黑投影压黑底等于没有反馈；改用「描边提亮 + 底色抬起」后深浅色表现一致。
- */
+/* 统计卡：只定义尺寸与内部排布，表面/描边/圆角来自 .kc-card 原语 */
 .statistic-card {
   width: 150px;
-  padding: 8px;
-  border: 1px solid var(--n-border-color);
-  border-radius: 12px;
-  background-color: var(--n-color-embedded);
-  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+  padding: var(--kc-space-2);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -202,79 +194,45 @@ const userStore = useUserStore()
 }
 
 .statistic-card:hover {
-  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--n-border-color));
-  background-color: var(--n-color);
-  transform: translateY(-1px);
+  background: var(--kc-surface);
 }
 
-/* 项目卡片：等宽栅格自适应，最高两行；内容三级层次（名称/描述/元信息） */
+/* 项目卡片：等宽栅格自适应；表面/描边/圆角来自 .kc-card，这里只管栅格与内容层次 */
 .project-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 12px;
-}
-
-.project-card {
-  border: 1px solid var(--n-border-color);
-  border-radius: 12px;
-  background-color: var(--n-color-embedded);
-  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
-}
-
-.project-card:hover {
-  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--n-border-color));
-  background-color: var(--n-color);
-  transform: translateY(-1px);
+  gap: var(--kc-space-3);
 }
 
 .project-card__head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--kc-space-2);
 }
 
 .project-card__name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
-  color: var(--n-text-color);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-/* 描述固定两行，超出省略：保证同排卡片等高、不因文案长短跳动 */
+/* 描述固定两行高度：保证同排卡片等高，不因文案长短跳动 */
 .project-card__desc {
-  display: -webkit-box;
-  overflow: hidden;
   height: 40px;
-  margin: 6px 0 10px;
-  font-size: 12px;
+  margin: var(--kc-space-1) 0 var(--kc-space-3);
   line-height: 20px;
-  color: var(--n-text-color-3);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .project-card__meta {
   display: flex;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--n-text-color-3);
+  gap: var(--kc-space-2);
 }
 
 .project-empty {
-  padding: 24px 0;
+  padding: var(--kc-space-5) 0;
 }
 
 .project-empty__hint {
-  margin-bottom: 12px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--n-text-color-3);
+  margin-bottom: var(--kc-space-3);
 }
 </style>

@@ -1,0 +1,151 @@
+/**
+ * 设计令牌（Design Tokens）
+ * ------------------------------------------------------------------
+ * 全站唯一的排版/形状/间距/表面来源。新增样式必须引用这里的变量，
+ * 不要再写死字号、字重、圆角、间距与投影（历史遗留见 §15.4 的清理清单）。
+ *
+ * 三条约定：
+ * 1. 字阶、字重、圆角、间距只取本文件的档位，不新增"中间值"；
+ * 2. 自定义元素（非 Naive 组件）取色只用 --kc-* 表面/文字变量，
+ *    它们在 html.dark 下成对覆盖，保证深浅色一致；
+ * 3. 悬浮反馈一律用「描边提亮」，不用投影——黑色投影在深色主题下不可见，
+ *    浅色主题下又会形成发光光晕（工作台项目卡的历史问题）。
+ */
+
+:root {
+  /* ---------- 字阶 ---------- */
+  --kc-fs-2xs: 11px; /* 辅助说明、角标 */
+  --kc-fs-xs: 12px; /* 次级信息、表格标签 */
+  --kc-fs-sm: 13px; /* 正文基准（与 Naive fontSize 一致） */
+  --kc-fs-md: 14px; /* 强调正文 */
+  --kc-fs-lg: 16px; /* 卡片标题 */
+  --kc-fs-xl: 20px; /* 页面标题 */
+  --kc-fs-2xl: 24px; /* 品牌名、登录标题 */
+
+  /* ---------- 字重 ---------- */
+  --kc-fw-regular: 400;
+  --kc-fw-medium: 500;
+  --kc-fw-semibold: 600;
+
+  /* ---------- 圆角 ---------- */
+  --kc-radius-xs: 4px; /* 标签、小徽章 */
+  --kc-radius-sm: 8px; /* 输入框、按钮 */
+  --kc-radius-md: 12px; /* 卡片、面板 */
+  --kc-radius-lg: 16px; /* 大面板、内嵌卡片（与 --kc-modal-card-radius 同值） */
+  --kc-radius-pill: 999px;
+
+  /* ---------- 间距（4px 栅格） ---------- */
+  --kc-space-1: 4px;
+  --kc-space-2: 8px;
+  --kc-space-3: 12px;
+  --kc-space-4: 16px;
+  --kc-space-5: 24px;
+  --kc-space-6: 32px;
+
+  /* ---------- 表面与文字（自定义元素用；Naive 组件走自身令牌） ---------- */
+  --kc-surface: #ffffff;
+  --kc-surface-subtle: #fafafc;
+  --kc-border: #efeff5;
+  --kc-text-1: #1f2225;
+  --kc-text-2: #4b5058;
+  --kc-text-3: #8a9099;
+
+  /* ---------- 投影：只用于真正浮起的层（下拉/浮层/抽屉），卡片不用 ---------- */
+  --kc-shadow-pop: 0 6px 16px rgba(0, 0, 0, 0.12);
+}
+
+html.dark {
+  --kc-surface: #18181c;
+  --kc-surface-subtle: #101014;
+  --kc-border: rgba(255, 255, 255, 0.09);
+  --kc-text-1: rgba(255, 255, 255, 0.9);
+  --kc-text-2: rgba(255, 255, 255, 0.72);
+  --kc-text-3: rgba(255, 255, 255, 0.52);
+  /* 深色下浮层投影加深一级，仍然只用于浮层 */
+  --kc-shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+/* ==================== 原语：卡片 ==================== */
+
+/**
+ * .kc-card：全站统一卡片（描边 + 表面色 + 12px 圆角，无投影）
+ * .kc-card--hover：可点卡片，悬浮时描边向主色靠拢
+ * 与 Naive n-card 的分工：需要 title/segmented 等结构化能力时用 n-card，
+ * 纯容器（统计块、项目块、信息块）用 .kc-card，避免为了圆角再写一遍样式。
+ */
+.kc-card {
+  background: var(--kc-surface);
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius-md);
+  transition: border-color 0.2s, background-color 0.2s, transform 0.2s;
+}
+
+.kc-card--subtle {
+  background: var(--kc-surface-subtle);
+}
+
+.kc-card--hover {
+  cursor: pointer;
+}
+
+.kc-card--hover:hover {
+  background: var(--kc-surface-subtle);
+  border-color: color-mix(in srgb, var(--primary-color) 45%, var(--kc-border));
+  transform: translateY(-1px);
+}
+
+/* ==================== 工具类：排版 ==================== */
+
+.kc-text-1 {
+  color: var(--kc-text-1);
+}
+
+.kc-text-2 {
+  color: var(--kc-text-2);
+}
+
+.kc-text-3 {
+  color: var(--kc-text-3);
+}
+
+.kc-title-card {
+  font-size: var(--kc-fs-lg);
+  font-weight: var(--kc-fw-semibold);
+  line-height: 1.5;
+  color: var(--kc-text-1);
+}
+
+.kc-title-section {
+  font-size: var(--kc-fs-sm);
+  font-weight: var(--kc-fw-semibold);
+  line-height: 1.5;
+  color: var(--kc-text-1);
+}
+
+.kc-text-body {
+  font-size: var(--kc-fs-sm);
+  font-weight: var(--kc-fw-regular);
+  line-height: 1.6;
+  color: var(--kc-text-1);
+}
+
+.kc-text-secondary {
+  font-size: var(--kc-fs-xs);
+  font-weight: var(--kc-fw-regular);
+  line-height: 1.6;
+  color: var(--kc-text-3);
+}
+
+/* 单行省略 / 固定两行省略：列表与卡片里的长文案统一走这两个 */
+.kc-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kc-clamp-2 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

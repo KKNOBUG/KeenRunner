@@ -858,7 +858,7 @@ const modalStyle = {
   margin-top: 5vh !important;
   margin-bottom: 5vh !important;
   max-width: none;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--kc-shadow-pop);
   border-radius: 8px;
 }
 .task-history-modal .n-card__content {

@@ -1292,6 +1292,36 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
 
 > HTTP 方法下拉项里的 `color: '#FCA130'`（`http_controller`、`perf/api/edit`）是**选项文字色**，不属于标签体系，无需处理。
 
+### 14.9 设计令牌（`styles/design-tokens.scss`）
+
+全站排版/形状/间距/表面的唯一来源，`global.scss` 首个 import。新增样式必须引用令牌，不再写死数值。
+
+| 类别 | 令牌 | 档位 |
+|---|---|---|
+| 字阶 | `--kc-fs-*` | 2xs 11 / xs 12 / sm 13（正文基准）/ md 14 / lg 16 / xl 20 / 2xl 24 |
+| 字重 | `--kc-fw-*` | regular 400 / medium 500 / semibold 600 |
+| 圆角 | `--kc-radius-*` | xs 4 / sm 8 / md 12 / lg 16 / pill 999 |
+| 间距 | `--kc-space-*` | 1=4 / 2=8 / 3=12 / 4=16 / 5=24 / 6=32（4px 栅格） |
+| 表面/文字 | `--kc-surface`、`--kc-surface-subtle`、`--kc-border`、`--kc-text-1/2/3` | `html.dark` 成对覆盖，自定义元素（非 Naive 组件）只准用这组 |
+| 投影 | `--kc-shadow-pop` | **只用于浮层**（抽屉、浮标、下拉），卡片不用 |
+
+原语：`.kc-card`（描边 + 表面 + 12px 圆角，无投影）、`.kc-card--subtle`（浅/深底内嵌卡片）、`.kc-card--hover`（悬浮描边向主色靠拢 + 1px 上抬）。
+工具类：`.kc-title-card`、`.kc-title-section`、`.kc-text-body`、`.kc-text-secondary`、`.kc-ellipsis`、`.kc-clamp-2`。
+
+**三条硬规则**
+
+1. 悬浮反馈用描边提亮，不用投影：黑色投影在深色主题下不可见、浅色下形成发光光晕（工作台项目卡就踩过这个坑）。深色专属的 `html.dark .xxx { box-shadow: … }` 一律删除，卡片只靠描边分层。
+2. 卡片二选一：需要 `title`/`segmented` 等结构化能力用 `n-card`，纯容器用 `.kc-card`；不要为了圆角再手写一遍 border/background/radius。
+3. 生僻值归并到最近档位（如 6px→4 或 8，7px→8，11px→12），不在令牌外新增"中间值"。
+
+迁移方式：分批进行，每批「构建 → 浅色/深色截图 → 独立提交」，先动页面再动布局设施；历史遗留的清点命令：
+
+```shell
+grep -rnE "font-size:\s*[0-9]+px" frontend/src --include=*.vue --include=*.scss | grep -v design-tokens
+grep -rnE "border-radius:\s*[0-9]+px" frontend/src --include=*.vue --include=*.scss | grep -v design-tokens
+grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#000|rgba\(0, ?0, ?0"
+```
+
 ## 15. 编码规范与交付自检
 
 ### 15.1 代码风格与结构
