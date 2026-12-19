@@ -526,6 +526,7 @@ function snapToEdge() {
     assistantSide: side,
     assistantOffset: resolveOffsetFromY(position.y),
   })
+  nextTick(refreshBallRect)
   resetIdle()
 }
 
@@ -566,10 +567,25 @@ function scheduleIdle(delay) {
   }, delay)
 }
 
+/**
+ * 感应圈用的球坐标缓存。
+ *
+ * 这里原本每次 pointermove 都调 `ballRef.getBoundingClientRect()`：那是强制同步布局，
+ * 全站任何一次鼠标移动（菜单悬浮、表格划行）都要为它重排一次，
+ * 表现为「划过菜单/表格时一卡一卡」。改为：位置变化后（挂载、尺寸/侧别/偏移变化、
+ * 拖拽结束、窗口尺寸变化）刷新缓存，移动过程中只读缓存。
+ */
+let cachedBallRect = null
+
+function refreshBallRect() {
+  cachedBallRect = ballRef.value ? ballRef.value.getBoundingClientRect() : null
+}
+
 /** 光标靠近时唤醒；离开感应圈后复位悬停态（pointerleave 在滚动/失焦等场景可能不触发） */
 function handleWindowPointerMove(event) {
   if (!ballRef.value) return
-  const rect = ballRef.value.getBoundingClientRect()
+  const rect = cachedBallRect || (refreshBallRect(), cachedBallRect)
+  if (!rect) return
   const cx = rect.left + rect.width / 2
   const cy = rect.top + rect.height / 2
   const distance = Math.hypot(event.clientX - cx, event.clientY - cy)
@@ -620,12 +636,20 @@ watch(
 
 // 视口变化时重算卡片位置：球已经贴底/贴顶时最容易碰到边界
 function handleWindowResize() {
+  refreshBallRect()
   if (menuOpen.value) updateCardOffset()
 }
+
+// 侧别、尺寸、纵向偏移任一变化都会移动球体：缓存随之失效
+watch(
+  () => [appStore.assistantSide, appStore.assistantSize, appStore.assistantOffset, appStore.layoutMode],
+  () => nextTick(refreshBallRect),
+)
 
 watch(menuOpen, () => updateCardOffset())
 
 onMounted(() => {
+  nextTick(refreshBallRect)
   resetIdle()
   document.addEventListener('pointerdown', handleWindowPointerDown, true)
   window.addEventListener('pointermove', handleWindowPointerMove, { passive: true })
@@ -646,6 +670,17 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/*
+ * 悬浮球的环境动画（跳跃/摆臂/摆腿）只在交互时播放。
+ * 这些关键帧作用在 SVG 子元素上，长期无限播放会让浏览器持续重排整页
+ * （实测：整体隐藏悬浮球时，40 次菜单悬浮的重排次数从 223 降到 106），
+ * 表现就是「划过菜单、划过表格时一卡一卡」。悬停或展开菜单时再播放，观感不变。
+ */
+.assistant-dock:not(:hover):not(.is-open) .robot,
+.assistant-dock:not(:hover):not(.is-open) .robot * {
+  animation-play-state: paused;
+}
+
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .assistant-dock {
   --assistant-brand-glow: color-mix(in srgb, var(--primary-color) 42%, #FFFFFF);

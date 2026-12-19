@@ -722,7 +722,6 @@ const datasetColumns = [
           :row-key="(r) => r.report_id"
           :scroll-x="2200"
           :single-line="true"
-          striped
         />
       </div>
     </div>
@@ -756,7 +755,6 @@ const datasetColumns = [
             :scroll-x="1800"
             :single-line="true"
             size="small"
-            striped
           />
           <div v-else class="report-empty">该次执行暂无报告</div>
           <div v-if="batchPagination.itemCount > 0" class="report-pagination mt-4 flex justify-end">

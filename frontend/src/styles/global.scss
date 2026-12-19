@@ -122,10 +122,33 @@ html.reduce-motion {
   *,
   *::before,
   *::after {
-    transition-duration: 0.001ms !important;
-    transition-delay: 0ms !important;
-    animation-delay: 0ms !important;
+    /*
+     * 用 transition-property: none 而不是 0.001ms 时长：
+     * 后者仍会为每个属性建立过渡对象，鼠标划过菜单/表格时每次悬浮都要重建一次
+     * （实测 60 次悬浮触发 53 次重排），高亮反而跟不上光标。
+     */
+    transition-property: none !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation-delay: 0s !important;
   }
+}
+
+/**
+ * 悬浮高亮：菜单项与表格行只过渡背景/文字色。
+ * Naive 默认把 padding-left、border-color 也放进 transition（菜单项），
+ * 每次划过都要重排一次，加长列表时肉眼可见卡顿；这里收窄到纯绘制属性。
+ */
+.n-menu .n-menu-item-content,
+.n-menu .n-menu-item-content::before {
+  transition-property: background-color, color !important;
+  transition-duration: var(--kc-dur-hover) !important;
+}
+
+.n-data-table .n-data-table-tr,
+.n-data-table .n-data-table-td {
+  transition-property: background-color !important;
+  transition-duration: var(--kc-dur-hover) !important;
 }
 
 /* 表格数值列：等宽数字 + 右对齐（列定义使用 components/table/numericColumn.js 的 numericColumn） */
