@@ -275,7 +275,7 @@ function rowClass(row) {
 
 /** 结构行背景色与步骤图标同色：复用全局步骤图标色板变量 */
 function rowAccentVar(row) {
-  if (row.kind === 'round') return 'var(--rpt-tone-round)'
+  if (row.kind === 'round') return 'var(--rpt-accent)'
   return ACCENT_BY_ICON_CLASS[rowIconClass(row)] || 'var(--n-color-embedded)'
 }
 
@@ -389,9 +389,9 @@ defineExpose({ revealKey, revealDetail })
   --rpt-tone-elif: var(--autotest-tone-warning);
   --rpt-tone-else: var(--autotest-tone-info);
   --rpt-tone-unknown: var(--autotest-tone-unknown);
-  /* 与用例编辑器步骤树同源：循环=数据类青、轮次=变量类紫（见 autotest-theme.scss 步骤图标色板） */
-  --rpt-tone-loop: var(--autotest-step-icon-database);
-  --rpt-tone-round: var(--autotest-step-icon-variable);
+  /* 与用例编辑器步骤树同源：循环/条件分支=控制类绿；轮次统一跟随主题色，不额外引入紫色 */
+  --rpt-tone-control: var(--autotest-step-icon-control);
+  --rpt-tone-loop: var(--rpt-tone-control);
   --rpt-tone-error: var(--autotest-tone-error);
   --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
   display: flex;
@@ -402,7 +402,7 @@ defineExpose({ revealKey, revealDetail })
 }
 
 :global(html.dark) .rpt-tree {
-  /* 状态色由语义色板的深色基色自动跟随，这里只保留非状态语义的循环/轮次色 */
+  /* 状态色由语义色板的深色基色自动跟随，这里只保留控制类/主题色 */
 
 }
 
@@ -475,39 +475,28 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-row.is-condition {
-  border-left-color: color-mix(in srgb, var(--rpt-tone-if) 55%, transparent);
-}
-
-.rpt-row.is-condition.tone-elif {
-  border-left-color: color-mix(in srgb, var(--rpt-tone-elif) 55%, transparent);
-}
-
-.rpt-row.is-condition.tone-else {
-  border-left-color: color-mix(in srgb, var(--rpt-tone-else) 55%, transparent);
-}
-
-.rpt-row.is-condition.tone-unknown {
-  border-left-color: color-mix(in srgb, var(--rpt-tone-unknown) 45%, transparent);
+  border-left-color: color-mix(in srgb, var(--rpt-tone-control) 55%, transparent);
 }
 
 .rpt-row.is-round {
   min-height: 38px;
   margin-top: 2px;
-  background: color-mix(in srgb, var(--rpt-tone-round) 7%, var(--n-color));
-  border-left-color: color-mix(in srgb, var(--rpt-tone-round) 60%, transparent);
+  /* 轮次分组底色与左侧轨道统一走主题色 */
+  background: color-mix(in srgb, var(--rpt-accent) 7%, var(--n-color));
+  border-left-color: var(--rpt-accent);
   font-weight: 600;
 }
 
 .rpt-row.is-round:hover {
-  background: color-mix(in srgb, var(--rpt-tone-round) 12%, var(--n-color));
+  background: color-mix(in srgb, var(--rpt-accent) 12%, var(--n-color));
 }
 
 .rpt-row.is-in-round {
-  background: color-mix(in srgb, var(--rpt-tone-round) 3%, transparent);
+  background: color-mix(in srgb, var(--rpt-accent) 3%, transparent);
 }
 
 .rpt-row.is-in-round:hover {
-  background: var(--n-color-embedded);
+  background: color-mix(in srgb, var(--rpt-accent) 6%, transparent);
 }
 
 .rpt-row.is-container {
@@ -555,23 +544,23 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-rail.rail-round::before {
-  background: color-mix(in srgb, var(--rpt-tone-round) 45%, transparent);
+  background: color-mix(in srgb, var(--rpt-accent) 45%, transparent);
 }
 
 .rpt-rail.rail-if::before {
-  background: color-mix(in srgb, var(--rpt-tone-if) 55%, transparent);
+  background: color-mix(in srgb, var(--rpt-tone-control) 45%, transparent);
 }
 
 .rpt-rail.rail-elif::before {
-  background: color-mix(in srgb, var(--rpt-tone-elif) 55%, transparent);
+  background: color-mix(in srgb, var(--rpt-tone-control) 45%, transparent);
 }
 
 .rpt-rail.rail-else::before {
-  background: color-mix(in srgb, var(--rpt-tone-else) 55%, transparent);
+  background: color-mix(in srgb, var(--rpt-tone-control) 45%, transparent);
 }
 
 .rpt-rail.rail-unknown::before {
-  background: color-mix(in srgb, var(--rpt-tone-unknown) 35%, transparent);
+  background: color-mix(in srgb, var(--rpt-tone-control) 45%, transparent);
 }
 
 .rpt-twist {
@@ -608,7 +597,7 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-round-icon {
-  color: var(--rpt-tone-round);
+  color: var(--rpt-tone-loop);
 }
 
 .rpt-main {

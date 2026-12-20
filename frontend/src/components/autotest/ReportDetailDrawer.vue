@@ -1589,7 +1589,6 @@ const getMethodTagType = (method) => {
   --rpt-tone-elif: var(--autotest-tone-warning);
   --rpt-tone-else: var(--autotest-tone-info);
   --rpt-tone-unknown: var(--autotest-tone-unknown);
-  --rpt-tone-round: #7c5cff;
   --rpt-tone-error: var(--autotest-tone-error);
   --rpt-accent: var(--n-color-primary, var(--primary-color, #f4511e));
   display: flex;
@@ -1597,11 +1596,6 @@ const getMethodTagType = (method) => {
   min-height: 0;
   position: relative;
   background: var(--n-color);
-}
-
-:global(html.dark) .rpt-workbench {
-  /* 状态色由语义色板的深色基色自动跟随，这里只保留非状态语义的轮次色 */
-  --rpt-tone-round: #b49bff;
 }
 
 .rpt-drawer-head {
@@ -1989,7 +1983,7 @@ const getMethodTagType = (method) => {
   padding: var(--kc-space-1) var(--kc-space-2);
   border: none;
   border-radius: var(--kc-radius-sm);
-  background: var(--n-color-embedded);
+  background: color-mix(in srgb, var(--rpt-accent) 8%, var(--n-color));
   color: var(--n-text-color);
   font-size: var(--kc-fs-xs);
   text-align: left;
@@ -1997,11 +1991,11 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-round-item:hover {
-  background: color-mix(in srgb, var(--rpt-accent) 9%, var(--n-color-embedded));
+  background: color-mix(in srgb, var(--rpt-accent) 14%, var(--n-color));
 }
 
 .rpt-round-item.is-failed {
-  background: color-mix(in srgb, var(--autotest-tone-error) 7%, var(--n-color-embedded));
+  background: color-mix(in srgb, var(--autotest-tone-error) 8%, var(--n-color));
 }
 
 .rpt-round-no {
