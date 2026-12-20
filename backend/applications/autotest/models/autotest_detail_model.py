@@ -86,6 +86,8 @@ class AutoTestDetailModel(ScaffoldModel, MaintainMixin, TimestampMixin, StateMod
     # loop_conditions存储为Dict[str, Any]格式, 包含condition_expr、condition_compare、condition_value项
     loop_conditions = fields.JSONField(null=True, description="条件循环判断条件")
     loop_cycles = fields.IntField(null=True, description="循环执行圈数")
+    # 循环路径：外层到内层轮次以 / 分隔，如 "1/2/3"；无循环时为 NULL。
+    loop_path = fields.CharField(max_length=255, null=True, description="循环路径(外层到内层轮次)")
     loop_index = fields.CharField(max_length=64, null=True, description="循环索引变量名")
     loop_key = fields.CharField(max_length=64, null=True, description="循环键名变量名")
     loop_value = fields.CharField(max_length=64, null=True, description="循环数据变量名")
@@ -128,7 +130,7 @@ class AutoTestDetailModel(ScaffoldModel, MaintainMixin, TimestampMixin, StateMod
         table = "krun_autotest_details"
         table_description = "自动化测试-明细信息表"
         unique_together = (
-            ("report_code", "case_code", "step_code", "loop_cycles"),
+            ("report_code", "case_code", "step_code", "loop_path"),
         )
         indexes = (
             ("case_id", "step_id", "step_no"),

@@ -720,7 +720,7 @@ krun_autotest_project（应用主数据，project_code）
    │      ├─< krun_autotest_report（report_code 全局唯一，batch_code，round_no，
    │      │        case_state，step_pass_ratio）
    │      │      └─< krun_autotest_details
-   │      │            （report_code + case_code + step_code + loop_cycles 唯一）
+   │      │            （report_code + case_code + step_code + loop_path 唯一）
    │      └─< krun_autotest_case_transfer（prev_owner_user / next_owner_user）
    ├─< krun_autotest_tag（tag_project→project.id，tag_code，tag_mode / tag_name）
    ├─< krun_autotest_task（task_project→project.id，task_case_ids JSON，
@@ -738,7 +738,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 - **autotest 模块内物理外键只存在于环境链**：`env_bind.env_enum → env`、`env_config.env_bind → env_bind`（`on_delete=RESTRICT`）。
 - 其余关联用 BigInt 或 JSON 逻辑关联（`project_id`、`case_id`、`step_id`、`task_code`、`case_tags` 等），禁止新增物理外键。
-- 对外契约优先 `*_code`；同聚合内部用 `id`。`report_code` 全局唯一，明细唯一键为 `(report_code, case_code, step_code, loop_cycles)`。
+- 对外契约优先 `*_code`；同聚合内部用 `id`。`report_code` 全局唯一，明细唯一键为 `(report_code, case_code, step_code, loop_path)`。`loop_path` 记录外层到内层的完整循环路径（如 `1/2/3`，层数不限），`loop_cycles` 仅作展示用的最内层轮次。
 - 用例标签以 `case_tags`（标签 ID 列表）落在用例行上，标签表按 `tag_project` 归属应用；转让历史独立存 `krun_autotest_case_transfer`。
 - `krun_autotest_env` 是全局共享字典：没有 `state` 与 `created_user`，不要套软删条件；`krun_autotest_record` 按消息维度记录执行观测，扫描任务不写记录。
 
@@ -778,7 +778,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 | 保存 | 数据源必须先于步骤树保存；树保存是整树事务；被淘汰步骤物理删除并同步硬删数据源；`validate_tree` 分结构 → 类型必填 → 变量引用三层；公共族整树递归校验；写入完整树后统一校验 `step_no` 唯一 |
 | 执行 | `execute_case` 返回七元组且执行阶段不写库；报告/明细/用例状态由调用方同事务落库；多轮调用 `update_case_state=False`，最后由 `finalize_case_execute_state` 统一回写 |
 | 循环 | `loop_on_error`：`CONTINUE` 进入下一轮、`BREAK` 只中断循环、`STOP` 置 `stop_case_execution` 逐层上传到根循环；内层已 STOP 时无视本层策略 |
-| 明细 | 只追加，执行链不得反写步骤定义；跳过步骤不写明细、不计统计；唯一键 `(report_code, case_code, step_code, loop_cycles)` |
+| 明细 | 只追加，执行链不得反写步骤定义；跳过步骤不写明细、不计统计；唯一键 `(report_code, case_code, step_code, loop_path)`，嵌套循环按完整路径区分 |
 | 明细树 | `/autotest/detail/search_tree` 节点附带命中分支快照 `branch_items`、裁剪前全量聚合 `descendant_count/descendant_failed_count`（子孙口径，不含自身）；循环节点另带 `rounds`（`cycle/count/failed/elapsed/branch_types`）与 `round_count`；`only_failed` 只裁剪 `children`，汇总字段始终为完整执行口径 |
 | 数据源 | 仅 HTTP/TCP 步骤与“用户脚本宿主下的引用公共接口壳”可挂，公共族禁止；场景键 `case_id + step_code + dataset_name`；分区键小写 `head/body/assert_head/assert_body` |
 | 环境 | `env → env_bind（应用×环境×节点类型）→ env_config`；`config_mode` 是同应用同节点跨环境的逻辑唯一键；任务 `cases_execute_config` 三级引用（任务级 `env_mode`、用例级次数/环境、步骤级 `{env_id, config_type, config_mode}`）；执行前 `preload_execute_configs` 固定两次查询 |

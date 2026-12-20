@@ -838,7 +838,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | `views/autotest/detail` | `/autotest/detail/search`、批量删除 | 明细列表，查询 `case_id` 为字符串输入需转数值 |
 
 - 报告/明细的删除权限同样以后端注入的 `can_delete` 为准；批量删除先过滤再发请求。
-- 明细树由服务端组装，前端只渲染；不要在前端按 `parent_step_id` 自行重建层级。循环分轮仍由前端按 `loop_cycles` 组装展示节点，但轮次摘要、容器失败数读取后端裁剪前全量字段；`only_failed` 下不要用可见子树重新统计轮次或容器规模。
+- 明细树由服务端组装，前端只渲染；不要在前端按 `parent_step_id` 自行重建层级。循环分轮仍由前端按 `loop_cycles` 组装展示节点，但轮次摘要、容器失败数读取后端裁剪前全量字段；`loop_path` 仅用于后端明细唯一键与嵌套路径诊断，前端不据此重算层级；`only_failed` 下不要用可见子树重新统计轮次或容器规模。
 
 ### 11.2 performance — 性能压测
 

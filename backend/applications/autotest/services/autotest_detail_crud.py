@@ -41,7 +41,7 @@ class AutoTestDetailCrud(ScaffoldCrud[AutoTestDetailModel, AutoTestDetailCreate,
     DETAIL_LIGHT_COLUMNS: Tuple[str, ...] = (
         "id", "case_id", "case_code", "report_code", "parent_step_id",
         "step_id", "step_no", "step_code", "step_name", "step_type", "step_state", "step_elapsed",
-        "step_exec_except", "loop_cycles", "branch_index", "branch_match", "dataset_name",
+        "step_exec_except", "loop_cycles", "loop_path", "branch_index", "branch_match", "dataset_name",
         "response_elapsed", "request_env_name", "request_config_name", "request_config_mode", "database_operates",
         "step_st_time", "created_user",
     )

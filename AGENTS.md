@@ -255,7 +255,7 @@ EOF
 ### 6.4 修改数据源 / 报文 / 提取断言
 
 - 数据源：`DataSourceService → DataSourceMatrixParser → CRUD`；分区键小写 `head/body/assert_head/assert_body`；仅 HTTP/TCP 与“用户脚本宿主下的引用公共接口壳”可挂；先存数据源后存步骤树。
-- 报文/提取/断言：功能（`autotest_runtime/`）与压测（`performance/` + `locust_engine/`）两套实现，契约变更双端同批 + 前端面板同步；明细只追加，执行链不反写步骤定义；`report_code` 全局唯一，明细唯一键 `(report_code, case_code, step_code, loop_cycles)`。
+- 报文/提取/断言：功能（`autotest_runtime/`）与压测（`performance/` + `locust_engine/`）两套实现，契约变更双端同批 + 前端面板同步；明细只追加，执行链不反写步骤定义；`report_code` 全局唯一，明细唯一键 `(report_code, case_code, step_code, loop_path)`；`loop_path` 是外层到内层的完整循环路径（层数不限），`loop_cycles` 只保留最内层轮次供展示。
 
 ### 6.5 修改环境/配置引用
 

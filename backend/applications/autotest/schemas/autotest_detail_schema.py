@@ -287,6 +287,7 @@ class AutoTestDetailBase(AutoTestDetailReqBase, AutoTestDetailVarBase, AutoTestD
     step_ed_time: Optional[str] = Field(default=None, max_length=255, description="步骤执行结束时间")
     step_elapsed: Optional[str] = Field(default=None, max_length=16, description="步骤执行消耗时间")
     loop_cycles: Optional[int] = Field(default=None, le=100, description="循环执行圈数")
+    loop_path: Optional[str] = Field(default=None, max_length=255, description="循环路径(外层到内层轮次, 以/分隔)")
 
     code: Optional[str] = Field(default=None, description="执行代码(Python)")
     wait: Optional[float] = Field(default=None, ge=0, description="等待控制")
