@@ -270,23 +270,24 @@ html.dark {
  * 改色只改这里，步骤树 / 添加步骤菜单 / 报告明细同源。
  */
 :root {
-  --autotest-step-icon-variable: #7C5CFF; /* 变量与复用类：用户变量 / 引用公共脚本 / 引用公共接口：紫 */
-  --autotest-step-icon-request: #2080F0; /* 请求类：HTTP / TCP：蓝 */
-  --autotest-step-icon-database: #0D9488; /* 数据类：代码 / 数据库 / Redis：青 */
-  --autotest-step-icon-result: #B26A00; /* 结果类：提取 / 断言：琥珀（小图标需要更深的琥珀才够对比） */
-  --autotest-step-icon-control: #18A058; /* 控制类：等待控制 / 条件分支 / 循环结构：绿 */
-  --autotest-step-icon-reuse-step: #7C5CFF; /* 复用步骤类：与变量同族 */
-  --autotest-step-icon-datasource: #0D9488; /* 数据源动作：与数据类同族 */
+  --autotest-step-icon-variable: #FF69B4; /* 变量与复用类：用户变量 / 引用公共脚本 / 引用公共接口：牡丹红 */
+  --autotest-step-icon-request: #4B5CC4; /* 请求类：HTTP / TCP：蓝 */
+  --autotest-step-icon-database: #F0A020; /* 数据类：代码 / 数据库 / Redis：巧克力 */
+
+  --autotest-step-icon-result: #8A2BE2; /* 结果类：提取 / 断言：紫罗兰 */
+  --autotest-step-icon-control: #18A058; /* 控制类：等待控制 / 条件分支 / 循环结构：翡翠绿 */
+  --autotest-step-icon-reuse-step: #F4511E; /* 复用步骤类：与变量同族 */
+  --autotest-step-icon-datasource: #F4511E; /* 数据源动作：与数据类同族 */
 }
 
 html.dark {
-  --autotest-step-icon-variable: #B49BFF;
-  --autotest-step-icon-request: #70C0FF;
-  --autotest-step-icon-database: #4DD8D8;
-  --autotest-step-icon-result: #F2C97D;
-  --autotest-step-icon-control: #63E2B7;
-  --autotest-step-icon-reuse-step: #B49BFF;
-  --autotest-step-icon-datasource: #4DD8D8;
+  --autotest-step-icon-variable: #FF66B2;
+  --autotest-step-icon-request: #84A2D4;
+  --autotest-step-icon-database: #D2691E;
+  --autotest-step-icon-result: #BA55D3;
+  --autotest-step-icon-control: #38B48B;
+  --autotest-step-icon-reuse-step: #FF6347;
+  --autotest-step-icon-datasource: #FF6347;
 }
 
 .step-tree-container .step-icon.icon-user_variables,
