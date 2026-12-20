@@ -514,12 +514,13 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-row.is-failed {
-  background: color-mix(in srgb, var(--rpt-tone-error) 8%, transparent);
+  /* 失败行只保留左侧错误色描边与状态图标，底色交回主题色：选中态见下方 .is-failed.is-selected，未选中时与普通行一致（悬停仍为 --n-color-embedded） */
+  background: color-mix(in srgb, var(--rpt-tone-error) 18%, transparent);
   border-left-color: color-mix(in srgb, var(--rpt-tone-error) 65%, transparent);
 }
 
 .rpt-row.is-failed.is-selected {
-  background: color-mix(in srgb, var(--rpt-tone-error) 14%, transparent);
+  background: color-mix(in srgb, var(--rpt-accent) 12%, transparent);
   border-left-color: var(--rpt-accent);
 }
 
