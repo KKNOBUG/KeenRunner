@@ -26,7 +26,7 @@
       </div>
     </div>
 
-    <div ref="scrollEl" class="rpt-tree-scroll">
+    <div ref="scrollEl" class="rpt-tree-scroll overlay-scroll">
       <div v-if="loading" class="rpt-tree-state">
         <NSpin size="small" />
         <span>加载执行明细…</span>
@@ -432,16 +432,6 @@ defineExpose({ revealKey, revealDetail })
   overflow: auto;
   overscroll-behavior: contain;
   padding-bottom: var(--kc-space-3);
-}
-
-.rpt-tree-scroll::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.rpt-tree-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--n-text-color-3) 30%, transparent);
-  border-radius: var(--kc-radius-xs);
 }
 
 .rpt-tree-state {

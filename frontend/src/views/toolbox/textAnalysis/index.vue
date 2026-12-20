@@ -160,14 +160,6 @@ const setValue = (value) => {
   height: 80px;
 }
 
-.json-box {
-  height: calc(100% - 80px);
-
-  .monaco-box {
-    padding: var(--kc-space-4);
-  }
-}
-
 :deep(.el-card__body) {
   height: 95%;
 }

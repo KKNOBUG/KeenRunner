@@ -39,39 +39,31 @@ body {
   transform: translateX(30px);
 }
 
-/* 自定义滚动条样式 */
-.cus-scroll {
-  overflow: auto;
-  &::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-}
-.cus-scroll-x {
-  overflow-x: auto;
-  &::-webkit-scrollbar {
-    width: 0;
-    height: 8px;
-  }
-}
+/* ==================== 滚动条 ==================== */
+
+/**
+ * 页面级滚动容器：细滚动条、空闲透明、悬停显现。
+ * 只用 ::-webkit-scrollbar —— 一旦同时写 scrollbar-width / scrollbar-color，
+ * Chrome 会忽略 webkit 规则、退回原生更粗的滚动条。
+ */
 .cus-scroll-y {
   overflow-y: auto;
+
   &::-webkit-scrollbar {
     width: 8px;
     height: 0;
   }
-}
-.cus-scroll,
-.cus-scroll-x,
-.cus-scroll-y {
+
   &::-webkit-scrollbar-thumb {
     background-color: transparent;
     border-radius: var(--kc-radius-xs);
   }
+
   &:hover {
     &::-webkit-scrollbar-thumb {
       background: color-mix(in srgb, var(--n-border-color, #bfbfbf) 75%, transparent);
     }
+
     &::-webkit-scrollbar-thumb:hover {
       background: var(--primary-color);
     }
@@ -79,17 +71,12 @@ body {
 }
 
 /**
- * 悬浮显现细滚动条（步骤树 / 明细 / 嵌套溢出区统一）
- * - scrollbar-gutter + 固定 webkit 宽度：始终占位，悬停不抖
- * - 默认滑块透明，悬停显示弱对比色
- * - 粗细：改 &::-webkit-scrollbar 的 width/height（Firefox 仅有 thin）
- * - 不设置 overflow，由业务容器自行 overflow: auto / overflow-y: auto
+ * 悬浮显现的细滚动条（步骤树 / 明细 / 嵌套溢出区）。
+ * 只定滚动条，不设 overflow——由业务容器自行 overflow: auto / overflow-y: auto。
+ * 注意：这里**不要**写 scrollbar-gutter / scrollbar-width / scrollbar-color，
+ * 那些标准属性会让 Chrome 忽略下面的 2px 规则（原先就是这样失效的）。
  */
 .overlay-scroll {
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-
   &::-webkit-scrollbar {
     width: 2px;
     height: 2px;
@@ -105,8 +92,6 @@ body {
   }
 
   &:hover {
-    scrollbar-color: color-mix(in srgb, var(--n-border-color, #bfbfbf) 75%, transparent) transparent;
-
     &::-webkit-scrollbar-thumb {
       background: color-mix(in srgb, var(--n-border-color, #bfbfbf) 75%, transparent);
     }

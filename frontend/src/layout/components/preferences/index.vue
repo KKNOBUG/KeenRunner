@@ -820,12 +820,6 @@ function handleReset() {
 }
 
 
-.pref-head__hint {
-  font-size: var(--kc-fs-2xs);
-  line-height: 1.5;
-  color: var(--pref-text-3);
-}
-
 /* 抽屉在 Naive 的 n-drawer-content 内，其作用域只保证 --n-text-color 可用；
    -2/-3 在该层未定义，深色模式下会退化成继承的黑色（主题模式图标因此看不见）。
    这里用主文字色按透明度派生一套本地令牌，两种主题下都成立。 */
@@ -1003,20 +997,6 @@ html.reduce-motion .pref-shell.is-entering .pref-body > * {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding-right: var(--kc-space-1);
-}
-
-/* 细滚动条常显：让“还有更多颜色”这件事被看见，又不像按钮那样抢注意力 */
-.swatch-scroll::-webkit-scrollbar {
-  width: 4px;
-}
-
-.swatch-scroll::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--pref-text-3) 32%, transparent);
-  border-radius: var(--kc-radius-xs);
-}
-
-.swatch-scroll:hover::-webkit-scrollbar-thumb {
-  background: color-mix(in srgb, var(--pref-text-3) 55%, transparent);
 }
 
 .swatch-grid {

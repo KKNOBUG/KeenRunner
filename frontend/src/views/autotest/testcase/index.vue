@@ -1314,26 +1314,10 @@ const columns = computed(() => {
   font-size: var(--kc-fs-md);
 }
 
-.import-drag-hint {
-  margin-top: var(--kc-space-1);
-  font-size: var(--kc-fs-sm);
-  color: var(--n-text-color-3);
-}
-
 .import-error-list {
   max-height: 240px;
   overflow-y: auto;
   line-height: 1.8;
-}
-
-.env-fields {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--kc-space-4);
-}
-
-.field {
-  width: 100%;
 }
 
 :deep(.n-collapse-item__header) {

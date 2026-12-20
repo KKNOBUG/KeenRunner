@@ -591,7 +591,7 @@ login / 启动 → permissionStore.generateRoutes()
 ### 9.4 SCSS 与步骤编辑器样式基线
 
 - `styles/reset.css` → `uno.css` → `styles/global.scss`（`global.scss` 首行 `@import './autotest-theme.scss'`）。
-- `global.scss`：`html/body/#app` 占满视口且禁止滚动、`html` 字号 4px、`fade-slide` 过渡、`cus-scroll(-x/-y)` 自定义滚动条。
+- `global.scss`：`html/body/#app` 占满视口且禁止滚动、`html` 字号 4px、`fade-slide` 过渡、`.cus-scroll-y`（页面级）与 `.overlay-scroll`（内嵌溢出区）两套细滚动条。
 - `styles/autotest-theme.scss` 是全站样式基准（用例编辑器及其同域页面）：
   - 设计令牌：`--step-editor-font-size: 13px`、`--step-editor-title-size: 13px`、`--step-editor-meta-size: 12px`、`--step-editor-accent`、`--step-editor-card-radius: 12px`、`--step-editor-gap: 8px`；
   - 统一卡片壳 `.step-editor-card`（圆角、左侧 2px 主色描边、标题 `.panel-title`）；

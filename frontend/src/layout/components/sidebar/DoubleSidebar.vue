@@ -149,10 +149,6 @@ html.dark .double-rail {
   scrollbar-width: none;
 }
 
-.double-rail__list::-webkit-scrollbar {
-  display: none;
-}
-
 /* 主栏按钮：选中态用主题色描边 + 淡底，配合左侧 3px 指示条 */
 .double-rail__item {
   position: relative;
