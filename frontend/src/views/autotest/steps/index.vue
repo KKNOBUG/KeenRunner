@@ -206,7 +206,7 @@
             <component
                 v-if="currentStep"
                 ref="activeStepEditorRef"
-                :key="currentStep.id + (currentStep.isQuoteInner ? '-readonly' : '')"
+                :key="selectedKeys[0] || currentStep.id"
                 :is="editorComponent"
                 v-bind="editorComponentProps"
                 @update:config="(val) => { if (!currentStep?.isQuoteInner) updateStepConfig(currentStep.id, val) }"
@@ -298,7 +298,7 @@ import ApiExtractEditor from "@/views/autotest/extract_controller/index.vue";
 import api from "@/api";
 import { awaitPendingDataSourceSaves } from '@/composables/step-editor/pendingDataSourceSaves'
 import { broadcastCaseSaved } from '@/utils/common/caseEditorSync'
-import { mapBackendStep, forEachStep } from './utils/stepTreeMap'
+import { mapBackendStep, forEachStep, genLocalStepId } from './utils/stepTreeMap'
 import { resolveCaseIdFromSteps, toPositiveCaseId } from './utils/prepareCaseExecute'
 import {
   stringifyStepTreePayload,
@@ -362,10 +362,6 @@ const editorMap = {
   assert: ApiAssertEditor,
   extract: ApiExtractEditor,
 }
-
-let seed = 1000
-/** 生成前端步骤唯一 id（保存前无后端 step_code 时使用） */
-const genId = () => `step-${seed++}`
 
 const steps = ref([])
 const selectedKeys = ref([])
@@ -485,6 +481,8 @@ const scriptDrawerMode = ref('quote_public_script')
 const quotePublicScriptDrawerVisible = ref(false)
 const quotePublicScriptParentId = ref(null)
 const quotePublicScriptReplaceStepId = ref(null)
+/** 引用/复制抽屉的目标条件分支下标（null=非分支插入） */
+const quotePublicScriptBranchIndex = ref(null)
 // 复制模式：已选待复制的用例列表
 const selectedForCopy = ref([])
 // 引用模式（新增）：已选待引用的公共用例列表
@@ -551,6 +549,8 @@ const onSelectPublicScript = (row) => {
   const updated = findStep(replaceId)
   if (updated) {
     updated.original = { ...(updated.original || {}), quote_case: quoteCaseSnapshot }
+    // 先清空旧内层步骤，避免新引用加载完成前仍显示上一个公共用例的步骤
+    quoteStepsMap.value = { ...quoteStepsMap.value, [replaceId]: [] }
     loadQuoteStepsViaBatchTree([updated])
   }
   quotePublicScriptReplaceStepId.value = null
@@ -568,11 +568,13 @@ const confirmQuoteSelection = async () => {
     return
   }
   const parentId = quotePublicScriptParentId.value
+  const branchIndex = quotePublicScriptBranchIndex.value
   const defaultName = scriptDrawerMode.value === 'quote_public_api' ? '引用公共接口' : '引用公共脚本'
   const createdShells = []
   for (const row of rows) {
     const created = insertStep(parentId, scriptDrawerMode.value, null, { quote_case_id: row.case_id, step_name: row.case_name || defaultName })
     if (created) {
+      placeStepInBranch(parentId, created, branchIndex)
       created.original = { ...(created.original || {}), quote_case: snapshotQuoteCaseFromScriptRow(row) }
       createdShells.push(created)
     }
@@ -581,9 +583,12 @@ const confirmQuoteSelection = async () => {
     selectedKeys.value = [createdShells[createdShells.length - 1].id]
     updateStepDisplayNames()
     await loadQuoteStepsViaBatchTree(createdShells)
+  } else {
+    window.$message?.warning?.('引用失败：目标父步骤已不存在，请刷新后重试')
   }
   quotePublicScriptDrawerVisible.value = false
   quotePublicScriptParentId.value = null
+  quotePublicScriptBranchIndex.value = null
   selectedForQuote.value = []
 }
 
@@ -629,6 +634,7 @@ const confirmCopySteps = async () => {
     return
   }
   const parentId = quotePublicScriptParentId.value
+  const branchIndex = quotePublicScriptBranchIndex.value
   try {
     const res = await api.batchCopyCaseStepTree({ case_ids: rows.map((r) => r.case_id) })
     const groups = Array.isArray(res?.data) ? res.data : []
@@ -637,7 +643,8 @@ const confirmCopySteps = async () => {
     let lastInsertedId = null
     for (const mapped of mappedGroups) {
       for (const step of mapped) {
-        insertStepFromMapped(parentId, step)
+        if (!insertStepFromMapped(parentId, step)) continue
+        placeStepInBranch(parentId, step, branchIndex)
         lastInsertedId = step.id
         insertedCount++
       }
@@ -647,8 +654,12 @@ const confirmCopySteps = async () => {
       updateStepDisplayNames()
       if (lastInsertedId) selectedKeys.value = [lastInsertedId]
       window.$message?.success?.(`已复制${insertedCount}个步骤`)
+    } else {
+      window.$message?.warning?.('复制失败：目标父步骤已不存在，请刷新后重试')
     }
     quotePublicScriptDrawerVisible.value = false
+    quotePublicScriptParentId.value = null
+    quotePublicScriptBranchIndex.value = null
     selectedForCopy.value = []
   } catch (error) {
     console.error('复制步骤失败', error)
@@ -669,9 +680,12 @@ const insertStepFromMapped = (parentId, mappedStep) => {
     if (parent && stepDefinitions[parent.type]?.allowChildren) {
       parent.children = parent.children || []
       parent.children.push(mappedStep)
+      return true
     }
+    return false
   } else {
     steps.value.push(mappedStep)
+    return true
   }
 }
 
@@ -682,6 +696,7 @@ const handleQuoteReselect = () => {
   scriptDrawerMode.value = currentStep.value.type
   quotePublicScriptReplaceStepId.value = currentStep.value.id
   quotePublicScriptParentId.value = null
+  quotePublicScriptBranchIndex.value = null
   quotePublicScriptQueryItems.value.case_type = ''
   quotePublicScriptDrawerVisible.value = true
 }
@@ -1722,10 +1737,18 @@ const loadSteps = async ({ force = false } = {}) => {
   }
 }
 
-/** 左侧树选中步骤，驱动右侧编辑器 */
+/**
+ * 左侧树选中步骤，驱动右侧编辑器。
+ *
+ * 切换前先等待上一个编辑器保存数据源（异步），保存期间用户可能又点了别的步骤；
+ * 用递增序号保证只有最后一次点击能落地，避免旧请求晚返回后把选中项改回去
+ * （表现为点 A 却显示之前 B 的编辑页）。
+ */
+let selectionRequestSeq = 0
 const handleSelect = async (keys) => {
   const prevKey = selectedKeys.value?.[0]
   const nextKey = keys?.[0]
+  const requestSeq = ++selectionRequestSeq
   if (prevKey && prevKey !== nextKey) {
     try {
       await activeStepEditorRef.value?.saveDataSource?.({ force: false })
@@ -1733,6 +1756,7 @@ const handleSelect = async (keys) => {
       /* 错误由 http 拦截器统一提示 */
     }
   }
+  if (requestSeq !== selectionRequestSeq) return
   selectedKeys.value = keys
 }
 
@@ -1742,14 +1766,12 @@ const currentStep = computed(() => {
   if (!key) return null
   const quoteInner = getQuoteInnerStep(key)
   if (quoteInner) return quoteInner
-  const step = findStep(key)
-  // 引用步骤折叠态点击：选中键仍为引用步骤本身（保持树高亮），但编辑区直接展示第一个内层步骤；
-  // 展开态或内层步骤未加载/为空时，仍展示引用步骤自身的「用例信息」编辑器
-  if (step && isQuoteStepType(step.type) && !isQuoteExpanded(step.id)) {
-    const inner = getQuoteStepsFlattened(quoteStepsMap.value[step.id] || [])
-    if (inner.length) return { ...inner[0].step, isQuoteInner: true, _quoteParentId: step.id }
-  }
-  return step
+  /*
+   * 选中哪个节点就展示哪个节点的编辑器。
+   * 引用步骤折叠时也必须展示它自己的「用例信息」，不能再回落到第一个内层步骤：
+   * 树高亮仍是引用步骤、右侧却显示某个子步骤，会被误判为“点错了步骤”。
+   */
+  return findStep(key)
 })
 
 /** 引用公共接口的父引用步骤（内层步骤选中时定位）；非内层或引用公共脚本时为 null */
@@ -1757,8 +1779,7 @@ const currentParentQuoteStep = computed(() => {
   const step = currentStep.value
   if (!step?.isQuoteInner) return null
   const parsed = parseQuoteInnerKey(selectedKeys.value?.[0])
-  // 折叠态点击引用步骤时选中键为引用步骤本身，从合成步骤携带的父引用 id 定位
-  const quoteId = parsed?.quoteStepId || step._quoteParentId
+  const quoteId = parsed?.quoteStepId
   if (!quoteId) return null
   const quoteStep = findStep(quoteId)
   if (!quoteStep || quoteStep.type !== 'quote_public_api') return null
@@ -1908,7 +1929,7 @@ const insertStep = (parentId, type, index = null, extraConfig = null) => {
   const defaultConfig = type === 'loop'
       ? {loop_mode: '次数循环', loop_on_error: '中断循环', loop_maximums: '5'}
       : type === 'if'
-          ? {branch_items: [{_key: genId(), branch_type: 'if', branch_conditions: {condition_expr: '', condition_compare: '不为空', condition_value: ''}, branch_desc: ''}]}
+          ? {branch_items: [{_key: genLocalStepId(), branch_type: 'if', branch_conditions: {condition_expr: '', condition_compare: '不为空', condition_value: ''}, branch_desc: ''}]}
           : type === 'wait'
           ? {seconds: 2}
           : type === 'user_variables'
@@ -1965,7 +1986,7 @@ const insertStep = (parentId, type, index = null, extraConfig = null) => {
                                   : `${def.label}`
   const config = extraConfig ? {...defaultConfig, ...extraConfig} : defaultConfig
   const newStep = {
-    id: genId(),
+    id: genLocalStepId(),
     type,
     name: (type === 'quote_public_script' || type === 'quote_public_api') && config.step_name ? config.step_name : defaultName,
     step_is_skipped: false,
@@ -2012,12 +2033,40 @@ const insertStep = (parentId, type, index = null, extraConfig = null) => {
   return null
 }
 
+/**
+ * 把刚插入父级末尾的步骤移动到目标条件分支末尾。
+ * 引用/复制的实际插入发生在抽屉确认时，必须补上分支归属，否则会落到第一个分支。
+ */
+const placeStepInBranch = (parentId, step, branchIndex) => {
+  if (!step) return
+  const parent = parentId ? findStep(parentId) : null
+  if (!parent || parent.type !== 'if' || branchIndex == null) {
+    delete step.branch_index
+    return
+  }
+  step.branch_index = branchIndex
+  const children = parent.children || []
+  const currentIndex = children.indexOf(step)
+  if (currentIndex === -1) return
+  children.splice(currentIndex, 1)
+  const branchChildren = children.filter(c => (c.branch_index ?? 0) === branchIndex)
+  let insertIndex
+  if (branchChildren.length > 0) {
+    insertIndex = children.indexOf(branchChildren[branchChildren.length - 1]) + 1
+  } else {
+    const laterChild = children.find(c => (c.branch_index ?? 0) > branchIndex)
+    insertIndex = laterChild ? children.indexOf(laterChild) : children.length
+  }
+  children.splice(insertIndex, 0, step)
+}
+
 /** 添加步骤：普通类型直接插入；引用/复制打开抽屉 */
-const handleAddStep = (type, parentId) => {
+const handleAddStep = (type, parentId, branchIndex = null) => {
   if (type === 'quote_public_script' || type === 'quote_public_api') {
     scriptDrawerMode.value = type
     quotePublicScriptParentId.value = parentId
     quotePublicScriptReplaceStepId.value = null
+    quotePublicScriptBranchIndex.value = branchIndex
     selectedForQuote.value = []
     quotePublicScriptQueryItems.value.case_type = ''
     quotePublicScriptDrawerVisible.value = true
@@ -2028,6 +2077,7 @@ const handleAddStep = (type, parentId) => {
     scriptDrawerMode.value = 'copy'
     quotePublicScriptParentId.value = parentId
     quotePublicScriptReplaceStepId.value = null
+    quotePublicScriptBranchIndex.value = branchIndex
     selectedForCopy.value = []
     quotePublicScriptQueryItems.value.case_type = ''
     quotePublicScriptDrawerVisible.value = true
@@ -2057,7 +2107,7 @@ const handleAddStep = (type, parentId) => {
 
 const handleAddStepToBranch = (type, parentId, branchIndex) => {
   if (type === 'quote_public_script' || type === 'quote_public_api' || type === 'copy_steps' || type === 'batch_upload_datasource' || type === 'summary_download_datasource' || type === 'template_download_datasource') {
-    handleAddStep(type, parentId)
+    handleAddStep(type, parentId, branchIndex)
     return
   }
   const parent = findStep(parentId)
@@ -2116,6 +2166,14 @@ const removeStep = (id, list = steps.value) => {
 const handleDeleteStep = (id) => {
   // 清理被删除步骤及其子步骤的展开状态
   const step = findStep(id)
+  /** 被删除子树里的引用壳 id：同步清掉 quoteStepsMap，避免留下无主内层步骤 */
+  const removedQuoteIds = []
+  const collectQuoteIds = (node) => {
+    if (!node) return
+    if (isQuoteStepType(node.type)) removedQuoteIds.push(node.id)
+    if (node.children?.length) node.children.forEach(collectQuoteIds)
+  }
+  collectQuoteIds(step)
   if (step) {
     const cleanupExpandStates = (stepId) => {
       stepExpandStates.value.delete(stepId)
@@ -2128,7 +2186,18 @@ const handleDeleteStep = (id) => {
   }
 
   removeStep(id)
-  if (selectedKeys.value[0] === id) {
+  if (removedQuoteIds.length) {
+    const nextQuoteMap = { ...quoteStepsMap.value }
+    removedQuoteIds.forEach((quoteId) => {
+      delete nextQuoteMap[quoteId]
+      quoteExpandStates.value.delete(quoteId)
+    })
+    quoteStepsMap.value = nextQuoteMap
+  }
+  // 选中的可能是被删容器内部的子步骤，或已被删引用壳的内层步骤；两种都要回退到首个可用步骤
+  const selectedKey = selectedKeys.value[0]
+  const selectionStillExists = selectedKey && (findStep(selectedKey) || getQuoteInnerStep(selectedKey))
+  if (!selectionStillExists) {
     selectedKeys.value = [steps.value[0]?.id].filter(Boolean)
   }
 }
@@ -2154,7 +2223,6 @@ const handleCopyStep = (id) => {
   const step = findStep(id)
   if (!step) return
   const copiedStep = JSON.parse(JSON.stringify(step))
-  copiedStep.id = genId()
   const fixedName = getFixedBranchStepDisplayName(copiedStep)
   copiedStep.name = fixedName ?? `${copiedStep.name}(copy)`
 
@@ -2177,9 +2245,17 @@ const handleCopyStep = (id) => {
     copiedStep.children = []
   }
 
+  // 复制引用壳时同步复制其内层步骤展示数据；否则副本会显示「暂无步骤」
+  const quoteMapPatches = {}
+  const quoteExpandPatches = {}
   // 递归更新子步骤ID，并确保子步骤结构规范，同时删除子步骤的 original.id 和 original.step_code
-  const updateIds = (node) => {
-    node.id = genId()
+  const updateIds = (node, sourceId) => {
+    const nextId = genLocalStepId()
+    node.id = nextId
+    if (isQuoteStepType(node.type)) {
+      quoteMapPatches[nextId] = JSON.parse(JSON.stringify(quoteStepsMap.value[sourceId] || []))
+      quoteExpandPatches[nextId] = isQuoteExpanded(sourceId)
+    }
     // 删除子步骤的 original.id 和 original.step_code（复制的子步骤也是新增的）
     if (node.original) {
       delete node.original.id
@@ -2194,26 +2270,40 @@ const handleCopyStep = (id) => {
       node.children = []
     }
     if (node.children && node.children.length) {
-      node.children.forEach(updateIds)
+      node.children.forEach((child) => updateIds(child, child.id))
     }
   }
-  updateIds(copiedStep)
-
-  // 如果复制的步骤允许有子步骤，初始化展开状态
-  if (def && def.allowChildren) {
-    stepExpandStates.value.set(copiedStep.id, true)
-  }
+  updateIds(copiedStep, id)
 
   const parent = findStepParent(id)
+  let inserted = false
   if (parent) {
     const parentStep = findStep(parent.id)
-    if (parentStep && parentStep.children) {
+    if (parentStep && Array.isArray(parentStep.children)) {
       const index = parentStep.children.findIndex(s => s.id === id)
-      parentStep.children.splice(index + 1, 0, copiedStep)
+      if (index !== -1) {
+        parentStep.children.splice(index + 1, 0, copiedStep)
+        inserted = true
+      }
     }
   } else {
     const index = steps.value.findIndex(s => s.id === id)
-    steps.value.splice(index + 1, 0, copiedStep)
+    if (index !== -1) {
+      steps.value.splice(index + 1, 0, copiedStep)
+      inserted = true
+    }
+  }
+  if (!inserted) return
+
+  if (Object.keys(quoteMapPatches).length) {
+    quoteStepsMap.value = { ...quoteStepsMap.value, ...quoteMapPatches }
+    Object.entries(quoteExpandPatches).forEach(([quoteId, expanded]) => {
+      quoteExpandStates.value.set(quoteId, expanded)
+    })
+  }
+  // 如果复制的步骤允许有子步骤，初始化展开状态
+  if (def && def.allowChildren) {
+    stepExpandStates.value.set(copiedStep.id, true)
   }
   selectedKeys.value = [copiedStep.id]
 }

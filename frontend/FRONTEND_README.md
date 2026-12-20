@@ -1063,6 +1063,7 @@ handleSaveAll()
 - **引用**：`ScriptSelectDrawer` 多选后一次插入 M 个引用壳，再 `POST /autotest/step/build_batch_tree` 批量拉取内层步骤，按入参顺序归位；**禁止逐壳请求**。
 - 引用壳的内层步骤优先用树响应内嵌的 `quote_steps` 零请求填充；调试前刷新一次内层（`refreshAllQuoteSteps`）。
 - 引用内部步骤默认只读（`readonly` 由 `isQuoteInner` 决定）；唯一例外是「引用公共接口」内层的 HTTP/TCP：其 Request/提取/断言/数据源面板以 overlay 方式可编辑，改动落在宿主引用步骤上，被引用用例本身不变。
+- 步骤选中以 `selectedKeys[0]` 为准：点击哪个节点就展示哪个节点的编辑器，引用步骤折叠时也展示自身的「用例信息」，不得回落到第一个内层步骤；新增步骤的本地 id 统一由 `genLocalStepId()` 生成 `local-step-*`，不得再拼 `step-数字`，避免与后端步骤键冲突导致选错编辑器。
 - 切换到公共族时：暂存并移除引用步骤、清空数据源绑定；切回用户脚本时恢复（`stash/restore` 成对使用，不要只调一半）。
 - **复制指定脚本**：多选后 `POST /autotest/step/batch_copy_tree` 返回 `[{case, steps}]`，整批全有或全无，随后按副本构建新步骤（数据源指针清空）。
 

@@ -426,9 +426,10 @@ pre.log-item,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--kc-space-2);
   width: 100%;
-  min-height: 28px;
-  line-height: 1.5;
+  min-height: 24px;
+  line-height: 1.35;
 }
 
 .step-editor-card .db-op-title-row {
@@ -451,7 +452,7 @@ pre.log-item,
 .step-editor-card .db-op-title-text {
   font-size: var(--kc-fs-sm);
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -465,25 +466,41 @@ pre.log-item,
   flex-shrink: 0;
 }
 
+/*
+ * 提取 / 断言 / 数据库 / Redis 的多条目卡片共用同一套外壳。
+ * 三处 wrapper 类必须同时列出，避免再出现“提取断言已统一、DB/Redis 仍是旧规格”。
+ */
+.step-editor-card .extract_variables-item,
+.step-editor-card .validator-item,
 .step-editor-card .db-op-card-wrap {
   width: 100%;
 }
 
+.step-editor-card .extract_variables-item .n-card,
+.step-editor-card .validator-item .n-card,
 .step-editor-card .db-op-card-wrap .n-card {
-  border: 1px solid var(--n-border-color);
-  background-color: var(--n-color);
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius-md);
+  background-color: var(--kc-surface);
+  box-shadow: none;
 }
 
+.step-editor-card .extract_variables-item .n-card-header,
+.step-editor-card .validator-item .n-card-header,
 .step-editor-card .db-op-card-wrap .n-card-header {
   display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: var(--kc-space-2) var(--kc-space-4);
+  min-height: 36px;
+  padding: var(--kc-space-1) var(--kc-space-3);
   box-sizing: border-box;
-  background-color: var(--n-color-embedded);
-  border-bottom: 1px solid var(--n-border-color);
+  background-color: transparent;
+  border-bottom: none;
+  /* 用 inset 阴影画分隔线：Naive 的 n-card-header 自带 border 规则，直接写 border 会被压掉 */
+  box-shadow: inset 0 -1px 0 var(--kc-border);
 }
 
+.step-editor-card .extract_variables-item .n-card-header__main,
+.step-editor-card .validator-item .n-card-header__main,
 .step-editor-card .db-op-card-wrap .n-card-header__main {
   display: flex;
   align-items: center;
@@ -493,10 +510,27 @@ pre.log-item,
   font-weight: 500;
 }
 
-.step-editor-card .db-op-card-wrap .n-card.is-item-collapsed .n-card-header {
-  border-bottom: none;
+.step-editor-card .extract_variables-item .n-card__content,
+.step-editor-card .validator-item .n-card__content,
+.step-editor-card .db-op-card-wrap .n-card__content {
+  padding: var(--kc-space-2) var(--kc-space-3);
 }
 
+.step-editor-card .extract_variables-item .n-card.kc-hover-border:hover,
+.step-editor-card .validator-item .n-card.kc-hover-border:hover,
+.step-editor-card .db-op-card-wrap .n-card.kc-hover-border:hover {
+  border-color: color-mix(in srgb, var(--primary-color) 42%, var(--kc-border));
+}
+
+.step-editor-card .extract_variables-item .n-card.is-item-collapsed .n-card-header,
+.step-editor-card .validator-item .n-card.is-item-collapsed .n-card-header,
+.step-editor-card .db-op-card-wrap .n-card.is-item-collapsed .n-card-header {
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+.step-editor-card .extract_variables-item .n-card.is-item-collapsed .n-card__content,
+.step-editor-card .validator-item .n-card.is-item-collapsed .n-card__content,
 .step-editor-card .db-op-card-wrap .n-card.is-item-collapsed .n-card__content {
   display: none;
   padding: 0;
@@ -508,6 +542,13 @@ pre.log-item,
 
 .step-editor-card .db-op-body .n-form-item-label {
   padding-bottom: 0;
+}
+
+/* 与提取/断言卡片一致的窄屏折叠：900px 以下三列字段改为单列，避免 DB/Redis 卡片被挤爆 */
+@media (max-width: 900px) {
+  .step-editor-card .db-op-card-wrap .db-op-field-row--cols3 {
+    grid-template-columns: 1fr;
+  }
 }
 
 .step-editor-card .db-op-field-rows {
@@ -666,5 +707,3 @@ html.dark .luckysheet-container .luckysheet-column-count-header {
 html.dark .luckysheet-container .luckysheet-grid-window {
   border-color: var(--n-border-color);
 }
-
-

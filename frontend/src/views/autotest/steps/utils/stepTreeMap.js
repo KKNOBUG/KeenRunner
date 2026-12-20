@@ -19,9 +19,18 @@ const stepDefinitions = {
   extract: { allowChildren: false },
 }
 
-let seed = 1000
-/** 生成临时前端步骤 id */
-const genId = () => `step-${seed++}`
+let localStepSeed = 0
+/**
+ * 本地临时步骤 id。
+ *
+ * 不能再生成 `step-${数字}`：后端步骤也会映射成 `step-${step_id}`，页面里新增第一个步骤
+ * 恰好得到 step-1000 时，会与既有步骤同键，选中后 findStep 命中的是另一个节点
+ * （表现为点引用步骤却显示用户变量/其他步骤的编辑页）。
+ */
+export function genLocalStepId() {
+  localStepSeed += 1
+  return `local-step-${Date.now().toString(36)}-${localStepSeed}`
+}
 
 /** 后端 step_type 枚举文案 → 前端本地 type */
 export const backendTypeToLocal = (step_type) => {
@@ -95,7 +104,7 @@ export function mapBackendStep(step) {
   const localType = backendTypeToLocal(step.step_type)
   const stepId =
       step.step_code ||
-      (step.step_id != null ? `step-${step.step_id}` : step.id != null ? `step-${step.id}` : genId())
+      (step.step_id != null ? `step-${step.step_id}` : step.id != null ? `step-${step.id}` : genLocalStepId())
   const base = {
     id: stepId,
     type: localType,
@@ -200,7 +209,7 @@ export function mapBackendStep(step) {
     if (rawBranches && rawBranches.length > 0) {
       base.config = {
         branch_items: rawBranches.map(b => ({
-          _key: genId(),
+          _key: genLocalStepId(),
           branch_type: b.branch_type || 'if',
           branch_conditions: b.branch_conditions && typeof b.branch_conditions === 'object' ? {
             condition_expr: b.branch_conditions.condition_expr != null ? String(b.branch_conditions.condition_expr) : '',
@@ -229,7 +238,7 @@ export function mapBackendStep(step) {
     }
     base.config = {
       branch_items: [{
-        _key: genId(),
+        _key: genLocalStepId(),
         branch_type: 'if',
         branch_conditions: {
           condition_expr: '',

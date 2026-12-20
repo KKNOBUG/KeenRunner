@@ -64,7 +64,7 @@
               <span>请求</span>
             </n-badge>
           </template>
-          <n-space vertical :size="12" class="extract-validator-list" style="margin-top: var(--kc-space-1);">
+          <n-space vertical :size="8" class="extract-validator-list">
             <div v-for="(item, key) in state.form.redis_operates" :key="key" class="db-op-card-wrap">
               <n-card
                   size="small"
@@ -125,7 +125,7 @@
                   </div>
                 </template>
                 <div v-show="!opCollapseState[key]" class="db-op-body">
-                  <n-form class="step-editor-form" :model="item" label-width="80px" label-placement="left" size="small">
+                  <n-form class="step-editor-form" :model="item" label-width="90px" label-placement="left" size="small">
                     <div class="db-op-field-rows">
                       <div class="db-op-field-row db-op-field-row--cols3">
                         <n-form-item label="所属应用" required class="db-op-fi-fill">
@@ -934,10 +934,6 @@ const doDebugRequest = async (env_id) => {
 
 /* db-stop-label / db-op-* 公共部分 / json-editor / debug-loading 样式见全局 autotest-theme.scss（.step-editor-card 作用域） */
 
-.db-op-body {
-  margin-top: var(--kc-space-3);
-}
-
 .db-op-field-row--cols3 {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr);
@@ -964,7 +960,6 @@ const doDebugRequest = async (env_id) => {
   min-height: 34px;
 }
 
-/* 与 step-extract-assert-panel.scss 同名类但为本页加粗变体（28px/1.5/500），保留本地 */
 .extract-validator-list {
   width: 100%;
 }
@@ -973,14 +968,4 @@ const doDebugRequest = async (env_id) => {
   width: 100%;
 }
 
-.extract-validator-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 28px;
-  line-height: 1.5;
-  font-size: var(--kc-fs-sm);
-  font-weight: 500;
-}
 </style>

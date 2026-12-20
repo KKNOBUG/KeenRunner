@@ -289,6 +289,29 @@ export function useStepDragDrop({ steps, stepDefinitions, findStep }) {
         return null
     }
 
+    /**
+     * 目标是否落在被拖拽节点自身或其后代里。
+     * 先移除再查找会把拖拽节点从树中摘掉，后代目标随之丢失，最终错误地落到根级；
+     * 拖进自己的子树没有合法语义，直接取消。
+     */
+    const isInsideDraggingSubtree = (draggingStep, targetId) => {
+        if (!draggingStep || !targetId) return false
+        if (targetId === draggingStep.id) return true
+        let found = false
+        const walk = (node) => {
+            if (found) return
+            for (const child of node.children || []) {
+                if (child.id === targetId) {
+                    found = true
+                    return
+                }
+                walk(child)
+            }
+        }
+        walk(draggingStep)
+        return found
+    }
+
     const handleDrop = (event, targetId, targetParentId, targetIndex, branchIndex = null) => {
         event.preventDefault()
         const draggingId = dragState.value.draggingId
@@ -299,6 +322,16 @@ export function useStepDragDrop({ steps, stepDefinitions, findStep }) {
 
         const draggingStep = findStep(draggingId)
         if (!draggingStep) {
+            resetDragState()
+            return
+        }
+        const dropTargets = [
+            targetId,
+            targetParentId,
+            dragState.value.dragOverId,
+            dragState.value.insertTargetId,
+        ].filter(Boolean)
+        if (dropTargets.some(id => isInsideDraggingSubtree(draggingStep, id))) {
             resetDragState()
             return
         }

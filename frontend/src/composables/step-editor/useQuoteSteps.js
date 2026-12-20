@@ -54,6 +54,8 @@ export function useQuoteSteps({
     const quoteStepsMap = ref({})
     const stashedQuoteStepsWhenPublic = ref([])
     const stashedDataSourceWhenPublic = ref([])
+    /** 每个引用壳的加载版本：同一壳并发刷新时只采纳最后一次结果，避免旧响应覆盖新内容 */
+    const quoteLoadVersion = new Map()
 
     const forEachStepWithQuote = (list, fn, { includeQuoteInner = true } = {}) => {
         if (!list || !Array.isArray(list)) return
@@ -73,15 +75,19 @@ export function useQuoteSteps({
     const loadQuoteStepsViaBatchTree = async (quoteSteps) => {
         const targets = (quoteSteps || []).filter((s) => isQuoteStepType(s?.type))
         if (!targets.length) return
-        const next = { ...quoteStepsMap.value }
+        const versions = new Map()
+        for (const s of targets) {
+            const version = (quoteLoadVersion.get(s.id) || 0) + 1
+            quoteLoadVersion.set(s.id, version)
+            versions.set(s.id, version)
+        }
         const withId = targets.filter((s) => s?.config?.quote_case_id)
         for (const s of targets) {
-            if (!s?.config?.quote_case_id) next[s.id] = []
+            if (!s?.config?.quote_case_id) {
+                quoteStepsMap.value = { ...quoteStepsMap.value, [s.id]: [] }
+            }
         }
-        if (!withId.length) {
-            quoteStepsMap.value = next
-            return
-        }
+        if (!withId.length) return
         const caseIds = [...new Set(withId.map((s) => Number(s.config.quote_case_id)))]
         try {
             const res = await api.batchStepTree({ case_ids: caseIds })
@@ -91,12 +97,21 @@ export function useQuoteSteps({
             caseIds.forEach((cid, i) => {
                 innerByCase[cid] = (groups[i] || []).map(mapBackendStep).filter(Boolean)
             })
-            for (const s of withId) next[s.id] = innerByCase[Number(s.config.quote_case_id)] || []
+            const next = { ...quoteStepsMap.value }
+            for (const s of withId) {
+                if (versions.get(s.id) !== quoteLoadVersion.get(s.id)) continue
+                next[s.id] = innerByCase[Number(s.config.quote_case_id)] || []
+            }
+            quoteStepsMap.value = next
         } catch (e) {
             console.error('加载引用脚本步骤失败', e)
-            for (const s of withId) next[s.id] = []
+            const next = { ...quoteStepsMap.value }
+            for (const s of withId) {
+                if (versions.get(s.id) !== quoteLoadVersion.get(s.id)) continue
+                next[s.id] = []
+            }
+            quoteStepsMap.value = next
         }
-        quoteStepsMap.value = next
     }
 
     /** 刷新整棵树的引用内层步骤（调试打开前/源数据应用后/暂存恢复后），一次批量请求 */
@@ -141,7 +156,9 @@ export function useQuoteSteps({
         quoteIds.forEach((id) => {
             quoteStepsMap.value = { ...quoteStepsMap.value, [id]: [] }
         })
-        if (quoteIds.includes(selectedKeys.value?.[0])) {
+        const selectedKey = selectedKeys.value?.[0]
+        const selectedQuoteId = parseQuoteInnerKey(selectedKey)?.quoteStepId
+        if (quoteIds.includes(selectedKey) || (selectedQuoteId && quoteIds.includes(selectedQuoteId))) {
             selectedKeys.value = [steps.value[0]?.id].filter(Boolean)
         }
         updateStepDisplayNames()

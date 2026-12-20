@@ -55,7 +55,7 @@
               <span>请求</span>
             </n-badge>
           </template>
-          <n-space vertical :size="12" class="extract-validator-list" style="margin-top: var(--kc-space-1);">
+          <n-space vertical :size="8" class="extract-validator-list">
             <div v-for="(item, key) in state.form.database_operates" :key="key" class="db-op-card-wrap">
               <n-card
                   size="small"
@@ -410,10 +410,6 @@ watch(
 
 /* db-stop-label / db-op-* 公共部分样式见全局 autotest-theme.scss（.step-editor-card 作用域） */
 
-.db-op-card-wrap :deep(.n-card__content) {
-  padding: var(--kc-space-3) var(--kc-space-4);
-}
-
 .db-op-field-row--cols3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -438,7 +434,6 @@ watch(
   min-height: 34px;
 }
 
-/* 与 step-extract-assert-panel.scss 同名类但为本页加粗变体（28px/1.5/500），保留本地 */
 .extract-validator-list {
   width: 100%;
 }
@@ -447,18 +442,4 @@ watch(
   width: 100%;
 }
 
-.extract-validator-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 28px;
-  line-height: 1.5;
-  font-size: var(--kc-fs-sm);
-  font-weight: 500;
-}
-
-.db-op-card-wrap .extract-validator-card-header {
-  min-height: 100%;
-}
 </style>
