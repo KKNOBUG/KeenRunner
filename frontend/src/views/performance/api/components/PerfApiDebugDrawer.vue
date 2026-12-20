@@ -10,7 +10,7 @@
 -->
 <template>
   <n-drawer v-model:show="show" :width="720" placement="right">
-    <n-drawer-content :title="`接口调试 · ${apiRow?.api_name || ''}`" closable>
+    <n-drawer-content :title="`接口调试 · ${apiRow?.api_name || ''}`" closable :native-scrollbar="false">
       <n-space vertical :size="14">
         <n-form label-placement="left" label-width="96" size="small">
           <n-grid :cols="24" :x-gap="12">

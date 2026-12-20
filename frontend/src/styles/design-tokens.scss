@@ -135,25 +135,24 @@ html.dark {
 /* ==================== 滚动条（全站对齐左侧菜单栏） ==================== */
 
 /**
- * 统一规格：宽度 5px、胶囊圆角、轨道透明、滑块为「文字色 20%」。
- * 这条规格来自左侧菜单栏（Naive 默认 n-scrollbar），全站任何可滚动区域都用它，
- * 不要再在组件里自写 ::-webkit-scrollbar 宽度/颜色。
- */
-/*
+ * 统一规格：宽度 5px、胶囊圆角、轨道透明。
+ * 空闲时滑块透明；悬停/滚动时显示「文字色 20%」；直接悬停滑块时渲染主题色。
+ * 宽度恒定，不因显隐或悬停变化。
+ *
  * 取值与左侧菜单栏（Naive n-scrollbar 默认值）逐项一致：
- * 浅色黑 20% / 深色白 20%，悬停 28~30%；宽度与圆角都是 5px。
- * 这里用固定 rgba 而不是 color-mix，是为了和 Naive 主题里那两个值字面相同。
+ * 浅色黑 20% / 深色白 20%，悬停渲染主题色；宽度与圆角都是 5px。
+ * 滑块基准色用固定 rgba 而不是 color-mix，是为了和 Naive 主题里的值字面相同。
  */
 :root {
   --kc-scrollbar-w: 5px;
   --kc-scrollbar-radius: 5px;
   --kc-scrollbar-thumb: rgba(0, 0, 0, 0.20);
-  --kc-scrollbar-thumb-hover: rgba(0, 0, 0, 0.28);
+  --kc-scrollbar-thumb-hover: var(--primary-color, rgba(0, 0, 0, 0.28));
 }
 
 html.dark {
   --kc-scrollbar-thumb: rgba(255, 255, 255, 0.20);
-  --kc-scrollbar-thumb-hover: rgba(255, 255, 255, 0.30);
+  --kc-scrollbar-thumb-hover: var(--primary-color, rgba(255, 255, 255, 0.30));
 }
 
 /*

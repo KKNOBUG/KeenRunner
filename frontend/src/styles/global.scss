@@ -42,60 +42,71 @@ body {
 /* ==================== 滚动条 ==================== */
 
 /**
- * 页面级滚动容器：细滚动条、空闲透明、悬停显现。
- * 只用 ::-webkit-scrollbar —— 一旦同时写 scrollbar-width / scrollbar-color，
- * Chrome 会忽略 webkit 规则、退回原生更粗的滚动条。
+ * 全站原生滚动条统一规格，取值见 design-tokens.scss 的 --kc-scrollbar-*。
+ *
+ * 这里同时覆盖页面级容器、弹窗内容区、代码块、第三方表格等所有原生滚动容器，
+ * 不再按组件补 ::-webkit-scrollbar —— 这正是历史上 8px / 5px / 2px 并存的来源。
+ * 只用 ::-webkit-scrollbar：Chrome 一旦看到 scrollbar-width / scrollbar-color，
+ * 会忽略 webkit 规则、退回系统原生宽度。
  */
-.cus-scroll-y {
-  overflow-y: auto;
-
+* {
   &::-webkit-scrollbar {
-    width: 8px;
-    height: 0;
+    width: var(--kc-scrollbar-w);
+    height: var(--kc-scrollbar-w);
+  }
+
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
   &::-webkit-scrollbar-thumb {
-    background-color: transparent;
-    border-radius: var(--kc-radius-xs);
+    background: transparent;
+    border-radius: var(--kc-scrollbar-radius);
   }
 
-  &:hover {
-    &::-webkit-scrollbar-thumb {
-      background: color-mix(in srgb, var(--n-border-color, #bfbfbf) 75%, transparent);
-    }
-
-    &::-webkit-scrollbar-thumb:hover {
-      background: var(--primary-color);
-    }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--kc-scrollbar-thumb-hover);
   }
 }
 
 /**
- * 悬浮显现的细滚动条（步骤树 / 明细 / 嵌套溢出区）。
- * 只定滚动条，不设 overflow——由业务容器自行 overflow: auto / overflow-y: auto。
- * 注意：这里**不要**写 scrollbar-gutter / scrollbar-width / scrollbar-color，
- * 那些标准属性会让 Chrome 忽略下面的 2px 规则（原先就是这样失效的）。
+ * 显隐状态由 utils/common/scrollbarHint.js 委托添加：
+ * 空闲透明；指针进入可滚动容器或发生滚动时显示中性滑块；直接悬停滑块时渲染主题色。
+ * 宽度始终 5px，显隐与悬停都不会加宽。
  */
-.overlay-scroll {
-  &::-webkit-scrollbar {
-    width: 2px;
-    height: 2px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
+.kc-scroll-active {
   &::-webkit-scrollbar-thumb {
-    background: transparent;
-    border-radius: var(--kc-radius-xs);
+    background: var(--kc-scrollbar-thumb);
   }
 
-  &:hover {
-    &::-webkit-scrollbar-thumb {
-      background: color-mix(in srgb, var(--n-border-color, #bfbfbf) 75%, transparent);
-    }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--kc-scrollbar-thumb-hover);
   }
+}
+
+/**
+ * 仅 Firefox：标准属性无法按祖先悬停着色，用 --moz-appearance 探测隔离，
+ * 避免 Chrome 121+ 因标准属性生效而忽略上面的 webkit 规则。
+ * 空闲显示中性滑块，悬停/滚动时切主题色。
+ */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--kc-scrollbar-thumb) transparent;
+  }
+
+  .kc-scroll-active {
+    scrollbar-color: var(--kc-scrollbar-thumb-hover) transparent;
+  }
+}
+
+/**
+ * 页面级滚动容器：只负责 overflow，滚动条规格由上面的全站规则统一。
+ * `.overlay-scroll` 仍保留为内嵌溢出区的语义标记（scrollbarHint.js 的快速路径）。
+ */
+.cus-scroll-y {
+  overflow-y: auto;
 }
 
 /**

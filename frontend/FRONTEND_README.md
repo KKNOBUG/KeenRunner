@@ -591,7 +591,7 @@ login / 启动 → permissionStore.generateRoutes()
 ### 9.4 SCSS 与步骤编辑器样式基线
 
 - `styles/reset.css` → `uno.css` → `styles/global.scss`（`global.scss` 首行 `@import './autotest-theme.scss'`）。
-- `global.scss`：`html/body/#app` 占满视口且禁止滚动、`html` 字号 4px、`fade-slide` 过渡、`.cus-scroll-y`（页面级）与 `.overlay-scroll`（内嵌溢出区）两套细滚动条。
+- `global.scss`：`html/body/#app` 占满视口且禁止滚动、`html` 字号 4px、`fade-slide` 过渡、全站原生滚动条统一规格（`.cus-scroll-y` 只保留页面级 overflow，`.overlay-scroll` 是内嵌溢出区的语义标记）。
 - `styles/autotest-theme.scss` 是全站样式基准（用例编辑器及其同域页面）：
   - 设计令牌：`--step-editor-font-size: 13px`、`--step-editor-title-size: 13px`、`--step-editor-meta-size: 12px`、`--step-editor-accent`、`--step-editor-card-radius: 12px`、`--step-editor-gap: 8px`；
   - 统一卡片壳 `.step-editor-card`（圆角、左侧 2px 主色描边、标题 `.panel-title`）；
@@ -1519,26 +1519,35 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 宽度 | **5px**（横竖一致） |
 | 圆角 | **5px**（胶囊） |
 | 轨道 | 透明 |
-| 滑块 | **`rgba(0,0,0,.20)`（浅）/ `rgba(255,255,255,.20)`（深）**，悬停 28~30%——与 Naive 主题里的值字面相同 |
+| 空闲 | 滑块透明，不抢视线 |
+| 悬停/滚动 | 滑块 **`rgba(0,0,0,.20)`（浅）/ `rgba(255,255,255,.20)`（深）** |
+| 悬停滑块 | 渲染 **`var(--primary-color)`** 主题色；宽度不变，不加宽 |
 
 两个落地点，改规格要同时改：
 
-1. **Naive 内置滚动条**（表格、抽屉、卡片、侧栏、`n-scrollbar` 组件）：在 `settings/appearance.js` 的
-   `buildThemeOverrides()` 里通过 `Scrollbar` 主题项设置。**不能**用 CSS 覆盖——Naive 把
-   `--n-scrollbar-*` 写在容器的内联 `style` 上，选择器压不住（这点踩过坑）。
-2. **原生滚动容器**（`overflow: auto` 的 div）：用全局类 `.cus-scroll / .cus-scroll-x / .cus-scroll-y / .overlay-scroll`，
-   它们共用 `--kc-scrollbar-w` / `--kc-scrollbar-thumb` 令牌。
+1. **Naive 内置滚动条**（表格、抽屉、侧栏、`n-scrollbar` 组件）：在 `settings/appearance.js` 的
+   `buildThemeOverrides()` 里通过 `Scrollbar` 主题项设置 `width / height / borderRadius / color / colorHover`。
+   **不能**用 CSS 覆盖——Naive 把 `--n-scrollbar-*` 写在容器的内联 `style` 上，选择器压不住（这点踩过坑）。
+   所有 `n-drawer-content` 统一 `:native-scrollbar="false"`，让抽屉也走 Naive 的覆盖式滚动条，与菜单栏同源。
+2. **原生滚动容器**（页面级 `.cus-scroll-y`、弹窗内容区、代码块、第三方表格等）：由 `global.scss` 的
+   `*::-webkit-scrollbar` 一次性统一，取值来自 `design-tokens.scss` 的 `--kc-scrollbar-*`。
+   **不要**再给单个组件补 `::-webkit-scrollbar`——历史上 8px / 5px / 2px 并存就是这么来的。
 
 **显隐行为与菜单栏一致：空闲隐藏、悬停/滚动时出现。**
 
 这一点**不能**只用 CSS 实现：Chrome 对「容器 `:hover` 驱动 `::-webkit-scrollbar-thumb`」的重绘不可靠（实测悬停时也不刷新），而菜单栏是 Naive 用 DOM 元素 + opacity 做的，天然能隐藏。
-实现方式：`utils/common/scrollbarHint.js` 在 `main.js` 里注册一次事件委托，给容器加/去 `kc-scroll-active` 类；CSS 只在该类存在时给滑块上色（宽度恒 5px，显隐不引起抖动）。滚动时额外保持 800ms 再收回。
+实现方式：`utils/common/scrollbarHint.js` 在 `main.js` 里注册一次事件委托，向上找最近的可滚动容器（校验 `overflow` 与 `scrollHeight/scrollWidth`，内容没超出就不标记），加/去 `kc-scroll-active` 类；CSS 只在该类存在时给滑块上色（宽度恒 5px，显隐不引起抖动）。滚动时额外保持 800ms 再收回，保证滚轮滚动时鼠标不在容器内也看得见。
 
-**禁止**在组件里自写 `::-webkit-scrollbar` 宽度或颜色（本轮删掉了 3 处：报告步骤树、偏好色板、Luckysheet 深色覆盖）。
+**禁止**在组件里自写 `::-webkit-scrollbar` 宽度或颜色。
 
-**不要在 ::-webkit-scrollbar 之外再写 `scrollbar-width` / `scrollbar-color`**：Chrome 121+ 一旦出现这两个标准属性，就会忽略 `::-webkit-scrollbar`，退回原生滚动条（悬浮时明显比菜单栏宽）。Firefox 用 `@supports (-moz-appearance: none)`（Firefox 专属属性）单独兜底——
+**除 `global.scss` 的 Firefox 兜底外，不要在任何地方再写 `scrollbar-width` / `scrollbar-color`**：Chrome 121+ 一旦出现这两个标准属性，就会忽略 `::-webkit-scrollbar`，退回原生滚动条（悬浮时明显比菜单栏宽）。Firefox 用 `@supports (-moz-appearance: none)`（Firefox 专属属性）单独兜底——
 写成 `@supports not selector(::-webkit-scrollbar)` 会被 Chrome 判为"不支持"从而整块生效，滚动条又退回原生宽度。
 Monaco 编辑器保留自带滚动条（内部布局依赖，强改会错位）。
+
+**为什么不把所有 div 都换成 `n-scrollbar`：** 原生滚动容器（页面级滚动、弹窗内容、代码块、第三方表格）若全部包一层
+`n-scrollbar`，需要额外的高度约束容器，并会改变滚动父级，影响 `sticky`、`scrollIntoView`、`NBackTop`、拖拽自动滚动与
+Monaco/Luckysheet 的内部布局。Naive 自己管理的滚动区（侧栏、表格、抽屉）已经使用 `n-scrollbar`；其余容器用同一组
+令牌 + 主题覆盖即可得到一致的视觉与显隐行为，风险最小。
 
 ### 15.5.2 硬编码色值的判定口径
 

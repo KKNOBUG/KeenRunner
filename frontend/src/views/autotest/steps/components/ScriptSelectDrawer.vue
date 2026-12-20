@@ -16,7 +16,7 @@
       :trap-focus="false"
       block-scroll
   >
-    <n-drawer-content :title="drawerTitle" closable>
+    <n-drawer-content :title="drawerTitle" closable :native-scrollbar="false">
       <CrudTable
           ref="tableRef"
           v-model:query-items="queryItemsModel"

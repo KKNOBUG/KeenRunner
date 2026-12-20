@@ -7,7 +7,7 @@
 -->
 <template>
   <n-drawer v-model:show="show" :width="640" placement="right">
-    <n-drawer-content title="新增数据作业" closable>
+    <n-drawer-content title="新增数据作业" closable :native-scrollbar="false">
       <n-form
         ref="formRef"
         :model="form"

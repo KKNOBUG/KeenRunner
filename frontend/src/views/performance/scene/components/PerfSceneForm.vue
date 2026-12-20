@@ -7,7 +7,7 @@
 -->
 <template>
   <n-drawer v-model:show="show" :width="1100" placement="right">
-    <n-drawer-content :title="drawerTitle" closable>
+    <n-drawer-content :title="drawerTitle" closable :native-scrollbar="false">
       <n-space vertical :size="16">
         <n-steps :current="current" size="small">
           <n-step v-for="title in stepTitles" :key="title" :title="title" />

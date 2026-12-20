@@ -687,6 +687,7 @@ async function updateRoleAuthorized() {
     <NDrawer v-model:show="active" placement="right" width="min(900px, 92vw)">
       <NDrawerContent
           :title="t('views.system.role.permission_title')"
+          :native-scrollbar="false"
           body-style="padding: 0; overflow: hidden"
           body-content-style="height: 100%; min-height: 0; display: flex; flex-direction: column; padding: var(--kc-space-3) var(--kc-space-4) var(--kc-space-4)">
         <NAlert v-if="builtinAdmin" type="info" :bordered="false" :title="t('views.system.role.builtin_admin')">

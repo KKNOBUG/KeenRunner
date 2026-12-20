@@ -238,7 +238,7 @@ const handleSelectItem = (item) => {
 }
 
 .add-step-menu-scroll {
-  /* 添加步骤菜单：限高滚动，滚动条样式见全局 .overlay-scroll */
+  /* 添加步骤菜单：限高滚动，滚动条规格见 global.scss（.overlay-scroll 供 scrollbarHint 快速命中） */
   max-height: min(400px, calc(100vh - 112px));
   overflow-x: hidden;
   overflow-y: auto;

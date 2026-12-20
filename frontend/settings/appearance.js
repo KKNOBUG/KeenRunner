@@ -317,22 +317,23 @@ export function buildPrimaryPalette(primaryColor, isDark) {
   }
 }
 
-/** 在静态主题覆盖（字号、语义色等）之上叠加当前品牌色，保持其余配置不变 */
 /**
  * 全站滚动条规格：与左侧菜单栏（Naive 默认 n-scrollbar）一致——宽度 5px、胶囊圆角、
- * 滑块为「文字色 20%」，悬停略深。
+ * 滑块为「文字色 20%」，直接悬停滑块时渲染主题色；宽度不变，悬停不加宽。
  *
  * 必须走主题覆盖：Naive 把 --n-scrollbar-* 写在滚动容器的内联 style 上，
  * CSS 选择器压不住，只有主题项能改变它。
  * 与 styles/design-tokens.scss 的 --kc-scrollbar-* 保持同值（浅色黑 20%、深色白 20%）。
  */
-const SCROLLBAR_THEME = (isDark) => ({
+const SCROLLBAR_THEME = (isDark, primaryColor) => ({
   width: '5px',
+  height: '5px',
   borderRadius: '5px',
   color: isDark ? 'rgba(255, 255, 255, 0.20)' : 'rgba(0, 0, 0, 0.20)',
-  colorHover: isDark ? 'rgba(255, 255, 255, 0.30)' : 'rgba(0, 0, 0, 0.28)',
+  colorHover: primaryColor,
 })
 
+/** 在静态主题覆盖（字号、语义色等）之上叠加当前品牌色，保持其余配置不变 */
 export function buildThemeOverrides(baseOverrides, primaryColor, isDark) {
   const palette = buildPrimaryPalette(primaryColor, isDark)
   return {
@@ -343,7 +344,7 @@ export function buildThemeOverrides(baseOverrides, primaryColor, isDark) {
     },
     Scrollbar: {
       ...(baseOverrides?.Scrollbar || {}),
-      ...SCROLLBAR_THEME(isDark),
+      ...SCROLLBAR_THEME(isDark, palette.primaryColor),
     },
   }
 }

@@ -2755,7 +2755,7 @@ provide('stepTreeContext', {
   font-size: var(--step-editor-font-size, 13px);
 }
 
-/* 步骤树 / 右侧明细：统一由 .overlay-scroll 控制滚动条观感 */
+/* 步骤树 / 右侧明细：滚动条规格由 global.scss 统一，.overlay-scroll 供 scrollbarHint 快速命中 */
 .step-tree-container,
 .config-panel {
   flex: 1;

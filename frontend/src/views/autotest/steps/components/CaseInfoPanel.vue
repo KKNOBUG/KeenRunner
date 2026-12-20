@@ -756,7 +756,7 @@ defineExpose({
   width: 400px;
 }
 
-/* 左侧分类列（配合 .overlay-scroll） */
+/* 左侧分类列（.overlay-scroll 供 scrollbarHint 快速命中） */
 .tag-picker-col {
   width: 45%;
   overflow-x: hidden;

@@ -6,7 +6,7 @@
 -->
 <template>
   <n-drawer v-model:show="show" :width="980" placement="right">
-    <n-drawer-content :title="`对比结论 · ${detail?.comparison_name || comparisonCode || ''}`" closable>
+    <n-drawer-content :title="`对比结论 · ${detail?.comparison_name || comparisonCode || ''}`" closable :native-scrollbar="false">
       <n-spin :show="loading">
         <n-space vertical :size="14">
           <n-alert v-if="missingCodes.length" type="warning" :show-icon="true">

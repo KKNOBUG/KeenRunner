@@ -1,5 +1,5 @@
 <template>
-  <div class="table-skeleton-scroll">
+  <div class="table-skeleton-scroll overlay-scroll">
     <div
         class="table-skeleton"
         :style="{ minWidth: `${scrollX}px` }"

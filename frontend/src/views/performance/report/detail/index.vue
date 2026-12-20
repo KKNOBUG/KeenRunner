@@ -280,7 +280,7 @@
             <n-button size="small" secondary @click="copyConfigSnapshot">复制 JSON</n-button>
           </n-space>
           <n-card :bordered="true" size="small">
-            <pre class="snapshot-pre">{{ configSnapshotText }}</pre>
+            <pre class="snapshot-pre overlay-scroll">{{ configSnapshotText }}</pre>
           </n-card>
         </n-space>
       </n-modal>
