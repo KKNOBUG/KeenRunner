@@ -1,7 +1,7 @@
 <template>
   <div class="env-config-expand">
     <NDataTable
-        :columns="columns"
+        :columns="withResizableColumns(columns)"
         :data="rows"
         :loading="loading"
         :pagination="false"
@@ -23,6 +23,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, onMounted, ref, resolveDirective, watch, withDirectives } from 'vue'
 import { NButton, NDataTable, NPopconfirm, NSpace } from 'naive-ui'
 import api from '@/api'

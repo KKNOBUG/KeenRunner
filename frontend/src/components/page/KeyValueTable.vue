@@ -56,9 +56,9 @@ export default {
   computed: {
     columns() {
       return [
-        { title: '键', key: 'key' },
-        { title: '值', key: 'value' },
-        ...(this.showDescription ? [{ title: '描述', key: 'description' }] : []),
+        { title: '键', key: 'key', resizable: true },
+        { title: '值', key: 'value', resizable: true },
+        ...(this.showDescription ? [{ title: '描述', key: 'description', resizable: true }] : []),
         { title: '操作', key: 'actions' }
       ]
     }

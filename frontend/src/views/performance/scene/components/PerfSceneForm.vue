@@ -82,7 +82,7 @@
             <n-empty v-else-if="!form.scene_items.length" description="尚未选择接口，点击右上角「添加接口」" class="py-40" />
             <n-data-table
                 v-else
-                :columns="pickedColumns"
+                :columns="withResizableColumns(pickedColumns)"
                 :data="form.scene_items"
                 :pagination="false"
                 :row-key="(row) => row.api_code"
@@ -97,7 +97,7 @@
         <template v-else-if="current === 3">
           <n-card title="请求项编排" size="small">
             <n-data-table
-                :columns="itemColumns"
+                :columns="withResizableColumns(itemColumns)"
                 :data="form.scene_items"
                 :pagination="false"
                 :row-key="(row) => row.api_code"
@@ -274,6 +274,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, reactive, ref } from 'vue'
 import {
   NAlert, NButton, NCard, NDrawer, NDrawerContent, NEmpty, NForm, NFormItem, NGi, NGrid,

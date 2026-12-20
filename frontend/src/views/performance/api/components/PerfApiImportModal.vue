@@ -47,7 +47,7 @@
           </n-space>
           <n-data-table
               v-model:checked-row-keys="checkedCaseKeys"
-              :columns="caseColumns"
+              :columns="withResizableColumns(caseColumns)"
               :data="caseRows"
               :loading="caseLoading"
               :pagination="casePagination"
@@ -77,7 +77,7 @@
             </n-alert>
             <n-data-table
                 v-model:checked-row-keys="checkedStepKeys"
-                :columns="stepColumns"
+                :columns="withResizableColumns(stepColumns)"
                 :data="pressableSteps"
                 :loading="stepLoading"
                 :pagination="false"
@@ -172,6 +172,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, ref } from 'vue'
 import {
   NAlert, NButton, NDataTable, NEmpty, NGi, NGrid, NInput, NModal, NSelect, NSpace,

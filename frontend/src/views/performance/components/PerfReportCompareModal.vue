@@ -34,7 +34,7 @@
         </n-alert>
 
         <n-data-table
-            :columns="metricColumns"
+            :columns="withResizableColumns(metricColumns)"
             :data="metricRows"
             :pagination="false"
             :row-key="(row) => row.label"
@@ -47,7 +47,7 @@
         <template v-else>
           <n-text depth="2" style="font-size: var(--kc-fs-sm)">配置差异明细</n-text>
           <n-data-table
-              :columns="detailColumns"
+              :columns="withResizableColumns(detailColumns)"
               :data="detailRows"
               :pagination="false"
               :row-key="(row) => `${row.category}-${row.target}-${row.current}`"
@@ -67,6 +67,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, ref } from 'vue'
 import { NAlert, NButton, NDataTable, NModal, NSelect, NSpace, NText } from 'naive-ui'
 

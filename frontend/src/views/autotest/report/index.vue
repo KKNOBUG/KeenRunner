@@ -1,4 +1,5 @@
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { useI18n } from 'vue-i18n'
 /**
  * 测试报告页 = 全部用例的手动/定时执行报告列表（对齐「测试用例 → 历史」）：
@@ -713,7 +714,7 @@ const datasetColumns = [
         <NDataTable
           v-model:checked-row-keys="checkedRowKeys"
           :loading="tableLoading"
-          :columns="batchColumns"
+          :columns="withResizableColumns(batchColumns)"
           :data="reportRows"
           :row-key="(r) => r.report_id"
           :scroll-x="2200"
@@ -745,7 +746,7 @@ const datasetColumns = [
         <NSpin :show="batchLoading">
           <NDataTable
             v-if="batchReports.length"
-            :columns="datasetColumns"
+            :columns="withResizableColumns(datasetColumns)"
             :data="batchReports"
             :row-key="(r) => r.report_code || r.report_id"
             :scroll-x="1800"

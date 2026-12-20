@@ -3,7 +3,7 @@ import { defineStore } from 'pinia'
 import { useDark, usePreferredDark } from '@vueuse/core'
 import { lStorage } from '@/utils'
 import api from '@/api'
-import i18n from '~/i18n'
+import i18n, { DEFAULT_LOCALE } from '~/i18n'
 import {
   BREADCRUMB_SEPARATORS,
   DEFAULT_PREFERENCES,
@@ -110,7 +110,7 @@ export const useAppStore = defineStore('app', {
       /** keepAlive路由的key（按 route.path 存），重新赋值可重置keepAlive */
       aliveKeys: {},
       isDark,
-      locale: currentLocale || 'en',
+      locale: currentLocale || DEFAULT_LOCALE,
       /** 偏好设置抽屉显隐：页头齿轮与悬浮助手共用 */
       preferencesVisible: false,
       /** 账号同步状态：idle 未尝试 / syncing 同步中 / synced 已同步 / offline 未登录或失败 */

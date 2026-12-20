@@ -22,7 +22,7 @@
       </n-space>
       <n-data-table
           v-model:checked-row-keys="checkedKeys"
-          :columns="columns"
+          :columns="withResizableColumns(columns)"
           :data="apiRows"
           :loading="loading"
           :pagination="false"
@@ -44,6 +44,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, ref } from 'vue'
 import { NButton, NDataTable, NInput, NModal, NSpace, NText } from 'naive-ui'
 

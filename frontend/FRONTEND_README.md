@@ -1167,6 +1167,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 
 - `getData({ page, page_size, order, ...queryItems, ...extraParams })` 需返回 `{ data, total }`；远程分页由组件维护页码。
 - `columns` 含 `type: 'selection'` 时才渲染勾选；`v-model:checked-row-keys` 与 `row-key` 必须匹配主键别名。
+- 字段列默认开启列宽拖拽（`utils/common/tableResizable.js` 的 `withResizableColumns`）；序号/勾选/展开/操作列自动排除。直接使用 `n-data-table` 时用同一函数包一层 `:columns`，或改用 `SkeletonDataTable`。
 - `pagination-meta` 事件用于渲染跨页连续序号；`onDataChange` 用于统计/联动。
 - 加载失败时组件内展示 `n-alert`（区分无权限/服务异常）并提供“重新加载”，页面不要再重复弹窗。
 
@@ -1316,6 +1317,7 @@ grep -rnE "tone-(success|warning|error|info|unknown|danger)" frontend/src | grep
     隔行底色会让同一份报表在不同入口观感不一致（2026-12-19 已清掉全站最后一处）；
 2. **操作列 `fixed: 'right'`**，选择列 `fixed: 'left'`；
 3. 列宽改动属视觉变更，需按 §15.5 第 7 条逐页打开确认（表格最容易出现横向溢出）。
+4. 字段列默认允许用户拖拽调整宽度（Naive `resizable`）；序号、勾选、展开、操作列不得开启，由 `withResizableColumns` 统一排除。
 
 **已全量落地**（2026-12-19）：476 列从 33 种取值归并到上表的 9 档（50/80/100/120/150/180/200/300/400，距离相同时取较小档位），共改动 164 处 / 34 个文件；新增列直接取档位，不要再写中间值。
 
@@ -1345,6 +1347,7 @@ title: t('views.system.user.label_username')          // 脚本（表格列、�
 
 - `QueryBar` 的重置/搜索/新增/删除/更多、`CrudTable` 的分页「共 N 条」、`CrudModal` 的取消/保存、`useCRUD` 的弹窗标题（`common.text.modal_title`，中文拼接、英文带空格）都已 i18n；
 - `AppProvider` 按语言切换 Naive 组件内置文案（`zhCN`/`enUS`、`dateZhCN`/`dateEnUS`），分页「/ 页」、日期选择器、空数据等不再残留中文；
+- `i18n/index.js` 与 `appStore` 的默认语言必须共用 `DEFAULT_LOCALE`（当前 `cn`）。两边各写默认值会导致页面文案中文、Naive 内置文案英文，`NDatePicker` 的月份/星期/按钮显示英文就是典型表现；
 - 语言切换入口在偏好设置，`appStore.locale` 变化即生效，无需刷新。
 
 **后端下发值的翻译（`domain` 字典，不改数据库）**

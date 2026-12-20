@@ -131,7 +131,7 @@
               </n-empty>
               <n-data-table
                   v-else
-                  :columns="itemColumns"
+                  :columns="withResizableColumns(itemColumns)"
                   :data="form.scene_items"
                   :pagination="false"
                   :row-key="(row) => row.api_code"
@@ -451,6 +451,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

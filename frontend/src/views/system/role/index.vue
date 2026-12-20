@@ -1,4 +1,5 @@
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { useI18n } from 'vue-i18n'
 import {computed, h, ref, resolveDirective, withDirectives} from 'vue'
 import {
@@ -587,7 +588,7 @@ async function updateRoleAuthorized() {
         :query-bar-props="queryBarProps"
         :is-pagination="true"
         :remote="true"
-        :columns="columns"
+        :columns="withResizableColumns(columns)"
         :get-data="api.searchRoleList"
         :single-line="true"
         :scroll-x="1780"
@@ -762,7 +763,7 @@ async function updateRoleAuthorized() {
                 <NDataTable
                     class="role-auth-scope-table"
                     size="small"
-                    :columns="tagScopeColumns"
+                    :columns="withResizableColumns(tagScopeColumns)"
                     :data="filteredTagScopeRows"
                     :row-key="(row) => row.tag"
                 />

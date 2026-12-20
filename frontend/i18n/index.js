@@ -6,11 +6,18 @@ import { registerDomainTranslator } from '@/utils/common/domainText'
 
 const currentLocale = lStorage.get('locale')
 
+/**
+ * 默认界面语言：vue-i18n 与 app store 必须共用。
+ * 两边默认值不一致时，页面文案是中文、Naive 内置文案（日期选择器、分页、空状态等）
+ * 却按英文渲染——创建时间/执行日期等 NDatePicker 显示英文就是这个原因。
+ */
+export const DEFAULT_LOCALE = 'cn'
+
 const i18n = createI18n({
   legacy: false,
   globalInjection: true,
-  locale: currentLocale || 'cn',
-  fallbackLocale: 'cn',
+  locale: currentLocale || DEFAULT_LOCALE,
+  fallbackLocale: DEFAULT_LOCALE,
   messages: messages,
 })
 

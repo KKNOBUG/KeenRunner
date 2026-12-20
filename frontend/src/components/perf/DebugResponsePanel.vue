@@ -162,7 +162,7 @@
         <n-tab-pane name="extracts" tab="数据提取">
           <n-data-table
               v-if="hasResult && normalizedExtracts.length > 0"
-              :columns="extractColumns"
+              :columns="withResizableColumns(extractColumns)"
               :data="normalizedExtracts"
               size="small"
               :bordered="true"
@@ -174,7 +174,7 @@
         <n-tab-pane name="assertions" tab="断言结果">
           <n-data-table
               v-if="hasResult && normalizedAssertions.length > 0"
-              :columns="assertColumns"
+              :columns="withResizableColumns(assertColumns)"
               :data="normalizedAssertions"
               size="small"
               :bordered="true"
@@ -199,6 +199,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, ref } from 'vue'
 import {
   NCard, NCode, NCollapse, NCollapseItem, NCollapseTransition, NDataTable, NDescriptions,

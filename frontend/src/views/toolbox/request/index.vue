@@ -141,9 +141,9 @@ const KeyValueTable = {
   `,
   setup(props) {
     const columns = computed(() => [
-      { title: '键', key: 'key' },
-      { title: '值', key: 'value' },
-      ...(props.showDescription ? [{ title: '描述', key: 'description' }] : []),
+      { title: '键', key: 'key', resizable: true },
+      { title: '值', key: 'value', resizable: true },
+      ...(props.showDescription ? [{ title: '描述', key: 'description', resizable: true }] : []),
       { title: '操作', key: 'actions', render: 'action' }
     ])
     return { columns }

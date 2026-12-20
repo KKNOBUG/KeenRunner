@@ -100,7 +100,7 @@
         <template v-if="targetRows.length">
           <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">SLA 判定</n-divider>
           <n-data-table
-              :columns="targetColumns"
+              :columns="withResizableColumns(targetColumns)"
               :data="targetRows"
               :pagination="false"
               size="small"
@@ -162,7 +162,7 @@
         <template v-if="apiRows.length">
           <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">接口维度</n-divider>
           <n-data-table
-              :columns="apiColumns"
+              :columns="withResizableColumns(apiColumns)"
               :data="apiRows"
               :pagination="{ pageSize: 10 }"
               size="small"
@@ -174,7 +174,7 @@
         <template v-if="transactionRows.length">
           <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">事务维度</n-divider>
           <n-data-table
-              :columns="transactionColumns"
+              :columns="withResizableColumns(transactionColumns)"
               :data="transactionRows"
               :pagination="false"
               size="small"
@@ -209,7 +209,7 @@
           </n-grid>
           <n-data-table
               v-if="(verify?.fail_samples || []).length"
-              :columns="verifyFailColumns"
+              :columns="withResizableColumns(verifyFailColumns)"
               :data="verify.fail_samples"
               :pagination="false"
               size="small"
@@ -220,7 +220,7 @@
         <template v-if="errorRows.length">
           <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">错误归因</n-divider>
           <n-data-table
-              :columns="errorColumns"
+              :columns="withResizableColumns(errorColumns)"
               :data="errorRows"
               :pagination="{ pageSize: 10 }"
               size="small"
@@ -247,7 +247,7 @@
         <template v-if="artifacts.length">
           <n-divider title-placement="left" style="margin: var(--kc-space-2) 0">原始产物</n-divider>
           <n-data-table
-              :columns="artifactColumns"
+              :columns="withResizableColumns(artifactColumns)"
               :data="artifacts"
               :pagination="false"
               size="small"
@@ -260,7 +260,7 @@
           下列释义适用于本报告中的同名指标；若某区块未出现对应字段可忽略。
         </n-text>
         <n-data-table
-            :columns="glossaryColumns"
+            :columns="withResizableColumns(glossaryColumns)"
             :data="GLOSSARY_ROWS"
             :pagination="false"
             size="small"
@@ -289,6 +289,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {

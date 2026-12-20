@@ -1,4 +1,5 @@
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { useI18n } from 'vue-i18n'
 import { computed, h, onMounted, ref, watch } from 'vue'
 import {
@@ -774,7 +775,7 @@ onMounted(() => {
         :query-bar-props="queryBarProps"
         :remote="true"
         :is-pagination="true"
-        :columns="columns"
+        :columns="withResizableColumns(columns)"
         :get-data="api.getApiTaskList"
         row-key="task_id"
         :scroll-x="2360"
@@ -859,7 +860,7 @@ onMounted(() => {
       <NSpin :show="logRecordLoading">
         <div v-if="logRecordList.length" class="log-modal-table-wrap">
           <NDataTable
-              :columns="logRecordColumns"
+              :columns="withResizableColumns(logRecordColumns)"
               :data="logRecordList"
               :row-key="r => r.id || r.record_id"
               size="small"

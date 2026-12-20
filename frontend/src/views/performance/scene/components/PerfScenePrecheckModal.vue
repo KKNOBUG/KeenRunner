@@ -50,7 +50,7 @@
       </n-space>
 
       <n-data-table
-          :columns="columns"
+          :columns="withResizableColumns(columns)"
           :data="items"
           :loading="checking"
           :pagination="false"
@@ -69,6 +69,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { h, ref, watch } from 'vue'
 import { NAlert, NButton, NDataTable, NModal, NSelect, NSpace, NTag, NText } from 'naive-ui'
 

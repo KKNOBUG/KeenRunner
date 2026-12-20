@@ -119,7 +119,7 @@
           </template>
           <n-data-table
               v-if="debugAssertCount > 0"
-              :columns="debugValidatorColumns"
+              :columns="withResizableColumns(debugValidatorColumns)"
               :data="debugAssertRows"
               :bordered="false"
               size="small"
@@ -132,6 +132,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { ref, computed, h } from 'vue'
 import {
   NBadge,

@@ -506,7 +506,7 @@
                 </NCollapseItem>
                 <NCollapseItem title="Form File" name="requestFormFile" v-if="requestFormFileTable.length > 0">
                   <NDataTable
-                      :columns="[{ title: 'Key', key: 'key' }, { title: 'Value', key: 'value' }]"
+                      :columns="withResizableColumns([{ title: 'Key', key: 'key' }, { title: 'Value', key: 'value' }])"
                       :data="requestFormFileTable"
                       size="small"
                       :bordered="true"
@@ -529,7 +529,7 @@
                   </div>
                   <NDataTable
                       v-else-if="requestFormDataTable.length > 0"
-                      :columns="[{ title: 'Key', key: 'key' }, { title: 'Value', key: 'value' }]"
+                      :columns="withResizableColumns([{ title: 'Key', key: 'key' }, { title: 'Value', key: 'value' }])"
                       :data="requestFormDataTable"
                       size="small"
                       :bordered="true"
@@ -601,7 +601,7 @@
           <NTabPane name="extract" tab="数据提取">
             <NDataTable
                 v-if="extractVariablesData.length > 0"
-                :columns="reportExtractColumns"
+                :columns="withResizableColumns(reportExtractColumns)"
                 :data="extractVariablesData"
                 size="small"
                 :scroll-x="2000"
@@ -614,7 +614,7 @@
           <NTabPane name="assert" tab="断言结果">
             <NDataTable
                 v-if="assertValidatorsData.length > 0"
-                :columns="reportValidatorColumns"
+                :columns="withResizableColumns(reportValidatorColumns)"
                 :data="assertValidatorsData"
                 size="small"
                 :scroll-x="2000"
@@ -657,6 +657,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, nextTick, ref, shallowRef, watch } from 'vue'
 import {
   NButton,

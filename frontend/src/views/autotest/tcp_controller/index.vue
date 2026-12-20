@@ -373,7 +373,7 @@
         <n-tab-pane name="extract_variables" tab="数据提取">
           <n-data-table
               v-if="response && response.extract_results && response.extract_results.length > 0"
-              :columns="extractColumns"
+              :columns="withResizableColumns(extractColumns)"
               :data="response.extract_results"
               size="small"
               :bordered="true"
@@ -384,7 +384,7 @@
         <n-tab-pane name="assert" tab="断言结果">
           <n-data-table
               v-if="response && response.validator_results && response.validator_results.length > 0"
-              :columns="validatorColumns"
+              :columns="withResizableColumns(validatorColumns)"
               :data="response.validator_results"
               size="small"
               :bordered="true"
@@ -427,6 +427,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 defineOptions({ name: 'TCP请求控制器' })
 
 import { computed, ref, watch, h } from 'vue'

@@ -29,7 +29,7 @@
 
     <TableSkeleton
         v-if="showSkeleton"
-        :columns="columns"
+        :columns="tableColumns"
         :row-count="skeletonRows"
         :scroll-x="scrollX"
     />
@@ -37,7 +37,7 @@
         v-else
         :remote="remote"
         :loading="loading"
-        :columns="columns"
+        :columns="tableColumns"
         :data="tableData"
         :scroll-x="scrollX"
         :row-key="(row) => row[rowKey]"
@@ -59,6 +59,7 @@
 import { useI18n } from 'vue-i18n'
 import QueryBar from "@/components/query-bar/QueryBar.vue";
 import TableSkeleton from "@/components/table/TableSkeleton.vue";
+import { withResizableColumns } from "@/utils/common/tableResizable";
 
 /** 分页文案随语言切换 */
 const { t } = useI18n()
@@ -181,6 +182,8 @@ const mergedCheckedRowKeys = computed(() =>
 )
 
 const hasRowSelection = computed(() => props.columns.some((item) => item.type === 'selection'))
+/** 字段列统一开启拖拽调整宽度；序号/勾选/操作列由工具函数排除 */
+const tableColumns = computed(() => withResizableColumns(props.columns))
 const pagination = reactive({
   page: 1,
   /** 与 Naive Pagination 字段一致；请求接口时映射为 page_size */

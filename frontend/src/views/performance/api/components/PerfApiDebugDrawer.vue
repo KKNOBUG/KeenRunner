@@ -67,7 +67,7 @@
           <template v-if="(result.extracts || []).length">
             <n-divider title-placement="left" style="margin: var(--kc-space-1) 0">提取结果</n-divider>
             <n-data-table
-                :columns="extractColumns"
+                :columns="withResizableColumns(extractColumns)"
                 :data="result.extracts"
                 size="small"
                 :pagination="false"
@@ -78,7 +78,7 @@
           <template v-if="(result.assertions || []).length">
             <n-divider title-placement="left" style="margin: var(--kc-space-1) 0">断言结果</n-divider>
             <n-data-table
-                :columns="assertColumns"
+                :columns="withResizableColumns(assertColumns)"
                 :data="result.assertions"
                 size="small"
                 :pagination="false"
@@ -103,6 +103,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { h, ref } from 'vue'
 import {
   NAlert, NButton, NDataTable, NDescriptions, NDescriptionsItem, NDivider, NDrawer,

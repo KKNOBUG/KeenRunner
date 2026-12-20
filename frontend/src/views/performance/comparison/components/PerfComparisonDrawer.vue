@@ -30,7 +30,7 @@
 
           <n-card title="引用报告" size="small">
             <n-data-table
-                :columns="refColumns"
+                :columns="withResizableColumns(refColumns)"
                 :data="refs"
                 :pagination="false"
                 :row-key="(row) => row.report_code"
@@ -42,7 +42,7 @@
           <template v-if="snapshot?.compare">
             <n-card title="横向对比（相对基准）" size="small">
               <n-data-table
-                  :columns="compareColumns"
+                  :columns="withResizableColumns(compareColumns)"
                   :data="snapshot.compare.metric_rows"
                   :pagination="false"
                   :row-key="(row) => row.report_code"
@@ -56,7 +56,7 @@
             </n-card>
             <n-card v-if="(snapshot.compare.per_report_diffs || []).length" title="配置差异摘要" size="small">
               <n-data-table
-                  :columns="diffColumns"
+                  :columns="withResizableColumns(diffColumns)"
                   :data="snapshot.compare.per_report_diffs"
                   :pagination="false"
                   :row-key="(row) => row.report_code"
@@ -92,7 +92,7 @@
 
               <n-text depth="2" style="font-size: var(--kc-fs-sm); display: block; margin: var(--kc-space-2) 0 var(--kc-space-1)">接口维度聚合</n-text>
               <n-data-table
-                  :columns="apiColumns"
+                  :columns="withResizableColumns(apiColumns)"
                   :data="snapshot.merge.api_merged"
                   :pagination="false"
                   :row-key="(row) => row.api_code"
@@ -109,6 +109,7 @@
 </template>
 
 <script setup>
+import { withResizableColumns } from '@/utils/common/tableResizable'
 import { computed, h, ref } from 'vue'
 import {
   NAlert,

@@ -1,14 +1,14 @@
 <template>
   <TableSkeleton
       v-if="showSkeleton"
-      :columns="columns"
+      :columns="tableColumns"
       :row-count="skeletonRows"
       :scroll-x="scrollX"
   />
   <n-data-table
       v-else
       :loading="loading"
-      :columns="columns"
+      :columns="tableColumns"
       :data="data"
       :scroll-x="scrollX"
       v-bind="$attrs"
@@ -22,6 +22,7 @@
 <script setup>
 import { computed } from 'vue'
 import TableSkeleton from '@/components/table/TableSkeleton.vue'
+import { withResizableColumns } from '@/utils/common/tableResizable'
 
 /**
  * 直接使用 n-data-table 的列表页共用的骨架屏外壳：
@@ -41,4 +42,7 @@ const props = defineProps({
 const showSkeleton = computed(
   () => props.loading && props.data.length === 0,
 )
+
+/** 与 CrudTable 同口径：字段列可拖拽，序号/操作列保持固定 */
+const tableColumns = computed(() => withResizableColumns(props.columns))
 </script>
