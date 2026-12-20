@@ -1510,6 +1510,36 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 | 修改分页/查询契约 | `CrudTable` 的 `getData` 返回值 → 各页面 `queryItems` 字段 → 权限键与菜单 |
 | 修改部署前缀 | `VITE_BASE_API` / `VITE_PUBLIC_PATH` → 部署侧转发规则 → Luckysheet 资源路径验证 |
 
+### 15.5.3 滚动条
+
+全站只允许一种滚动条规格，**对齐左侧菜单栏**（Naive 默认 `n-scrollbar`）：
+
+| 项 | 值 |
+|---|---|
+| 宽度 | **5px**（横竖一致） |
+| 圆角 | **5px**（胶囊） |
+| 轨道 | 透明 |
+| 滑块 | **`rgba(0,0,0,.20)`（浅）/ `rgba(255,255,255,.20)`（深）**，悬停 28~30%——与 Naive 主题里的值字面相同 |
+
+两个落地点，改规格要同时改：
+
+1. **Naive 内置滚动条**（表格、抽屉、卡片、侧栏、`n-scrollbar` 组件）：在 `settings/appearance.js` 的
+   `buildThemeOverrides()` 里通过 `Scrollbar` 主题项设置。**不能**用 CSS 覆盖——Naive 把
+   `--n-scrollbar-*` 写在容器的内联 `style` 上，选择器压不住（这点踩过坑）。
+2. **原生滚动容器**（`overflow: auto` 的 div）：用全局类 `.cus-scroll / .cus-scroll-x / .cus-scroll-y / .overlay-scroll`，
+   它们共用 `--kc-scrollbar-w` / `--kc-scrollbar-thumb` 令牌。
+
+**显隐行为与菜单栏一致：空闲隐藏、悬停/滚动时出现。**
+
+这一点**不能**只用 CSS 实现：Chrome 对「容器 `:hover` 驱动 `::-webkit-scrollbar-thumb`」的重绘不可靠（实测悬停时也不刷新），而菜单栏是 Naive 用 DOM 元素 + opacity 做的，天然能隐藏。
+实现方式：`utils/common/scrollbarHint.js` 在 `main.js` 里注册一次事件委托，给容器加/去 `kc-scroll-active` 类；CSS 只在该类存在时给滑块上色（宽度恒 5px，显隐不引起抖动）。滚动时额外保持 800ms 再收回。
+
+**禁止**在组件里自写 `::-webkit-scrollbar` 宽度或颜色（本轮删掉了 3 处：报告步骤树、偏好色板、Luckysheet 深色覆盖）。
+
+**不要在 ::-webkit-scrollbar 之外再写 `scrollbar-width` / `scrollbar-color`**：Chrome 121+ 一旦出现这两个标准属性，就会忽略 `::-webkit-scrollbar`，退回原生滚动条（悬浮时明显比菜单栏宽）。Firefox 用 `@supports (-moz-appearance: none)`（Firefox 专属属性）单独兜底——
+写成 `@supports not selector(::-webkit-scrollbar)` 会被 Chrome 判为"不支持"从而整块生效，滚动条又退回原生宽度。
+Monaco 编辑器保留自带滚动条（内部布局依赖，强改会错位）。
+
 ### 15.5.2 硬编码色值的判定口径
 
 `#RRGGBB` 出现在样式里不一定是问题，按下面四类判定，**只有第 4 类需要改**：

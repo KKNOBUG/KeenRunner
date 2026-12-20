@@ -132,6 +132,37 @@ html.dark {
   border-radius: var(--kc-radius-md);
 }
 
+/* ==================== 滚动条（全站对齐左侧菜单栏） ==================== */
+
+/**
+ * 统一规格：宽度 5px、胶囊圆角、轨道透明、滑块为「文字色 20%」。
+ * 这条规格来自左侧菜单栏（Naive 默认 n-scrollbar），全站任何可滚动区域都用它，
+ * 不要再在组件里自写 ::-webkit-scrollbar 宽度/颜色。
+ */
+/*
+ * 取值与左侧菜单栏（Naive n-scrollbar 默认值）逐项一致：
+ * 浅色黑 20% / 深色白 20%，悬停 28~30%；宽度与圆角都是 5px。
+ * 这里用固定 rgba 而不是 color-mix，是为了和 Naive 主题里那两个值字面相同。
+ */
+:root {
+  --kc-scrollbar-w: 5px;
+  --kc-scrollbar-radius: 5px;
+  --kc-scrollbar-thumb: rgba(0, 0, 0, 0.20);
+  --kc-scrollbar-thumb-hover: rgba(0, 0, 0, 0.28);
+}
+
+html.dark {
+  --kc-scrollbar-thumb: rgba(255, 255, 255, 0.20);
+  --kc-scrollbar-thumb-hover: rgba(255, 255, 255, 0.30);
+}
+
+/*
+ * 注意：Naive 把 --n-scrollbar-* 写在各滚动容器的**内联 style** 上，
+ * 因此这里用 CSS 覆盖是无效的（会被内联样式压掉）。
+ * Naive 内置滚动条（表格/抽屉/卡片/侧栏）的规格在 settings/appearance.js 的
+ * buildThemeOverrides() 里通过 Scrollbar 主题项统一，与下面这组令牌保持一致。
+ */
+
 /* ==================== 工具类：编辑器体与查询控件宽度 ==================== */
 
 /**

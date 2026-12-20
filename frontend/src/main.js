@@ -10,6 +10,7 @@ import App from './App.vue'
 import MonacoEditor from "@/components/monaco/index.vue"
 
 import {setupDirectives} from './directives'
+import {setupScrollbarHint} from '@/utils/common/scrollbarHint'
 import {useResize} from '@/utils'
 import i18n from '~/i18n'
 
@@ -24,6 +25,7 @@ async function setupApp() {
 
     await setupRouter(app)
     setupDirectives(app)
+    setupScrollbarHint()
     monaco(app);
     app.use(useResize)
     app.use(i18n)
