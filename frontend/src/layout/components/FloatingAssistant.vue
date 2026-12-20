@@ -671,17 +671,6 @@ onBeforeUnmount(() => {
 
 <style scoped>
 /* 本文件 !important：机器人关键帧要能被「减少动效」全局关闭 */
-/*
- * 悬浮球的环境动画（跳跃/摆臂/摆腿）只在交互时播放。
- * 这些关键帧作用在 SVG 子元素上，长期无限播放会让浏览器持续重排整页
- * （实测：整体隐藏悬浮球时，40 次菜单悬浮的重排次数从 223 降到 106），
- * 表现就是「划过菜单、划过表格时一卡一卡」。悬停或展开菜单时再播放，观感不变。
- */
-.assistant-dock:not(:hover):not(.is-open) .robot,
-.assistant-dock:not(:hover):not(.is-open) .robot * {
-  animation-play-state: paused;
-}
-
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 .assistant-dock {
   --assistant-brand-glow: color-mix(in srgb, var(--primary-color) 42%, #FFFFFF);
