@@ -17,6 +17,7 @@ from backend.applications.autotest.services.autotest_runtime.datagram.value_adap
     DatasetValueAdapter,
     expand_dataset_special_value,
     expand_dataset_general_value,
+    is_dataset_not_send_value,
 )
 from backend.common import JSONPathUtils
 from backend.configure import LOGGER
@@ -100,6 +101,61 @@ class JsonDatagram:
                 json_path=query_path
             )
         )
+
+    @staticmethod
+    def _delete_jsonpath(
+            datagram: Dict[str, Any],
+            json_path: str,
+            split_symbol: str = "@JSON@",
+    ) -> None:
+        """
+        按JSONPath删除字段，支持'outer@JSON@inner'两段内嵌路径；无匹配时保持原报文。
+
+        :param datagram: 待删除的JSON报文字典，原地修改
+        :param json_path: JSONPath表达式
+        :param split_symbol: 两段路径的分隔符，默认'@JSON@'
+        :return: None
+        """
+        if not json_path or not isinstance(json_path, str):
+            return
+        if not split_symbol or split_symbol not in json_path:
+            JSONPathUtils.delete(datagram, json_path)
+            return
+
+        json_parts: List[str] = json_path.split(split_symbol)
+        if len(json_parts) != 2:
+            JSONPathUtils.delete(datagram, json_path)
+            return
+
+        outer_path, inner_path = json_parts[0].strip(), json_parts[1].strip()
+        if not outer_path or not inner_path:
+            return
+
+        # 与更新侧保持同一单前缀归一规则，避免查询侧与写入侧命中口径不一致
+        inner_path = inner_path if inner_path.startswith("$.") else "$." + inner_path
+        outer_value: Optional[Union[str, List[Any], Dict[str, Any]]] = JSONPathUtils.query(datagram, outer_path)
+        if outer_value == [] or outer_value is None:
+            return
+
+        if isinstance(outer_value, list):
+            if len(outer_value) != 1:
+                return
+            outer_value = outer_value[0]
+
+        if isinstance(outer_value, str):
+            try:
+                inner_obj = orjson.loads(outer_value) if outer_value.strip() else {}
+            except (TypeError, orjson.JSONDecodeError):
+                return
+            updated_inner_json = JSONPathUtils.delete(inner_obj, inner_path)
+            if isinstance(updated_inner_json, str):
+                JSONPathUtils.update(datagram, outer_path, updated_inner_json)
+            return
+
+        if isinstance(outer_value, dict):
+            JSONPathUtils.delete(outer_value, inner_path)
+            JSONPathUtils.update(datagram, outer_path, outer_value)
+            return
 
     @staticmethod
     def _by_jsonpath_modify_inner_content(
@@ -235,9 +291,12 @@ class JsonDatagram:
         :param type_adapted: True按原字段类型适配（JSON body）；False使用wire文本（字符串通道）
         :return: None
         """
-        # 字符串通道（type_adapted=False）先展开特殊值再转wire文本，直接写入不做类型贴合
+        # #不发送：直接按路径删除字段；字符串通道（type_adapted=False）先展开特殊值再转wire文本，直接写入不做类型贴合
         for json_path, json_value in path_map.items():
             if not json_path:
+                continue
+            if is_dataset_not_send_value(json_value):
+                JsonDatagram._delete_jsonpath(datagram, json_path)
                 continue
             JsonDatagram._by_jsonpath_modify_inner_content(
                 datagram=datagram,
@@ -316,10 +375,6 @@ class JsonDatagram:
         :param logger_object: 可选的步骤日志回调
         :return: 含headers/request_body/form_data/urlencoded/params的字典
         """
-        # 通道约定：head_map 只写请求头，禁止跨通道写 body/form/urlencoded；body_map 写 body/form/urlencoded/query params；
-        # 请求头匹配大小写不敏感，写回时保留原始键名。
-        # 告警口径：先统一收集未命中路径（head_map 按头是否存在判定，body_map 按任一通道是否命中判定），
-        # 再写入并输出一条汇总告警；返回值中的 headers/form_data/urlencoded/params 与入参同对象
         head_map = head_map or {}
         body_map = body_map or {}
         body_channels = (request_body, form_data, urlencoded, params)
@@ -345,9 +400,12 @@ class JsonDatagram:
                 key = JsonDatagram._by_jsonpath_modify_request_header(json_path)
                 actual_key = JsonDatagram._resolve_header_key(request_headers, key)
                 if actual_key is not None:
-                    request_headers[actual_key] = expand_dataset_general_value(
-                        value=expand_dataset_special_value(value=json_value)
-                    )
+                    if is_dataset_not_send_value(json_value):
+                        request_headers.pop(actual_key, None)
+                    else:
+                        request_headers[actual_key] = expand_dataset_general_value(
+                            value=expand_dataset_special_value(value=json_value)
+                        )
 
         rb = request_body
         rb = JsonDatagram._by_jsonpath_modify_request_params(

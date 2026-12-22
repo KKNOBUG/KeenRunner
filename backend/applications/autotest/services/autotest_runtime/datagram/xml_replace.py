@@ -14,6 +14,7 @@ from xml.etree import ElementTree
 from backend.applications.autotest.services.autotest_runtime.datagram.value_adapter import (
     expand_dataset_general_value,
     expand_dataset_special_value,
+    is_dataset_not_send_value,
 )
 from backend.common.xml_utils import XmlUtils
 from backend.common.xpath_utils import XPathUtils
@@ -39,10 +40,6 @@ class XmlDatagram:
         :return: 替换后的XML字符串；无命中时原样返回
         :raises ValueError: 报文非合法XML、XPath表达式执行失败或序列化失败
         """
-        # 实现要点：整篇报文只解析一次、只在确有命中时序列化一次，避免逐字段重解析与命名空间反复改写；
-        # 序列化统一走 XmlUtils，保留默认命名空间/XML声明/注释，避免 ElementTree 生成 ns0 前缀；
-        # 注入值先展开数据集特殊值再转wire文本（None→空串、bool→true/false）；
-        # 支持叶子文本与 @attr 属性路径；未命中路径汇总告警但不阻断步骤
         if not request_text:
             return request_text
 
@@ -59,6 +56,16 @@ class XmlDatagram:
         changed = False
         for xpath_expr, xpath_value in body_map.items():
             if not xpath_expr:
+                continue
+            if is_dataset_not_send_value(xpath_value):
+                try:
+                    deleted = XPathUtils.delete_in_place(parsed.root, xpath_expr)
+                except Exception as e:
+                    raise ValueError(f"【报文替换】XPath表达式[{xpath_expr}]执行失败, 错误: {e}") from e
+                if deleted:
+                    changed = True
+                else:
+                    missed_paths.append(xpath_expr)
                 continue
             adapted_value = expand_dataset_general_value(
                 value=expand_dataset_special_value(value=xpath_value)

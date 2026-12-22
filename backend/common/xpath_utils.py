@@ -228,6 +228,42 @@ class XPathUtils:
         return True
 
     @classmethod
+    def delete_in_place(cls, root: ElementTree.Element, xpath: str) -> bool:
+        """
+        按XPath原地删除匹配节点或属性，不序列化。
+
+        元素路径删除全部匹配节点（根节点不删除）；属性路径删除全部匹配父节点上的对应属性。
+
+        :param root: XML根节点
+        :param xpath: XPath表达式
+        :return: 命中并删除返回True；未命中返回False
+        """
+        if not xpath:
+            return False
+
+        parent_path, attribute_name = cls._split_attribute_xpath(xpath)
+        if attribute_name:
+            parents = cls.findall(root, parent_path)
+            removed = False
+            for parent in parents:
+                key = cls._attribute_key(parent, attribute_name)
+                if key is None:
+                    continue
+                del parent.attrib[key]
+                removed = True
+            return removed
+
+        elements = cls.findall(root, xpath)
+        removed = False
+        for element in elements:
+            parent = cls._find_parent(root, element)
+            if parent is None:
+                continue
+            parent.remove(element)
+            removed = True
+        return removed
+
+    @classmethod
     def find_child(cls, parent: ElementTree.Element, name: str) -> Optional[ElementTree.Element]:
         """
         在直接子节点中根据本地名查找，兼容有无命名空间。

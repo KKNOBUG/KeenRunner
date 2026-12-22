@@ -38,6 +38,7 @@ _QUERY_UNRESOLVED = object()
 DATASET_EMPTY_TEXT = "#空字符串"
 DATASET_NULL_VALUE = "#NULL"
 DATASET_SPACE_VALUE = "#单个空格"
+DATASET_NOT_SEND_TEXT = "#不发送"
 
 # 注入后代表单个空格的固定常量
 DATASET_SPACE_EXPANDED = " "
@@ -50,6 +51,7 @@ def expand_dataset_special_value(value: Any) -> Any:
     :param value: 注入数据
     :return: #空字符串=空串、#NULL=None(大小写不敏感)、#单个空格=单个空格
     """
+    # #不发送 不在此展开，由报文替换侧按路径删除(is_dataset_not_send_value 判定)
     if isinstance(value, str):
         crt_value = (value or "").strip()
         if crt_value == DATASET_EMPTY_TEXT:
@@ -73,6 +75,16 @@ def expand_dataset_general_value(value: Any) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     return str(value)
+
+
+def is_dataset_not_send_value(value: Any) -> bool:
+    """
+    判定注入值是否为“#不发送”占位文本(语义对齐 value_adapter.is_dataset_not_send_value)。
+
+    :param value: 注入数据
+    :return: 命中返回True
+    """
+    return isinstance(value, str) and value.strip() == DATASET_NOT_SEND_TEXT
 
 
 class DatasetValueAdapter:
@@ -195,6 +207,28 @@ def jsonpath_update(json_data: Union[str, dict], json_path: str, value: Any) -> 
     return orjson.dumps(json_data).decode("UTF-8")
 
 
+def jsonpath_delete(json_data: Union[str, dict], json_path: str) -> Union[str, dict]:
+    """
+    执行JSONPath删除并返回结果(语义对齐 JSONPathUtils.delete)。
+
+    :param json_data: 待删除的JSON数据（可以是JSON字符串或字典）
+    :param json_path: JSONPath表达式
+    :return: 删除结果
+    """
+    if isinstance(json_data, str):
+        json_data = orjson.loads(json_data)
+
+    jsonpath_expr = jsonpath_ng_parse(json_path)
+    matches = jsonpath_expr.find(json_data)
+    for match in matches:
+        if isinstance(match.path, jsonpath_ng.jsonpath.Index):
+            del match.context.value[match.path.index]
+        elif isinstance(match.path, jsonpath_ng.jsonpath.Fields):
+            del match.context.value[match.path.fields[0]]
+
+    return orjson.dumps(json_data).decode("UTF-8")
+
+
 # ============================ XPath 查询/更新原语(对齐 XPathUtils 查改语义) ============================
 
 class PerfXPath:
@@ -291,6 +325,51 @@ class PerfXPath:
             return list(root.findall(alt))
         except (SyntaxError, TypeError):
             return []
+
+    @classmethod
+    def _find_parent(
+            cls,
+            root: ElementTree.Element,
+            target: ElementTree.Element,
+    ) -> Optional[ElementTree.Element]:
+        """在root子树中查找target的直接父元素；根节点本身或未找到时为None。"""
+        for elem in root.iter():
+            for child in elem:
+                if child is target:
+                    return elem
+        return None
+
+    @classmethod
+    def delete(cls, xml_data: Union[str, ElementTree.Element], xpath: str) -> str:
+        """
+        按XPath删除匹配节点并返回XML字符串(语义对齐 XPathUtils.delete_in_place 的元素删除)。
+
+        :param xml_data: 待修改的XML字符串或ElementTree元素
+        :param xpath: XPath表达式
+        :return: 删除后的XML字符串；未匹配时返回原内容
+        """
+        if not xpath:
+            if isinstance(xml_data, str):
+                return xml_data
+            return ElementTree.tostring(xml_data, encoding="unicode")
+
+        root = cls._parse(xml_data)
+        elements = cls.findall(root, xpath)
+        if not elements:
+            if isinstance(xml_data, str):
+                return xml_data
+            return ElementTree.tostring(root, encoding="unicode")
+
+        removed = False
+        for element in elements:
+            parent = cls._find_parent(root, element)
+            if parent is None:
+                continue
+            parent.remove(element)
+            removed = True
+        if not removed and isinstance(xml_data, str):
+            return xml_data
+        return ElementTree.tostring(root, encoding="unicode")
 
     @classmethod
     def update(
@@ -437,6 +516,60 @@ class PerfJsonDatagram:
         )
 
     @staticmethod
+    def _delete_jsonpath(
+            datagram: Dict[str, Any],
+            json_path: str,
+            split_symbol: str = "@JSON@",
+    ) -> None:
+        """
+        按JSONPath删除字段，支持'outer@JSON@inner'两段内嵌路径；无匹配时保持原报文。
+
+        :param datagram: 待删除的JSON报文字典，原地修改
+        :param json_path: JSONPath表达式
+        :param split_symbol: 两段路径的分隔符，默认'@JSON@'
+        :return: None
+        """
+        if not json_path or not isinstance(json_path, str):
+            return
+        if not split_symbol or split_symbol not in json_path:
+            jsonpath_delete(datagram, json_path)
+            return
+
+        json_parts: List[str] = json_path.split(split_symbol)
+        if len(json_parts) != 2:
+            jsonpath_delete(datagram, json_path)
+            return
+
+        outer_path, inner_path = json_parts[0].strip(), json_parts[1].strip()
+        if not outer_path or not inner_path:
+            return
+
+        inner_path = inner_path if inner_path.startswith("$.") else "$." + inner_path
+        outer_value: Optional[Union[str, List[Any], Dict[str, Any]]] = jsonpath_query(datagram, outer_path)
+        if outer_value == [] or outer_value is None:
+            return
+
+        if isinstance(outer_value, list):
+            if len(outer_value) != 1:
+                return
+            outer_value = outer_value[0]
+
+        if isinstance(outer_value, str):
+            try:
+                inner_obj = orjson.loads(outer_value) if outer_value.strip() else {}
+            except (TypeError, orjson.JSONDecodeError):
+                return
+            updated_inner_json = jsonpath_delete(inner_obj, inner_path)
+            if isinstance(updated_inner_json, str):
+                jsonpath_update(datagram, outer_path, updated_inner_json)
+            return
+
+        if isinstance(outer_value, dict):
+            jsonpath_delete(outer_value, inner_path)
+            jsonpath_update(datagram, outer_path, outer_value)
+            return
+
+    @staticmethod
     def _by_jsonpath_modify_inner_content(
             datagram: Dict[str, Any],
             json_path: str,
@@ -566,6 +699,9 @@ class PerfJsonDatagram:
             for json_path, json_value in path_map.items():
                 if not json_path:
                     continue
+                if is_dataset_not_send_value(json_value):
+                    PerfJsonDatagram._delete_jsonpath(rb, json_path)
+                    continue
                 PerfJsonDatagram._by_jsonpath_modify_inner_content(
                     datagram=rb,
                     json_path=json_path,
@@ -577,6 +713,9 @@ class PerfJsonDatagram:
                 if isinstance(payload_dict, dict):
                     for json_path, json_value in path_map.items():
                         if not json_path:
+                            continue
+                        if is_dataset_not_send_value(json_value):
+                            PerfJsonDatagram._delete_jsonpath(payload_dict, json_path)
                             continue
                         PerfJsonDatagram._by_jsonpath_modify_inner_content(
                             datagram=payload_dict,
@@ -590,6 +729,9 @@ class PerfJsonDatagram:
             for json_path, json_value in path_map.items():
                 if not json_path:
                     continue
+                if is_dataset_not_send_value(json_value):
+                    PerfJsonDatagram._delete_jsonpath(form_data, json_path)
+                    continue
                 PerfJsonDatagram._by_jsonpath_modify_inner_content(
                     datagram=form_data,
                     json_path=json_path,
@@ -599,6 +741,9 @@ class PerfJsonDatagram:
         if isinstance(urlencoded, dict):
             for json_path, json_value in path_map.items():
                 if not json_path:
+                    continue
+                if is_dataset_not_send_value(json_value):
+                    PerfJsonDatagram._delete_jsonpath(urlencoded, json_path)
                     continue
                 PerfJsonDatagram._by_jsonpath_modify_inner_content(
                     datagram=urlencoded,
@@ -651,7 +796,10 @@ class PerfJsonDatagram:
                     continue
                 key = PerfJsonDatagram._by_jsonpath_modify_request_header(json_path)
                 if key and key in request_headers:
-                    request_headers[key] = expand_dataset_general_value(value=expand_dataset_special_value(value=json_value))
+                    if is_dataset_not_send_value(json_value):
+                        request_headers.pop(key, None)
+                    else:
+                        request_headers[key] = expand_dataset_general_value(value=expand_dataset_special_value(value=json_value))
 
         rb = request_body
         rb = PerfJsonDatagram._by_jsonpath_modify_request_params(
@@ -697,6 +845,18 @@ class PerfXmlDatagram:
         missed_paths: List[str] = []
         for xpath_expr, xpath_value in body_map.items():
             if not xpath_expr:
+                continue
+            if is_dataset_not_send_value(xpath_value):
+                if PerfXPath.query(request_text, xpath_expr) is None:
+                    missed_paths.append(xpath_expr)
+                try:
+                    request_text = PerfXPath.delete(xml_data=request_text, xpath=xpath_expr)
+                except ElementTree.ParseError as e:
+                    raise ValueError(f"【报文替换】请求报文不是有效的XML格式, 异常原因: {e}") from e
+                except ValueError:
+                    raise
+                except Exception as e:
+                    raise ValueError(f"【报文替换】XPath表达式[{xpath_expr}]执行失败, 错误: {e}") from e
                 continue
             if PerfXPath.query(request_text, xpath_expr) is None:
                 missed_paths.append(xpath_expr)

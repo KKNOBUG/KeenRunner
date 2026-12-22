@@ -15,6 +15,7 @@ from typing import Any, Callable, Dict
 DATASET_EMPTY_TEXT = "#空字符串"
 DATASET_NULL_VALUE = "#NULL"
 DATASET_SPACE_VALUE = "#单个空格"
+DATASET_NOT_SEND_TEXT = "#不发送"
 
 # 注入后代表单个空格的固定常量
 DATASET_SPACE_EXPANDED = " "
@@ -23,10 +24,12 @@ __all__ = [
     "DATASET_EMPTY_TEXT",
     "DATASET_NULL_VALUE",
     "DATASET_SPACE_VALUE",
+    "DATASET_NOT_SEND_TEXT",
     "DATASET_SPACE_EXPANDED",
     "DatasetValueAdapter",
     "expand_dataset_special_value",
     "expand_dataset_general_value",
+    "is_dataset_not_send_value",
 ]
 
 
@@ -37,7 +40,11 @@ def expand_dataset_special_value(value: Any) -> Any:
     :param value: 注入数据
     :return: 展开后的值
     """
-    # 匹配前先 strip（允许单元格前后带空白）：#空字符串→空串、#NULL→None（大小写不敏感）、#单个空格→单个空格；
+    # 数据源的特殊规则适配：
+    # 1.#空字符串 → 空串
+    # 2.#NULL → None（大小写不敏感）
+    # 3.#单个空格 → 单个空格
+    # 4.#不发送 → 不在此展开，由报文替换侧按路径删除；
     # 非字符串或未命中时原样返回，并可通过返回值与入参的 is 判断是否发生替换
     if isinstance(value, str):
         crt_value = (value or "").strip()
@@ -62,6 +69,16 @@ def expand_dataset_general_value(value: Any) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
     return str(value)
+
+
+def is_dataset_not_send_value(value: Any) -> bool:
+    """
+    判定注入值是否为“#不发送”占位文本，命中后由报文替换侧删除对应字段。
+
+    :param value: 注入数据
+    :return: 命中返回True
+    """
+    return isinstance(value, str) and value.strip() == DATASET_NOT_SEND_TEXT
 
 
 class DatasetValueAdapter:
