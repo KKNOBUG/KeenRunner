@@ -41,7 +41,7 @@ from backend.services.dependency import load_request_roles
 autotest_case_transfer = APIRouter()
 
 
-@autotest_case_transfer.post("/create", summary="更新用例所属人", description="所属人或管理员将用例转让给指定人员")
+@autotest_case_transfer.post("/create", summary="批量更新用例所属人", description="所属人或管理员将一条或多条用例转让给指定人员")
 async def transfer_case(
         request: Request,
         transfer_in: AutoTestCaseTransferCreate = Body(..., description="转让信息"),
@@ -49,7 +49,7 @@ async def transfer_case(
         current_user: User = DependAuth,
 ):
     """
-    转让用例所属人：所属人本人可直接转让，超管或管理员角色可代办转让。
+    批量转让用例所属人：所属人本人可直接转让，超管或管理员角色可代办转让。
 
     :param request: 当前请求，用于复用请求级角色缓存
     :param transfer_in: 转让入参
@@ -62,9 +62,8 @@ async def transfer_case(
         if not is_admin:
             roles = await load_request_roles(request=request, user=current_user)
             is_admin = BuiltinRoleCode.includes_admin(role.code for role in roles)
-        instance = await services.case_transfer_curd.transfer_case(transfer_in, allow_admin=is_admin)
-        data = await instance.to_dict(replace_fields={"id": "transfer_id"})
-        return SuccessResponse(message="转让成功", data=data, total=1)
+        count = await services.case_transfer_curd.transfer_cases(transfer_in, allow_admin=is_admin)
+        return SuccessResponse(message="转让成功", data={"affected": count}, total=count)
     except NotFoundException as e:
         return NotFoundResponse(message=str(e.message))
     except ParameterException as e:

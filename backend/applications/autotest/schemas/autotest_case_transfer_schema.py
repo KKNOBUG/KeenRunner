@@ -16,7 +16,7 @@ from backend.applications.base.services.scaffold import UpperStr
 class AutoTestCaseTransferCreate(BaseModel):
     """转让用例入参。"""
 
-    case_id: int = Field(..., ge=1, description="用例ID")
+    case_ids: List[int] = Field(..., min_length=1, description="用例ID列表")
     next_owner_user: UpperStr = Field(..., max_length=16, description="用例转出后归属人员")
     transfer_desc: Optional[str] = Field(None, max_length=2048, description="用例转出描述")
 

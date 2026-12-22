@@ -161,6 +161,8 @@ export default {
   },
   /** 批量删除用例(保持软删)：Body { case_ids?: number[] } 或 { case_codes?: string[] } */
   deleteApiTestcaseBatch: (data = {}) => request.post('/autotest/case/deletes', data),
+  /** 批量转让用例所属人：Body { case_ids, next_owner_user, transfer_desc? }，仅所属人或管理员可操作 */
+  transferCase: (data = {}) => request.post('/autotest/case/transfer/create', data),
   /** Body：{ case_ids } —— 导出公共接口用例请求头/体报文为 xlsx(统一异步)，返回 { celery_task_id } */
   exportTestcasesAsync: (data = {}) => request.post('/autotest/case/export_case_datagram_async', data),
   /** Body：{ case_ids } —— 导出公共接口脚本模板为 xlsx(统一异步)，返回 { celery_task_id } */

@@ -804,7 +804,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 - 查询体只提交后端支持的字段（`CASE_SEARCH_BODY_KEYS`）；`case_type` 是 UI 单选，提交时映射为 `case_types`。
 - 用例类型：`用户脚本`、`公共脚本`、`公共接口`（有且仅有一个 HTTP/TCP 请求步骤）。标签矩阵：用户脚本必选、公共脚本可选、公共接口禁止（标签控件直接禁用）；公共族均不挂数据源。
 - 行操作：执行（平铺按钮）、删除（平铺 + 行级 `can_delete`）、更多下拉里的编辑（打开/激活编辑页签）、复制（`copyCaseStepTree` → 带 `case_info` 打开新实例，数据源三元组被清空）、历史。
-- 批量操作：批量删除（`deleteApiTestcaseBatch`，先 `pickDeletableIds` 过滤）。
+- 批量操作：批量删除（`deleteApiTestcaseBatch`，先 `pickDeletableIds` 过滤）；转让（查询区「搜索」下拉，弹窗下拉选择真实用户作为转入人并填写说明；普通用户仅可转让自己的用例，管理员/超级用户可转让所有人的用例；一次性提交 `case_ids` 调用 `transferCase`）。
 - 公共接口族：报文导出/脚本导出/脚本导入/转脚本四个异步入口，返回 `celery_task_id` 后到异步中心查看；模板下载为 blob。
 - 历史抽屉按用例查报告；执行入口用 `useAutotestSavedCaseRun` 拉已保存步骤树后打开执行配置。
 
@@ -937,7 +937,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 
 | 页面 | 主要接口 |
 |------|----------|
-| 用例列表 | `/autotest/case/search`、`/create`、`/update`、`/delete`、`/deletes`、4 个 `*_async`、`/import_template_download`；复制走 `/autotest/step/copy_tree` |
+| 用例列表 | `/autotest/case/search`、`/create`、`/update`、`/delete`、`/deletes`、`/autotest/case/transfer/create`、4 个 `*_async`、`/import_template_download`；复制走 `/autotest/step/copy_tree` |
 | 用例编辑 | `/autotest/step/tree`、`/update_or_create_tree`、`/batch_copy_tree`、`/build_batch_tree`（引用内层）、`/autotest/tool/get`、`/tool/builtin_variables` |
 | 数据源 | `/autotest/data_source/**`（get/build/save_or_update/update_fields/单步与多步上传下载/模板/解绑/场景名） |
 | 执行/调试 | `/autotest/step/execute_or_debugging`、`/http_debugging`、`/tcp_debugging`、`/python_code_debugging`、`/redis_debugging`；多用例调试树 `/autotest/step/build_splice_tree`；配置弹窗另用 `/autotest/env/list`、`/autotest/env/query`、`/autotest/data_source/query_dataset_names` |

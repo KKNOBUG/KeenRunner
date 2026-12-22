@@ -132,7 +132,8 @@ const props = defineProps({
     validator: (v) => ['inline', 'split', 'dropdown'].includes(v),
   },
   /**
-   * 追加的自定义项：[{ label, key, icon?, disabled? }]
+   * 追加的自定义项：[{ label, key, icon?, disabled?, placement? }]
+   * placement 为 afterReset 时排在「重置」下方，其余排在标准项之后
    * 选中后通过 action 事件回传 key
    */
   extraActions: {
@@ -174,6 +175,21 @@ const moreMenuOptions = computed(() => {
       icon: renderIcon('material-symbols:restart-alt', { size: 16 }),
     })
   }
+  const extraOptions = (props.extraActions || [])
+      .filter((item) => item?.key && item?.label)
+      .map((item) => ({
+        label: item.label,
+        key: item.key,
+        icon: item.icon,
+        disabled: item.disabled,
+        placement: item.placement,
+      }))
+  const pickExtraOptions = (placement) => extraOptions
+      .filter((item) => (placement === 'afterReset'
+          ? item.placement === 'afterReset'
+          : item.placement !== 'afterReset'))
+      .map(({ placement, ...option }) => option)
+  opts.push(...pickExtraOptions('afterReset'))
   if (props.addCreate) {
     opts.push({
       label: t('common.buttons.create'),
@@ -188,15 +204,7 @@ const moreMenuOptions = computed(() => {
       icon: renderIcon('material-symbols:delete-outline', { size: 16 }),
     })
   }
-  for (const item of props.extraActions || []) {
-    if (!item?.key || !item?.label) continue
-    opts.push({
-      label: item.label,
-      key: item.key,
-      icon: item.icon,
-      disabled: item.disabled,
-    })
-  }
+  opts.push(...pickExtraOptions())
   return opts
 })
 

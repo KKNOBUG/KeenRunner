@@ -88,6 +88,7 @@ const {hasApiPermission: hasCaseApiPermission} = useApiPermission()
 const canCreateCase = computed(() => hasCaseApiPermission('post', '/autotest/case/create'))
 /** 额外动作与后端接口权限一一对应，无权限不下发，避免出现点了 403 的按钮 */
 const CASE_EXTRA_ACTIONS = [
+  {label: t('views.autotest.testcase.action_transfer'), key: 'transfer', perm: '/autotest/case/transfer/create', placement: 'afterReset', icon: 'material-symbols:swap-horiz'},
   {label: t('views.autotest.testcase.export_datagram'), key: 'exportData', perm: '/autotest/case/export_case_datagram_async'},
   {label: t('views.autotest.testcase.export_public_api'), key: 'exportScript', perm: '/autotest/case/export_case_scripts_async'},
   {label: t('views.autotest.testcase.import_public_api'), key: 'importScript', perm: '/autotest/case/import_case_scripts_async'},
@@ -96,9 +97,9 @@ const CASE_EXTRA_ACTIONS = [
 ]
 const caseExtraActions = computed(() =>
     CASE_EXTRA_ACTIONS.filter((item) => hasCaseApiPermission('post', item.perm)).map(
-        ({perm, ...item}) => ({
+        ({perm, icon, ...item}) => ({
           ...item,
-          icon: renderIcon('material-symbols:download', {size: 16}),
+          icon: renderIcon(icon || 'material-symbols:download', {size: 16}),
         })
     )
 )
@@ -113,7 +114,8 @@ const queryBarProps = computed(() => ({
 }))
 
 function onQueryBarAction(key) {
-  if (key === 'downloadTemplate') handleDownloadTemplate()
+  if (key === 'transfer') handleTransfer()
+  else if (key === 'downloadTemplate') handleDownloadTemplate()
   else if (key === 'exportData') handleExport()
   else if (key === 'exportScript') handleExportScript()
   else if (key === 'importScript') handleImportScript()
@@ -158,6 +160,112 @@ async function handleBatchDelete() {
       $table.value?.handleSearch?.()
     },
   })
+}
+
+/** 转让弹窗状态：一次选择同一转入人，一次性提交勾选用例 */
+const transferShow = ref(false)
+const transferLoading = ref(false)
+const transferForm = ref({next_owner_user: null, transfer_desc: ''})
+const transferCaseRows = ref([])
+const transferUserOptions = ref([])
+const transferUserLoading = ref(false)
+
+const normalizeOwnerUser = (name) => String(name || '').trim().toUpperCase()
+
+async function loadTransferUsers() {
+  transferUserLoading.value = true
+  try {
+    const res = await api.getUserList({page: 1, page_size: 9999, state: 0})
+    transferUserOptions.value = (res?.data || [])
+        .filter((user) => user?.username)
+        .map((user) => ({
+          label: user.alias ? `${user.alias}（${user.username}）` : user.username,
+          value: user.username,
+        }))
+  } catch (error) {
+    transferUserOptions.value = []
+    console.error(t('views.autotest.testcase.transfer_user_load_failed'), error)
+  } finally {
+    transferUserLoading.value = false
+  }
+}
+
+/** 普通用户仅可转让自己的用例，管理员/超级用户可转让所有人的用例 */
+function handleTransfer() {
+  const ids = [...(checkedRowKeys.value || [])]
+  if (!ids.length) {
+    window.$message?.warning?.(t('views.autotest.testcase.select_required'))
+    return
+  }
+  const rowMap = new Map(($table.value?.tableData || []).map((row) => [row.case_id, row]))
+  const currentOwner = normalizeOwnerUser(userStore.username)
+  const isAdmin = userStore.isSuperUser || userStore.isAdmin
+  const rows = []
+  let unknownCount = 0
+  let otherOwnerCount = 0
+  ids.forEach((id) => {
+    const row = rowMap.get(id)
+    if (!row) {
+      if (isAdmin) rows.push({case_id: id})
+      else unknownCount += 1
+      return
+    }
+    if (!isAdmin && normalizeOwnerUser(row.owner_user) !== currentOwner) {
+      otherOwnerCount += 1
+      return
+    }
+    rows.push(row)
+  })
+  if (otherOwnerCount) {
+    window.$message?.warning?.(t('views.autotest.testcase.transfer_only_own'))
+    return
+  }
+  if (unknownCount) {
+    window.$message?.warning?.(t('views.autotest.testcase.transfer_current_page_only'))
+    return
+  }
+  transferCaseRows.value = rows
+  transferForm.value = {next_owner_user: null, transfer_desc: ''}
+  transferShow.value = true
+  loadTransferUsers()
+}
+
+async function submitTransfer() {
+  if (transferLoading.value) return
+  const nextOwnerUser = String(transferForm.value.next_owner_user || '').trim()
+  if (!nextOwnerUser) {
+    window.$message?.warning?.(t('views.autotest.testcase.placeholder_transfer_target'))
+    return
+  }
+  const targetOwner = normalizeOwnerUser(nextOwnerUser)
+  const targetExists = transferUserOptions.value.some((option) => normalizeOwnerUser(option.value) === targetOwner)
+  if (!targetExists) {
+    window.$message?.warning?.(t('views.autotest.testcase.transfer_target_invalid'))
+    return
+  }
+  const rows = [...transferCaseRows.value]
+  if (!rows.length) return
+  const sameOwnerCount = rows.filter((row) => normalizeOwnerUser(row.owner_user) === targetOwner).length
+  if (sameOwnerCount) {
+    window.$message?.warning?.(t('views.autotest.testcase.transfer_same_owner'))
+    return
+  }
+  const caseIds = rows.map((row) => row.case_id)
+  transferLoading.value = true
+  try {
+    const transferDesc = String(transferForm.value.transfer_desc || '').trim()
+    const payload = {case_ids: caseIds, next_owner_user: nextOwnerUser}
+    if (transferDesc) payload.transfer_desc = transferDesc
+    await api.transferCase(payload)
+    window.$message?.success?.(t('views.autotest.testcase.transfer_success', {count: caseIds.length}))
+    transferShow.value = false
+    checkedRowKeys.value = []
+    $table.value?.handleSearch?.()
+  } catch (error) {
+    console.error(t('views.autotest.testcase.transfer_failed'), error)
+  } finally {
+    transferLoading.value = false
+  }
 }
 
 /** 拼装不合规用例明细文本 */
@@ -1123,6 +1231,43 @@ const columns = computed(() => {
 
     </CrudTable>
 
+    <!-- 转让对话框：普通用户仅可转让本人用例，管理员/超级用户可转让所有人的用例；转入人从真实用户中选择 -->
+    <NModal
+        v-model:show="transferShow"
+        preset="card"
+        class="transfer-case-modal kc-modal--w-sm"
+        :title="t('views.autotest.testcase.transfer_title')">
+      <NForm :model="transferForm" label-placement="top" require-mark-placement="right-hanging" size="small">
+        <NFormItem :label="t('views.autotest.testcase.label_transfer_target')" required>
+          <NSelect
+              v-model:value="transferForm.next_owner_user"
+              :options="transferUserOptions"
+              :loading="transferUserLoading"
+              clearable
+              filterable
+              :placeholder="t('views.autotest.testcase.placeholder_transfer_target')" />
+        </NFormItem>
+        <NFormItem :label="t('views.autotest.testcase.label_transfer_desc')">
+          <NInput
+              v-model:value="transferForm.transfer_desc"
+              type="textarea"
+              :maxlength="2048"
+              :placeholder="t('views.autotest.testcase.placeholder_transfer_desc')" />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <div class="transfer-footer">
+          <span class="transfer-selected-hint">
+            {{ t('views.autotest.testcase.transfer_selected_count', {count: transferCaseRows.length}) }}
+          </span>
+          <NSpace justify="end">
+            <NButton @click="transferShow = false">{{ t('common.buttons.cancel') }}</NButton>
+            <NButton type="primary" :loading="transferLoading" @click="submitTransfer">{{ t('common.buttons.confirm') }}</NButton>
+          </NSpace>
+        </div>
+      </template>
+    </NModal>
+
     <!-- 导入公共接口对话框：点击或拖拽上传模板xlsx；解析不合规行明细在框内展示便于修稿后重试，落库结果在异步中心查看 -->
     <NModal
         v-model:show="importScriptShow"
@@ -1405,7 +1550,17 @@ const columns = computed(() => {
   overflow-y: auto;
 }
 
+.transfer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-3);
+}
 
+.transfer-selected-hint {
+  color: var(--n-text-color-3);
+  font-size: var(--kc-fs-sm);
+}
 
 /* 脚本生成弹窗：已选接口数量提示，数量用主题色强调 */
 .generate-selected-hint {

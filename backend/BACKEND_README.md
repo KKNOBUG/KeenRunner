@@ -796,7 +796,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 | 公共接口导入/导出/转脚本 | `/autotest/case/*` 下 4 个 `*_async`（报文导出、脚本导出、脚本导入、转脚本）+ 模板下载 | `applications/autotest/views/autotest_case_view.py`、`applications/autotest/services/autotest_case_excel_service.py` |
 | 数据源 xlsx | 单步/多步上传下载、汇总模板、字段同步、矩阵构建 | `applications/autotest/views/autotest_data_source_view.py` |
 | 应用同步 | `POST /autotest/project/sync` | `applications/autotest/services/autotest_project_sync_service.py` |
-| 用例转让 | `/autotest/case/transfer/*` | `applications/autotest/views/autotest_case_transfer_view.py` |
+| 用例转让 | `/autotest/case/transfer/*`（`/create` 接收 `case_ids` 批量转让） | `applications/autotest/views/autotest_case_transfer_view.py` |
 | 报文比对 | `POST /autotest/datagram_diff/compare` | `applications/autotest/services/autotest_runtime/datagram/datagram_diff.py` |
 | TCP 测试服务器 | `/autotest/tcp_test/*`（9091–9099 共 9 个端口） | `applications/autotest/views/autotest_tcp_test_view.py` |
 | 定时调度 | Beat 60s → `scan_and_dispatch_autotest_tasks` | `celery_scheduler/tasks/task_autotest_case.py` |
