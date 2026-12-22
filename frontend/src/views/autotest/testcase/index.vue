@@ -1258,7 +1258,7 @@ const columns = computed(() => {
       <template #footer>
         <div class="transfer-footer">
           <span class="transfer-selected-hint">
-            {{ t('views.autotest.testcase.transfer_selected_count', {count: transferCaseRows.length}) }}
+            {{ t('views.autotest.testcase.selected_prefix') }} <span class="transfer-selected-count">{{ transferCaseRows.length }}</span>{{ t('views.autotest.testcase.transfer_selected_suffix') }}
           </span>
           <NSpace justify="end">
             <NButton @click="transferShow = false">{{ t('common.buttons.cancel') }}</NButton>
@@ -1560,6 +1560,10 @@ const columns = computed(() => {
 .transfer-selected-hint {
   color: var(--n-text-color-3);
   font-size: var(--kc-fs-sm);
+}
+
+.transfer-selected-count {
+  color: var(--primary-color, #F4511E);
 }
 
 /* 脚本生成弹窗：已选接口数量提示，数量用主题色强调 */

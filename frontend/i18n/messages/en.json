@@ -258,7 +258,7 @@
         "placeholder_transfer_target": "Select the new owner",
         "label_transfer_desc": "Transfer note",
         "placeholder_transfer_desc": "Enter a note (optional)",
-        "transfer_selected_count": "{count} case(s) selected",
+        "transfer_selected_suffix": " case(s)",
         "transfer_target_invalid": "Select a valid new owner",
         "transfer_same_owner": "Some selected cases already belong to the new owner, please select again",
         "transfer_only_own": "Only your own cases can be transferred",
