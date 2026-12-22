@@ -1262,23 +1262,34 @@ class BaseStepExecutor:
         result.dataset_name = dataset_name
         return step_struct
 
-    def evaluate_condition(self, condition: ConditionsBase, *, operation_type: str = "条件") -> bool:
+    def evaluate_condition(
+            self,
+            condition: ConditionsBase,
+            *,
+            operation_type: str = "条件",
+            condition_label: str = "",
+    ) -> bool:
         """
         评估条件是否成立：解析左侧表达式与右侧比较值中的占位符，再按操作符比较。
 
         :param condition: 条件模型（condition_expr/condition_compare/condition_value）
         :param operation_type: 错误信息前缀（循环结构/条件分支）
+        :param condition_label: 条件来源描述（如条件分支的第N个分支），写入错误信息便于定位
         :return: 条件成立返回True
         :raises StepExecutionError: 条件字段缺失、占位符解析失败或比较符非法
         """
         condition_expr = condition.condition_expr
         condition_compare = condition.condition_compare
         condition_value = condition.condition_value
+        label: str = f"{condition_label} " if condition_label else ""
+        condition_detail: str = (
+            f"条件表达式: {condition_expr!r}\n\t"
+            f"条件操作符: {condition_compare!r}\n\t"
+            f"条件比较值: {condition_value!r}"
+        )
         if condition_expr is None or condition_compare is None:
             raise StepExecutionError(
-                f"【{operation_type}】条件缺少必要字段: \n\t"
-                f"条件表达式: {condition_expr!r}\n\t"
-                f"条件操作符: {condition_compare!r}"
+                f"【{operation_type}】{label}条件缺少必要字段: \n\t{condition_detail}"
             )
 
         try:
@@ -1289,24 +1300,30 @@ class BaseStepExecutor:
                     actual_value = self.context.get_variable(variable_name)
                 except KeyError as e:
                     raise StepExecutionError(
-                        f"【{operation_type}】条件表达式中变量未定义: {variable_name}"
+                        f"【{operation_type}】{label}条件表达式中变量未定义: {variable_name}\n\t{condition_detail}"
                     ) from e
             else:
                 actual_value = resolved_expr
         except StepExecutionError:
             raise
         except Exception as e:
-            raise StepExecutionError(f"【{operation_type}】条件表达式占位符解析异常, 错误描述: {e}") from e
+            raise StepExecutionError(
+                f"【{operation_type}】{label}条件表达式占位符解析异常, 错误描述: {e}\n\t{condition_detail}"
+            ) from e
 
         try:
             resolved_value = self.context.resolve_placeholders(variables=condition_value, step_code=self.step_code)
         except Exception as e:
-            raise StepExecutionError(f"【{operation_type}】条件比较值占位符解析异常, 错误描述: {e}") from e
+            raise StepExecutionError(
+                f"【{operation_type}】{label}条件比较值占位符解析异常, 错误描述: {e}\n\t{condition_detail}"
+            ) from e
 
         try:
             return AutoTestToolService.compare_assertion(actual_value, condition_compare, resolved_value)
         except ValueError as e:
-            raise StepExecutionError(f"【{operation_type}】条件表达式执行异常, 错误描述: {e}") from e
+            raise StepExecutionError(
+                f"【{operation_type}】{label}条件表达式执行异常, 错误描述: {e}\n\t{condition_detail}"
+            ) from e
 
     def execute_config_key(self, database_operates_index: Optional[int] = None) -> Optional[str]:
         """
@@ -2386,7 +2403,11 @@ class ConditionStepExecutor(BaseStepExecutor):
                 else:
                     if not branch.branch_conditions:
                         raise StepExecutionError(f"【条件分支】第{i + 1}个分支({branch.branch_type})缺少 branch_conditions")
-                    matched = self.evaluate_condition(branch.branch_conditions, operation_type="条件分支")
+                    matched = self.evaluate_condition(
+                        branch.branch_conditions,
+                        operation_type="条件分支",
+                        condition_label=f"第{i + 1}个分支({branch.branch_type})",
+                    )
 
                 if matched:
                     desc = branch.branch_desc or branch.branch_type
