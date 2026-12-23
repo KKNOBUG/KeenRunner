@@ -9,3 +9,12 @@ export const HTTP_METHOD_COLORS = {
   DELETE: 'var(--autotest-tone-danger)',
   PATCH: 'var(--autotest-tone-unknown)',
 }
+
+/** 方法 → 语义色调：与 HTTP_METHOD_COLORS 逐项对应，供 .tone-tag 系徽章取色 */
+export const HTTP_METHOD_TONES = {
+  GET: 'info',
+  POST: 'success',
+  PUT: 'warning',
+  DELETE: 'danger',
+  PATCH: 'unknown',
+}

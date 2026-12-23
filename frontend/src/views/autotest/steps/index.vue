@@ -89,6 +89,7 @@
                           class="step-icon"
                           :class="getStepIconClass(step.type)"
                       />
+                      <StepMethodText :step="step"/>
                       <span class="step-name-text">{{ getStepDisplayName(step.name, step.id) }}</span>
                       <span v-if="getCollapsedChildCount(step)" class="step-collapsed-count">{{ getCollapsedChildCount(step) }} 步</span>
                       <span class="step-number">#{{ getStepNumber(step.id) }}</span>
@@ -157,6 +158,7 @@
                                 class="step-icon"
                                 :class="getStepIconClass(item.step.type)"
                             />
+                            <StepMethodText :step="item.step"/>
                             <span class="step-name-text">{{ item.step.name || '步骤' }}</span>
                             <span class="step-number">#{{ idx + 1 }}</span>
                           </span>
@@ -283,6 +285,7 @@ import ScriptSelectDrawer from './components/ScriptSelectDrawer.vue'
 import ExecConfigModal from './components/ExecConfigModal.vue'
 import AddStepPopover from './components/AddStepPopover.vue'
 import RecursiveStepChildren from './components/RecursiveStepChildren.vue'
+import StepMethodText from './components/StepMethodText.vue'
 import ApiLoopEditor from "@/views/autotest/loop_controller/index.vue";
 import ApiCodeEditor from "@/views/autotest/run_code_controller/index.vue";
 import ApiHttpEditor from "@/views/autotest/http_controller/index.vue";
@@ -2901,6 +2904,11 @@ provide('stepTreeContext', {
 
 :deep(.step-item.is-skipped .step-icon),
 :deep(.step-item.is-skip-inherited .step-icon) {
+  opacity: 0.55;
+}
+
+:deep(.step-item.is-skipped .step-method-text),
+:deep(.step-item.is-skip-inherited .step-method-text) {
   opacity: 0.55;
 }
 

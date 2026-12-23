@@ -70,6 +70,7 @@
                   </span>
                   <span v-else class="step-twist is-placeholder" aria-hidden="true"></span>
                   <TheIcon :icon="getStepIcon(child.type)" :size="16" class="step-icon" :class="getStepIconClass(child.type)"/>
+                  <StepMethodText :step="child"/>
                   <span class="step-name-text">{{ getStepDisplayName(child.name, child.id) }}</span>
                   <span v-if="getCollapsedChildCount(child)" class="step-collapsed-count">{{ getCollapsedChildCount(child) }} 步</span>
                   <span class="step-number">#{{ getStepNumber(child.id) }}</span>
@@ -114,6 +115,7 @@
                             class="step-icon"
                             :class="getStepIconClass(item.step.type)"
                         />
+                        <StepMethodText :step="item.step"/>
                         <span class="step-name-text">{{ item.step.name || '步骤' }}</span>
                         <span class="step-number">#{{ idx + 1 }}</span>
                       </span>
@@ -182,6 +184,7 @@
               </span>
               <span v-else class="step-twist is-placeholder" aria-hidden="true"></span>
               <TheIcon :icon="getStepIcon(child.type)" :size="16" class="step-icon" :class="getStepIconClass(child.type)"/>
+              <StepMethodText :step="child"/>
               <span class="step-name-text">{{ getStepDisplayName(child.name, child.id) }}</span>
               <span v-if="getCollapsedChildCount(child)" class="step-collapsed-count">{{ getCollapsedChildCount(child) }} 步</span>
               <span class="step-number">#{{ getStepNumber(child.id) }}</span>
@@ -226,6 +229,7 @@
                         class="step-icon"
                         :class="getStepIconClass(item.step.type)"
                     />
+                    <StepMethodText :step="item.step"/>
                     <span class="step-name-text">{{ item.step.name || '步骤' }}</span>
                     <span class="step-number">#{{ idx + 1 }}</span>
                   </span>
@@ -251,6 +255,7 @@ import { inject } from 'vue'
 import { NButton, NPopconfirm } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import AddStepPopover from './AddStepPopover.vue'
+import StepMethodText from './StepMethodText.vue'
 import { isQuoteStepType } from '@/composables/step-editor'
 import { STEP_TREE_ACTION_ICONS, stepExpandIcon, stepTwistIcon, stepSkipIcon } from '../utils/stepIcons'
 

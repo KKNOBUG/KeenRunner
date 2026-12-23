@@ -987,6 +987,7 @@ loadSteps()
 - 条件分支子步骤必须按 `branch_index` 稳定排序后再遍历，否则 `success_detail` 回写会错位（多层嵌套尤其明显）。
 - 拖拽（`useStepDragDrop`）、树内复制（`handleCopyStep` 生成副本并清空 `step_id`/`step_code` 与数据源绑定）、跳过（注释）状态都只改内存树，保存时统一序列化；嵌套容器行头中部可拖入容器，子区域空白处末尾追加，非容器行按中线前/后插入；跳过状态继承祖先，子节点保留自身开关但不生效。
 - 步骤展示名：条件分支固定显示“条件分支”（忽略历史落库的 IF/ELIF/ELSE 后缀）；引用步骤显示被引用用例名。
+- HTTP 请求步骤在步骤名称前以语义色文字展示请求方式（无边框/底色）：取步骤当前 `config.method`，缺省回退 `original.request_method` 与 `GET`；文字色调与 `utils/common/httpMethodColors.js` 的 `HTTP_METHOD_TONES` 一致，TCP 等其他步骤类型不展示。
 
 ### 12.4 保存前校验
 
