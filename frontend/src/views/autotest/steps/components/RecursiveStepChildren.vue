@@ -50,7 +50,8 @@
                   'is-skipped': !!child.step_is_skipped,
                   'is-skip-inherited': isStepSkipInherited(child.id),
                   'is-container': isStepNodeExpandable(child),
-                  'is-drag-target': dragState.draggingId && stepDefinitions[child.type]?.allowChildren
+                  'is-drag-target': dragState.draggingId && stepDefinitions[child.type]?.allowChildren,
+                  'is-drag-over': dragState.dragOverId === child.id && stepDefinitions[child.type]?.allowChildren
                 }"
                 draggable="true"
                 @click.stop="handleSelect([child.id])"
@@ -161,7 +162,8 @@
               'is-skipped': !!child.step_is_skipped,
               'is-skip-inherited': isStepSkipInherited(child.id),
               'is-container': isStepNodeExpandable(child),
-              'is-drag-target': dragState.draggingId && stepDefinitions[child.type]?.allowChildren
+              'is-drag-target': dragState.draggingId && stepDefinitions[child.type]?.allowChildren,
+              'is-drag-over': dragState.dragOverId === child.id && stepDefinitions[child.type]?.allowChildren
             }"
             draggable="true"
             @click.stop="handleSelect([child.id])"

@@ -117,6 +117,27 @@ export function useStepDragDrop({ steps, stepDefinitions, findStep }) {
         document.addEventListener('dragend', resetDragState, { once: true })
     }
 
+    const applyContainerZone = (event, targetId, targetIndex, siblingParentId) => {
+        const zone = resolveContainerZone(event, targetId)
+        if (zone === 'into') {
+            patchDragState({
+                dragOverId: targetId,
+                dragOverParent: siblingParentId,
+                insertTargetId: null,
+                insertPosition: null,
+                dragOverIndex: null,
+            })
+            return
+        }
+        patchDragState({
+            dragOverId: siblingParentId,
+            dragOverParent: siblingParentId,
+            insertTargetId: targetId,
+            insertPosition: zone,
+            dragOverIndex: zone === 'before' ? targetIndex : targetIndex + 1,
+        })
+    }
+
     const handleDragOver = (event, targetId, targetParentId) => {
         event.preventDefault()
         event.dataTransfer.dropEffect = 'move'
@@ -130,24 +151,7 @@ export function useStepDragDrop({ steps, stepDefinitions, findStep }) {
         // 根级容器行（loop/if）：按光标区域区分「放入容器内部」与「根级前/后插入」，
         // 否则容器会吞掉所有根级落点，导致树中仅有容器步骤时无法将内部步骤拖出到根目录
         if (stepDefinitions[targetStep.type]?.allowChildren) {
-            const zone = resolveContainerZone(event, targetId)
-            if (zone === 'into') {
-                patchDragState({
-                    dragOverId: targetId,
-                    dragOverParent: targetParentId,
-                    insertTargetId: null,
-                    insertPosition: null,
-                    dragOverIndex: null,
-                })
-                return
-            }
-            patchDragState({
-                dragOverId: null,
-                dragOverParent: null,
-                insertTargetId: targetId,
-                insertPosition: zone,
-                dragOverIndex: zone === 'before' ? rootIndex : rootIndex + 1,
-            })
+            applyContainerZone(event, targetId, rootIndex, targetParentId)
             return
         }
 
@@ -195,16 +199,15 @@ export function useStepDragDrop({ steps, stepDefinitions, findStep }) {
         const parentStep = findStep(parentId)
         if (!parentStep || !stepDefinitions[parentStep.type]?.allowChildren) return
 
-        const patch = {
+        const children = parentStep.children || []
+        const lastChild = children[children.length - 1]
+        patchDragState({
             dragOverId: parentId,
             dragOverParent: parentId,
-        }
-        if (!parentStep.children || parentStep.children.length === 0) {
-            patch.insertTargetId = null
-            patch.insertPosition = 'before'
-            patch.dragOverIndex = 0
-        }
-        patchDragState(patch)
+            insertTargetId: lastChild ? lastChild.id : null,
+            insertPosition: lastChild ? 'after' : 'before',
+            dragOverIndex: children.length,
+        })
     }
 
     const handleDragLeaveInChildrenArea = (event, parentId) => {
@@ -228,6 +231,12 @@ export function useStepDragDrop({ steps, stepDefinitions, findStep }) {
 
         const parentStep = findStep(parentId)
         if (!parentStep || !stepDefinitions[parentStep.type]?.allowChildren) return
+
+        const targetStep = findStep(childId)
+        if (targetStep && stepDefinitions[targetStep.type]?.allowChildren) {
+            applyContainerZone(event, childId, childIndex, parentId)
+            return
+        }
 
         const position = resolveInsertPosition(event, childId)
         patchDragState({

@@ -775,7 +775,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 | 契约面 | 约束 |
 |--------|------|
-| 保存 | 数据源必须先于步骤树保存；树保存是整树事务；被淘汰步骤物理删除并同步硬删数据源；`validate_tree` 分结构 → 类型必填 → 变量引用三层；公共族整树递归校验；写入完整树后统一校验 `step_no` 唯一 |
+| 保存 | 数据源必须先于步骤树保存；树保存是整树事务；被淘汰步骤物理删除并同步硬删数据源；条件分支差量删除排除整棵提交树仍保留的步骤（移动步骤不误删）；`validate_tree` 分结构 → 类型必填 → 变量引用三层；公共族整树递归校验；写入完整树后统一校验 `step_no` 唯一 |
 | 执行 | `execute_case` 返回七元组且执行阶段不写库；报告/明细/用例状态由调用方同事务落库；多轮调用 `update_case_state=False`，最后由 `finalize_case_execute_state` 统一回写 |
 | 循环 | `loop_on_error`：`CONTINUE` 进入下一轮、`BREAK` 只中断循环、`STOP` 置 `stop_case_execution` 逐层上传到根循环；内层已 STOP 时无视本层策略 |
 | 明细 | 只追加，执行链不得反写步骤定义；跳过步骤不写明细、不计统计；唯一键 `(report_code, case_code, step_code, loop_path)`，嵌套循环按完整路径区分 |
