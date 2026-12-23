@@ -30,7 +30,7 @@ class ExecutorFieldsValidation:
         """
         # 字段口径：HTTP/TCP校验请求目标与报文；DATABASE/REDIS校验每个操作项；
         # LOOP按模式校验迭代源；IF校验分支条件；ASSERT/EXTRACT校验每项规则；非法step_type直接记为错误
-        from backend.enums import AutoTestStepType, AutoTestBranchType, AutoTestLoopMode
+        from backend.enums import AutoTestStepType, AutoTestBranchType, AutoTestLoopMode, AutoTestReqArgsType
 
         errors: List[Dict[str, Any]] = []
 
@@ -79,8 +79,12 @@ class ExecutorFieldsValidation:
                     missing.append("request_project_id")
                 if not step.request_config_mode:
                     missing.append("request_config_mode")
-                if not (step.request_text or step.request_body):
-                    missing.append("request_text|request_body")
+                args_type = str(getattr(step.request_args_type, "value", step.request_args_type) or "").strip().lower()
+                if args_type == AutoTestReqArgsType.JSON.value:
+                    if not step.request_body:
+                        missing.append("request_body")
+                elif not step.request_text:
+                    missing.append("request_text")
 
             elif step_type == AutoTestStepType.DATABASE:
                 if not step.database_operates:

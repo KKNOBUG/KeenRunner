@@ -456,15 +456,12 @@ class DataSourceService:
     @staticmethod
     def _xml_payload_text(step: AutoTestStepModel) -> str:
         """
-        提取步骤的XML报文本：复用AutoTestToolService的统一判定，兼容request_body字符串。
+        提取步骤的XML报文本：复用AutoTestToolService的统一判定，仅读取request_text。
 
         :param step: 步骤实例
         :return: XML文本；非XML或为空时返回空串
         """
-        return AutoTestToolService.extract_xml_payload_text(
-            getattr(step, "request_text", None),
-            getattr(step, "request_body", None),
-        )
+        return AutoTestToolService.extract_xml_payload_text(getattr(step, "request_text", None))
 
     @classmethod
     def _collect_step_partition(cls, step: AutoTestStepModel) -> Dict[str, Dict[str, Any]]:
@@ -493,7 +490,6 @@ class DataSourceService:
             if AutoTestToolService.resolve_datagram_is_xml(
                     getattr(step, "request_args_type", None),
                     getattr(step, "request_text", None),
-                    getattr(step, "request_body", None),
             ):
                 result["BODY"] = cls._flatten_xml_xpath_values(cls._xml_payload_text(step))
         elif args == AutoTestReqArgsType.PARAMS.value:

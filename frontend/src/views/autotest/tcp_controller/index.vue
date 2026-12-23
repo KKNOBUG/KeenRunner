@@ -478,6 +478,7 @@ import {
 import { useStepEditorForm } from '@/composables/step-editor'
 import { buildConfigModeOptions, renderConfigModeLabel } from '@/composables/step-editor/configModeSelect'
 import { renderToneTag } from '@/utils/common/toneTag'
+import { formatXmlPayload, hasXmlPayload, validateXmlPayload } from '@/utils/xmlPayload'
 
 const props = defineProps({
   config: { type: Object, default: () => ({}) },
@@ -654,8 +655,8 @@ const xmlBodyError = computed(() => {
   // 无论当前在哪个模式，只要 XML 数据非空就校验
   const str = (state.form.xmlBody ?? '').trim()
   if (!str) return ''
-  const doc = tryParseValidXml(str)
-  if (!doc) return 'XML 语法错误: 解析失败'
+  const result = validateXmlPayload(str)
+  if (!result.valid) return `XML 语法错误: ${result.message || '解析失败'}`
   return ''
 })
 
@@ -697,53 +698,6 @@ const rules = {
   ]
 }
 
-/** 校验是否为可解析的 XML（无 parsererror） */
-const tryParseValidXml = (raw) => {
-  const s = String(raw ?? '').trim()
-  if (!s || !s.includes('<')) return null
-  const doc = new DOMParser().parseFromString(s, 'text/xml')
-  const pe = doc.querySelector('parsererror')
-  if (pe && String(pe.textContent || '').trim()) return null
-  if (!doc.documentElement) return null
-  return doc
-}
-
-/**
- * 简易 XML 排版：在已通过 DOMParser 校验后，在标签间断行并缩进
- */
-const formatXmlPretty = (xml) => {
-  let formatted = ''
-  let pad = 0
-  const normalized = String(xml).replace(/>\s*</g, '>\n<')
-  normalized.split('\n').forEach((line) => {
-    const node = line.trim()
-    if (!node) return
-    let indent = 0
-    if (node.match(/.+<\/\w[^>]*>$/)) {
-      indent = 0
-    } else if (node.match(/^<\/\w/)) {
-      if (pad > 0) pad -= 1
-    } else if (node.match(/^<\w[^>]*[^/]>.*$/)) {
-      indent = 1
-    } else {
-      indent = 0
-    }
-    formatted += `${'  '.repeat(pad)}${node}\n`
-    pad += indent
-  })
-  return formatted.trimEnd()
-}
-
-/** 尝试格式化 XML；无效时返回 null */
-const tryBeautifyXml = (raw) => {
-  const doc = tryParseValidXml(raw)
-  if (!doc) return null
-  // 原样保留用户声明的 XML 声明行：序列化根元素会丢声明，序列化整文档又会把 encoding 强制为 UTF-8
-  const declMatch = String(raw ?? '').match(/^\s*(<\?[\s\S]*?\?>)/)
-  const ser = new XMLSerializer().serializeToString(doc.documentElement)
-  return formatXmlPretty(declMatch ? `${declMatch[1]}\n${ser}` : ser)
-}
-
 /** 尝试格式化 JSON；无效时返回 null */
 const tryBeautifyJson = (raw) => {
   const s = String(raw ?? '').trim()
@@ -759,7 +713,7 @@ const tryBeautifyJson = (raw) => {
 const autoFormatXmlBody = () => {
   const raw = state.form.xmlBody
   if (!String(raw ?? '').trim()) return false
-  const pretty = tryBeautifyXml(raw)
+  const pretty = formatXmlPayload(raw)
   if (pretty == null || pretty === String(raw)) return false
   state.form.xmlBody = pretty
   return true
@@ -895,11 +849,12 @@ const hydrateTcpForm = (p) => {
   const legacyPayload = typeof cfg.request_payload === 'string' ? cfg.request_payload : ''
 
   // 三种类型各自恢复：
-  // XML：草稿 > request_text（按 < 前缀判断）> argsType=xml时的 backendText
+  // XML：草稿 > request_text（按真实 XML 起点判断，兼容传输封装头）> argsType=xml时的 backendText
   // JSON：草稿 > request_body（解析后 stringify）> request_text（按 { 前缀，语法错误恢复场景）
   // raw：草稿 > argsType=raw时的 backendText
-  const xmlRecoverable = backendText && backendText.trim().startsWith('<')
-  const jsonRecoverable = backendText && backendText.trim().startsWith('{')
+  const xmlRecoverable = backendText && hasXmlPayload(backendText)
+  // 传输封装头同样以 { 开头，不能把含真实 XML 的报文再误判为 JSON 草稿（否则调试会报 JSON 语法错误）
+  const jsonRecoverable = backendText && !hasXmlPayload(backendText) && backendText.trim().startsWith('{')
 
   const xmlBody = cfg.xmlBodyText != null
       ? String(cfg.xmlBodyText)
@@ -1753,4 +1708,3 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
   gap: var(--kc-space-2);
 }
 </style>
-

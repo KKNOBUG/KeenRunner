@@ -17,6 +17,7 @@ from jsonpath_ng import parse as jsonpath_parse
 
 from backend.applications.autotest.services.autotest_runtime.context import ExchangeContext
 from backend.applications.autotest.services.autotest_runtime.util_kv import KvUtils
+from backend.common.xml_utils import XmlUtils
 from backend.common.xpath_utils import XPathUtils
 
 # 二段式JSONPath分隔符：第一段定位外层字段，第二段在该字段内部的JSON继续定位
@@ -25,9 +26,6 @@ JSON_STAGE_SEPARATOR: str = "@JSON@"
 
 class Extractors:
     """提取值实现与统一入口：JSON/XML/Text/Headers/Cookies/Form-Data/变量池。"""
-
-    # extract_from_source先按规范化source查EXTRACTORS注册表，未命中时回退到DB/Redis
-    # 操作结果（source为请求中配置的variable_name）提取
 
     @classmethod
     def _extract_json_payload(
@@ -51,8 +49,6 @@ class Extractors:
         :param empty_message: data为空时的错误文案
         :return: 提取值
         """
-        # index仅校验上界（index >= 长度抛ValueError）；负数按Python下标语义取倒数元素；
-        # 提取值不是list时忽略index
         if data is None:
             raise ValueError(empty_message)
         if range_type == "all":
@@ -100,7 +96,6 @@ class Extractors:
         :param invalid_xml_message: 解析失败时的错误文案前缀
         :return: 叶子元素返回text；有子节点时返回整元素序列化；ALL时返回原文
         """
-        # index缺省时取最后一个匹配（兼容按最新节点取值的使用习惯）；负数按Python下标语义取倒数元素
         if not text:
             raise ValueError(empty_message)
         if range_type == "all":
@@ -108,8 +103,8 @@ class Extractors:
         if not expr:
             raise ValueError(f"【{operation_type}】模式[SOME]下参数[expr]是必须的, 并且需要有效的XPath表达式")
         try:
-            # 兼容默认命名空间/属性路径：统一走query_all，属性返回属性值，元素返回元素值
-            values = XPathUtils.query_all(text, expr)
+            xml_text = XmlUtils.split_xml_message(text)[1] or text
+            values = XPathUtils.query_all(xml_text, expr)
             if not values:
                 raise ValueError(f"【{operation_type}】XPath表达式[{expr}]未匹配到元素")
             if index is not None:
@@ -225,9 +220,6 @@ class Extractors:
         :param expr: 原始JSONPath表达式
         :return: 改写后的表达式
         """
-        # jsonpath-ng词法器的标识符规则仅接受ASCII字母/下划线，中文等键名（如 $.部门名称）
-        # 在词法阶段即被拒绝；括号字符串形式为标准JSONPath写法且可正常解析；字符串字面量
-        # （如过滤器中的比较值）不参与改写，避免破坏原语义
         parts = re.split(r"('(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")", expr)
         for i in range(0, len(parts), 2):
             parts[i] = re.sub(
@@ -249,8 +241,6 @@ class Extractors:
         :return: 命中值列表，未命中为空列表
         :raises ValueError: 表达式解析失败
         """
-        # jsonpath-ng词法器仅接受ASCII字母/下划线，中文等非ASCII键名（如 $.部门名称）
-        # 在词法阶段即被拒绝；改写为['键名']后重试，仍失败按原错误抛出
         try:
             json_path_expr = jsonpath_parse(expr)
         except Exception as first_error:
@@ -269,7 +259,6 @@ class Extractors:
         :return: (第一段表达式, 第二段表达式)；单段表达式第二段为None
         :raises ValueError: 分隔符多于一个、两侧表达式为空
         """
-        # 引号状态机逐字符扫描，避免过滤器中的字符串字面量（如 [?(@.name=='a@JSON@b')]）被误拆
         segments: List[str] = []
         quote: str = ""
         escaped: bool = False
@@ -319,7 +308,6 @@ class Extractors:
         :return: 解析后的dict或list
         :raises ValueError: 取值不是JSON字符串、JSON解析失败或类型不支持
         """
-        # 外层字段常以字符串承载转义JSON，解析后交给第二段；本身是对象/数组时直接作为第二段数据
         if isinstance(value, str):
             text = value.strip()
             if not text.startswith(("{", "[")):
@@ -349,8 +337,6 @@ class Extractors:
         :return: 单匹配时返回该值，多匹配时返回值的列表
         :raises ValueError: 表达式非法、分段不完整、任一段未匹配或第一段取值无法参与第二段查找
         """
-        # 单段：单匹配返回该值，多匹配返回值的列表；二段式：第一段必须唯一命中，
-        # 取值为JSON字符串时解析后交给第二段，为对象/数组时直接作为第二段数据源
         expr = str(expr).strip()
         if not expr:
             raise ValueError(f"【JSONPath表达式】必须是非空字符串")
@@ -425,12 +411,8 @@ class Extractors:
         :return: 提取得到的值
         :raises ValueError: 来源不被允许、表达式未匹配或索引越界
         """
-        # 取数顺序：注册表查表 → Cookie头补齐 → DB/Redis操作结果回退；均不匹配时抛
-        # ValueError，错误文案区分「存储变量未找到」与「数据源类型不允许」
-        # source键统一去空白+小写后查注册表，兼容调用方传入大小写/空白差异
         range_type_n: str = (range_type or "SOME").strip().lower()
         source_key: str = (source or "").strip().lower()
-        # Cookie头未单独传入时从请求头补齐，保证request cookie提取与真实请求一致
         resolved_request_cookies = request_cookies
         if resolved_request_cookies is None and request_headers:
             resolved_request_cookies = KvUtils.parse_cookie_header(request_headers)
@@ -451,8 +433,6 @@ class Extractors:
         if extractor is not None:
             return extractor(ctx, expr, range_type_n, index, operation_type)
 
-        # 数据库/Redis 请求步骤：source 为「请求」里配置的 variable_name；response_json 为 List[Dict]
-        # 注册表未命中：尝试按DB/Redis操作结果回退（response_json为操作结果列表而非报文）
         source_strip: str = (source or "").strip()
         if source_strip and isinstance(response_json, list) and response_json:
             all_operates_response_safe: bool = all(
@@ -467,8 +447,6 @@ class Extractors:
             )
             for op_resp in response_json:
                 if isinstance(op_resp, dict) and source_strip in op_resp.get("variable_name", []):
-                    # 同名存储变量不break：后执行的操作覆盖先执行的(与变量池同名覆盖语义一致)；
-                    # 执行异常的操作sql_data/redis_data为None，不视为覆盖，保留前序有效数据
                     if "redis_data" in op_resp:
                         op_data: Any = op_resp["redis_data"]
                     else:
@@ -590,21 +568,11 @@ def _register_extractors() -> Dict[str, Callable[..., Any]]:
         "request xml": xml_side("request"),
         "response text": text_side("response"),
         "request text": text_side("request"),
-        "response headers": mapping_side(
-            "response_headers", "响应 Headers 为空", "响应 Headers JSONPath匹配失败"
-        ),
-        "request headers": mapping_side(
-            "request_headers", "请求 Headers 为空", "请求 Headers JSONPath匹配失败"
-        ),
-        "response cookie": mapping_side(
-            "response_cookies", "响应 Cookies 为空", "响应 Cookies JSONPath匹配失败"
-        ),
-        "request cookie": mapping_side(
-            "request_cookies", "请求 Cookies 为空", "请求 Cookies JSONPath匹配失败"
-        ),
-        "request form-data": mapping_side(
-            "request_form_data", "请求 Form-Data 为空", "请求 Form-Data JSONPath匹配失败"
-        ),
+        "response headers": mapping_side("response_headers", "响应 Headers 为空", "响应 Headers JSONPath匹配失败"),
+        "request headers": mapping_side("request_headers", "请求 Headers 为空", "请求 Headers JSONPath匹配失败"),
+        "response cookie": mapping_side("response_cookies", "响应 Cookies 为空", "响应 Cookies JSONPath匹配失败"),
+        "request cookie": mapping_side("request_cookies", "请求 Cookies 为空", "请求 Cookies JSONPath匹配失败"),
+        "request form-data": mapping_side("request_form_data", "请求 Form-Data 为空", "请求 Form-Data JSONPath匹配失败"),
         "session_variables": session_vars,
         "变量池": session_vars,
     }

@@ -12,6 +12,7 @@ import re
 import traceback
 from datetime import datetime
 from typing import Any, Callable, List, Optional, Tuple, Union
+from xml.etree import ElementTree
 from xml.sax.saxutils import escape as xml_escape
 
 import orjson
@@ -27,8 +28,6 @@ from backend.common.xml_utils import XmlUtils
 class PlaceholderResolver:
     """占位符解析器：递归处理 str/dict/list/XML 中的 ${...}。"""
 
-    # 单个占位符支持变量名与 GenerateUtils 辅助函数两种形态；全部占位符解析成功且骨架为合法算式时走安全算术求值，否则按字符串拼接/JSON 序列化输出；解析失败的占位符保留原文
-
     @classmethod
     def resolve_placeholder_inner(cls, inner: str, is_core_engine: bool, finished_variables: Optional[Any]) -> Any:
         """
@@ -42,7 +41,6 @@ class PlaceholderResolver:
         :raises AttributeError: 辅助函数调用失败（未定义/参数不匹配/执行异常）
         """
         inner = inner.strip()
-        # 只要同时含左右括号即按函数调用处理，不校验是否为合法调用形态，非法形态由函数执行器拒绝
         if "(" in inner and ")" in inner:
             return PlaceholderFunctions.execute_func_string_single(inner)
         resolver = coerce_variable_resolver(
@@ -72,8 +70,6 @@ class PlaceholderResolver:
         :param value_formatter: 拼接路径下解析值的格式化回调, 缺省用通用字符串化; XML场景传入转义回调避免注入值破坏报文
         :return: 占位符替换后的字符串
         """
-        # 失败按占位符粒度降级：未定义变量/非法函数调用记录日志后保留原文，空占位符同样保留；
-        # 全成功时仅当骨架满足算术条件且全部值可数值化才求值，否则逐段拼接（dict/list 以 JSON 输出，None 为空串）
         formatter = value_formatter or PlaceholderArithmetic.formatter_resolved_placeholders
         if "${" not in content:
             return content
@@ -81,8 +77,6 @@ class PlaceholderResolver:
         if not regularly_matched:
             return content
 
-        # 三元组: match(匹配对象), value(替换值), failed_content(失败的原文)
-        # 第三项: 非None时表示解析失败, 应保留原文；None表示解析成功(值可以是: None)
         regularly_slots: List[Tuple[re.Match[str], Optional[Any], Optional[str]]] = []
         for match in regularly_matched:
             inner: str = match.group(1).strip()
@@ -149,18 +143,29 @@ class PlaceholderResolver:
         构造XML场景的注入值格式化回调，按片段类型决定转义策略。
 
         :param kind: 片段类型，取XmlUtils的SEGMENT系列常量；CDATA整段转义在调用处处理，不经过本回调
-        :param quote: 属性引号字符，非属性片段为None；属性值额外转义对应引号避免提前闭合
+        :param quote: 属性引号字符，非属性片段为None；属性值统一转义双引号与单引号避免提前闭合
         :return: 接收解析值返回XML安全文本的格式化回调
         """
         base = PlaceholderArithmetic.formatter_resolved_placeholders
-        # 注释与PI是字面量区域，旧链路序列化即原样输出，注入值不做转义
         if kind in (XmlUtils.SEGMENT_COMMENT, XmlUtils.SEGMENT_PI):
             return base
+        quote_entities = {'"': "&quot;", "'": "&apos;"}
+        # 起始标签内未被引号包裹的结构位（如 Ccy=${Amt}）：变量已显式提供带引号的属性片段时原样补全，否则按属性值转义并自动补引号
+        if kind == XmlUtils.SEGMENT_TAG:
+            def format_tag_value(value: Any) -> str:
+                text = base(value)
+                if text.lstrip().startswith(('"', "'")):
+                    return text
+                return f'"{xml_escape(text, quote_entities)}"'
+            return format_tag_value
         # 仅转义注入值，原文骨架与既有实体由文本级替换原样保留，不会二次转义
         if kind != XmlUtils.SEGMENT_ATTRIBUTE:
-            return lambda value: xml_escape(base(value))
+            return lambda value: xml_escape(base(value), quote_entities)
         # 属性值内的字面\t\n\r会被XML规范化为空格，须用字符引用保留（对齐旧ElementTree序列化）
-        entities = {'\t': "&#9;", '\n': "&#10;", '\r': "&#13;", quote: "&quot;" if quote == '"' else "&apos;"}
+        entities = {
+            '\t': "&#9;", '\n': "&#10;", '\r': "&#13;",
+            '"': "&quot;", "'": "&apos;",
+        }
         return lambda value: xml_escape(base(value), entities)
 
     @classmethod
@@ -180,28 +185,43 @@ class PlaceholderResolver:
         :param finished_variables: 核心引擎上下文或变量列表
         :return: 占位符替换后的XML字符串，命名空间声明位置与原始排版保留；含占位符的CDATA按旧口径转为转义文本
         """
-        # 文本级原位替换：不解析不重序列化，完整保留命名空间声明/注释/空白与原始排版，
-        # 避免往返改写破坏发往目标服务器的真实报文；按文本段/属性值粒度解析，与JSON字段级行为对齐；
-        # 含占位符的CDATA对齐旧ElementTree往返口径：包裹丢弃、内容并入普通文本统一转义
         if not xml_text or not isinstance(xml_text, str):
             return xml_text
         if "${" not in xml_text:
             return xml_text
 
+        prefix, xml_part = XmlUtils.split_xml_message(xml_text)
+        if not xml_part:
+            return cls.resolve_string_placeholders(
+                content=xml_text,
+                logger_object=logger_object,
+                is_core_engine=is_core_engine,
+                finished_variables=finished_variables,
+            )
+        if "${" in prefix:
+            prefix = cls.resolve_string_placeholders(
+                content=prefix,
+                logger_object=logger_object,
+                is_core_engine=is_core_engine,
+                finished_variables=finished_variables,
+            )
+
+        structural_placeholder_used = [False]
+
         def transform(segment: str, kind: str, quote: Optional[str]) -> str:
             """对单个可编辑片段解析占位符，注入值按片段类型决定转义策略。"""
             if "${" not in segment:
                 return segment
+            if kind == XmlUtils.SEGMENT_TAG:
+                structural_placeholder_used[0] = True
             if kind == XmlUtils.SEGMENT_CDATA:
-                # CDATA是字面量区域，注入值先原样拼入再对整段统一转义一次，
-                # 与旧链路解析后按普通文本序列化的结果一致，避免包裹内出现字面实体
                 resolved = cls.resolve_string_placeholders(
                     content=segment.removeprefix("<![CDATA[").removesuffix("]]>"),
                     logger_object=logger_object,
                     is_core_engine=is_core_engine,
                     finished_variables=finished_variables,
                 )
-                return xml_escape(resolved)
+                return xml_escape(resolved, {'"': "&quot;", "'": "&apos;"})
             return cls.resolve_string_placeholders(
                 content=segment,
                 logger_object=logger_object,
@@ -210,7 +230,13 @@ class PlaceholderResolver:
                 value_formatter=cls.xml_value_formatter(kind, quote),
             )
 
-        return XmlUtils.replace_text_segments(xml_text, transform)
+        resolved_xml = XmlUtils.replace_text_segments(xml_part, transform)
+        if structural_placeholder_used[0] and "${" not in resolved_xml:
+            try:
+                XmlUtils.parse(resolved_xml)
+            except ElementTree.ParseError as e:
+                logger_object(f"【参数替换】XML结构占位符替换后不是合法XML: {e}")
+        return f"{prefix}{resolved_xml}"
 
     @classmethod
     def resolve_placeholders(cls, value: Any, logger_object: Callable, is_core_engine: bool = False, finished_variables: Optional[Any] = None) -> Any:
@@ -223,10 +249,6 @@ class PlaceholderResolver:
         :param finished_variables: 引擎上下文或StepVariablesBase列表
         :return: 结构形状不变；dict/list/StepVariablesBase为新建对象
         """
-        # 特殊分支：以 "{" / "[" 开头且含占位符的 str 先按 JSON 解析——成功则逐字段解析后重新序列化为紧凑 JSON
-        # （结构不变、原空白排版不保留），解析失败则原串返回、不做占位符替换；
-        # list 中的 StepVariablesBase 按项 model_copy 后仅替换 value，入参对象不被修改；
-        # dict/list 递归异常或整体异常时记录日志并返回原值，不向上抛异常
         try:
             if isinstance(value, str):
                 if "${" in value and value.startswith(("{", "[")):

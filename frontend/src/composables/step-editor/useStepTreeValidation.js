@@ -1,4 +1,5 @@
 import { validateAssertList, validateExtractList } from '@/utils/autotestExtractAssert'
+import { validateXmlPayload } from '@/utils/xmlPayload'
 
 const hasEmptyKeyInList = (list) => {
     if (!Array.isArray(list)) return false
@@ -332,11 +333,9 @@ const validateJsonBodyInSteps = (stepList) => {
                 const raw = config.request_text ?? ''
                 const trimmed = (raw || '').trim()
                 if (trimmed !== '') {
-                    const parser = new DOMParser()
-                    const doc = parser.parseFromString(trimmed, 'application/xml')
-                    const parseError = doc.querySelector('parsererror')
-                    if (parseError) {
-                        return { valid: false, kind: 'xml', message: parseError.textContent || 'XML 格式错误', stepName }
+                    const xmlResult = validateXmlPayload(trimmed)
+                    if (!xmlResult.valid) {
+                        return { valid: false, kind: 'xml', message: xmlResult.message || 'XML 格式错误', stepName }
                     }
                 }
             }
@@ -371,13 +370,9 @@ const validateXmlBodyInSteps = (stepList) => {
             const raw = config.xmlBodyText ?? ''
             const trimmed = (raw || '').trim()
             if (trimmed !== '') {
-                const doc = new DOMParser().parseFromString(trimmed, 'text/xml')
-                const pe = doc.querySelector('parsererror')
-                if (pe && String(pe.textContent || '').trim()) {
-                    return { valid: false, message: 'XML 语法错误', stepName }
-                }
-                if (!doc.documentElement) {
-                    return { valid: false, message: 'XML 语法错误', stepName }
+                const xmlResult = validateXmlPayload(trimmed)
+                if (!xmlResult.valid) {
+                    return { valid: false, message: xmlResult.message || 'XML 语法错误', stepName }
                 }
             }
         }

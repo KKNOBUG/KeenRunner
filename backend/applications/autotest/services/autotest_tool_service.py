@@ -24,6 +24,7 @@ from backend.applications.autotest.services.autotest_runtime.util_kv import KvUt
 from backend.applications.autotest.services.autotest_runtime.validation.executor_fields import ExecutorFieldsValidation
 from backend.applications.autotest.services.autotest_runtime.validation.step_tree import StepTreeValidation
 from backend.applications.autotest.services.autotest_runtime.validation.variable_flow import VariableFlowValidation
+from backend.common.xml_utils import XmlUtils
 from backend.enums import AutoTestReqArgsType
 
 __all__ = ["AutoTestToolService"]
@@ -53,53 +54,46 @@ class AutoTestToolService:
     @staticmethod
     def looks_like_xml_payload(value: Any) -> bool:
         """
-        判断报文文本是否以XML起始标记开头，兼容BOM与前后空白。
+        判断报文文本是否包含真实XML文档，兼容传输封装头/签名域、BOM与前后空白。
 
         :param value: 候选报文
         :return: 疑似XML返回True
         """
-        if not isinstance(value, str):
-            return False
-        # 仅接受str；去前导BOM/空白后以"<"开头即视为疑似XML，不校验XML合法性
-        return value.lstrip("\ufeff \t\r\n").startswith("<")
+        # 仅接受str；由XmlUtils按声明/标签定位真实XML起点，不校验XML合法性
+        return isinstance(value, str) and XmlUtils.find_xml_start(value) >= 0
 
     @classmethod
-    def extract_xml_payload_text(cls, request_text: Any, request_body: Any) -> str:
+    def extract_xml_payload_text(cls, request_text: Any) -> str:
         """
-        提取步骤的XML报文本：优先request_text，缺失时兼容字符串型request_body。
+        提取步骤的XML报文本：XML只从request_text读取，不从request_body混用。
 
         :param request_text: 文本报文
-        :param request_body: 对象/字符串报文
         :return: XML文本；非XML或为空时返回空串
         """
-        # 逐个候选项嗅探，返回首个命中项并去掉前导BOM/空白；均未命中返回空串
-        for value in (request_text, request_body):
-            if cls.looks_like_xml_payload(value):
-                return value.lstrip("\ufeff \t\r\n")
-        return ""
+        if not cls.looks_like_xml_payload(request_text):
+            return ""
+        return XmlUtils.split_xml_message(request_text)[1].lstrip("\ufeff")
 
     @classmethod
     def resolve_datagram_is_xml(
             cls,
             args_type: Optional[Union[AutoTestReqArgsType, str]],
             request_text: Optional[str],
-            request_body: Any,
     ) -> bool:
         """
         判定请求报文是否按XML处理，HTTP/TCP数据驱动共用同一口径。
 
         :param args_type: 请求体类型
         :param request_text: 文本报文
-        :param request_body: 对象/字符串报文
         :return: 按XML处理返回True
         """
-        # 显式XML/JSON类型优先；未明确类型时按request_text或字符串型request_body的内容嗅探；args_type支持枚举或字符串，比对前统一去空白+小写
+        # 显式XML/JSON类型优先；未明确类型时只按request_text内容嗅探；args_type支持枚举或字符串，比对前统一去空白+小写
         args_value = str(getattr(args_type, "value", args_type) or "").strip().lower()
         if args_value == AutoTestReqArgsType.XML.value:
             return True
         if args_value == AutoTestReqArgsType.JSON.value:
             return False
-        return bool(cls.extract_xml_payload_text(request_text, request_body))
+        return bool(cls.extract_xml_payload_text(request_text))
 
     # --- 数据处理 ---
     replace_json_datagram = JsonDatagram.replace_json_datagram

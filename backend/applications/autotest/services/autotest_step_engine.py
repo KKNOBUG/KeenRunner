@@ -3027,14 +3027,11 @@ class TcpStepExecutor(BaseStepExecutor):
             request_body = AutoTestToolService.try_serialize_request_body(self.step.request_body)
             request_text = self.step.request_text
             if AutoTestToolService.has_dataset_payload(step_struct):
-                is_xml = AutoTestToolService.resolve_datagram_is_xml(self.step.request_args_type, request_text, request_body)
+                is_xml = AutoTestToolService.resolve_datagram_is_xml(self.step.request_args_type, request_text)
                 if is_xml:
-                    xml_source = request_text if isinstance(request_text, str) and request_text.strip() else (
-                        request_body if isinstance(request_body, str) else None
-                    )
                     request_text = AutoTestToolService.replace_xml_datagram(
                         body_map=step_struct.get("body") or {},
-                        request_text=xml_source,
+                        request_text=request_text,
                         logger_object=lambda msg: self.context.log(msg, step_code=self.step_code),
                     )
                 else:
@@ -3065,21 +3062,13 @@ class TcpStepExecutor(BaseStepExecutor):
                     elif isinstance(request_body, str) and request_body:
                         request_text = request_body
 
-            # 历史/导入数据可能把 XML 存在 request_body 字符串中；发送前回落到 request_text，
-            # 避免 XML 步骤因 request_text 为空而发出空报文。
-            if not request_text and isinstance(request_body, str) and (
-                    self.step.request_args_type == AutoTestReqArgsType.XML
-                    or request_body.lstrip().startswith("<")
-            ):
-                request_text = request_body
-
             request_body = self.context.resolve_placeholders(
                 variables=request_body,
                 step_code=self.step_code
             )
             # XML判定与数据驱动/调试共用resolve_datagram_is_xml统一口径（显式类型优先，RAW/NONE按内容嗅探）
             if AutoTestToolService.resolve_datagram_is_xml(
-                    self.step.request_args_type, request_text, request_body
+                    self.step.request_args_type, request_text
             ) and request_text:
                 request_text = self.context.resolve_xml_placeholders(
                     xml_text=request_text,
@@ -3847,7 +3836,7 @@ class HttpStepExecutor(BaseStepExecutor):
             if AutoTestToolService.has_dataset_payload(step_struct):
                 head_map = step_struct.get("head") or {}
                 body_map = step_struct.get("body") or {}
-                is_xml = AutoTestToolService.resolve_datagram_is_xml(self.step.request_args_type, request_text, request_body)
+                is_xml = AutoTestToolService.resolve_datagram_is_xml(self.step.request_args_type, request_text)
                 if is_xml:
                     out = AutoTestToolService.replace_json_datagram(
                         head_map=head_map,
@@ -3859,12 +3848,9 @@ class HttpStepExecutor(BaseStepExecutor):
                         logger_object=lambda msg: self.context.log(msg, step_code=self.step_code),
                     )
                     request_header = out["headers"]
-                    xml_source = request_text if isinstance(request_text, str) and request_text.strip() else (
-                        request_body if isinstance(request_body, str) else None
-                    )
                     request_text = AutoTestToolService.replace_xml_datagram(
                         body_map=body_map,
-                        request_text=xml_source,
+                        request_text=request_text,
                         logger_object=lambda msg: self.context.log(msg, step_code=self.step_code),
                     )
                 else:
@@ -3892,14 +3878,6 @@ class HttpStepExecutor(BaseStepExecutor):
                     ):
                         request_text = orjson.dumps(request_body).decode("UTF-8")
 
-            # 历史/导入数据可能把 XML 存在 request_body 字符串中；发送前回落到 request_text，
-            # 避免 XML 步骤因 request_text 为空而发出空报文。
-            if not request_text and isinstance(request_body, str) and (
-                    self.step.request_args_type == AutoTestReqArgsType.XML
-                    or request_body.lstrip().startswith("<")
-            ):
-                request_text = request_body
-
             # 3）再对报文做变量占位符解析
             request_header = self.context.resolve_placeholders(
                 variables=request_header,
@@ -3921,7 +3899,7 @@ class HttpStepExecutor(BaseStepExecutor):
                 variables=request_body,
                 step_code=self.step_code
             )
-            if AutoTestToolService.resolve_datagram_is_xml(self.step.request_args_type, request_text, request_body) and request_text:
+            if AutoTestToolService.resolve_datagram_is_xml(self.step.request_args_type, request_text) and request_text:
                 request_text = self.context.resolve_xml_placeholders(
                     xml_text=request_text,
                     step_code=self.step_code,

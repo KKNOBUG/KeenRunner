@@ -29,6 +29,12 @@ class ParsedXml:
 class XmlUtils:
     # 剥离可避免 ElementTree 对“Unicode 字符串携带 encoding 声明”的限制，也便于解析后原样回填。
     _DECLARATION_RE = re.compile(r"^\s*(<\?xml[^>]*\?>)\s*", re.IGNORECASE)
+    # 传输封装头之后的真实 XML 起点：优先 XML 声明，其次行首标签，最后兼容同行拼接标签
+    _XML_DECLARATION_RE = re.compile(r"<\?xml(?=[\s?>])", re.IGNORECASE)
+    _XML_LINE_START_TAG_RE = re.compile(r"(?m)^[ \t]*(<[A-Za-z_][\w:.-]*(?:\s|/?>))")
+    _XML_INLINE_START_TAG_RE = re.compile(r"(?:^|\})[ \t]*(<[A-Za-z_][\w:.-]*(?:\s|/?>))")
+    # 起始标签内未被引号包裹的占位符（如 Ccy=${Amt}）
+    _PLACEHOLDER_RE = re.compile(r"\$\{[^}]+}")
     # ElementTree 内部保留前缀：ns0/ns1/...，不允许业务侧注册
     _RESERVED_PREFIX_RE = re.compile(r"^ns\d+$", re.IGNORECASE)
     # register_namespace 操作进程级 _namespace_map，序列化期间串行化并恢复现场
@@ -69,6 +75,42 @@ class XmlUtils:
             return tuple(element for _, element in events)
         except (ElementTree.ParseError, ValueError, OSError):
             return ()
+
+    @classmethod
+    def find_xml_start(cls, xml_text: str) -> int:
+        """
+        定位真实 XML 文档起点，忽略传输封装头、签名域等前置内容。
+
+        :param xml_text: 完整报文文本
+        :return: XML 起点下标；未找到返回 -1
+        """
+        if not isinstance(xml_text, str) or not xml_text:
+            return -1
+        declaration = cls._XML_DECLARATION_RE.search(xml_text)
+        if declaration:
+            return declaration.start()
+        line_tag = cls._XML_LINE_START_TAG_RE.search(xml_text)
+        if line_tag:
+            return line_tag.start(1)
+        inline_tag = cls._XML_INLINE_START_TAG_RE.search(xml_text)
+        if inline_tag:
+            return inline_tag.start(1)
+        return -1
+
+    @classmethod
+    def split_xml_message(cls, xml_text: str) -> Tuple[str, str]:
+        """
+        将完整报文拆为传输封装前缀与真实 XML 文档。
+
+        :param xml_text: 完整报文文本
+        :return: (封装前缀, XML文档)；未识别到XML时返回(原文, "")
+        """
+        if not isinstance(xml_text, str) or not xml_text:
+            return "", ""
+        start = cls.find_xml_start(xml_text)
+        if start < 0:
+            return xml_text, ""
+        return xml_text[:start], xml_text[start:]
 
     @classmethod
     def parse(cls, xml_text: str) -> ParsedXml:
@@ -228,6 +270,8 @@ class XmlUtils:
     SEGMENT_CDATA = "cdata"
     SEGMENT_COMMENT = "comment"
     SEGMENT_PI = "pi"
+    # 起始标签内未被引号包裹的占位符（属性值/标签结构的模板补全位）
+    SEGMENT_TAG = "tag"
 
     # 起始标签内的属性值：= 后跟双引号或单引号包裹的内容，仅捕获值本身用于原位替换
     _ATTR_VALUE_RE = re.compile(r"""=\s*(?:"([^"]*)"|'([^']*)')""")
@@ -329,7 +373,7 @@ class XmlUtils:
             edits: List[Tuple[int, int, str]],
     ) -> None:
         """
-        扫描起始标签内各属性值并记录替换区间，标签名/属性名/引号/空白不动。
+        扫描起始标签内各属性值与未加引号的占位符并记录替换区间，标签名/属性名/引号/空白不动。
 
         :param xml_text: 原始XML文本
         :param tag_start: 起始标签起始下标
@@ -338,12 +382,18 @@ class XmlUtils:
         :param edits: 替换区间收集列表，原地追加
         :return: None
         """
+        quoted_ranges: List[Tuple[int, int]] = []
         for matched in cls._ATTR_VALUE_RE.finditer(xml_text, tag_start, tag_end):
             if matched.group(1) is not None:
                 quote, value_start, value_end = '"', matched.start(1), matched.end(1)
             else:
                 quote, value_start, value_end = "'", matched.start(2), matched.end(2)
+            quoted_ranges.append((value_start, value_end))
             cls.collect_segment_edit(xml_text, value_start, value_end, cls.SEGMENT_ATTRIBUTE, quote, transform, edits)
+        for matched in cls._PLACEHOLDER_RE.finditer(xml_text, tag_start, tag_end):
+            if any(start <= matched.start() and matched.end() <= end for start, end in quoted_ranges):
+                continue
+            cls.collect_segment_edit(xml_text, matched.start(), matched.end(), cls.SEGMENT_TAG, None, transform, edits)
 
     @staticmethod
     def scan_tag_end(xml_text: str, start: int) -> int:

@@ -568,7 +568,7 @@ class StepDebugService:
                 value=request_body, logger_object=log, finished_variables=finished_variables
             )
         if request_text is not None:
-            if AutoTestToolService.resolve_datagram_is_xml(request_args_type, request_text, request_body):
+            if AutoTestToolService.resolve_datagram_is_xml(request_args_type, request_text):
                 request_text = AutoTestToolService.resolve_xml_placeholders(
                     xml_text=request_text, logger_object=log, finished_variables=finished_variables
                 )
@@ -807,17 +807,11 @@ class StepDebugService:
         log("【参数替换】开始: ")
 
         finished_variables = cls.resolve_placeholders_into_pool(initial_models, merged_lookup, log)
-        # 对齐执行引擎：历史/导入数据可能把XML存在request_body字符串中，发送前回落到request_text
-        if not request_text and isinstance(request_body, str) and (
-                request_args_type == AutoTestReqArgsType.XML
-                or request_body.lstrip().startswith("<")
-        ):
-            request_text = request_body
         # 对齐执行引擎：body与text无条件双解析，XML判定共用resolve_datagram_is_xml统一口径
         request_body = AutoTestToolService.resolve_placeholders(
             value=request_body, logger_object=log, finished_variables=finished_variables
         )
-        if AutoTestToolService.resolve_datagram_is_xml(request_args_type, request_text, request_body) and request_text:
+        if AutoTestToolService.resolve_datagram_is_xml(request_args_type, request_text) and request_text:
             request_text = AutoTestToolService.resolve_xml_placeholders(
                 xml_text=request_text, logger_object=log, finished_variables=finished_variables
             )
