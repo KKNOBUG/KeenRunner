@@ -13,7 +13,7 @@ import uuid
 from collections import defaultdict
 from typing import Optional, List, Dict, Any, Set, Tuple
 
-from tortoise.exceptions import IntegrityError, FieldError
+from tortoise.exceptions import IntegrityError, FieldError, OperationalError
 from tortoise.expressions import Q
 from tortoise.transactions import in_transaction
 
@@ -34,7 +34,7 @@ from backend.applications.autotest.schemas.autotest_step_schema import (
     step_variables_list_from_storage,
 )
 from backend.applications.autotest.services.autotest_case_crud import AutoTestCaseCrud
-from backend.applications.autotest.services.autotest_data_source_crud import AutoTestDataSourceCrud
+from backend.applications.autotest.services.autotest_data_source_crud import AutoTestDataSourceCrud, make_cache_key
 from backend.applications.autotest.services.autotest_detail_crud import AutoTestDetailCrud
 from backend.applications.autotest.services.autotest_report_crud import AutoTestReportCrud
 from backend.applications.autotest.services.autotest_scope_guard import (
@@ -70,6 +70,10 @@ STEP_CLEARABLE_JSON_FIELDS: Tuple[str, ...] = (
     "loop_conditions", "loop_index", "loop_key", "loop_value",
     "tcp_response_end_symbol",
 )
+
+STEP_SAVE_CREATE_BATCH_SIZE = 200
+STEP_SAVE_UPDATE_BATCH_SIZE = 200
+STEP_CONTAINER_TYPES = frozenset({AutoTestStepType.LOOP, AutoTestStepType.IF})
 
 
 async def _load_case_dataset_names(case_id: int) -> List[str]:
@@ -288,6 +292,39 @@ def _collect_tree_retained_identities(steps: List[AutoTestStepTreeUpdateItem]) -
                 retained_ids.update(child_ids)
                 retained_codes.update(child_codes)
     return retained_ids, retained_codes
+
+
+def _collect_step_tree_nodes(
+        steps_data: List[AutoTestStepTreeUpdateItem],
+        branch_index: Optional[int] = None,
+) -> Tuple[List[Dict[str, Any]], Dict[int, List[Dict[str, Any]]]]:
+    """按前序展开步骤树，记录每个节点的父节点、分支、同级序号和深度分组。"""
+    flat_nodes: List[Dict[str, Any]] = []
+    nodes_by_depth: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
+
+    def walk(
+            steps: List[AutoTestStepTreeUpdateItem],
+            parent_node: Optional[Dict[str, Any]],
+            current_branch_index: Optional[int],
+            depth: int,
+    ) -> None:
+        for sid, step_data in enumerate(steps or [], start=1):
+            node: Dict[str, Any] = {
+                "sid": sid,
+                "step_data": step_data,
+                "parent_node": parent_node,
+                "branch_index": current_branch_index,
+            }
+            flat_nodes.append(node)
+            nodes_by_depth[depth].append(node)
+            if step_data.step_type == AutoTestStepType.IF and step_data.branch_items:
+                for bi, branch in enumerate(step_data.branch_items):
+                    walk(branch.branch_children or [], node, bi, depth + 1)
+            else:
+                walk(step_data.children or [], node, None, depth + 1)
+
+    walk(steps_data, None, branch_index, 0)
+    return flat_nodes, nodes_by_depth
 
 
 class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoTestStepUpdate]):
@@ -1242,6 +1279,512 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
             LOGGER.error(error_message)
             raise ParameterException(message=error_message)
 
+    async def _preload_step_save_cases(
+            self,
+            flat_nodes: List[Dict[str, Any]],
+            case_cache: Dict[int, AutoTestCaseModel],
+            parent_step_instance: Optional[AutoTestStepModel],
+    ) -> Set[int]:
+        """预加载保存涉及的全部用例。"""
+        case_ids = {node["step_data"].case_id for node in flat_nodes if node["step_data"].case_id}
+        quote_case_ids = {node["step_data"].quote_case_id for node in flat_nodes if node["step_data"].quote_case_id}
+        all_case_ids = case_ids | quote_case_ids
+        if parent_step_instance is not None and parent_step_instance.case_id:
+            all_case_ids.add(parent_step_instance.case_id)
+        missing_case_ids = all_case_ids - set(case_cache.keys())
+        if missing_case_ids:
+            case_rows = await AutoTestCaseModel.filter(id__in=missing_case_ids, state__not=1).all()
+            for case_row in case_rows:
+                case_cache[case_row.id] = case_row
+        return case_ids
+
+    async def _load_step_save_maps(
+            self,
+            flat_nodes: List[Dict[str, Any]],
+            case_ids: Set[int],
+            parent_step_id: Optional[int],
+            parent_step_instance: Optional[AutoTestStepModel],
+    ) -> Tuple[Dict[int, AutoTestStepModel], Dict[str, AutoTestStepModel], Dict[int, List[AutoTestStepModel]]]:
+        """一次查询加载保存涉及的步骤，按 id/code 建立索引和父子分组。"""
+        step_ids = {node["step_data"].step_id for node in flat_nodes if node["step_data"].step_id}
+        step_codes = {node["step_data"].step_code for node in flat_nodes if node["step_data"].step_code}
+        parent_ids = {node["step_data"].parent_step_id for node in flat_nodes if node["step_data"].parent_step_id}
+        if parent_step_id is not None:
+            parent_ids.add(parent_step_id)
+        if parent_step_instance is not None and parent_step_instance.id:
+            step_ids.add(parent_step_instance.id)
+        conditions: List[Q] = []
+        if case_ids:
+            conditions.append(Q(case_id__in=case_ids))
+        if step_ids:
+            conditions.append(Q(id__in=step_ids))
+            conditions.append(Q(parent_step_id__in=step_ids))
+        if step_codes:
+            conditions.append(Q(step_code__in=step_codes))
+        if parent_ids:
+            conditions.append(Q(id__in=parent_ids))
+        step_rows: List[AutoTestStepModel] = []
+        if conditions:
+            step_query = conditions[0]
+            for condition in conditions[1:]:
+                step_query |= condition
+            step_rows = await self.model.filter(step_query).all()
+
+        active_by_id: Dict[int, AutoTestStepModel] = {}
+        active_by_code: Dict[str, AutoTestStepModel] = {}
+        children_by_parent: Dict[int, List[AutoTestStepModel]] = defaultdict(list)
+        for step_row in step_rows:
+            if step_row.parent_step_id is not None:
+                children_by_parent[step_row.parent_step_id].append(step_row)
+            if step_row.state != 1:
+                active_by_id[step_row.id] = step_row
+                active_by_code[step_row.step_code] = step_row
+        if parent_step_instance is not None and parent_step_instance.id:
+            active_by_id.setdefault(parent_step_instance.id, parent_step_instance)
+        if parent_step_instance is not None and parent_step_instance.step_code:
+            active_by_code.setdefault(parent_step_instance.step_code, parent_step_instance)
+        return active_by_id, active_by_code, children_by_parent
+
+    async def _resolve_step_save_nodes(
+            self,
+            flat_nodes: List[Dict[str, Any]],
+            active_by_id: Dict[int, AutoTestStepModel],
+            active_by_code: Dict[str, AutoTestStepModel],
+            children_by_parent: Dict[int, List[AutoTestStepModel]],
+            retained_ids: Set[int],
+            retained_codes: Set[str],
+    ) -> Dict[int, AutoTestStepModel]:
+        """解析每个节点的现有步骤，并计算条件分支淘汰项。"""
+        stale_by_id: Dict[int, AutoTestStepModel] = {}
+        for node in flat_nodes:
+            step_data = node["step_data"]
+            step_id = step_data.step_id
+            step_code = step_data.step_code
+            step_instance: Optional[AutoTestStepModel] = None
+            if step_id:
+                step_instance = active_by_id.get(step_id)
+                if step_instance is None:
+                    step_instance = await self.get_by_id(step_id=step_id, on_error=True, state__not=1)
+            elif step_code:
+                step_instance = active_by_code.get(step_code)
+                if step_instance is None:
+                    step_instance = await self.get_by_code(step_code=step_code, on_error=True, state__not=1)
+            node["step_instance"] = step_instance
+            node["is_new"] = step_instance is None
+            if step_instance is not None:
+                if step_data.case_id and int(step_instance.case_id or 0) != int(step_data.case_id):
+                    error_message: str = (
+                        f"第{node['sid']}步骤更新失败, 步骤[{step_instance.step_code}]不属于用例[case_id={step_data.case_id}], "
+                        f"不允许跨用例迁移"
+                    )
+                    LOGGER.error(error_message)
+                    raise ParameterException(message=error_message)
+                if step_data.step_type == AutoTestStepType.IF and step_data.branch_items:
+                    for child in children_by_parent.get(step_instance.id, []):
+                        if child.id in retained_ids or child.step_code in retained_codes:
+                            continue
+                        stale_by_id[child.id] = child
+        for stale_id, stale_row in stale_by_id.items():
+            active_by_id.pop(stale_id, None)
+            active_by_code.pop(stale_row.step_code, None)
+        return stale_by_id
+
+    async def _delete_stale_step_children(self, stale_by_id: Dict[int, AutoTestStepModel]) -> None:
+        """删除条件分支淘汰的子步骤及其数据源。"""
+        if not stale_by_id:
+            return
+        stale_rows = list(stale_by_id.values())
+        await self.model.filter(id__in=list(stale_by_id.keys())).delete()
+        await AutoTestDataSourceCrud().delete_step_data_sources(
+            case_id=int(stale_rows[0].case_id or 0),
+            step_code_list=[row.step_code for row in stale_rows if row.step_code],
+        )
+
+    async def _prepare_new_step_node(
+            self,
+            node: Dict[str, Any],
+            structural_parent_instance: Optional[AutoTestStepModel],
+            structural_parent_id: Optional[int],
+            instance_by_id: Dict[int, AutoTestStepModel],
+            case_cache: Dict[int, AutoTestCaseModel],
+            case_crud: AutoTestCaseCrud,
+    ) -> AutoTestStepModel:
+        """校验并构建新增步骤实例。"""
+        step_data = node["step_data"]
+        sid = node["sid"]
+        if not step_data.case_id:
+            error_message = f"第{sid}条步骤新增失败, 参数[case_id]不允许为空"
+            LOGGER.error(error_message)
+            raise ParameterException(message=error_message)
+        if not step_data.step_no:
+            error_message = f"第{sid}条步骤新增失败, 参数[step_no]不允许为空"
+            LOGGER.error(error_message)
+            raise ParameterException(message=error_message)
+        if not step_data.step_type:
+            error_message = f"第{sid}条步骤新增失败, 参数[step_type]不允许为空"
+            LOGGER.error(error_message)
+            raise ParameterException(message=error_message)
+        if step_data.case_id not in case_cache:
+            await _get_case_cached(
+                case_cache=case_cache,
+                case_crud=case_crud,
+                case_id=step_data.case_id,
+                on_error=True,
+            )
+        final_parent_step_id = structural_parent_id if structural_parent_id is not None else step_data.parent_step_id
+        if final_parent_step_id:
+            if structural_parent_instance is not None and final_parent_step_id == structural_parent_instance.id:
+                parent_step = structural_parent_instance
+            else:
+                parent_step = instance_by_id.get(final_parent_step_id)
+            if not parent_step:
+                error_message = (
+                    f"第{sid}步骤新增失败, "
+                    f"根据(step_id={final_parent_step_id})条件查询步骤信息失败, "
+                    f"父级步骤不存在"
+                )
+                LOGGER.error(error_message)
+                raise NotFoundException(message=error_message)
+            if parent_step.case_id != step_data.case_id:
+                error_message = f"父级步骤(case_id={parent_step.case_id})和当前步骤(case_id={step_data.case_id})不一致"
+                LOGGER.error(error_message)
+                raise DataAlreadyExistsException(message=error_message)
+            if parent_step.step_type not in STEP_CONTAINER_TYPES:
+                error_message = (
+                    f"第{sid}步骤新增失败, "
+                    f"父级步骤(id={final_parent_step_id})的类型({parent_step.step_type})不允许包含子步骤"
+                    f"(仅允许'循环结构'和'条件分支'类型的步骤包含子步骤)"
+                )
+                LOGGER.error(error_message)
+                raise ParameterException(message=error_message)
+        create_step_dict: Dict[str, Any] = step_data.model_dump(
+            exclude_none=True,
+            exclude={"id", "case", "children", "quote_steps", "quote_case", "step_code", "branch_items"},
+        )
+        create_step_dict["step_is_skipped"] = bool(getattr(step_data, "step_is_skipped", False))
+        if final_parent_step_id is not None:
+            create_step_dict["parent_step_id"] = final_parent_step_id
+        if node["branch_index"] is not None:
+            create_step_dict["branch_index"] = node["branch_index"]
+        elif step_data.step_type == AutoTestStepType.IF:
+            create_step_dict["branch_index"] = 0
+        if step_data.step_type == AutoTestStepType.IF and step_data.branch_items:
+            create_step_dict["branch_items"] = [
+                branch.model_dump(exclude={"branch_children"}) for branch in step_data.branch_items
+            ]
+            create_step_dict.pop("loop_conditions", None)
+        self.fill_created_user(create_step_dict)
+        now = datetime.datetime.now()
+        create_step_dict["created_time"] = now
+        create_step_dict["updated_time"] = now
+        return self.model(**create_step_dict)
+
+    async def _prepare_update_step_node(
+            self,
+            node: Dict[str, Any],
+            step_instance: AutoTestStepModel,
+            structural_parent_instance: Optional[AutoTestStepModel],
+            structural_parent_id: Optional[int],
+            root_parent_instance: Optional[AutoTestStepModel],
+            instance_by_id: Dict[int, AutoTestStepModel],
+            case_cache: Dict[int, AutoTestCaseModel],
+            case_crud: AutoTestCaseCrud,
+            model_fields: Set[str],
+    ) -> Set[str]:
+        """校验并应用更新到步骤实例，返回需要批量更新的字段集合。"""
+        step_data = node["step_data"]
+        sid = node["sid"]
+        update_dict = step_data.model_dump(
+            exclude_none=True,
+            exclude_unset=True,
+            exclude={"id", "case", "children", "quote_steps", "quote_case", "step_code", "branch_items"},
+        )
+        self.explicit_restored_null_fields(
+            payload=step_data,
+            update_dict=update_dict,
+            field_names=STEP_CLEARABLE_JSON_FIELDS
+        )
+        update_dict["step_is_skipped"] = bool(getattr(step_data, "step_is_skipped", False))
+        if "parent_step_id" not in step_data.model_fields_set and structural_parent_id is not None:
+            update_dict["parent_step_id"] = structural_parent_id
+        elif step_data.parent_step_id is not None:
+            update_dict["parent_step_id"] = step_data.parent_step_id
+        elif step_data.parent_step_id is None and structural_parent_id is None:
+            update_dict["parent_step_id"] = None
+        if node["branch_index"] is not None:
+            update_dict["branch_index"] = node["branch_index"]
+        elif step_data.step_type == AutoTestStepType.IF:
+            update_dict["branch_index"] = 0
+        else:
+            update_dict["branch_index"] = None
+        if step_data.step_type == AutoTestStepType.IF and step_data.branch_items:
+            update_dict["branch_items"] = [
+                branch.model_dump(exclude={"branch_children"}) for branch in step_data.branch_items
+            ]
+            update_dict.pop("loop_conditions", None)
+        if "case_id" in update_dict:
+            case_id = update_dict.get("case_id", step_instance.case_id)
+            case_instance = case_cache.get(case_id)
+            if case_instance is None:
+                case_instance = await _get_case_cached(
+                    case_cache=case_cache,
+                    case_crud=case_crud,
+                    case_id=case_id,
+                    on_error=False,
+                )
+            if not case_instance:
+                error_message = (
+                    f"第{sid}步骤更新失败, "
+                    f"根据(case_id={case_id})条件查询用例信息失败, "
+                    f"所属用例信息不存在"
+                )
+                LOGGER.error(error_message)
+                raise NotFoundException(message=error_message)
+        if "parent_step_id" in update_dict and update_dict["parent_step_id"]:
+            update_parent_step_id: int = update_dict["parent_step_id"]
+            if structural_parent_instance is not None and update_parent_step_id == structural_parent_instance.id:
+                parent_step = structural_parent_instance
+            elif root_parent_instance is not None and update_parent_step_id == root_parent_instance.id:
+                parent_step = root_parent_instance
+            else:
+                parent_step = instance_by_id.get(update_parent_step_id)
+            if not parent_step:
+                error_message = (
+                    f"第{sid}步骤更新失败, "
+                    f"根据(step_id={update_parent_step_id})条件查询步骤信息失败, "
+                    f"父级步骤信息不存在"
+                )
+                LOGGER.error(error_message)
+                raise NotFoundException(message=error_message)
+            case_id = update_dict.get("case_id", step_instance.case_id)
+            if parent_step.case_id != case_id:
+                error_message = (
+                    f"第{sid}步骤更新失败, "
+                    f"父级步骤(id={update_parent_step_id})和当前步骤(id={case_id})不一致"
+                )
+                LOGGER.error(error_message)
+                raise DataBaseStorageException(message=error_message)
+            if parent_step.step_type not in STEP_CONTAINER_TYPES:
+                error_message = (
+                    f"第{sid}步骤更新失败, "
+                    f"父级步骤(id={update_parent_step_id})的类型({parent_step.step_type})不允许包含子步骤"
+                    f"(仅允许'循环结构'和'条件分支'类型的步骤包含子步骤)"
+                )
+                LOGGER.error(error_message)
+                raise ParameterException(message=error_message)
+            if parent_step.id == step_instance.id:
+                error_message = (
+                    f"第{sid}步骤更新失败, "
+                    f"父级步骤(id={update_parent_step_id})和当前步骤(id={step_instance.id})冲突, "
+                    f"不能将自身设置为父步骤"
+                )
+                LOGGER.error(error_message)
+                raise DataBaseStorageException(message=error_message)
+            visited: Set[int] = set()
+            current_parent_id = parent_step.parent_step_id
+            while current_parent_id:
+                if current_parent_id == step_instance.id:
+                    error_message = (
+                        f"第{sid}步骤更新失败, "
+                        f"父级步骤(id={update_parent_step_id})和当前步骤(id={step_instance.id})冲突, "
+                        f"不能将自身设置为父步骤"
+                    )
+                    LOGGER.error(error_message)
+                    raise DataBaseStorageException(message=error_message)
+                if current_parent_id in visited:
+                    break
+                visited.add(current_parent_id)
+                parent_instance = instance_by_id.get(current_parent_id)
+                if not parent_instance:
+                    break
+                current_parent_id = parent_instance.parent_step_id
+        if "quote_case_id" in update_dict and update_dict["quote_case_id"]:
+            quote_case_id = update_dict["quote_case_id"]
+            if quote_case_id not in case_cache:
+                await _get_case_cached(
+                    case_cache=case_cache,
+                    case_crud=case_crud,
+                    case_id=quote_case_id,
+                    on_error=True,
+                )
+        self.fill_updated_user(update_dict)
+        step_instance.update_from_dict(update_dict)
+        step_instance.updated_time = datetime.datetime.now()
+        return {field for field in update_dict.keys() if field in model_fields}
+
+    async def _bulk_create_new_step_nodes(
+            self,
+            nodes: List[Dict[str, Any]],
+            instance_by_id: Dict[int, AutoTestStepModel],
+    ) -> None:
+        """批量创建新增步骤并回填主键。"""
+        new_instances = [node["instance"] for node in nodes]
+        try:
+            await self.model.bulk_create(new_instances, batch_size=STEP_SAVE_CREATE_BATCH_SIZE)
+        except Exception as e:
+            error_message = "新增步骤失败, 请稍后重试"
+            LOGGER.error(f"{error_message}\n{traceback.format_exc()}")
+            raise DataBaseStorageException(message=error_message) from e
+        codes = [instance.step_code for instance in new_instances]
+        id_rows = await self.model.filter(step_code__in=codes).values_list("step_code", "id")
+        id_by_code = dict(id_rows)
+        for node in nodes:
+            instance = node["instance"]
+            instance.id = id_by_code.get(instance.step_code)
+            if instance.id is None:
+                error_message = f"第{node['sid']}条步骤新增失败, 请稍后重试"
+                LOGGER.error(error_message)
+                raise DataBaseStorageException(message=error_message)
+            instance._saved_in_db = True
+            instance_by_id[instance.id] = instance
+
+    async def _bulk_update_existing_steps(
+            self,
+            update_instance_by_id: Dict[int, AutoTestStepModel],
+            update_fields: Set[str],
+            model_fields: Set[str],
+    ) -> None:
+        """批量更新已有步骤。"""
+        update_fields.add("updated_time")
+        valid_update_fields = [field for field in update_fields if field in model_fields]
+        try:
+            await self.model.bulk_update(
+                list(update_instance_by_id.values()),
+                fields=valid_update_fields,
+                batch_size=STEP_SAVE_UPDATE_BATCH_SIZE,
+            )
+        except OperationalError as e:
+            raw = e.args[0] if e.args else None
+            errno = raw.args[0] if isinstance(raw, BaseException) and getattr(raw, "args", None) else None
+            if errno in (1213, 1205):
+                error_message = "更新数据失败，操作存在并发冲突，请稍后重试"
+            else:
+                error_message = "更新步骤失败, 请稍后重试"
+            LOGGER.error(f"{error_message}\n{traceback.format_exc()}")
+            raise DataBaseStorageException(message=error_message) from e
+        except Exception as e:
+            error_message = "更新步骤失败, 请稍后重试"
+            LOGGER.error(f"{error_message}\n{traceback.format_exc()}")
+            raise DataBaseStorageException(message=error_message) from e
+
+    async def _copy_new_step_data_sources(
+            self,
+            new_nodes: List[Dict[str, Any]],
+            case_cache: Dict[int, AutoTestCaseModel],
+    ) -> None:
+        """为新增步骤复制独立数据源，并回写步骤的数据源指针。"""
+        if not new_nodes:
+            return
+        source_ids = {node["step_data"].data_source_id for node in new_nodes}
+        source_rows = await AutoTestDataSourceModel.filter(id__in=source_ids, state__not=1).all()
+        source_by_id = {row.id: row for row in source_rows}
+        data_source_crud = AutoTestDataSourceCrud()
+        new_data_source_instances: List[AutoTestDataSourceModel] = []
+        data_source_node_pairs: List[Tuple[Dict[str, Any], AutoTestDataSourceModel]] = []
+        data_source_update_by_code: Dict[str, AutoTestStepModel] = {}
+
+        def mark_update(step_instance: AutoTestStepModel) -> None:
+            step_instance.updated_time = datetime.datetime.now()
+            data_source_update_by_code[step_instance.step_code] = step_instance
+
+        def clear_data_source(step_instance: AutoTestStepModel) -> None:
+            step_instance.data_source_id = None
+            step_instance.data_source_name = None
+            step_instance.data_source_desc = None
+            mark_update(step_instance)
+
+        for node in new_nodes:
+            step_instance = node["instance"]
+            source = source_by_id.get(node["step_data"].data_source_id)
+            if not source:
+                clear_data_source(step_instance)
+                continue
+            case_instance = case_cache.get(step_instance.case_id)
+            data_source_dict: Dict[str, Any] = {
+                "case_id": step_instance.case_id,
+                "case_code": case_instance.case_code if case_instance else "",
+                "step_id": step_instance.id,
+                "step_code": step_instance.step_code,
+                "cache_key": make_cache_key(step_instance.case_id, step_instance.step_code),
+                "dataset": source.dataset,
+                "dataset_names": source.dataset_names or [],
+                "dataframe": source.dataframe or [],
+                "axis": source.axis,
+                "file_name": None,
+                "file_desc": None,
+                "file_path": None,
+                "file_hash": None,
+            }
+            data_source_crud.fill_created_user(data_source_dict)
+            now = datetime.datetime.now()
+            data_source_dict["created_time"] = now
+            data_source_dict["updated_time"] = now
+            data_source_instance = AutoTestDataSourceModel(**data_source_dict)
+            new_data_source_instances.append(data_source_instance)
+            data_source_node_pairs.append((node, data_source_instance))
+        if new_data_source_instances:
+            try:
+                await AutoTestDataSourceModel.bulk_create(
+                    new_data_source_instances,
+                    batch_size=STEP_SAVE_CREATE_BATCH_SIZE,
+                )
+                data_source_codes = [instance.step_code for instance in new_data_source_instances]
+                data_source_rows = await AutoTestDataSourceModel.filter(
+                    step_code__in=data_source_codes
+                ).values_list("step_code", "id")
+                data_source_id_by_code = dict(data_source_rows)
+                for node, data_source_instance in data_source_node_pairs:
+                    step_instance = node["instance"]
+                    new_data_source_id = data_source_id_by_code.get(data_source_instance.step_code)
+                    if new_data_source_id:
+                        step_instance.data_source_id = new_data_source_id
+                        mark_update(step_instance)
+                    else:
+                        clear_data_source(step_instance)
+            except Exception:
+                LOGGER.error(
+                    f"批量复制步骤数据源失败, 改为逐条复制\n{traceback.format_exc()}"
+                )
+                data_source_codes = [instance.step_code for instance in new_data_source_instances]
+                existing_rows = await AutoTestDataSourceModel.filter(
+                    step_code__in=data_source_codes
+                ).values_list("step_code", "id")
+                existing_by_code = dict(existing_rows)
+                for node, data_source_instance in data_source_node_pairs:
+                    step_instance = node["instance"]
+                    new_data_source_id = existing_by_code.get(data_source_instance.step_code)
+                    if not new_data_source_id:
+                        case_instance = case_cache.get(step_instance.case_id)
+                        try:
+                            new_data_source_id = await data_source_crud.copy_data_source_for_step(
+                                case_id=step_instance.case_id,
+                                case_code=case_instance.case_code if case_instance else "",
+                                step_id=step_instance.id,
+                                step_code=step_instance.step_code,
+                                source_data_source_id=node["step_data"].data_source_id,
+                            )
+                        except Exception:
+                            LOGGER.error(
+                                f"复制步骤数据源失败(step_code={step_instance.step_code})\n{traceback.format_exc()}"
+                            )
+                            new_data_source_id = None
+                    if new_data_source_id:
+                        step_instance.data_source_id = new_data_source_id
+                        mark_update(step_instance)
+                    else:
+                        clear_data_source(step_instance)
+        if data_source_update_by_code:
+            try:
+                await self.model.bulk_update(
+                    list(data_source_update_by_code.values()),
+                    fields=["data_source_id", "data_source_name", "data_source_desc", "updated_time"],
+                    batch_size=STEP_SAVE_UPDATE_BATCH_SIZE,
+                )
+            except Exception as e:
+                error_message = "更新步骤数据源失败, 请稍后重试"
+                LOGGER.error(f"{error_message}\n{traceback.format_exc()}")
+                raise DataBaseStorageException(message=error_message) from e
+
     async def batch_update_or_create_steps(
             self,
             steps_data: List[AutoTestStepTreeUpdateItem],
@@ -1253,15 +1796,15 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
             retained_step_codes: Optional[Set[str]] = None,
     ) -> Dict[str, Any]:
         """
-        递归保存步骤树：按 step_id/step_code 判定新增或更新，并处理条件分支差量淘汰、数据源复制与递归子节点。
+        批量保存步骤树：按 step_id/step_code 判定新增或更新，并批量处理条件分支淘汰、数据源复制与子节点。
 
         :param steps_data: 当前层级的步骤项列表
-        :param parent_step_id: 当前层级的父步骤ID（递归传入，优先于节点自带的 parent_step_id）
+        :param parent_step_id: 当前层级的父步骤ID（优先于节点自带的 parent_step_id）
         :param branch_index: 当前层级所属分支序号（条件分支子步骤使用）
-        :param parent_step_instance: 当前层级父步骤实例（递归时由上层传入，命中时复用免重复查询）
-        :param case_cache: 用例实例缓存（根级调用自动创建，递归共享，同一用例整树只查一次）
-        :param retained_step_ids: 整棵提交树中仍保留的 step_id 集合（递归共享，用于避免把已移动到其他位置的步骤当淘汰项删除）
-        :param retained_step_codes: 整棵提交树中仍保留的 step_code 集合（递归共享，口径同 retained_step_ids）
+        :param parent_step_instance: 当前层级父步骤实例
+        :param case_cache: 用例实例缓存
+        :param retained_step_ids: 整棵提交树中仍保留的 step_id 集合
+        :param retained_step_codes: 整棵提交树中仍保留的 step_code 集合
         :return: {"created_count": 新增数, "updated_count": 更新数, "process_detail": {case_id: 已处理 step_code 集合}, "success_detail": 节点摘要列表}
         :raises ParameterException: 跨用例迁移、必填字段缺失、父步骤类型不允许包含子步骤
         :raises DataAlreadyExistsException: 新增时父步骤与当前步骤不属于同一用例
@@ -1270,7 +1813,6 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
         """
         created_count: int = 0
         updated_count: int = 0
-        success_detail: List[Dict[str, Any]] = []
         processed_step_codes: Dict[int, Set[str]] = {}
         if retained_step_ids is None or retained_step_codes is None:
             collected_ids, collected_codes = _collect_tree_retained_identities(steps_data)
@@ -1278,406 +1820,112 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
                 retained_step_ids = collected_ids
             if retained_step_codes is None:
                 retained_step_codes = collected_codes
-        allowed_children_types = {AutoTestStepType.LOOP, AutoTestStepType.IF}
+        retained_ids = retained_step_ids or set()
+        retained_codes = retained_step_codes or set()
+        model_fields = set(self.model._meta.fields_map.keys())
         case_crud = AutoTestCaseCrud()
-        case_cache: Dict[int, AutoTestCaseModel] = {} if case_cache is None else case_cache
+        case_cache = {} if case_cache is None else case_cache
 
+        flat_nodes, nodes_by_depth = _collect_step_tree_nodes(steps_data, branch_index)
+        if not flat_nodes:
+            return {
+                "created_count": created_count,
+                "updated_count": updated_count,
+                "process_detail": processed_step_codes,
+                "success_detail": [],
+            }
+
+        case_ids = await self._preload_step_save_cases(flat_nodes, case_cache, parent_step_instance)
         if parent_step_id is None and branch_index is None and steps_data:
-            root_case_id: Optional[int] = steps_data[0].case_id
-            if root_case_id:
-                root_case = await _get_case_cached(
-                    case_cache=case_cache,
-                    case_crud=case_crud,
-                    case_id=root_case_id,
-                    on_error=False,
-                )
-                if root_case and root_case.case_type in PUBLIC_CASE_TYPES:
-                    self._validate_public_family_tree(steps_data, root_case.case_type, root_case.case_project)
-            # 环境配置引用：整树收集后批量校验
+            root_case_id = steps_data[0].case_id
+            root_case = case_cache.get(root_case_id) if root_case_id else None
+            if root_case and root_case.case_type in PUBLIC_CASE_TYPES:
+                self._validate_public_family_tree(steps_data, root_case.case_type, root_case.case_project)
             await _assert_config_mode_references(_collect_tree_config_mode_requirements(steps_data))
 
-        for sid, step_data in enumerate(steps_data, start=1):
-            case_id: Optional[int] = step_data.case_id
-            step_id: Optional[int] = step_data.step_id
-            step_no: Optional[int] = step_data.step_no
-            step_code: Optional[str] = step_data.step_code
-            if step_id:
-                step_instance: Optional[AutoTestStepModel] = await self.get_by_id(step_id=step_id, on_error=True, state__not=1)
-                step_code = step_instance.step_code
-            elif step_code:
-                step_instance: Optional[AutoTestStepModel] = await self.get_by_code(
-                    step_code=step_code,
-                    on_error=True,
-                    state__not=1,
-                )
-                step_id = step_instance.id
-            else:
-                step_instance = None
+        active_by_id, active_by_code, children_by_parent = await self._load_step_save_maps(
+            flat_nodes, case_ids, parent_step_id, parent_step_instance
+        )
+        stale_by_id = await self._resolve_step_save_nodes(
+            flat_nodes,
+            active_by_id,
+            active_by_code,
+            children_by_parent,
+            retained_ids,
+            retained_codes,
+        )
+        await self._delete_stale_step_children(stale_by_id)
 
-            # 步骤只属于定位到的用例，禁止跨用例迁移
-            if step_instance and step_data.case_id and int(step_instance.case_id or 0) != int(step_data.case_id):
-                error_message: str = (
-                    f"第{sid}步骤更新失败, 步骤[{step_code}]不属于用例[case_id={step_data.case_id}], "
-                    f"不允许跨用例迁移"
-                )
-                LOGGER.error(error_message)
-                raise ParameterException(message=error_message)
+        root_parent_instance = parent_step_instance
+        if root_parent_instance is None and parent_step_id is not None:
+            root_parent_instance = active_by_id.get(parent_step_id)
+        instance_by_id: Dict[int, AutoTestStepModel] = dict(active_by_id)
+        update_instance_by_id: Dict[int, AutoTestStepModel] = {}
+        update_fields: Set[str] = set()
 
-            # 步骤不存在时执行新增并校验必填字段
-            if not step_instance:
-                if not case_id:
-                    error_message: str = f"第{sid}条步骤新增失败, 参数[case_id]不允许为空"
-                    LOGGER.error(error_message)
-                    raise ParameterException(message=error_message)
-                if not step_no:
-                    error_message: str = f"第{sid}条步骤新增失败, 参数[step_no]不允许为空"
-                    LOGGER.error(error_message)
-                    raise ParameterException(message=error_message)
-                if not step_data.step_type:
-                    error_message: str = f"第{sid}条步骤新增失败, 参数[step_type]不允许为空"
-                    LOGGER.error(error_message)
-                    raise ParameterException(message=error_message)
-
-                case_instance = await _get_case_cached(
-                    case_cache=case_cache,
-                    case_crud=case_crud,
-                    case_id=step_data.case_id,
-                    on_error=True,
-                )
-
-                parent_step: Optional[AutoTestStepModel] = None
-                final_parent_step_id = parent_step_id if parent_step_id is not None else step_data.parent_step_id
-                if final_parent_step_id:
-                    # 复用上层传入的父实例
-                    if parent_step_instance is not None and final_parent_step_id == parent_step_instance.id:
-                        parent_step = parent_step_instance
-                    else:
-                        parent_step = await self.get_by_id(
-                            step_id=final_parent_step_id,
-                            on_error=False,
-                            state__not=1,
-                        )
-                    if not parent_step:
-                        error_message: str = (
-                            f"第{sid}步骤新增失败, "
-                            f"根据(step_id={final_parent_step_id})条件查询步骤信息失败, "
-                            f"父级步骤不存在"
-                        )
-                        LOGGER.error(error_message)
-                        raise NotFoundException(message=error_message)
-
-                    if parent_step.case_id != step_data.case_id:
-                        error_message: str = f"父级步骤(case_id={parent_step.case_id})和当前步骤(case_id={case_id})不一致"
-                        LOGGER.error(error_message)
-                        raise DataAlreadyExistsException(message=error_message)
-
-                    if parent_step.step_type not in allowed_children_types:
-                        error_message: str = (
-                            f"第{sid}步骤新增失败, "
-                            f"父级步骤(id={final_parent_step_id})的类型({parent_step.step_type})不允许包含子步骤"
-                            f"(仅允许'循环结构'和'条件分支'类型的步骤包含子步骤)"
-                        )
-                        LOGGER.error(error_message)
-                        raise ParameterException(message=error_message)
-
-                create_step_dict: Dict[str, Any] = step_data.model_dump(
-                    exclude_none=True,
-                    exclude={"id", "case", "children", "quote_steps", "quote_case", "step_code", "branch_items"},
-                )
-                create_step_dict["step_is_skipped"] = bool(getattr(step_data, "step_is_skipped", False))
-                if final_parent_step_id is not None:
-                    create_step_dict["parent_step_id"] = final_parent_step_id
-                # branch_index：分支子步骤取所属分支序号，条件分支自身为0，其余不写入
-                if branch_index is not None:
-                    create_step_dict["branch_index"] = branch_index
-                elif step_data.step_type == AutoTestStepType.IF:
-                    create_step_dict["branch_index"] = 0
-
-                if step_data.step_type == AutoTestStepType.IF and step_data.branch_items:
-                    create_step_dict["branch_items"] = [
-                        b.model_dump(exclude={"branch_children"}) for b in step_data.branch_items
-                    ]
-                    create_step_dict.pop("loop_conditions", None)
-
-                try:
-                    new_step_instance: AutoTestStepModel = await self.create(create_step_dict)
-                except Exception as e:
-                    error_message: str = f"第{sid}条步骤新增失败, 请稍后重试"
-                    LOGGER.error(
-                        f"{error_message}, "
-                        f"关键字段: [case_id={case_id}, step_no={step_no}, "
-                        f"parent_step_id={final_parent_step_id}, step_type={step_data.step_type}]\n"
-                        f"{traceback.format_exc()}"
+        for depth in sorted(nodes_by_depth.keys()):
+            new_nodes_at_level: List[Dict[str, Any]] = []
+            for node in nodes_by_depth[depth]:
+                parent_node = node["parent_node"]
+                if parent_node is not None:
+                    structural_parent_instance = parent_node["instance"]
+                    structural_parent_id = structural_parent_instance.id
+                else:
+                    structural_parent_instance = root_parent_instance
+                    structural_parent_id = parent_step_id
+                if node["is_new"]:
+                    node["instance"] = await self._prepare_new_step_node(
+                        node,
+                        structural_parent_instance,
+                        structural_parent_id,
+                        instance_by_id,
+                        case_cache,
+                        case_crud,
                     )
-                    raise DataBaseStorageException(message=error_message) from e
+                    new_nodes_at_level.append(node)
+                else:
+                    step_instance = node["step_instance"]
+                    node["instance"] = step_instance
+                    update_fields.update(await self._prepare_update_step_node(
+                        node,
+                        step_instance,
+                        structural_parent_instance,
+                        structural_parent_id,
+                        root_parent_instance,
+                        instance_by_id,
+                        case_cache,
+                        case_crud,
+                        model_fields,
+                    ))
+                    update_instance_by_id[step_instance.id] = step_instance
+            if new_nodes_at_level:
+                await self._bulk_create_new_step_nodes(new_nodes_at_level, instance_by_id)
 
-                # 步骤携带数据源时复制为独立数据源；失败不中断保存，仅清空数据源指针
-                source_data_source_id = getattr(step_data, "data_source_id", None)
-                if source_data_source_id:
-                    new_data_source_id: Optional[int] = None
-                    try:
-                        new_data_source_id = await AutoTestDataSourceCrud().copy_data_source_for_step(
-                            case_id=new_step_instance.case_id,
-                            case_code=case_instance.case_code,
-                            step_id=new_step_instance.id,
-                            step_code=new_step_instance.step_code,
-                            source_data_source_id=source_data_source_id,
-                        )
-                    except Exception as e:
-                        LOGGER.error(
-                            f"复制步骤数据源失败(step_code={new_step_instance.step_code}, "
-                            f"source_data_source_id={source_data_source_id}), 错误描述: {e}\n{traceback.format_exc()}"
-                        )
-                    if new_data_source_id:
-                        new_step_instance.data_source_id = new_data_source_id
-                    else:
-                        # 复制失败时清空数据源指针
-                        new_step_instance.data_source_id = None
-                        new_step_instance.data_source_name = None
-                        new_step_instance.data_source_desc = None
-                    await new_step_instance.save()
+        if update_instance_by_id:
+            await self._bulk_update_existing_steps(update_instance_by_id, update_fields, model_fields)
 
-                processed_step_codes.setdefault(new_step_instance.case_id, set()).add(new_step_instance.step_code)
-                step_dict: Dict[str, Any] = await new_step_instance.to_dict(
-                    include_fields=["step_no", "step_code", "step_name"]
-                )
+        new_nodes_with_ds = [
+            node for node in flat_nodes
+            if node["is_new"] and getattr(node["step_data"], "data_source_id", None)
+        ]
+        if new_nodes_with_ds:
+            await self._copy_new_step_data_sources(new_nodes_with_ds, case_cache)
+
+        success_detail: List[Dict[str, Any]] = []
+        for node in flat_nodes:
+            instance = node["instance"]
+            success_detail.append({
+                "step_no": instance.step_no,
+                "step_code": instance.step_code,
+                "step_name": instance.step_name,
+                "created": node["is_new"],
+                "step_id": instance.id,
+            })
+            processed_step_codes.setdefault(instance.case_id, set()).add(instance.step_code)
+            if node["is_new"]:
                 created_count += 1
-                step_dict["created"] = True
-                step_dict["step_id"] = new_step_instance.id
-                success_detail.append(step_dict)
-
-                # 递归处理子步骤
-                if step_data.step_type == AutoTestStepType.IF and step_data.branch_items:
-                    for bi, branch in enumerate(step_data.branch_items):
-                        if branch.branch_children:
-                            child_result = await self.batch_update_or_create_steps(
-                                steps_data=branch.branch_children,
-                                parent_step_id=new_step_instance.id,
-                                branch_index=bi,
-                                parent_step_instance=new_step_instance,
-                                case_cache=case_cache,
-                                retained_step_ids=retained_step_ids,
-                                retained_step_codes=retained_step_codes,
-                            )
-                            created_count += child_result["created_count"]
-                            updated_count += child_result["updated_count"]
-                            processed_step_codes[case_id].update(child_result["process_detail"].get(case_id, set()))
-                            success_detail.extend(child_result.get("success_detail", []))
-                else:
-                    children: List[AutoTestStepTreeUpdateItem] = step_data.children
-                    if children:
-                        child_result = await self.batch_update_or_create_steps(
-                            steps_data=children,
-                            parent_step_id=new_step_instance.id,
-                            parent_step_instance=new_step_instance,
-                            case_cache=case_cache,
-                            retained_step_ids=retained_step_ids,
-                            retained_step_codes=retained_step_codes,
-                        )
-                        created_count += child_result["created_count"]
-                        updated_count += child_result["updated_count"]
-                        processed_step_codes[case_id].update(child_result["process_detail"].get(case_id, set()))
-                        success_detail.extend(child_result.get("success_detail", []))
-
-            # 步骤存在时执行更新
             else:
-                update_dict = step_data.model_dump(
-                    exclude_none=True,
-                    exclude_unset=True,
-                    exclude={"id", "case", "children", "quote_steps", "quote_case", "step_code", "branch_items"},
-                )
-                self.explicit_restored_null_fields(
-                    payload=step_data,
-                    update_dict=update_dict,
-                    field_names=STEP_CLEARABLE_JSON_FIELDS
-                )
-                # step_is_skipped=False 需显式落库
-                update_dict["step_is_skipped"] = bool(getattr(step_data, "step_is_skipped", False))
-                if "parent_step_id" not in step_data.model_dump(exclude_unset=True) and parent_step_id is not None:
-                    update_dict["parent_step_id"] = parent_step_id
-                elif step_data.parent_step_id is not None:
-                    update_dict["parent_step_id"] = step_data.parent_step_id
-                elif step_data.parent_step_id is None and parent_step_id is None:
-                    # 明确设置为None（根步骤）
-                    update_dict["parent_step_id"] = None
-                # branch_index：分支子步骤取所属分支序号，条件分支自身为0，其余置空
-                if branch_index is not None:
-                    update_dict["branch_index"] = branch_index
-                elif step_data.step_type == AutoTestStepType.IF:
-                    update_dict["branch_index"] = 0
-                else:
-                    update_dict["branch_index"] = None
-
-                if step_data.step_type == AutoTestStepType.IF and step_data.branch_items:
-                    update_dict["branch_items"] = [
-                        b.model_dump(exclude={"branch_children"}) for b in step_data.branch_items
-                    ]
-                    update_dict.pop("loop_conditions", None)
-
-                # step_no 唯一性由整树写完后的终态校验统一保证
-                if "case_id" in update_dict:
-                    case_id: int = update_dict.get("case_id", step_instance.case_id)
-                    case: Optional[AutoTestCaseModel] = await _get_case_cached(
-                        case_cache=case_cache,
-                        case_crud=case_crud,
-                        case_id=case_id,
-                        on_error=False,
-                    )
-                    if not case:
-                        error_message: str = (
-                            f"第{sid}步骤更新失败, "
-                            f"根据(case_id={case_id})条件查询用例信息失败, "
-                            f"所属用例信息不存在"
-                        )
-                        LOGGER.error(error_message)
-                        raise NotFoundException(message=error_message)
-
-                if "parent_step_id" in update_dict and update_dict["parent_step_id"]:
-                    parent_step_id: int = update_dict["parent_step_id"]
-                    # 复用上层传入的父实例
-                    if parent_step_instance is not None and parent_step_id == parent_step_instance.id:
-                        parent_step = parent_step_instance
-                    else:
-                        parent_step = await self.get_by_id(step_id=parent_step_id, on_error=False, state__not=1)
-                    if not parent_step:
-                        error_message: str = (
-                            f"第{sid}步骤更新失败, "
-                            f"根据(step_id={parent_step_id})条件查询步骤信息失败, "
-                            f"父级步骤信息不存在"
-                        )
-                        LOGGER.error(error_message)
-                        raise NotFoundException(message=error_message)
-
-                    case_id = update_dict.get("case_id", step_instance.case_id)
-                    if parent_step.case_id != case_id:
-                        error_message: str = (
-                            f"第{sid}步骤更新失败, "
-                            f"父级步骤(id={parent_step_id})和当前步骤(id={case_id})不一致"
-                        )
-                        LOGGER.error(error_message)
-                        raise DataBaseStorageException(message=error_message)
-
-                    if parent_step.step_type not in allowed_children_types:
-                        error_message: str = (
-                            f"第{sid}步骤更新失败, "
-                            f"父级步骤(id={parent_step_id})的类型({parent_step.step_type})不允许包含子步骤"
-                            f"(仅允许'循环结构'和'条件分支'类型的步骤包含子步骤)"
-                        )
-                        LOGGER.error(error_message)
-                        raise ParameterException(message=error_message)
-
-                    if parent_step.id == step_id:
-                        error_message: str = (
-                            f"第{sid}步骤更新失败, "
-                            f"父级步骤(id={parent_step_id})和当前步骤(id={step_id})冲突, "
-                            f"不能将自身设置为父步骤"
-                        )
-                        LOGGER.error(error_message)
-                        raise DataBaseStorageException(message=error_message)
-
-                    visited: Set[int] = set()
-                    current_parent_id = parent_step.parent_step_id
-                    while current_parent_id:
-                        if current_parent_id == step_id:
-                            error_message: str = (
-                                f"第{sid}步骤更新失败, "
-                                f"父级步骤(id={parent_step_id})和当前步骤(id={step_id})冲突, "
-                                f"不能将自身设置为父步骤"
-                            )
-                            LOGGER.error(error_message)
-                            raise DataBaseStorageException(message=error_message)
-                        if current_parent_id in visited:
-                            break
-                        visited.add(current_parent_id)
-                        parent = await self.get_by_id(step_id=current_parent_id, on_error=False, state__not=1)
-                        if not parent:
-                            break
-                        current_parent_id = parent.parent_step_id
-                    # 兜底：环判定已在上方完成
-                    if current_parent_id == step_id:
-                        continue
-
-                if "quote_case_id" in update_dict and update_dict["quote_case_id"]:
-                    quote_case_id: int = update_dict["quote_case_id"]
-                    await _get_case_cached(
-                        case_cache=case_cache,
-                        case_crud=case_crud,
-                        case_id=quote_case_id,
-                        on_error=True,
-                    )
-
-                try:
-                    # 复用已定位的实例，避免重复查询
-                    self.fill_updated_user(update_dict)
-                    updated_instance = step_instance.update_from_dict(update_dict)
-                    await updated_instance.save()
-                except Exception as e:
-                    error_message: str = f"第{sid}步骤更新失败, 请稍后重试"
-                    LOGGER.error(
-                        f"{error_message}, "
-                        f"关键字段: [step_id={step_id}, step_code={step_code}, "
-                        f"case_id={step_instance.case_id}, step_no={step_data.step_no}]\n"
-                        f"{traceback.format_exc()}"
-                    )
-                    raise DataBaseStorageException(message=error_message) from e
-
-                processed_step_codes.setdefault(updated_instance.case_id, set()).add(updated_instance.step_code)
-                step_dict: Dict[str, Any] = await updated_instance.to_dict(
-                    include_fields=["step_no", "step_code", "step_name"]
-                )
                 updated_count += 1
-                step_dict["created"] = False
-                step_dict["step_id"] = step_id
-                success_detail.append(step_dict)
-                # 递归处理子步骤（条件分支: 差量替换; 其他: 增量）
-                if step_data.step_type == AutoTestStepType.IF and step_data.branch_items:
-                    stale_children_qs = self.model.filter(parent_step_id=step_id)
-                    # 保留集之外的旧子步骤一律物理删除
-                    if retained_step_ids:
-                        stale_children_qs = stale_children_qs.exclude(id__in=retained_step_ids)
-                    if retained_step_codes:
-                        stale_children_qs = stale_children_qs.exclude(step_code__in=retained_step_codes)
-                    stale_rows: List[Dict[str, Any]] = await stale_children_qs.values(
-                        "id", "step_code", "case_id"
-                    )
-                    if stale_rows:
-                        await self.model.filter(id__in=[row["id"] for row in stale_rows]).delete()
-                        # 同步删除淘汰步骤的数据源
-                        await AutoTestDataSourceCrud().delete_step_data_sources(
-                            case_id=int(stale_rows[0]["case_id"] or 0),
-                            step_code_list=[row["step_code"] for row in stale_rows if row["step_code"]],
-                        )
-                    for bi, branch in enumerate(step_data.branch_items):
-                        if branch.branch_children:
-                            child_result = await self.batch_update_or_create_steps(
-                                steps_data=branch.branch_children,
-                                parent_step_id=step_id,
-                                branch_index=bi,
-                                parent_step_instance=updated_instance,
-                                case_cache=case_cache,
-                                retained_step_ids=retained_step_ids,
-                                retained_step_codes=retained_step_codes,
-                            )
-                            created_count += child_result["created_count"]
-                            updated_count += child_result["updated_count"]
-                            processed_step_codes[case_id].update(child_result["process_detail"].get(case_id, set()))
-                            success_detail.extend(child_result.get("success_detail", []))
-                else:
-                    children: List[AutoTestStepTreeUpdateItem] = step_data.children
-                    if children:
-                        child_result = await self.batch_update_or_create_steps(
-                            steps_data=children,
-                            parent_step_id=step_id,
-                            parent_step_instance=updated_instance,
-                            case_cache=case_cache,
-                            retained_step_ids=retained_step_ids,
-                            retained_step_codes=retained_step_codes,
-                        )
-                        created_count += child_result["created_count"]
-                        updated_count += child_result["updated_count"]
-                        processed_step_codes[case_id].update(child_result["process_detail"].get(case_id, set()))
-                        success_detail.extend(child_result.get("success_detail", []))
-
         return {
             "created_count": created_count,
             "updated_count": updated_count,
