@@ -22,6 +22,8 @@ PUBLIC_WHITELIST: tuple[str, ...] = (
     # login
     "POST /user/login",
     "POST /user/transfer_login",
+    # 生成登录密码密文：加密只使用已公开的传输公钥，不返回私钥与明文
+    "POST /user/encrypt_password_query",
 
     # transport crypto public key（登录前即需获取）
     "POST /base/security/get_public_key",

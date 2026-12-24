@@ -6,10 +6,16 @@
 @Module  : autotest_report_view
 @DateTime: 2025/11/27 09:33
 """
+import asyncio
+import io
+import re
 import traceback
-from typing import Optional
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+from urllib.parse import quote
 
-from fastapi import APIRouter, Body, Query, Depends
+from fastapi import APIRouter, Body, Query
+from starlette.responses import StreamingResponse
 from tortoise.expressions import Q
 
 from backend.applications.autotest.dependencies import AutoTestServices, DependAutoTestServices
@@ -23,6 +29,7 @@ from backend.applications.autotest.schemas.autotest_report_schema import (
     AutoTestReportScriptReportSelect,
     AutoTestReportBatchDelete,
 )
+from backend.applications.autotest.services.autotest_report_excel_service import ReportExcelService
 from backend.configure import LOGGER
 from backend.core.exceptions import (
     NotFoundException,
@@ -40,6 +47,121 @@ from backend.core.responses import (
 from backend.services import DataScope, DependTagScope, DependSuperUser
 
 autotest_report = APIRouter()
+
+# 导出文件名：过滤Windows非法字符，并按「脚本名称-case_id-下载时间」命名
+_FILENAME_INVALID_CHARS = re.compile(r'[\\/:*?"<>|\x00-\x1f]+')
+_FILENAME_NAME_MAX_LENGTH = 80
+
+
+def _stream_xlsx_response(output: io.BytesIO, file_name: str) -> StreamingResponse:
+    """将已写入的BytesIO包装为xlsx文件流响应：统一seek+headers+media_type。"""
+    output.seek(0)
+    quoted_name: str = quote(file_name, safe="")
+    headers = {"Content-Disposition": f"attachment; filename*=UTF-8''{quoted_name}"}
+    return StreamingResponse(
+        output,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers=headers,
+    )
+
+
+def _render_xlsx_output(builder, rows: List[Dict[str, Any]]) -> io.BytesIO:
+    """在工作线程中生成xlsx，避免openpyxl阻塞事件循环。"""
+    workbook = builder(rows=rows)
+    output = io.BytesIO()
+    workbook.save(output)
+    return output
+
+
+def _safe_filename_part(value: Any, fallback: str) -> str:
+    """清洗文件名片段：替换非法字符、去掉首尾点与空白，超长截断。"""
+    text = _FILENAME_INVALID_CHARS.sub("_", str(value or "").strip()).strip(" .")
+    return text[:_FILENAME_NAME_MAX_LENGTH] or fallback
+
+
+def _build_export_filename(label: Any, fallback: str, identifier: Any) -> str:
+    """生成导出文件名：名称-标识-下载时间.xlsx。"""
+    name: str = _safe_filename_part(label, fallback)
+    id_part: str = str(identifier) if identifier not in (None, "") else "未知"
+    timestamp: str = datetime.now().strftime("%Y%m%d%H%M%S")
+    return f"{name}-{id_part}-{timestamp}.xlsx"
+
+
+def _build_task_export_filename(task_name: Any, fallback: str, task_id: Any) -> str:
+    """生成任务下载文件名：任务名称_task_id_下载时间.xlsx。"""
+    name: str = _safe_filename_part(task_name, fallback)
+    id_part: str = str(task_id) if task_id not in (None, "") else "未知"
+    timestamp: str = datetime.now().strftime("%Y%m%d%H%M%S")
+    return f"{name}_{id_part}_{timestamp}.xlsx"
+
+
+async def _resolve_case_name(services: AutoTestServices, case_id: Optional[int]) -> str:
+    """按用例ID补齐脚本名称，供导出文件名使用。"""
+    if not case_id:
+        return ""
+    names = await services.case_curd.model.filter(id=case_id).values_list("case_name", flat=True)
+    return names[0] if names else ""
+
+
+async def _build_report_search(
+        report_in: AutoTestReportSelect,
+        services: AutoTestServices,
+        scope: DataScope,
+) -> Optional[Q]:
+    """
+    组装执行历史查询条件：case_state 留给聚合后过滤，导出接口据此忽略状态。
+
+    :param report_in: 报告查询入参
+    :param services: 自动化测试CRUD依赖聚合
+    :param scope: 数据权限上下文
+    :return: 查询条件；按用例名称过滤且未命中用例时返回 None
+    """
+    q = Q()
+    if report_in.case_id:
+        q &= Q(case_id=report_in.case_id)
+    if report_in.case_code:
+        q &= Q(case_code=report_in.case_code)
+    if report_in.case_name:
+        # 报告表无case_name，先根据用例名称查出case_id再过滤
+        matched_case_ids = await services.case_curd.model.filter(
+            case_name__contains=report_in.case_name.strip(),
+            state__not=1,
+        ).values_list("id", flat=True)
+        if not matched_case_ids:
+            return None
+        q &= Q(case_id__in=list(matched_case_ids))
+    if report_in.report_id:
+        q &= Q(id=report_in.report_id)
+    if report_in.report_code:
+        q &= Q(report_code__contains=report_in.report_code)
+    if report_in.report_type:
+        q &= Q(report_type=report_in.report_type.value)
+    # 接口固定只查手工执行报告(任务调度报告由/search_task_batches按task维度聚合查询)
+    q &= Q(task_code__isnull=True) | Q(task_code="")
+    if report_in.batch_code:
+        q &= Q(batch_code__contains=report_in.batch_code)
+    if report_in.created_user:
+        q &= Q(created_user=report_in.created_user)
+    if report_in.updated_user:
+        q &= Q(updated_user=report_in.updated_user)
+    if report_in.step_pass_ratio:
+        q &= Q(step_pass_ratio__gte=report_in.step_pass_ratio)
+    # 执行时间范围：根据case_st_time筛选，仅日期时补全为当天起止
+    if report_in.date_from:
+        date_from = report_in.date_from.strip()
+        if len(date_from) == 10:  # YYYY-MM-DD
+            date_from = f"{date_from} 00:00:00"
+        q &= Q(case_st_time__gte=date_from)
+    if report_in.date_to:
+        date_to = report_in.date_to.strip()
+        if len(date_to) == 10:
+            date_to = f"{date_to} 23:59:59.999999"
+        q &= Q(case_st_time__lte=date_to)
+    q &= Q(state=report_in.state)
+    owner_q = scope.read_q("created_user")
+    if owner_q is not None:
+        q &= owner_q
+    return q
 
 
 @autotest_report.post("/create", summary="新增报告", description="新增报告信息", dependencies=[DependSuperUser])
@@ -244,53 +366,9 @@ async def search_reports(
     :return: 统一HTTP响应
     """
     try:
-        q = Q()
-        if report_in.case_id:
-            q &= Q(case_id=report_in.case_id)
-        if report_in.case_code:
-            q &= Q(case_code=report_in.case_code)
-        if report_in.case_name:
-            # 报告表无case_name，先根据用例名称查出case_id再过滤
-            matched_case_ids = await services.case_curd.model.filter(
-                case_name__contains=report_in.case_name.strip(),
-                state__not=1,
-            ).values_list("id", flat=True)
-            if not matched_case_ids:
-                return SuccessResponse(message="查询成功", data=[], total=0)
-            q &= Q(case_id__in=list(matched_case_ids))
-        if report_in.report_id:
-            q &= Q(id=report_in.report_id)
-        if report_in.report_code:
-            q &= Q(report_code__contains=report_in.report_code)
-        if report_in.report_type:
-            q &= Q(report_type=report_in.report_type.value)
-        # 接口固定只查手工执行报告(任务调度报告由/search_task_batches按task维度聚合查询)
-        q &= Q(task_code__isnull=True) | Q(task_code="")
-        if report_in.batch_code:
-            q &= Q(batch_code__contains=report_in.batch_code)
-        if report_in.case_state is not None:
-            q &= Q(case_state=report_in.case_state)
-        if report_in.created_user:
-            q &= Q(created_user=report_in.created_user)
-        if report_in.updated_user:
-            q &= Q(updated_user=report_in.updated_user)
-        if report_in.step_pass_ratio:
-            q &= Q(step_pass_ratio__gte=report_in.step_pass_ratio)
-        # 执行时间范围：根据case_st_time筛选，仅日期时补全为当天起止
-        if report_in.date_from:
-            date_from = report_in.date_from.strip()
-            if len(date_from) == 10:  # YYYY-MM-DD
-                date_from = f"{date_from} 00:00:00"
-            q &= Q(case_st_time__gte=date_from)
-        if report_in.date_to:
-            date_to = report_in.date_to.strip()
-            if len(date_to) == 10:
-                date_to = f"{date_to} 23:59:59.999999"
-            q &= Q(case_st_time__lte=date_to)
-        q &= Q(state=report_in.state)
-        owner_q = scope.read_q("created_user")
-        if owner_q is not None:
-            q &= owner_q
+        q = await _build_report_search(report_in=report_in, services=services, scope=scope)
+        if q is None:
+            return SuccessResponse(message="查询成功", data=[], total=0)
         total, data = await services.report_curd.search_reports(search=q, report_in=report_in)
         # 行级可删标记：报告归属 created_user，按当前资源族的删除范围判定
         await scope.load_owners([item.get("created_user") for item in data])
@@ -328,6 +406,7 @@ async def search_batch_reports(
             order=batch_detail_in.order,
             batch_code=batch_detail_in.batch_code,
             case_id=batch_detail_in.case_id,
+            case_state=batch_detail_in.case_state,
             state=state,
             scope=scope,
         )
@@ -432,3 +511,151 @@ async def search_script_round_reports(
     except Exception as e:
         LOGGER.error(f"按batch_code+case_id查询脚本执行明细失败，异常描述: {e}\n{traceback.format_exc()}")
         return FailureResponse(message=f"查询失败，异常描述: {str(e)}")
+
+
+@autotest_report.post("/download_script_history", summary="下载脚本的执行历史", description="导出脚本的执行历史到xlsx文件")
+async def export_reports(
+        report_in: AutoTestReportSelect = Body(..., description="查询条件(忽略page/page_size/case_state)"),
+        services: AutoTestServices = DependAutoTestServices,
+        scope: DataScope = DependTagScope,
+):
+    """
+    导出执行历史：与/search同一查询口径，忽略状态过滤与分页，全量写入xlsx。
+
+    :param report_in: 报告查询入参
+    :param services: 自动化测试CRUD依赖聚合
+    :param scope: 数据权限上下文
+    :return: xlsx文件流响应
+    """
+    try:
+        q = await _build_report_search(report_in=report_in, services=services, scope=scope)
+        data = [] if q is None else await services.report_curd.export_reports(search=q, report_in=report_in)
+        case_id = data[0].get("case_id") if data else report_in.case_id
+        case_name = data[0].get("case_name") if data else ""
+        if not case_name and case_id:
+            case_name = await _resolve_case_name(services=services, case_id=case_id)
+        output = await asyncio.to_thread(_render_xlsx_output, ReportExcelService.build_history_workbook, data)
+        file_name = _build_export_filename(label=case_name, fallback="执行历史", identifier=case_id)
+        return _stream_xlsx_response(output, file_name)
+    except NoPermissionException:  # 归属校验失败需向上抛出，交由全局处理器返回403
+        raise
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except Exception as e:
+        LOGGER.error(f"导出执行历史报告失败，异常描述: {e}\n{traceback.format_exc()}")
+        return FailureResponse(message=f"导出失败，异常描述: {str(e)}")
+
+
+@autotest_report.post("/download_script_multiple", summary="下载脚本的执行明细", description="导出启用数据源执行的脚本的执行明细到xlsx文件")
+async def export_batch_reports(
+        batch_detail_in: AutoTestReportBatchDetailSelect = Body(..., description="批次报告查询条件(忽略page/page_size/case_state)"),
+        services: AutoTestServices = DependAutoTestServices,
+        scope: DataScope = DependTagScope,
+):
+    """
+    导出执行报告：与/search_batch_reports同一查询口径，忽略状态过滤与分页，全量写入xlsx。
+
+    :param batch_detail_in: 批次报告查询入参
+    :param services: 自动化测试CRUD依赖聚合
+    :param scope: 数据权限上下文
+    :return: xlsx文件流响应
+    """
+    try:
+        state = 0 if batch_detail_in.state is None else batch_detail_in.state
+        data = await services.report_curd.export_batch_reports(
+            order=batch_detail_in.order,
+            batch_code=batch_detail_in.batch_code,
+            state=state,
+            case_id=batch_detail_in.case_id,
+            scope=scope,
+        )
+        case_id = data[0].get("case_id") if data else batch_detail_in.case_id
+        case_name = data[0].get("case_name") if data else ""
+        if not case_name and case_id:
+            case_name = await _resolve_case_name(services=services, case_id=case_id)
+        output = await asyncio.to_thread(_render_xlsx_output, ReportExcelService.build_batch_workbook, data)
+        file_name = _build_export_filename(label=case_name, fallback="执行报告", identifier=case_id)
+        return _stream_xlsx_response(output, file_name)
+    except NoPermissionException:  # 归属校验失败需向上抛出，交由全局处理器返回403
+        raise
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except Exception as e:
+        LOGGER.error(f"导出批次执行报告失败，异常描述: {e}\n{traceback.format_exc()}")
+        return FailureResponse(message=f"导出失败，异常描述: {str(e)}")
+
+
+@autotest_report.post("/download_task_history", summary="下载任务的执行历史", description="导出任务的执行历史到xlsx文件")
+async def export_task_batches(
+        batch_in: AutoTestReportBatchSelect = Body(..., description="任务执行历史查询条件(忽略page/page_size/case_state)"),
+        services: AutoTestServices = DependAutoTestServices,
+        scope: DataScope = DependTagScope,
+):
+    """
+    导出任务执行历史：与/search_task_batches同一聚合口径，忽略状态过滤与分页，全量写入xlsx。
+
+    :param batch_in: 批次查询入参
+    :param services: 自动化测试CRUD依赖聚合
+    :param scope: 数据权限上下文
+    :return: xlsx文件流响应
+    """
+    try:
+        items = await services.report_curd.export_task_batches(batch_in, scope=scope)
+        data = [item.model_dump(mode="json") for item in items]
+        task = await services.task_curd.get_by_code(task_code=batch_in.task_code, on_error=False)
+        task_name = task.task_name if task else (data[0].get("task_name") if data else "")
+        task_id = task.id if task else None
+        output = await asyncio.to_thread(_render_xlsx_output, ReportExcelService.build_task_batch_workbook, data)
+        file_name = _build_task_export_filename(task_name=task_name, fallback="任务执行历史", task_id=task_id)
+        return _stream_xlsx_response(output, file_name)
+    except NoPermissionException:  # 归属校验失败需向上抛出，交由全局处理器返回403
+        raise
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except Exception as e:
+        LOGGER.error(f"导出任务执行历史失败，异常描述: {e}\n{traceback.format_exc()}")
+        return FailureResponse(message=f"导出失败，异常描述: {str(e)}")
+
+
+@autotest_report.post("/download_task_multiple", summary="下载任务中脚本的执行明细", description="导出任务中启用数据源执行的脚本的执行明细到xlsx文件")
+async def export_batch_scripts(
+        script_in: AutoTestReportBatchScriptSelect = Body(..., description="批次脚本查询条件(忽略page/page_size/case_state)"),
+        services: AutoTestServices = DependAutoTestServices,
+        scope: DataScope = DependTagScope,
+):
+    """
+    导出任务执行列表：与/search_batch_scripts同一聚合口径，忽略状态过滤与分页，全量写入xlsx。
+
+    :param script_in: 批次脚本查询入参
+    :param services: 自动化测试CRUD依赖聚合
+    :param scope: 数据权限上下文
+    :return: xlsx文件流响应
+    """
+    try:
+        items = await services.report_curd.export_batch_scripts(script_in, scope=scope)
+        data = [item.model_dump(mode="json") for item in items]
+        state = 0 if script_in.state is None else script_in.state
+        task_code = await services.report_curd.get_task_code_by_batch(
+            batch_code=script_in.batch_code, state=state
+        )
+        task = await services.task_curd.get_by_code(task_code=task_code, on_error=False) if task_code else None
+        task_name = task.task_name if task else ""
+        task_id = task.id if task else None
+        output = await asyncio.to_thread(_render_xlsx_output, ReportExcelService.build_task_script_workbook, data)
+        file_name = _build_task_export_filename(task_name=task_name, fallback="任务执行列表", task_id=task_id)
+        return _stream_xlsx_response(output, file_name)
+    except NoPermissionException:  # 归属校验失败需向上抛出，交由全局处理器返回403
+        raise
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except Exception as e:
+        LOGGER.error(f"导出任务执行列表失败，异常描述: {e}\n{traceback.format_exc()}")
+        return FailureResponse(message=f"导出失败，异常描述: {str(e)}")

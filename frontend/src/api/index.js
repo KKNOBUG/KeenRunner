@@ -225,6 +225,42 @@ export default {
   getApiReportScriptReports: (data = {}) => request.post('/autotest/report/search_script_round_reports', data),
   /** 批次执行报告列表：按 batch_code 精确分页查询同批次全部数据源报告 */
   getApiReportBatchReports: (data = {}) => request.post('/autotest/report/search_batch_reports', data),
+  /** Body：报告查询条件 —— 下载执行历史xlsx（忽略状态与分页，全量） */
+  downloadApiReportList: (data = {}) => axios.post(
+      `${import.meta.env.VITE_BASE_API}/autotest/report/download_script_history`,
+      data,
+      {
+        responseType: 'blob',
+        headers: { token: getToken() || '' },
+      },
+  ),
+  /** Body：{ batch_code } —— 下载执行报告xlsx（忽略状态与分页，全量） */
+  downloadApiReportBatchReports: (data = {}) => axios.post(
+      `${import.meta.env.VITE_BASE_API}/autotest/report/download_script_multiple`,
+      data,
+      {
+        responseType: 'blob',
+        headers: { token: getToken() || '' },
+      },
+  ),
+  /** Body：{ task_code } —— 下载任务执行历史xlsx（忽略状态与分页，全量） */
+  downloadApiReportTaskBatches: (data = {}) => axios.post(
+      `${import.meta.env.VITE_BASE_API}/autotest/report/download_task_history`,
+      data,
+      {
+        responseType: 'blob',
+        headers: { token: getToken() || '' },
+      },
+  ),
+  /** Body：{ batch_code } —— 下载任务执行列表xlsx（忽略状态与分页，全量） */
+  downloadApiReportBatchScripts: (data = {}) => axios.post(
+      `${import.meta.env.VITE_BASE_API}/autotest/report/download_task_multiple`,
+      data,
+      {
+        responseType: 'blob',
+        headers: { token: getToken() || '' },
+      },
+  ),
   deleteApiReport: (params = {}) => {
     const queryParams = []
     if (params.report_id) queryParams.push(`report_id=${params.report_id}`)

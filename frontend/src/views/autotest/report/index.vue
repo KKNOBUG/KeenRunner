@@ -394,7 +394,7 @@ const batchColumns = computed(() => [
   {
     title: t('views.autotest.report.col_dataset'),
     key: 'dataset_name',
-    width: 200,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -496,7 +496,7 @@ const datasetColumns = [
   {
     title: t('views.autotest.report.col_dataset'),
     key: 'dataset_name',
-    width: 200,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {

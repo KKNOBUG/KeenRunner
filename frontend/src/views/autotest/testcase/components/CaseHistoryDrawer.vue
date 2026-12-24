@@ -1,7 +1,7 @@
 <script setup>
 /**
- * 用例历史记录（仅用例页手动/定时执行产生的报告，不含任务调度 task_code）：
- * 1) 左抽屉「历史记录」：一行 = 一次执行（后端回填 has_multiple_dataset 标识是否多数据源执行）
+ * 用例执行历史（仅用例页手动/定时执行产生的报告，不含任务调度 task_code）：
+ * 1) 左抽屉「执行历史」：一行 = 一次执行（后端回填 has_multiple_dataset 标识是否多数据源执行）
  * 2) 多数据源报告 → 按批次标识再查同批次报告列表（左抽屉「执行报告」）
  * 3) 右抽屉 ReportDetailDrawer：步骤执行明细
  */
@@ -11,11 +11,14 @@ import {
   NDrawer,
   NDrawerContent,
   NPagination,
+  NRadioButton,
+  NRadioGroup,
   NTooltip,
 } from 'naive-ui'
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
 import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
 import { formatDateTime, renderIcon } from '@/utils'
+import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downloadFile'
 import { numericColumn } from '@/components/table/numericColumn'
 import { renderToneTag } from '@/utils/common/toneTag'
 import api from '@/api'
@@ -25,7 +28,7 @@ const HISTORY_TIP =
   '- 无数据源：执行一次（一个批次标识对应一个报告标识）可以直接查看步骤执行详情\n- 多数据源：执行多次（一个批次标识对应多个报告标识）通过报告查看步骤执行详情'
 
 const HISTORY_TIP_SINGLE =
-  '- 当前用例的执行/调试历史记录（调试仅支持无/单数据源）\n- 点击「详情」可直接查看步骤执行详情'
+  '- 当前用例的执行/调试历史（调试仅支持无/单数据源）\n- 点击「详情」可直接查看步骤执行详情'
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -49,6 +52,8 @@ const caseId = computed(() => props.caseRow?.case_id ?? null)
 
 const loading = ref(false)
 const reportRows = ref([])
+const statusFilter = ref('all')
+const historyDownloadLoading = ref(false)
 
 const pagination = reactive({
   page: 1,
@@ -64,6 +69,8 @@ const datasetDrawerVisible = ref(false)
 const activeBatchCode = ref(null)
 const batchReports = ref([])
 const batchLoading = ref(false)
+const batchStatusFilter = ref('all')
+const batchDownloadLoading = ref(false)
 const batchPagination = reactive({
   page: 1,
   pageSize: 10,
@@ -83,6 +90,27 @@ function dashText(val) {
   return h('span', String(val))
 }
 
+/** 状态选项卡 → 接口 case_state：全部不传，成功 true，失败 false */
+function resolveCaseState(value) {
+  if (value === 'success') return true
+  if (value === 'failed') return false
+  return undefined
+}
+
+/** 执行历史状态选项卡切换：回到第一页并按状态重新查询 */
+function onStatusFilterChange(value) {
+  statusFilter.value = value
+  pagination.page = 1
+  loadHistory()
+}
+
+/** 执行报告状态选项卡切换：回到第一页并按状态重新查询 */
+function onBatchStatusFilterChange(value) {
+  batchStatusFilter.value = value
+  batchPagination.page = 1
+  loadBatchReports()
+}
+
 /** 行级查询报告列表（后端固定排除任务调度报告，每行自带 has_multiple_dataset 标识） */
 async function loadHistory() {
   const id = caseId.value
@@ -95,13 +123,14 @@ async function loadHistory() {
   try {
     const res = await api.getApiReportList({
       case_id: Number(id),
+      case_state: resolveCaseState(statusFilter.value),
       page: pagination.page,
       page_size: pagination.pageSize,
     })
     reportRows.value = Array.isArray(res?.data) ? res.data : []
     pagination.itemCount = Number(res?.total) || reportRows.value.length
   } catch (e) {
-    window.$message?.error?.(e?.message || e?.data?.message || '加载历史记录失败')
+    window.$message?.error?.(e?.message || e?.data?.message || '加载执行历史失败')
     reportRows.value = []
     pagination.itemCount = 0
   } finally {
@@ -121,6 +150,8 @@ watch(
       detailDrawerVisible.value = false
       detailReportRow.value = null
       pagination.page = 1
+      statusFilter.value = 'all'
+      batchStatusFilter.value = 'all'
       loadHistory()
     } else {
       datasetDrawerVisible.value = false
@@ -131,6 +162,8 @@ watch(
       detailDrawerVisible.value = false
       detailReportRow.value = null
       reportRows.value = []
+      statusFilter.value = 'all'
+      batchStatusFilter.value = 'all'
     }
   },
 )
@@ -159,6 +192,7 @@ async function openBatchDetail(row) {
   }
   activeBatchCode.value = row.batch_code
   batchPagination.page = 1
+  batchStatusFilter.value = 'all'
   datasetDrawerVisible.value = true
   detailDrawerVisible.value = false
   detailReportRow.value = null
@@ -176,6 +210,7 @@ async function loadBatchReports() {
   try {
     const res = await api.getApiReportBatchReports({
       batch_code: activeBatchCode.value,
+      case_state: resolveCaseState(batchStatusFilter.value),
       page: batchPagination.page,
       page_size: batchPagination.pageSize,
     })
@@ -201,6 +236,50 @@ function onBatchPageSizeChange(pageSize) {
   loadBatchReports()
 }
 
+/** 下载执行历史：忽略状态选项卡与分页，由后端全量导出 */
+async function downloadHistoryReports() {
+  const id = caseId.value
+  if (id == null || id === '') return
+  if (historyDownloadLoading.value) return
+  historyDownloadLoading.value = true
+  try {
+    const res = await api.downloadApiReportList({ case_id: Number(id) })
+    await downloadBlobResponse(res, '执行历史.xlsx')
+    window.$message?.success?.('下载成功')
+  } catch (e) {
+    await handleDownloadError(e, '下载报告失败')
+  } finally {
+    historyDownloadLoading.value = false
+  }
+}
+
+/** 下载执行报告：忽略状态选项卡与分页，由后端全量导出 */
+async function downloadBatchReportFile() {
+  if (!activeBatchCode.value || batchDownloadLoading.value) return
+  batchDownloadLoading.value = true
+  try {
+    const res = await api.downloadApiReportBatchReports({ batch_code: activeBatchCode.value })
+    await downloadBlobResponse(res, '执行报告.xlsx')
+    window.$message?.success?.('下载成功')
+  } catch (e) {
+    await handleDownloadError(e, '下载报告失败')
+  } finally {
+    batchDownloadLoading.value = false
+  }
+}
+
+/** 脚本涉及环境：名称去空白后以顿号连接，无环境展示占位符 */
+function renderInvolveEnvs(row) {
+  const envs = Array.isArray(row.involve_envs)
+    ? row.involve_envs.map((env) => String(env ?? '').trim()).filter(Boolean)
+    : []
+  if (!envs.length) {
+    return h('span', { style: { color: 'var(--n-text-color-3)' } }, '-')
+  }
+  const text = envs.join('、')
+  return h('span', { title: text }, text)
+}
+
 /** 执行结果标签：成功绿 / 失败红（与本列表格同一套 tone-tag） */
 function renderResultTag(ok) {
   return renderToneTag(h, ok ? 'success' : 'error', ok ? '成功' : '失败')
@@ -215,55 +294,19 @@ const batchColumns = computed(() => [
     render: (_, index) => (pagination.page - 1) * pagination.pageSize + index + 1,
   },
   {
-    title: '执行结果',
-    key: 'case_state',
-    width: 100,
-    align: 'center',
-    render(row) {
-      if (row.case_state === true || row.case_state === 'true' || row.case_state === false || row.case_state === 'false') {
-        return renderResultTag(isCaseSuccess(row.case_state))
-      }
-      return h('span', '-')
-    },
-  },
-  numericColumn({
-    title: '通过率',
-    key: 'step_pass_ratio',
-    width: 100,
-    ellipsis: { tooltip: true },
-    render(row) {
-      return dashText(row.step_pass_ratio)
-    },
-  }),
-  {
-    title: '执行人员',
-    key: 'created_user',
-    width: 100,
+    title: '脚本名称',
+    key: 'case_name',
+    width: 300,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
-      return dashText(row.created_user)
+      return dashText(row.case_name)
     },
   },
-  {
-    title: '执行时间',
-    key: 'case_st_time',
-    width: 180,
-    align: 'center',
-    render(row) {
-      return h('span', row.case_st_time ? formatDateTime(row.case_st_time) : '-')
-    },
-  },
-  numericColumn({
-    title: '执行耗时',
-    key: 'case_elapsed',
-    width: 100,
-    ellipsis: { tooltip: true },
-  }),
   {
     title: '数据源',
     key: 'dataset_name',
-    width: 200,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -275,6 +318,64 @@ const batchColumns = computed(() => [
         return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
       }
       return renderToneTag(h, 'info', row.dataset_name)
+    },
+  },
+  numericColumn({
+    title: '通过率',
+    key: 'step_pass_ratio',
+    width: 100,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return dashText(row.step_pass_ratio)
+    },
+  }),
+  {
+    title: '执行结果',
+    key: 'case_state',
+    width: 100,
+    align: 'center',
+    render(row) {
+      if (row.case_state === true || row.case_state === 'true' || row.case_state === false || row.case_state === 'false') {
+        return renderResultTag(isCaseSuccess(row.case_state))
+      }
+      return h('span', '-')
+    },
+  },
+  {
+    title: '执行环境',
+    key: 'involve_envs',
+    width: 150,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return renderInvolveEnvs(row)
+    },
+  },
+  {
+    title: '执行人员',
+    key: 'created_user',
+    width: 100,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return dashText(row.created_user)
+    },
+  },
+  numericColumn({
+    title: '执行耗时',
+    key: 'case_elapsed',
+    width: 100,
+    align: 'center',
+    ellipsis: { tooltip: true },
+  }),
+  {
+    title: '执行时间',
+    key: 'case_st_time',
+    width: 180,
+    align: 'center',
+    render(row) {
+      return h('span', row.case_st_time ? formatDateTime(row.case_st_time) : '-')
     },
   },
   {
@@ -335,10 +436,20 @@ const datasetColumns = [
     align: 'center',
     render: (_, index) => index + 1,
   },
+    {
+    title: '脚本名称',
+    key: 'case_name',
+    width: 300,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return dashText(row.case_name)
+    },
+  },
   {
     title: '数据源',
     key: 'dataset_name',
-    width: 200,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -348,6 +459,16 @@ const datasetColumns = [
       return renderToneTag(h, 'info', row.dataset_name)
     },
   },
+  numericColumn({
+    title: '通过率',
+    key: 'step_pass_ratio',
+    width: 100,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return dashText(row.step_pass_ratio)
+    },
+  }),
   {
     title: '执行结果',
     key: 'case_state',
@@ -360,15 +481,16 @@ const datasetColumns = [
       return h('span', '-')
     },
   },
-  numericColumn({
-    title: '通过率',
-    key: 'step_pass_ratio',
-    width: 100,
+  {
+    title: '执行环境',
+    key: 'involve_envs',
+    width: 150,
+    align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
-      return dashText(row.step_pass_ratio)
+      return renderInvolveEnvs(row)
     },
-  }),
+  },
   {
     title: '执行人员',
     key: 'created_user',
@@ -379,6 +501,13 @@ const datasetColumns = [
       return dashText(row.created_user)
     },
   },
+  numericColumn({
+    title: '执行耗时',
+    key: 'case_elapsed',
+    width: 100,
+    align: 'center',
+    ellipsis: { tooltip: true },
+  }),
   {
     title: '执行时间',
     key: 'case_st_time',
@@ -388,12 +517,6 @@ const datasetColumns = [
       return h('span', row.case_st_time ? formatDateTime(row.case_st_time) : '-')
     },
   },
-  numericColumn({
-    title: '执行耗时',
-    key: 'case_elapsed',
-    width: 100,
-    ellipsis: { tooltip: true },
-  }),
   {
     title: '批次标识',
     key: 'batch_code',
@@ -440,7 +563,7 @@ const datasetColumns = [
 </script>
 
 <template>
-  <!-- ① 历史记录：一次「执行」一行 -->
+  <!-- ① 执行历史：一次「执行」一行 -->
   <NDrawer
     v-model:show="drawerVisible"
     placement="left"
@@ -449,16 +572,41 @@ const datasetColumns = [
   >
     <NDrawerContent closable :native-scrollbar="false">
       <template #header>
-        <div class="drawer-title-row">
-          <span class="drawer-title">历史记录</span>
-          <NTooltip placement="bottom" trigger="hover">
-            <template #trigger>
-              <span class="drawer-tip-icon">
-                <component :is="renderIcon('material-symbols:help-outline', { size: 18 })" />
-              </span>
-            </template>
-            <div class="drawer-tip-content">{{ singleDatasetOnly ? HISTORY_TIP_SINGLE : HISTORY_TIP }}</div>
-          </NTooltip>
+        <div class="drawer-header-row">
+          <div class="drawer-title-row">
+            <span class="drawer-title">执行历史</span>
+            <NTooltip placement="bottom" trigger="hover">
+              <template #trigger>
+                <span class="drawer-tip-icon">
+                  <component :is="renderIcon('material-symbols:help-outline', { size: 18 })" />
+                </span>
+              </template>
+              <div class="drawer-tip-content">{{ singleDatasetOnly ? HISTORY_TIP_SINGLE : HISTORY_TIP }}</div>
+            </NTooltip>
+          </div>
+          <div class="drawer-header-extra">
+            <NRadioGroup
+              :value="statusFilter"
+              size="small"
+              @update:value="onStatusFilterChange"
+            >
+              <NRadioButton value="all">全部</NRadioButton>
+              <NRadioButton value="success">成功</NRadioButton>
+              <NRadioButton value="failed">失败</NRadioButton>
+            </NRadioGroup>
+            <NButton
+              size="small"
+              secondary
+              type="primary"
+              :loading="historyDownloadLoading"
+              @click="downloadHistoryReports"
+            >
+              <template #icon>
+                <component :is="renderIcon('material-symbols:download', { size: 16 })" />
+              </template>
+              下载报告
+            </NButton>
+          </div>
         </div>
       </template>
 
@@ -468,12 +616,12 @@ const datasetColumns = [
           :columns="batchColumns"
           :data="reportRows"
           :row-key="(r) => r.report_code || r.report_id"
-          :scroll-x="1800"
+          :scroll-x="2300"
           :single-line="true"
           size="small"
         />
       </div>
-      <div v-else class="case-history-empty">暂无历史记录</div>
+      <div v-else class="case-history-empty">暂无执行历史</div>
       <div v-if="pagination.itemCount > 0" class="case-history-pagination">
         <NPagination
           v-model:page="pagination.page"
@@ -497,14 +645,42 @@ const datasetColumns = [
     :width="'60%'"
     :trap-focus="false"
   >
-    <NDrawerContent title="执行报告" closable :native-scrollbar="false">
+    <NDrawerContent closable :native-scrollbar="false">
+      <template #header>
+        <div class="drawer-header-row">
+          <span class="drawer-title">执行报告</span>
+          <div class="drawer-header-extra">
+            <NRadioGroup
+              :value="batchStatusFilter"
+              size="small"
+              @update:value="onBatchStatusFilterChange"
+            >
+              <NRadioButton value="all">全部</NRadioButton>
+              <NRadioButton value="success">成功</NRadioButton>
+              <NRadioButton value="failed">失败</NRadioButton>
+            </NRadioGroup>
+            <NButton
+              size="small"
+              secondary
+              type="primary"
+              :loading="batchDownloadLoading"
+              @click="downloadBatchReportFile"
+            >
+              <template #icon>
+                <component :is="renderIcon('material-symbols:download', { size: 16 })" />
+              </template>
+              下载报告
+            </NButton>
+          </div>
+        </div>
+      </template>
       <SkeletonDataTable
         v-if="batchReports.length || batchLoading"
         :loading="batchLoading"
         :columns="datasetColumns"
         :data="batchReports"
         :row-key="(r) => r.report_code || r.report_id"
-        :scroll-x="1800"
+        :scroll-x="2300"
         :single-line="true"
         size="small"
       />
@@ -537,6 +713,21 @@ const datasetColumns = [
   align-items: center;
   gap: var(--kc-space-1);
 }
+.drawer-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-2);
+  width: 100%;
+  /* 预留右上角关闭按钮宽度，避免操作区与关闭按钮重叠 */
+  padding-right: 28px;
+}
+:deep(.n-drawer-header__main) {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
 .drawer-title {
   font-size: var(--kc-fs-lg);
   font-weight: 600;
@@ -551,6 +742,11 @@ const datasetColumns = [
 .drawer-tip-content {
   white-space: pre;
   line-height: 1.7;
+}
+.drawer-header-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-2);
 }
 .case-history-table-wrap {
   overflow-x: auto;

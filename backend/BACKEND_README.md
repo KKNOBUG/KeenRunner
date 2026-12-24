@@ -937,6 +937,7 @@ except Exception as e:
 |------|------|------|
 | `POST` | `/user/login` | 登录 |
 | `POST` | `/user/transfer_login` | 迁移登录 |
+| `POST` | `/user/encrypt_password_query` | 生成登录密码密文（公开公钥加密，不返回私钥/明文） |
 | `POST` | `/base/security/get_public_key` | 获取传输加密公钥 |
 | `GET` | `/` | 根路由/存活探测 |
 | `GET` | `/KeenRunner/docs` | Swagger UI |

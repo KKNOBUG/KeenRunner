@@ -162,3 +162,17 @@ class UpdatePassword(BaseModel):
         if not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
             raise ValueError("新密码必须同时包含字母和数字")
         return value
+
+
+class PasswordEncrypt(BaseModel):
+    """生成密码密文入参。"""
+
+    password: str = Field(..., min_length=1, max_length=245, description="待加密密码明文(UTF-8最长245字节)")
+
+    @field_validator("password", mode="after")
+    @classmethod
+    def _validate_password_bytes(cls, value: str) -> str:
+        """明文按UTF-8编码后不得超过RSA PKCS1 v1.5单块上限245字节。"""
+        if len(value.encode("utf-8")) > 245:
+            raise ValueError("参数[password]使用UTF-8编码后不能超过245字节")
+        return value

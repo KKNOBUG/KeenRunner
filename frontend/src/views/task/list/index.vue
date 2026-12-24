@@ -555,7 +555,7 @@ const columns = computed(() => {
   {
     title: t('views.task.list.label_last_exec_result'),
     key: 'last_execute_state',
-    width: 100,
+    width: 120,
     align: 'center',
     render(row) {
       const v = row.last_execute_state

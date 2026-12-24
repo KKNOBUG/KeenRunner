@@ -90,6 +90,7 @@ class AutoTestReportBatchSelect(BaseModel):
     page: int = Field(default=1, ge=1, description="页码")
     page_size: int = Field(default=10, ge=1, le=200, description="每页数量")
     task_code: str = Field(..., min_length=1, max_length=64, description="任务标识代码")
+    case_state: Optional[bool] = Field(None, description="执行状态过滤：true=成功, false=失败(含部分成功)")
     state: Optional[int] = Field(default=0, description="状态")
 
 
@@ -102,6 +103,7 @@ class AutoTestReportBatchDetailSelect(BaseModel):
 
     batch_code: str = Field(..., min_length=1, max_length=64, description="批次标识代码")
     case_id: Optional[int] = Field(None, ge=1, description="用例ID")
+    case_state: Optional[bool] = Field(None, description="用例执行状态")
     state: Optional[int] = Field(default=0, description="状态")
 
 
@@ -111,6 +113,7 @@ class AutoTestReportBatchScriptSelect(BaseModel):
     page: int = Field(default=1, ge=1, description="页码")
     page_size: int = Field(default=10, ge=1, le=200, description="每页数量")
     batch_code: str = Field(..., min_length=1, max_length=64, description="批次标识代码")
+    case_state: Optional[bool] = Field(None, description="执行状态过滤：true=成功, false=失败(含部分成功)")
     state: Optional[int] = Field(default=0, description="状态")
 
 

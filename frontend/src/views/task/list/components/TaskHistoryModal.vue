@@ -2,7 +2,7 @@
 /**
  * 任务执行历史（三层下钻）：
  * 1) 弹窗：POST /report/search_task_batches 按批次分页（批次行不内嵌报告明细）
- * 2) 左侧抽屉"脚本执行信息"：POST /report/search_batch_scripts 按脚本维度分页
+ * 2) 左侧抽屉"任务执行列表"：POST /report/search_batch_scripts 按脚本维度分页
  * 3) 左侧抽屉"脚本执行明细"：轮次列表由脚本行 case_execute_count 驱动(round_no 从 1 起)，
  *    展开轮次/翻页时 POST /report/search_script_round_reports 按 (batch_code, case_id, round_no, page, page_size) 服务端分页请求，行内携带精确 dataset_name，"查看"打开 ReportDetailDrawer 步骤明细
  */
@@ -16,14 +16,25 @@ import {
   NDrawerContent,
   NModal,
   NPagination,
+  NRadioButton,
+  NRadioGroup,
   NTag,
 } from 'naive-ui'
 import ReportDetailDrawer from '@/components/autotest/ReportDetailDrawer.vue'
 import SkeletonDataTable from '@/components/table/SkeletonDataTable.vue'
 import { numericColumn } from '@/components/table/numericColumn'
 import { renderToneTag } from '@/utils/common/toneTag'
-import { renderIcon } from '@/utils'
+import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downloadFile'
+import { formatDateTime, renderIcon } from '@/utils'
 import api from '@/api'
+
+function dashText(val) {
+  if (val == null || String(val).trim() === '') {
+    return h('span', { style: { color: 'var(--n-text-color-3)' } }, '-')
+  }
+  return h('span', String(val))
+}
+
 
 const props = defineProps({
   show: { type: Boolean, default: false },
@@ -42,6 +53,8 @@ const historyTaskCode = computed(() => props.taskRow?.task_code ?? '')
 
 const loading = ref(false)
 const batchRows = ref([])
+const batchStatusFilter = ref('all')
+const batchDownloadLoading = ref(false)
 
 const pagination = reactive({
   page: 1,
@@ -57,6 +70,8 @@ const scriptDrawerVisible = ref(false)
 const currentBatch = ref(null)
 const scriptLoading = ref(false)
 const scriptRows = ref([])
+const scriptStatusFilter = ref('all')
+const scriptDownloadLoading = ref(false)
 const scriptPagination = reactive({
   page: 1,
   pageSize: 10,
@@ -83,6 +98,25 @@ const BATCH_RESULT_TONE = {
 
 function isCaseSuccess(state) {
   return state === true || state === 'true'
+}
+
+/** 状态选项卡 → 接口 case_state：全部不传，成功 true，失败 false */
+function resolveCaseState(value) {
+  if (value === 'success') return true
+  if (value === 'failed') return false
+  return undefined
+}
+
+function onBatchStatusFilterChange(value) {
+  batchStatusFilter.value = value
+  pagination.page = 1
+  loadHistory()
+}
+
+function onScriptStatusFilterChange(value) {
+  scriptStatusFilter.value = value
+  scriptPagination.page = 1
+  loadScriptRows()
 }
 
 function renderBatchResultTag(row) {
@@ -133,6 +167,7 @@ async function loadHistory() {
   try {
     const res = await api.getApiReportBatches({
       task_code: code,
+      case_state: resolveCaseState(batchStatusFilter.value),
       page: pagination.page,
       page_size: pagination.pageSize,
     })
@@ -173,6 +208,7 @@ async function loadScriptRows() {
   try {
     const res = await api.getApiReportBatchScripts({
       batch_code: batchCode,
+      case_state: resolveCaseState(scriptStatusFilter.value),
       page: scriptPagination.page,
       page_size: scriptPagination.pageSize,
     })
@@ -263,12 +299,16 @@ watch(
       currentBatch.value = null
       currentScript.value = null
       pagination.page = 1
+      batchStatusFilter.value = 'all'
+      scriptStatusFilter.value = 'all'
       loadHistory()
     } else {
       scriptDrawerVisible.value = false
       detailDrawerVisible.value = false
       currentBatch.value = null
       currentScript.value = null
+      batchStatusFilter.value = 'all'
+      scriptStatusFilter.value = 'all'
     }
   },
 )
@@ -293,11 +333,12 @@ function onPageSizeChange(pageSize) {
 
 function openScriptDrawer(batchRow) {
   if (!batchRow?.batch_code) {
-    window.$message?.warning?.('该批次记录缺少批次标识，无法下钻查看脚本执行信息')
+    window.$message?.warning?.('该批次记录缺少批次标识，无法下钻查看任务执行列表')
     return
   }
   currentBatch.value = batchRow
   scriptPagination.page = 1
+  scriptStatusFilter.value = 'all'
   scriptDrawerVisible.value = true
   detailDrawerVisible.value = false
   currentScript.value = null
@@ -313,6 +354,37 @@ function onScriptPageSizeChange(pageSize) {
   scriptPagination.pageSize = pageSize
   scriptPagination.page = 1
   loadScriptRows()
+}
+
+/** 下载任务执行历史：忽略状态选项卡与分页，由后端全量导出 */
+async function downloadTaskBatches() {
+  if (!historyTaskCode.value || batchDownloadLoading.value) return
+  batchDownloadLoading.value = true
+  try {
+    const res = await api.downloadApiReportTaskBatches({ task_code: historyTaskCode.value })
+    await downloadBlobResponse(res, '任务执行历史.xlsx')
+    window.$message?.success?.('下载成功')
+  } catch (e) {
+    await handleDownloadError(e, '下载报告失败')
+  } finally {
+    batchDownloadLoading.value = false
+  }
+}
+
+/** 下载任务执行列表：忽略状态选项卡与分页，由后端全量导出 */
+async function downloadTaskScripts() {
+  const batchCode = currentBatch.value?.batch_code
+  if (!batchCode || scriptDownloadLoading.value) return
+  scriptDownloadLoading.value = true
+  try {
+    const res = await api.downloadApiReportBatchScripts({ batch_code: batchCode })
+    await downloadBlobResponse(res, '任务执行列表.xlsx')
+    window.$message?.success?.('下载成功')
+  } catch (e) {
+    await handleDownloadError(e, '下载报告失败')
+  } finally {
+    scriptDownloadLoading.value = false
+  }
 }
 
 function openReportDetailDrawer(reportRow) {
@@ -386,7 +458,7 @@ const batchColumns = computed(() => [
   {
     title: '任务名称',
     key: 'task_name',
-    minWidth: 160,
+    minWidth: 300,
     align: 'center',
     ellipsis: { tooltip: true },
   },
@@ -409,11 +481,13 @@ const batchColumns = computed(() => [
     title: '成功数量',
     key: 'task_exec_passed',
     width: 80,
+    align: 'center',
   }),
   numericColumn({
     title: '失败数量',
     key: 'task_exec_failed',
     width: 80,
+    align: 'center',
   }),
   {
     title: '通过率',
@@ -425,23 +499,16 @@ const batchColumns = computed(() => [
     },
   },
   {
-    title: '涉及环境',
+    title: '执行环境',
     key: 'env_display',
-    width: 120,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
   },
   {
-    title: '执行时间',
-    key: 'task_st_time',
-    width: 180,
-    align: 'center',
-    ellipsis: { tooltip: true },
-  },
-  {
-    title: '结束时间',
-    key: 'task_ed_time',
-    width: 180,
+    title: '执行人员',
+    key: 'created_user',
+    width: 100,
     align: 'center',
     ellipsis: { tooltip: true },
   },
@@ -449,14 +516,38 @@ const batchColumns = computed(() => [
     title: '执行耗时',
     key: 'elapsed_display',
     width: 100,
+    align: 'center',
     ellipsis: { tooltip: true },
   }),
   {
-    title: '执行人员',
-    key: 'created_user',
-    width: 100,
+    title: '执行时间',
+    key: 'task_st_time',
+    width: 180,
     align: 'center',
     ellipsis: { tooltip: true },
+    render(row) {
+      return h('span', row.task_st_time ? formatDateTime(row.task_st_time) : '-')
+    },
+  },
+  {
+    title: '结束时间',
+    key: 'task_ed_time',
+    width: 180,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return h('span', row.task_ed_time ? formatDateTime(row.task_ed_time) : '-')
+    },
+  },
+  {
+    title: '批次标识',
+    key: 'batch_code',
+    width: 400,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return dashText(row.batch_code)
+    },
   },
   {
     title: '操作',
@@ -491,7 +582,7 @@ const scriptColumns = [
   {
     title: '用例名称',
     key: 'case_name',
-    minWidth: 180,
+    width: 300,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -511,6 +602,7 @@ const scriptColumns = [
     title: '执行次数',
     key: 'case_execute_count',
     width: 100,
+    align: 'center',
   }),
   {
     title: '通过率',
@@ -522,9 +614,9 @@ const scriptColumns = [
     },
   },
   {
-    title: '涉及环境',
+    title: '执行环境',
     key: 'env_display',
-    width: 120,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -539,20 +631,6 @@ const scriptColumns = [
     ellipsis: { tooltip: true },
   },
   {
-    title: '执行时间',
-    key: 'case_st_time',
-    width: 180,
-    align: 'center',
-    ellipsis: { tooltip: true },
-  },
-  {
-    title: '结束时间',
-    key: 'case_ed_time',
-    width: 180,
-    align: 'center',
-    ellipsis: { tooltip: true },
-  },
-  {
     title: '执行耗时',
     key: 'elapsed_display',
     width: 100,
@@ -560,6 +638,26 @@ const scriptColumns = [
     ellipsis: { tooltip: true },
     render(row) {
       return formatElapsed(Number(row.case_elapsed) || 0)
+    },
+  },
+  {
+    title: '执行时间',
+    key: 'case_st_time',
+    width: 180,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return h('span', row.case_st_time ? formatDateTime(row.case_st_time) : '-')
+    },
+  },
+  {
+    title: '结束时间',
+    key: 'case_ed_time',
+    width: 180,
+    align: 'center',
+    ellipsis: { tooltip: true },
+    render(row) {
+      return h('span', row.case_ed_time ? formatDateTime(row.case_ed_time) : '-')
     },
   },
   {
@@ -621,11 +719,13 @@ function buildRoundColumns(round) {
     title: '步骤数量',
     key: 'step_total',
     width: 80,
+    align: 'center',
   }),
   numericColumn({
     title: '成功数量',
     key: 'step_pass_count',
     width: 80,
+    align: 'center',
   }),
   {
     title: '通过率',
@@ -641,9 +741,9 @@ function buildRoundColumns(round) {
     },
   },
   {
-    title: '涉及环境',
+    title: '执行环境',
     key: 'env_display',
-    width: 120,
+    width: 150,
     align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
@@ -661,6 +761,7 @@ function buildRoundColumns(round) {
     title: '执行耗时',
     key: 'case_elapsed',
     width: 80,
+    align: 'center',
     ellipsis: { tooltip: true },
   }),
   {
@@ -707,13 +808,38 @@ const modalStyle = {
     :style="modalStyle"
     @close="modalVisible = false"
   >
+    <template #header-extra>
+      <div class="history-header-extra">
+        <NRadioGroup
+          :value="batchStatusFilter"
+          size="small"
+          @update:value="onBatchStatusFilterChange"
+        >
+          <NRadioButton value="all">全部</NRadioButton>
+          <NRadioButton value="success">成功</NRadioButton>
+          <NRadioButton value="failed">失败</NRadioButton>
+        </NRadioGroup>
+        <NButton
+          size="small"
+          secondary
+          type="primary"
+          :loading="batchDownloadLoading"
+          @click="downloadTaskBatches"
+        >
+          <template #icon>
+            <component :is="renderIcon('material-symbols:download', { size: 16 })" />
+          </template>
+          下载报告
+        </NButton>
+      </div>
+    </template>
     <div v-if="batchRows.length || loading" class="history-table-wrap">
       <SkeletonDataTable
         :loading="loading"
         :columns="batchColumns"
         :data="batchRows"
         :row-key="(row) => row._key"
-        :scroll-x="1600"
+        :scroll-x="2200"
         :single-line="true"
         size="small"
       />
@@ -734,14 +860,42 @@ const modalStyle = {
   </NModal>
 
   <NDrawer v-model:show="scriptDrawerVisible" placement="left" width="60%" :trap-focus="false">
-    <NDrawerContent title="脚本执行列表" closable :native-scrollbar="false">
+    <NDrawerContent closable :native-scrollbar="false">
+      <template #header>
+        <div class="script-drawer-header-row">
+          <span class="script-drawer-title">任务执行列表</span>
+          <div class="history-header-extra">
+            <NRadioGroup
+              :value="scriptStatusFilter"
+              size="small"
+              @update:value="onScriptStatusFilterChange"
+            >
+              <NRadioButton value="all">全部</NRadioButton>
+              <NRadioButton value="success">成功</NRadioButton>
+              <NRadioButton value="failed">失败</NRadioButton>
+            </NRadioGroup>
+            <NButton
+              size="small"
+              secondary
+              type="primary"
+              :loading="scriptDownloadLoading"
+              @click="downloadTaskScripts"
+            >
+              <template #icon>
+                <component :is="renderIcon('material-symbols:download', { size: 16 })" />
+              </template>
+              下载报告
+            </NButton>
+          </div>
+        </div>
+      </template>
       <div v-if="scriptRows.length || scriptLoading" class="script-table-wrap">
         <SkeletonDataTable
           :loading="scriptLoading"
           :columns="scriptColumns"
           :data="scriptRows"
           :row-key="(row) => row.case_id ?? row.case_name"
-          :scroll-x="1400"
+          :scroll-x="1600"
           :single-line="true"
           size="small"
         />
@@ -828,6 +982,31 @@ const modalStyle = {
 .history-pagination {
   display: flex;
   justify-content: flex-end;
+}
+.history-header-extra {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+.script-drawer-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-2);
+  width: 100%;
+  /* 预留右上角关闭按钮宽度，避免操作区与关闭按钮重叠 */
+  padding-right: 28px;
+}
+:deep(.n-drawer-header__main) {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.script-drawer-title {
+  font-size: var(--kc-fs-lg);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .script-table-wrap {

@@ -45,14 +45,6 @@ from backend.services import DataScope
 class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate, AutoTestReportUpdate]):
     """执行报告CRUD：报告增删改查，以及报告聚合出来的三层查询视图。"""
 
-    # 数据形态：一行报告 = 一个用例在某一轮/某一数据源上的一次执行（多数据源会展开成多行）；
-    # 同一次任务执行由 batch_code 串联，无 batch_code 的行是单次执行（非任务触发）。
-    # 查询分层（供前端三个抽屉逐层下钻）：
-    # - search_reports：执行维度主查询（batch_code 唯一化为一行）；
-    # - search_task_batches / search_batch_scripts：任务执行历史 → 批次内脚本；
-    # - search_script_round_reports / search_batch_reports：脚本轮次明细 → 批次报告明细。
-    # 归属口径：报告以 created_user 为归属人，读过滤由调用方传入的 DataScope.read_q 拼接
-
     def __init__(self):
         """绑定报告模型，供基类通用CRUD复用。"""
         super().__init__(model=AutoTestReportModel)
@@ -368,12 +360,7 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
         report_script_count: int = len(script_aggs)
         # 脚本级成功 = 轮次总数>0且全部轮次通过；批次状态按成功脚本占比判定
         success_script_count: int = sum(1 for agg in script_aggs if 0 < agg["round_total"] == agg["round_passed"])
-        if 0 < report_script_count == success_script_count:
-            exec_status: AutoTestTaskStatus = AutoTestTaskStatus.SUCCESS
-        elif success_script_count >= 1:
-            exec_status = AutoTestTaskStatus.PARTIAL_SUCCESS
-        else:
-            exec_status = AutoTestTaskStatus.FAILURE
+        exec_status: AutoTestTaskStatus = cls._task_batch_status(script_aggs, is_running=False)
         st_times: List[str] = [agg["first_case_st_time"] for agg in script_aggs if agg["first_case_st_time"]]
         ed_times: List[str] = [agg["last_case_ed_time"] for agg in script_aggs if agg["last_case_ed_time"]]
         execute_users: List[Any] = [user for user in (row.get("created_user") for row in detail_rows) if user]
@@ -391,6 +378,37 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             task_elapsed=round(sum(cls._parse_elapsed_seconds(row.get("case_elapsed")) for row in detail_rows), 3),
             involve_envs=cls._merge_involve_envs(detail_rows),
         )
+
+    @staticmethod
+    def _task_batch_status(script_aggs: List[Dict[str, Any]], is_running: bool) -> AutoTestTaskStatus:
+        """
+        由脚本汇总行计算批次执行状态：全部脚本成功=成功，部分脚本成功=部分成功，其余=失败。
+
+        :param script_aggs: 批次内脚本汇总行
+        :param is_running: 批次是否仍在执行
+        :return: 批次执行状态
+        """
+        if is_running:
+            return AutoTestTaskStatus.RUNNING
+        success_script_count: int = sum(1 for agg in script_aggs if 0 < agg["round_total"] == agg["round_passed"])
+        if 0 < len(script_aggs) == success_script_count:
+            return AutoTestTaskStatus.SUCCESS
+        if success_script_count >= 1:
+            return AutoTestTaskStatus.PARTIAL_SUCCESS
+        return AutoTestTaskStatus.FAILURE
+
+    @staticmethod
+    def _match_case_state(status: AutoTestTaskStatus, case_state: bool) -> bool:
+        """
+        状态选项卡过滤：成功只保留全成功；失败包含失败与部分成功，执行中只在全部中展示。
+
+        :param status: 批次/脚本执行状态
+        :param case_state: true=成功，false=失败
+        :return: 是否命中筛选
+        """
+        if case_state:
+            return status == AutoTestTaskStatus.SUCCESS
+        return status in (AutoTestTaskStatus.FAILURE, AutoTestTaskStatus.PARTIAL_SUCCESS)
 
     async def _acquire_task_fields(self, task_code: str) -> Tuple[Optional[str], List[int], Optional[AutoTestTaskStatus]]:
         """
@@ -427,6 +445,38 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
         :raises ParameterException: task_code 为空
         :raises NotFoundException: 任务记录不存在
         """
+        return await self._query_task_batches(batch_in, scope=scope, all_pages=False)
+
+    async def export_task_batches(
+            self,
+            batch_in: AutoTestReportBatchSelect,
+            scope: Optional[DataScope] = None,
+    ) -> List[AutoTestReportBatchItem]:
+        """
+        导出任务执行历史：忽略状态过滤与分页，返回全量批次汇总行。
+
+        :param batch_in: 批次查询入参（case_state 会被忽略）
+        :param scope: 数据权限上下文
+        :return: 全量批次汇总行
+        """
+        export_in: AutoTestReportBatchSelect = batch_in.model_copy(update={"case_state": None})
+        _, batches = await self._query_task_batches(export_in, scope=scope, all_pages=True)
+        return batches
+
+    async def _query_task_batches(
+            self,
+            batch_in: AutoTestReportBatchSelect,
+            scope: Optional[DataScope] = None,
+            all_pages: bool = False,
+    ) -> Tuple[int, List[AutoTestReportBatchItem]]:
+        """
+        任务执行历史聚合查询：按task_code把报告聚合成批次列表，支持状态过滤与全量导出。
+
+        :param batch_in: 批次查询入参
+        :param scope: 数据权限上下文
+        :param all_pages: 是否返回全部批次（导出使用）
+        :return: (批次总数, 批次列表)
+        """
         batch_count: int = 0
         batch_statement: List[AutoTestReportBatchItem] = []
         task_code: str = (batch_in.task_code or "").strip()
@@ -458,8 +508,6 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             for row in report_batch_statement if row.get("batch_code")
         ]
         batch_sorted_statement.sort(key=lambda item: item["first_case_st_time"], reverse=True)
-        page: int = (batch_in.page - 1) * batch_in.page_size
-        page_entries: List[Dict[str, Any]] = batch_sorted_statement[page:page + batch_in.page_size]
 
         # 任务正在执行时, 报告行是陆续落库的, 最近开始的批次大概率还没跑完, 记下它后面单独修正
         running_batch_code: Optional[str] = None
@@ -467,16 +515,23 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             running_entry: Dict[str, Any] = max(batch_sorted_statement, key=lambda item: item["first_case_st_time"])
             running_batch_code = running_entry["batch_code"]
 
-        # 下钻只查当前页的批次, 页外的批次不浪费查询
-        page_batch_codes: List[str] = [item["batch_code"] for item in page_entries]
+        page: int = (batch_in.page - 1) * batch_in.page_size
+        # 状态过滤/全量导出需要全部批次的脚本汇总才能计算批次状态;
+        # 不过滤时仍只查当前页批次, 避免历史任务全量下钻
+        candidate_entries: List[Dict[str, Any]] = (
+            batch_sorted_statement
+            if batch_in.case_state is not None or all_pages
+            else batch_sorted_statement[page:page + batch_in.page_size]
+        )
+        candidate_batch_codes: List[str] = [item["batch_code"] for item in candidate_entries]
         scripts_by_batch: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
         details_by_batch: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-        if page_batch_codes:
+        if candidate_batch_codes:
             # 第2层：脚本汇总, 当前页批次内按batch_code+case_id分组, 一行=一个脚本, 轮次总数/成功轮次数/起止时间
             script_filter: Q = Q(
                 task_code=task_code,
                 state=state,
-                batch_code__in=page_batch_codes,
+                batch_code__in=candidate_batch_codes,
             )
             if owner_q is not None:
                 script_filter &= owner_q
@@ -493,7 +548,28 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             for row in script_rows:
                 scripts_by_batch[row["batch_code"]].append(row)
 
-            # 第3层：报告明细, 当前页批次内逐行取执行人/环境/耗时(耗时是字符串只能取回来求和), 按开始时间升序
+        # 状态过滤按批次聚合结果进行; 失败页签含部分成功, 执行中批次只在全部中展示
+        if batch_in.case_state is not None:
+            filtered_entries: List[Dict[str, Any]] = [
+                entry for entry in batch_sorted_statement
+                if self._match_case_state(
+                    self._task_batch_status(
+                        scripts_by_batch.get(entry["batch_code"], []),
+                        entry["batch_code"] == running_batch_code,
+                    ),
+                    batch_in.case_state,
+                )
+            ]
+        else:
+            filtered_entries = batch_sorted_statement
+        batch_count = len(filtered_entries)
+        page_entries: List[Dict[str, Any]] = (
+            filtered_entries if all_pages else filtered_entries[page:page + batch_in.page_size]
+        )
+
+        # 第3层：报告明细只查当前页批次, 逐行取执行人/环境/耗时(耗时是字符串只能取回来求和), 按开始时间升序
+        page_batch_codes: List[str] = [item["batch_code"] for item in page_entries]
+        if page_batch_codes:
             detail_filter: Q = Q(
                 task_code=task_code,
                 state=state,
@@ -525,7 +601,7 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
                 batch.task_ed_time = None
                 batch.task_exec_status = AutoTestTaskStatus.RUNNING
             batches.append(batch)
-        return len(batch_sorted_statement), batches
+        return batch_count, batches
 
     async def search_batch_scripts(
             self,
@@ -539,6 +615,51 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
         :param scope: 数据权限上下文
         :return: (脚本总数, 当前页脚本行列表)
         :raises ParameterException: batch_code 为空
+        """
+        return await self._query_batch_scripts(script_in, scope=scope, all_pages=False)
+
+    async def export_batch_scripts(
+            self,
+            script_in: AutoTestReportBatchScriptSelect,
+            scope: Optional[DataScope] = None,
+    ) -> List[AutoTestReportBatchScriptItem]:
+        """
+        导出批次内脚本执行信息：忽略状态过滤与分页，返回全量脚本汇总行。
+
+        :param script_in: 脚本维度查询入参（case_state 会被忽略）
+        :param scope: 数据权限上下文
+        :return: 全量脚本汇总行
+        """
+        export_in: AutoTestReportBatchScriptSelect = script_in.model_copy(update={"case_state": None})
+        _, items = await self._query_batch_scripts(export_in, scope=scope, all_pages=True)
+        return items
+
+    async def get_task_code_by_batch(self, batch_code: str, state: int = 0) -> Optional[str]:
+        """
+        按批次标识取任务编码，供导出文件名定位所属任务。
+
+        :param batch_code: 批次标识代码
+        :param state: 报告状态
+        :return: 任务编码；批次下无报告时返回 None
+        """
+        rows: List[str] = await self.model.filter(batch_code=batch_code, state=state).limit(1).values_list(
+            "task_code", flat=True
+        )
+        return rows[0] if rows else None
+
+    async def _query_batch_scripts(
+            self,
+            script_in: AutoTestReportBatchScriptSelect,
+            scope: Optional[DataScope] = None,
+            all_pages: bool = False,
+    ) -> Tuple[int, List[AutoTestReportBatchScriptItem]]:
+        """
+        批次内脚本维度聚合查询：支持状态过滤与全量导出。
+
+        :param script_in: 脚本维度查询入参
+        :param scope: 数据权限上下文
+        :param all_pages: 是否返回全部脚本（导出使用）
+        :return: (脚本总数, 脚本汇总行)
         """
         # 轮次列表由前端按case_execute_count构建, 轮次内数据源名称由/search_script_round_reports按全轮次计算返回
         batch_code: str = (script_in.batch_code or "").strip()
@@ -614,9 +735,19 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
 
         # 按最早开始时间升序, 自上而下即执行先后; 空开始时间的脚本垫底, 不参与时序比较
         script_items.sort(key=lambda item: (item.case_st_time is None, item.case_st_time or ""))
-        start: int = (script_in.page - 1) * script_in.page_size
-        end: int = start + script_in.page_size
-        page_items: List[AutoTestReportBatchScriptItem] = script_items[start:end]
+        # 状态过滤按脚本聚合结果进行, 失败页签含部分成功
+        if script_in.case_state is not None:
+            script_items = [
+                item for item in script_items
+                if self._match_case_state(item.case_exec_status, script_in.case_state)
+            ]
+        script_total: int = len(script_items)
+        if all_pages:
+            page_items: List[AutoTestReportBatchScriptItem] = script_items
+        else:
+            start: int = (script_in.page - 1) * script_in.page_size
+            end: int = start + script_in.page_size
+            page_items = script_items[start:end]
 
         page_case_ids: List[int] = [item.case_id for item in page_items if item.case_id is not None]
         case_name_map: Dict[int, str] = {}
@@ -630,7 +761,6 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
         for item in page_items:
             item.case_name = case_name_map.get(item.case_id, "")
 
-        script_total: int = len(script_items)
         return script_total, page_items
 
     async def search_script_round_reports(
@@ -696,16 +826,14 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             row["step_pass_ratio"] = round(float(row.get("step_pass_ratio") or 0), 2)
         return total, data
 
-    async def search_reports(self, search: Q, report_in: AutoTestReportSelect) -> Tuple[int, List[Dict[str, Any]]]:
+    async def _build_exec_rows(self, search: Q) -> List[Dict[str, Any]]:
         """
-        执行维度主查询：将同batch_code的多数据源执行唯一化为一行代表行, 批次行携带has_multiple_dataset与dataset_count, 多数据源批次行的step_pass_ratio为批内累积通过率, 批次行的case_state为批内全部报告成功才成功的聚合状态; 批次明细由search_batch_reports按批次标识下钻。
+        构建执行维度全量行：同batch_code的多数据源执行唯一化为一行代表行, 按执行时间倒序。
 
-        :param search: 查询条件(view层组装, 含state过滤, 不含batch_code空值分段)
-        :param report_in: 报告查询入参(分页与state)
-        :return: (执行维度总数, 当前页报告行列表)
+        :param search: 查询条件(view层组装, 含state/可见范围过滤, 不含case_state)
+        :return: 执行维度行列表, 每行含rep_id/rep_time/dataset_count/rep_pass_ratio/rep_case_state
         """
-        # 三段式查询控制资源: 段1a/1b并发聚合执行维度轻量行 → 内存合并排序分页 → 段2代表行按主键回查全字段
-        case_curd: AutoTestCaseCrud = AutoTestCaseCrud()
+        # 段1a/1b并发聚合执行维度轻量行, 段2再由调用方按代表报告主键回查全字段
         # gather返回List[Any], 经中转变量解包以保留两侧轻量行的类型注解
         batch_rep_rows, single_rows = await asyncio.gather(
             self.model.filter(
@@ -726,7 +854,7 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             ),
             self.model.filter(
                 search & (Q(batch_code__isnull=True) | Q(batch_code=""))
-            ).values("id", "case_st_time", "step_pass_ratio"),
+            ).values("id", "case_st_time", "step_pass_ratio", "case_state"),
         )
         exec_rows: List[Dict[str, Any]] = [{
             "rep_id": row["rep_id"],
@@ -741,22 +869,34 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             "rep_time": row["case_st_time"],
             "dataset_count": 1,
             # 单报告行累积通过率 = 自身步骤通过率
-            "rep_pass_ratio": round(float(row["step_pass_ratio"] or 0), 2)
+            "rep_pass_ratio": round(float(row["step_pass_ratio"] or 0), 2),
+            # 存量/异构写入可能把布尔落成字符串 "true"，按成功判定口径归一
+            "rep_case_state": self._is_case_success(row["case_state"]),
         } for row in single_rows]
         exec_rows.sort(key=lambda row: (row["rep_time"] or "", row["rep_id"]), reverse=True)
-        total: int = len(exec_rows)
-        offset: int = (report_in.page - 1) * report_in.page_size
-        exec_rows = exec_rows[offset: offset + report_in.page_size]
+        return exec_rows
+
+    async def _hydrate_exec_rows(self, exec_rows: List[Dict[str, Any]], state: int) -> List[Dict[str, Any]]:
+        """
+        按代表报告主键回查全字段, 并回填批次聚合标识与通过率。
+
+        :param exec_rows: 执行维度行(可为分页后的子集)
+        :param state: 报告状态
+        :return: 与入参顺序一致的报告行列表
+        """
+        if not exec_rows:
+            return []
         rep_ids: List[int] = [row["rep_id"] for row in exec_rows]
-        instances: List[AutoTestReportModel] = await self.model.filter(id__in=rep_ids, state=report_in.state)
+        instances: List[AutoTestReportModel] = await self.model.filter(id__in=rep_ids, state=state)
         instances_map: Dict[int, AutoTestReportModel] = {obj.id: obj for obj in instances}
+        # 代表报告被物理删除/状态不符时丢弃对应行, 保持 exec_rows 与实例顺序一致
         exec_rows = [row for row in exec_rows if row["rep_id"] in instances_map]
-        ordered_instances: List[AutoTestReportModel] = [instances_map[report_id] for report_id in rep_ids if report_id in instances_map]
+        ordered_instances: List[AutoTestReportModel] = [instances_map[row["rep_id"]] for row in exec_rows]
         all_case_ids: Set[int] = {obj.case_id for obj in ordered_instances}
         case_name_map: Dict[int, str] = {}
         if all_case_ids:
             case_name_map = dict(
-                await case_curd.model.filter(
+                await AutoTestCaseCrud().model.filter(
                     id__in=list(all_case_ids),
                     state__not=1
                 ).values_list("id", "case_name")
@@ -780,7 +920,37 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             # 多数据源批次行: step_pass_ratio覆盖为批内累积通过率(步骤通过数合计/步骤总数合计)
             if report_item["has_multiple_dataset"]:
                 report_item["step_pass_ratio"] = f"{round(float(row['rep_pass_ratio'] or 0), 2)}%"
+        return data
+
+    async def search_reports(self, search: Q, report_in: AutoTestReportSelect) -> Tuple[int, List[Dict[str, Any]]]:
+        """
+        执行维度主查询：将同batch_code的多数据源执行唯一化为一行代表行, 批次行携带has_multiple_dataset与dataset_count, 多数据源批次行的step_pass_ratio为批内累积通过率, 批次行的case_state为批内全部报告成功才成功的聚合状态; 批次明细由search_batch_reports按批次标识下钻。
+
+        :param search: 查询条件(view层组装, 含state过滤, 不含case_state)
+        :param report_in: 报告查询入参(分页/state, case_state在聚合后过滤)
+        :return: (执行维度总数, 当前页报告行列表)
+        """
+        exec_rows: List[Dict[str, Any]] = await self._build_exec_rows(search)
+        # 状态必须按聚合后的批次结果过滤: 先过滤原始报告会把部分失败批次误判为成功
+        if report_in.case_state is not None:
+            expected: bool = bool(report_in.case_state)
+            exec_rows = [row for row in exec_rows if row["rep_case_state"] == expected]
+        total: int = len(exec_rows)
+        offset: int = (report_in.page - 1) * report_in.page_size
+        page_rows: List[Dict[str, Any]] = exec_rows[offset: offset + report_in.page_size]
+        data: List[Dict[str, Any]] = await self._hydrate_exec_rows(page_rows, report_in.state)
         return total, data
+
+    async def export_reports(self, search: Q, report_in: AutoTestReportSelect) -> List[Dict[str, Any]]:
+        """
+        导出执行维度全量行：忽略case_state过滤与分页, 其余查询条件与主查询一致。
+
+        :param search: 查询条件(view层组装, 含state过滤, 不含case_state)
+        :param report_in: 报告查询入参(仅使用state)
+        :return: 全量执行维度报告行列表
+        """
+        exec_rows: List[Dict[str, Any]] = await self._build_exec_rows(search)
+        return await self._hydrate_exec_rows(exec_rows, report_in.state)
 
     async def search_batch_reports(
             self,
@@ -790,6 +960,7 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             batch_code: str,
             state: int,
             case_id: Optional[int] = None,
+            case_state: Optional[bool] = None,
             scope: Optional[DataScope] = None,
     ) -> Tuple[int, List[Dict]]:
         """
@@ -801,12 +972,15 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
         :param batch_code: 批次标识代码(精确等值, 命中batch_code索引)
         :param state: 状态(0:启用, 1:软删)
         :param case_id: 用例ID(可选, 传入时按用例过滤, 与batch_code命中复合索引(batch_code, case_id, round_no)左前缀)
+        :param case_state: 用例执行状态(可选)
         :param scope: 数据权限上下文，传入时仅返回可见范围内的报告
         :return: (报告总数, 当前页报告行列表)
         """
         q: Q = Q(batch_code=batch_code) & Q(state=state)
         if case_id:
             q &= Q(case_id=case_id)
+        if case_state is not None:
+            q &= Q(case_state=case_state)
         owner_q = scope.read_q("created_user") if scope is not None else None
         if owner_q is not None:
             q &= owner_q
@@ -817,7 +991,18 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
             order=order
         )
         total: int = select_result[0]
-        instances: List[AutoTestReportModel] = select_result[1]
+        data: List[Dict[str, Any]] = await self._hydrate_batch_rows(select_result[1])
+        return total, data
+
+    async def _hydrate_batch_rows(self, instances: List[AutoTestReportModel]) -> List[Dict[str, Any]]:
+        """
+        将批次报告实例转为列表行, 回填用例名称与百分比通过率。
+
+        :param instances: 报告实例列表
+        :return: 报告行列表
+        """
+        if not instances:
+            return []
         case_ids: List[int] = list({obj.case_id for obj in instances})
         case_name_map: Dict[int, str] = {}
         if case_ids:
@@ -837,4 +1022,31 @@ class AutoTestReportCrud(ScaffoldCrud[AutoTestReportModel, AutoTestReportCreate,
         for row in data:
             row["step_pass_ratio"] = f"{round(float(row.get('step_pass_ratio') or 0), 2)}%"
             row["case_name"] = case_name_map.get(row["case_id"], "")
-        return total, data
+        return data
+
+    async def export_batch_reports(
+            self,
+            order: List[str],
+            batch_code: str,
+            state: int,
+            case_id: Optional[int] = None,
+            scope: Optional[DataScope] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        导出批次报告全量行：忽略case_state过滤与分页, 其余条件与批次下钻查询一致。
+
+        :param order: 排序字段列表
+        :param batch_code: 批次标识代码(精确等值)
+        :param state: 状态(0:启用, 1:软删)
+        :param case_id: 用例ID(可选)
+        :param scope: 数据权限上下文，传入时仅返回可见范围内的报告
+        :return: 同批次全量报告行列表
+        """
+        q: Q = Q(batch_code=batch_code) & Q(state=state)
+        if case_id:
+            q &= Q(case_id=case_id)
+        owner_q = scope.read_q("created_user") if scope is not None else None
+        if owner_q is not None:
+            q &= owner_q
+        instances: List[AutoTestReportModel] = await self.model.filter(q).order_by(*self.normalize_order_fields(order))
+        return await self._hydrate_batch_rows(instances)

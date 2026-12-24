@@ -228,7 +228,7 @@ const columns = computed(() => {
     {
       title: '脚本名称',
       key: 'case_name',
-      minWidth: 140,
+      minWidth: 300,
       ellipsis: { tooltip: true },
       render(row) {
         return renderCaseNameLink(row)

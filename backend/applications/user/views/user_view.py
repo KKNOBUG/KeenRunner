@@ -29,6 +29,7 @@ from backend.applications.user.schemas.user_schema import (
     UserUpdate,
     UserSelect,
     UpdatePassword,
+    PasswordEncrypt,
     UserBatchDelete,
     UserSelfUpdate,
 )
@@ -55,6 +56,7 @@ from backend.core.responses import (
 from backend.enums import BuiltinRoleCode, UserType
 from backend.services import CTX_USER_ID, DependAuth, create_access_token
 from backend.services.dependency import load_request_roles
+from backend.services.transport_crypto import encrypt_password as encrypt_transport_password
 
 # 公开端点：登录与幂等登出不要求令牌（登出由中间件执行可选认证）
 user_public = APIRouter()
@@ -637,6 +639,36 @@ async def transfer_login(
             f"关键字段: [username={credentials.username}]\n"
             f"异常回溯: {traceback.format_exc()}"
         )
+        return FailureResponse(message=error_message)
+
+
+# ==================== 公开端点：生成密码密文 ====================
+@user_public.post(
+    "/encrypt_password_query",
+    summary="生成密码密文",
+    description="按登录/环境配置的传输加密规则(RSA-2048+PKCS1 v1.5)生成base64密文，供接口调试使用"
+)
+async def generate_password_cipher(
+        password_in: PasswordEncrypt = Body(..., description="待加密密码明文"),
+):
+    """
+    使用传输加密公钥把明文密码加密为登录可用的 base64 密文。
+
+    与前端加密规则一致：RSA-2048/PKCS1 v1.5，单块明文不超过 245 字节，
+    密文固定 344 字符；公钥已由 /base/security/get_public_key 公开，接口不返回私钥。
+
+    :param password_in: 待加密密码明文
+    :return: 统一响应，成功时 data 为 {password: base64密文}
+    """
+    try:
+        cipher: str = encrypt_transport_password(password_in.password)
+        return SuccessResponse(message="加密成功", data={"password": cipher}, total=1)
+    except ValueError as e:
+        return ParameterResponse(message=str(e))
+    except Exception as e:
+        # 明文与密文均不落日志，只记录错误类型便于定位
+        error_message: str = "暂时无法生成密码密文，请稍后重试"
+        LOGGER.error(f"{error_message}, 错误类型: {type(e).__name__}")
         return FailureResponse(message=error_message)
 
 
