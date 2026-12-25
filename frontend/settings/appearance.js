@@ -58,10 +58,11 @@ export const LAYOUT_PRESETS = [
 
 const HEX_PATTERN = /^#?([0-9a-fA-F]{6})$/
 
-/** 标签栏风格：card 胶囊卡片（默认）/ line 下划线极简 */
+/** 标签栏风格：card 系统默认卡片 / line 同尺寸纯文本下划线 / pill 同样式圆角卡片 */
 export const TAGS_STYLE_OPTIONS = [
-  { key: 'card', label: '卡片', desc: '胶囊页签，选中填色' },
-  { key: 'line', label: '线条', desc: '仅下划线标识当前页，更克制' },
+  { key: 'card', label: '卡片', desc: '' },
+  { key: 'line', label: '线条', desc: '' },
+  { key: 'pill', label: '胶囊', desc: '' },
 ]
 
 /** 面包屑分隔符候选：全部为等宽短字符，窄栏也不会换行 */
@@ -113,9 +114,10 @@ export const BREADCRUMB_SEPARATORS = ['/', '>', '·', '→']
  * ── 布局：面包屑 / 标签栏 / 底栏 ──────────────────────────────────────────
  * breadcrumbIcon     true/false       → 面包屑每级是否显示图标
  * breadcrumbSeparator / > · →        → 面包屑分隔符（等宽短字符）
- * tagsIcon           true/false       → 页签是否显示路由图标
+ * tagsIcon           true/false       → 页签是否显示路由功能图标
+ * tagsCloseIcon      true/false       → 页签是否显示右侧关闭图标（右键关闭仍可用）
  * tagsDraggable      true/false       → 页签可拖拽调序（工作台固定首位）
- * tagsStyle          card/line        → 页签样式：胶囊卡片 / 下划线极简
+ * tagsStyle          card/line/pill   → 默认卡片 / 同尺寸文字下划线 / 同样式圆角卡片
  * footerBgColor      ''/#RRGGBB       → --app-footer-bg
  * footerTextColor    ''/#RRGGBB       → --app-footer-text
  * footerGradient     true/false       → 底栏底图改为同色系渐变（需先设 footerBgColor）
@@ -175,6 +177,7 @@ export const DEFAULT_PREFERENCES = Object.freeze({
   breadcrumbSeparator: '/',
   // ---------- 标签栏 ----------
   tagsIcon: false,
+  tagsCloseIcon: true,
   tagsDraggable: false,
   tagsStyle: 'card',
   // ---------- 底栏 ----------

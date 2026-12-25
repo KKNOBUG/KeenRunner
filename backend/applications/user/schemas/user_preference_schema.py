@@ -40,6 +40,7 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
     "breadcrumbSeparator": "/",
     # 标签栏
     "tagsIcon": False,
+    "tagsCloseIcon": True,
     "tagsDraggable": False,
     "tagsStyle": "card",
     # 底栏
@@ -62,7 +63,7 @@ APPEARANCE_DEFAULTS: Dict[str, object] = {
 BOOLEAN_PREFERENCE_KEYS: frozenset = frozenset({
     "showHeader", "showBreadcrumb", "showSidebar", "showTags", "showFooter",
     "grayscale", "headerGradient", "sidebarCollapsed", "sidebarLogo",
-    "sidebarGradient", "sidebarAccordion", "breadcrumbIcon", "tagsIcon", "tagsDraggable",
+    "sidebarGradient", "sidebarAccordion", "breadcrumbIcon", "tagsIcon", "tagsCloseIcon", "tagsDraggable",
     "footerGradient", "watermarkEnabled", "reduceMotion",
     "assistantIdleFade",
 })
@@ -78,7 +79,7 @@ COLOR_PREFERENCE_KEYS: frozenset = frozenset({
 # 枚举型偏好的合法取值（与前端 THEME_MODE_OPTIONS / LAYOUT_PRESETS 同口径）
 THEME_MODE_VALUES: frozenset = frozenset({"light", "dark", "auto"})
 LAYOUT_MODE_VALUES: frozenset = frozenset({"vertical", "double", "horizontal"})
-TAGS_STYLE_VALUES: frozenset = frozenset({"card", "line"})
+TAGS_STYLE_VALUES: frozenset = frozenset({"card", "line", "pill"})
 ASSISTANT_SIDE_VALUES: frozenset = frozenset({"left", "right"})
 
 # 悬浮球数值偏好：键 -> (下限, 上限)，与前端 ASSISTANT_*_RANGE 同口径

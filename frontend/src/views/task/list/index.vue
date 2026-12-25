@@ -816,7 +816,6 @@ onMounted(() => {
               v-model:value="dateRange"
               type="daterange"
               clearable
-              
               :start-placeholder="t('common.label.start_time')"
               :end-placeholder="t('common.label.end_time')"
               @update:value="handleDateRangeChange"

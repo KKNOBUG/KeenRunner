@@ -10,7 +10,7 @@
         :columns="columns"
         :get-data="getTaskRecordList"
         :extra-params="extraParams"
-        :scroll-x="3050"
+        :scroll-x="3650"
         :single-line="true"
         row-key="record_id"
         @query-bar-delete="handleBatchDelete"
@@ -57,7 +57,7 @@
               v-model:value="queryItems.trigger_type"
               :options="triggerTypeOptions"
               clearable
-              placeholder="请选择"
+              placeholder="请选择触发来源"
           />
         </QueryBarItem>
         <QueryBarItem label="执行状态：">
@@ -65,7 +65,7 @@
               v-model:value="queryItems.celery_status"
               :options="celeryStatusOptions"
               clearable
-              placeholder="请选择状态"
+              placeholder="请选择执行状态"
           />
         </QueryBarItem>
         <QueryBarItem label="开始时间：">
@@ -73,16 +73,16 @@
               v-model:value="queryItems.celery_start_time_begin"
               clearable
               type="text"
-              placeholder="如 2026-01-01 00:00:00"
+              placeholder="请输入开始时间"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
-        <QueryBarItem label="开始时间：">
+        <QueryBarItem label="结束时间：">
           <NInput
               v-model:value="queryItems.celery_start_time_end"
               clearable
               type="text"
-              placeholder="如 2026-01-31 23:59:59"
+              placeholder="请输入结束时间"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>

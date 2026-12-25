@@ -380,7 +380,7 @@
                 </div>
                 <div class="pref-row">
                   <div class="pref-row__main">
-                    <span class="pref-row__title">显示页签图标</span>
+                    <span class="pref-row__title">显示页签功能图标</span>
                     <span class="pref-row__desc">与菜单图标一致，便于在多个页签间扫读</span>
                   </div>
                   <n-switch
@@ -388,6 +388,18 @@
                       size="small"
                       :disabled="!appStore.showTags"
                       @update:value="(value) => appStore.setPreferences({ tagsIcon: value })"
+                  />
+                </div>
+                <div class="pref-row">
+                  <div class="pref-row__main">
+                    <span class="pref-row__title">显示页签关闭图标</span>
+                    <span class="pref-row__desc">隐藏后仍可通过页签右键菜单关闭</span>
+                  </div>
+                  <n-switch
+                      :value="appStore.tagsCloseIcon"
+                      size="small"
+                      :disabled="!appStore.showTags"
+                      @update:value="(value) => appStore.setPreferences({ tagsCloseIcon: value })"
                   />
                 </div>
                 <div class="pref-row">

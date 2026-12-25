@@ -1,6 +1,6 @@
 <template>
   <ScrollX ref="scrollXRef" class="app-tags-bar" :class="`style-${appStore.tagsStyle}`">
-    <!-- 工作台页签不展示右侧 X 关闭按钮（closable=false），其余页签在多于 1 个时可关闭 -->
+    <!-- 关闭图标由 tagsCloseIcon 控制；工作台始终不可关闭，其余页签在多于 1 个时可关闭 -->
     <n-tag
         v-for="(tag, index) in tagsStore.tags"
         :key="tag.path"
@@ -11,8 +11,9 @@
           'is-dragging': dragState.draggingPath === tag.path,
           'is-drop-target': dragState.overPath === tag.path && dragState.draggingPath !== tag.path,
         }"
-        :type="appStore.tagsStyle === 'card' && tagsStore.activeTag === tag.path ? 'primary' : 'default'"
-        :closable="isTagClosable(tag)"
+        :type="appStore.tagsStyle !== 'line' && tagsStore.activeTag === tag.path ? 'primary' : 'default'"
+        :bordered="appStore.tagsStyle === 'line' ? false : undefined"
+        :closable="appStore.tagsCloseIcon && isTagClosable(tag)"
         :draggable="appStore.tagsDraggable"
         @click="handleTagClick(tag.path)"
         @close.stop="tagsStore.removeTag(tag.path)"
@@ -216,33 +217,37 @@ async function handleContextMenu(e, tagItem) {
   vertical-align: -2px;
 }
 
-/* ---------- 线条风格：只保留选中下划线，视觉更克制 ---------- */
+/* ---------- 线条风格：沿用卡片尺寸与文字样式，只去除容器并保留下划线 ---------- */
 .app-tags-bar.style-line .app-tag {
   position: relative;
-  border-color: transparent;
+  border: 0;
+  border-radius: 0;
   background-color: transparent;
-  color: var(--n-text-color-3);
 }
 
-.app-tags-bar.style-line .app-tag:hover {
-  color: var(--n-text-color);
-  background-color: color-mix(in srgb, var(--n-text-color) 5%, transparent);
+.app-tags-bar.style-line .app-tag:hover,
+.app-tags-bar.style-line .app-tag.is-active {
+  background-color: transparent;
 }
 
 .app-tags-bar.style-line .app-tag.is-active {
   color: var(--primary-color);
-  background-color: transparent;
 }
 
 .app-tags-bar.style-line .app-tag.is-active::after {
   content: '';
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 1px;
+  left: var(--kc-space-2);
+  right: var(--kc-space-2);
+  bottom: 0;
   height: 2px;
-  border-radius: 1px;
+  border-radius: var(--kc-radius-pill);
   background-color: var(--primary-color);
+}
+
+/* ---------- 胶囊风格：完整沿用卡片样式，仅调整圆角 ---------- */
+.app-tags-bar.style-pill .app-tag {
+  border-radius: var(--kc-radius-pill);
 }
 
 /* ---------- 拖拽调序反馈 ---------- */
