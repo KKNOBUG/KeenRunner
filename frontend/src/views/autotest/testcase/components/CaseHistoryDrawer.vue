@@ -1,7 +1,7 @@
 <script setup>
 /**
  * 用例执行历史（仅用例页手动/定时执行产生的报告，不含任务调度 task_code）：
- * 1) 左抽屉「执行历史」：一行 = 一次执行（后端回填 has_multiple_dataset 标识是否多数据源执行）
+ * 1) 用例列表首层为模态框，用例编辑页首层为左抽屉；一行 = 一次执行
  * 2) 多数据源报告 → 按批次标识再查同批次报告列表（左抽屉「执行报告」）
  * 3) 右抽屉 ReportDetailDrawer：步骤执行明细
  */
@@ -10,6 +10,7 @@ import {
   NButton,
   NDrawer,
   NDrawerContent,
+  NModal,
   NPagination,
   NRadioButton,
   NRadioGroup,
@@ -32,6 +33,8 @@ const HISTORY_TIP_SINGLE =
 
 const props = defineProps({
   show: { type: Boolean, default: false },
+  /** 用例列表使用模态框，用例编辑页保留抽屉 */
+  modal: { type: Boolean, default: false },
   /** 用例行：需含 case_id */
   caseRow: { type: Object, default: null },
   /**
@@ -49,6 +52,16 @@ const drawerVisible = computed({
 })
 
 const caseId = computed(() => props.caseRow?.case_id ?? null)
+
+const modalStyle = {
+  width: '80%',
+  marginLeft: '10%',
+  marginRight: '10%',
+  marginTop: '5vh',
+  marginBottom: '5vh',
+  boxShadow: 'var(--kc-shadow-pop)',
+  borderRadius: 'var(--kc-radius-sm)',
+}
 
 const loading = ref(false)
 const reportRows = ref([])
@@ -564,7 +577,75 @@ const datasetColumns = [
 
 <template>
   <!-- ① 执行历史：一次「执行」一行 -->
+  <NModal
+    v-if="modal"
+    v-model:show="drawerVisible"
+    :title="'执行历史'"
+    preset="card"
+    class="case-history-modal"
+    :style="modalStyle"
+    @close="drawerVisible = false"
+  >
+    <template #header-extra>
+      <div class="history-header-extra">
+        <NTooltip placement="bottom" trigger="hover">
+          <template #trigger>
+            <span class="history-tip-icon">
+              <component :is="renderIcon('material-symbols:help-outline', { size: 18 })" />
+            </span>
+          </template>
+          <div class="history-tip-content">{{ singleDatasetOnly ? HISTORY_TIP_SINGLE : HISTORY_TIP }}</div>
+        </NTooltip>
+        <NRadioGroup
+          :value="statusFilter"
+          size="small"
+          @update:value="onStatusFilterChange"
+        >
+          <NRadioButton value="all">全部</NRadioButton>
+          <NRadioButton value="success">成功</NRadioButton>
+          <NRadioButton value="failed">失败</NRadioButton>
+        </NRadioGroup>
+        <NButton
+          size="small"
+          secondary
+          type="primary"
+          :loading="historyDownloadLoading"
+          @click="downloadHistoryReports"
+        >
+          <template #icon>
+            <component :is="renderIcon('material-symbols:download', { size: 16 })" />
+          </template>
+          下载报告
+        </NButton>
+      </div>
+    </template>
+    <div v-if="reportRows.length || loading" class="case-history-table-wrap case-history-modal-table-wrap">
+      <SkeletonDataTable
+        :loading="loading"
+        :columns="batchColumns"
+        :data="reportRows"
+        :row-key="(r) => r.report_code || r.report_id"
+        :scroll-x="2300"
+        :single-line="true"
+        size="small"
+      />
+    </div>
+    <div v-else class="case-history-empty case-history-modal-empty">暂无执行历史</div>
+    <div v-if="pagination.itemCount > 0" class="case-history-pagination case-history-modal-pagination">
+      <NPagination
+        v-model:page="pagination.page"
+        :item-count="pagination.itemCount"
+        :page-size="pagination.pageSize"
+        :page-sizes="pagination.pageSizes"
+        show-size-picker
+        :prefix="pagination.prefix"
+        @update:page="onPageChange"
+        @update:page-size="onPageSizeChange"
+      />
+    </div>
+  </NModal>
   <NDrawer
+    v-else
     v-model:show="drawerVisible"
     placement="left"
     :width="'60%'"
@@ -577,14 +658,14 @@ const datasetColumns = [
             <span class="drawer-title">执行历史</span>
             <NTooltip placement="bottom" trigger="hover">
               <template #trigger>
-                <span class="drawer-tip-icon">
+                <span class="history-tip-icon">
                   <component :is="renderIcon('material-symbols:help-outline', { size: 18 })" />
                 </span>
               </template>
-              <div class="drawer-tip-content">{{ singleDatasetOnly ? HISTORY_TIP_SINGLE : HISTORY_TIP }}</div>
+              <div class="history-tip-content">{{ singleDatasetOnly ? HISTORY_TIP_SINGLE : HISTORY_TIP }}</div>
             </NTooltip>
           </div>
-          <div class="drawer-header-extra">
+          <div class="history-header-extra">
             <NRadioGroup
               :value="statusFilter"
               size="small"
@@ -649,7 +730,7 @@ const datasetColumns = [
       <template #header>
         <div class="drawer-header-row">
           <span class="drawer-title">执行报告</span>
-          <div class="drawer-header-extra">
+          <div class="history-header-extra">
             <NRadioGroup
               :value="batchStatusFilter"
               size="small"
@@ -733,17 +814,17 @@ const datasetColumns = [
   font-weight: 600;
   line-height: 1.4;
 }
-.drawer-tip-icon {
+.history-tip-icon {
   display: inline-flex;
   align-items: center;
   color: var(--n-text-color-3);
   cursor: help;
 }
-.drawer-tip-content {
+.history-tip-content {
   white-space: pre;
   line-height: 1.7;
 }
-.drawer-header-extra {
+.history-header-extra {
   display: flex;
   align-items: center;
   gap: var(--kc-space-2);
@@ -751,14 +832,42 @@ const datasetColumns = [
 .case-history-table-wrap {
   overflow-x: auto;
 }
+.case-history-modal-table-wrap {
+  max-height: calc(100vh - 280px);
+  margin-bottom: var(--kc-space-4);
+}
 .case-history-empty {
   padding: 48px var(--kc-space-4);
   text-align: center;
   color: var(--n-text-color-3);
 }
+.case-history-modal-empty {
+  padding: var(--kc-space-5);
+}
 .case-history-pagination {
   display: flex;
   justify-content: flex-end;
   margin-top: var(--kc-space-3);
+}
+.case-history-modal-pagination {
+  margin-top: 0;
+}
+</style>
+
+<style>
+.case-history-modal .n-card,
+.case-history-modal .n-modal-body-wrapper {
+  /* !important：覆盖 Naive 模态框的内联宽高与边距 */
+  width: 80% !important;
+  margin-left: 10% !important;
+  margin-right: 10% !important;
+  margin-top: 5vh !important;
+  margin-bottom: 5vh !important;
+  max-width: none;
+  box-shadow: var(--kc-shadow-pop);
+  border-radius: var(--kc-radius-sm);
+}
+.case-history-modal .n-card__content {
+  padding: var(--kc-space-4);
 }
 </style>

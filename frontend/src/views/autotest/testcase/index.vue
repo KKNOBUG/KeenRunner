@@ -589,12 +589,12 @@ const openRunModal = async (row) => {
   }
 }
 
-// 执行历史：左侧抽屉按 case_id 查报告列表 → 右侧步骤明细
-const historyDrawerVisible = ref(false)
+// 执行历史：模态框按 case_id 查报告列表 → 多数据源抽屉 → 步骤明细
+const historyModalVisible = ref(false)
 const historyCaseRow = ref(null)
-function openHistoryDrawer(row) {
+function openHistoryModal(row) {
   historyCaseRow.value = row || null
-  historyDrawerVisible.value = true
+  historyModalVisible.value = true
 }
 
 // 统一入口：同用例已开页签激活复用，未开注入 _tid 新开独立编辑实例（含上限检查）
@@ -995,13 +995,13 @@ const columns = computed(() => {
             onClick: () => openCaseEdit(row),
           })
         }
-        // 历史抽屉的数据来自报告查询接口
+        // 历史模态框的数据来自报告查询接口
         if (hasCaseApiPermission('post', '/autotest/report/search')) {
           dropdownOptions.push({
             label: t('views.autotest.testcase.action_history'),
             key: 'history',
             icon: renderIcon('material-symbols:history', {size: 16}),
-            onClick: () => openHistoryDrawer(row),
+            onClick: () => openHistoryModal(row),
           })
         }
         // 删除使用 NPopconfirm（对齐用户管理）；需独立按钮作触发器，故不放在「更多」内
@@ -1440,8 +1440,9 @@ const columns = computed(() => {
 
     <ExecConfigModal ref="execConfigModalRef" v-model:run-loading="runLoading" />
     <CaseHistoryDrawer
-        v-model:show="historyDrawerVisible"
+        v-model:show="historyModalVisible"
         :case-row="historyCaseRow"
+        modal
     />
   </CommonPage>
 </template>
