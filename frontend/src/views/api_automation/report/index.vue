@@ -30,7 +30,7 @@ import { apiPermissionKey, formatDateTime, renderIcon } from '@/utils'
 import { useUserStore } from '@/store'
 import { useApiPermission, useBatchDeleteGuard } from '@/composables'
 import api from '@/api'
-import { isCaseSuccess } from '@/views/autotest/utils/reportBatchRows'
+import { isCaseSuccess } from '@/views/api_automation/utils/reportBatchRows'
 import { renderToneTag, resultTone } from '@/utils/common/toneTag'
 
 defineOptions({ name: '测试报告' })

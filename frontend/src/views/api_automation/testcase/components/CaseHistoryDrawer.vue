@@ -23,7 +23,7 @@ import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downlo
 import { numericColumn } from '@/components/table/numericColumn'
 import { renderToneTag } from '@/utils/common/toneTag'
 import api from '@/api'
-import { isCaseSuccess } from '@/views/autotest/utils/reportBatchRows'
+import { isCaseSuccess } from '@/views/api_automation/utils/reportBatchRows'
 
 const HISTORY_TIP =
   '- 无数据源：执行一次（一个批次标识对应一个报告标识）可以直接查看步骤执行详情\n- 多数据源：执行多次（一个批次标识对应多个报告标识）通过报告查看步骤执行详情'

@@ -139,8 +139,8 @@ import {
   getStepTypeIcon,
   getStepTypeIconClass,
   toggleAllExpandIcon,
-} from '@/views/autotest/steps/utils/stepIcons'
-import { backendTypeToLocal } from '@/views/autotest/steps/utils/stepTreeMap'
+} from '@/views/api_automation/steps/utils/stepIcons'
+import { backendTypeToLocal } from '@/views/api_automation/steps/utils/stepTreeMap'
 import {
   branchLabel,
   branchTone,
@@ -152,7 +152,7 @@ import {
   formatElapsedText,
   isConditionStep,
   isLoopStep,
-} from '@/views/autotest/utils/reportDetailTree'
+} from '@/views/api_automation/utils/reportDetailTree'
 
 const ACCENT_BY_ICON_CLASS = {
   'icon-user_variables': 'var(--autotest-step-icon-variable)',

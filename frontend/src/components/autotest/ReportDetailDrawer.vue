@@ -685,9 +685,9 @@ import MonacoEditor from '@/components/monaco/index.vue'
 import api from '@/api'
 import { useApiPermission } from '@/composables'
 import { openCaseEditor } from '@/utils/common/caseEditorOpen'
-import { isCaseSuccess } from '@/views/autotest/utils/reportBatchRows'
-import { getStepTypeIcon, getStepTypeIconClass } from '@/views/autotest/steps/utils/stepIcons'
-import { backendTypeToLocal } from '@/views/autotest/steps/utils/stepTreeMap'
+import { isCaseSuccess } from '@/views/api_automation/utils/reportBatchRows'
+import { getStepTypeIcon, getStepTypeIconClass } from '@/views/api_automation/steps/utils/stepIcons'
+import { backendTypeToLocal } from '@/views/api_automation/steps/utils/stepTreeMap'
 import {
   branchLabel,
   branchTone,
@@ -700,7 +700,7 @@ import {
   isConditionStep,
   isLoopStep,
   isStepFailed,
-} from '@/views/autotest/utils/reportDetailTree'
+} from '@/views/api_automation/utils/reportDetailTree'
 
 const props = defineProps({
   /** v-model 控制报告执行明细抽屉的显示 */

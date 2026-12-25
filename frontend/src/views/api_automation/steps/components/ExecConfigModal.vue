@@ -73,8 +73,8 @@ import {
 } from 'naive-ui'
 import api from '@/api'
 import ExecConfigPanelBody from './ExecConfigPanelBody.vue'
-import { toPositiveCaseId } from '@/views/autotest/steps/utils/prepareCaseExecute'
-import { mapBackendStep, buildQuoteStepsMapFromSteps } from '@/views/autotest/steps/utils/stepTreeMap'
+import { toPositiveCaseId } from '@/views/api_automation/steps/utils/prepareCaseExecute'
+import { mapBackendStep, buildQuoteStepsMapFromSteps } from '@/views/api_automation/steps/utils/stepTreeMap'
 
 const props = defineProps({
   embedded: { type: Boolean, default: false },

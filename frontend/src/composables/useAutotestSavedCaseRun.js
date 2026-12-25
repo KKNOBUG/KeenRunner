@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { openSavedCaseExecModal } from '@/views/autotest/steps/utils/prepareCaseExecute'
+import { openSavedCaseExecModal } from '@/views/api_automation/steps/utils/prepareCaseExecute'
 
 /**
  * 与用量编辑页 handleRun 一致：加载已保存步骤树并打开 ExecConfigModal

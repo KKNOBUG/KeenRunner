@@ -214,7 +214,9 @@ frontend/
    ├─ styles/                                  - reset、global、autotest-theme（组件样式基线）
    ├─ utils/                                   - http、auth、storage、crypto、common（含 toneTag 语义标签入口）、permissionKey
    └─ views/                                   - 业务页面（见 11）
-      ├─ autotest/                             - 用例、步骤编辑、报告、明细、各步骤控制器（app、ui 为占位页）
+      ├─ api_automation/                       - API 用例、步骤编辑、报告、明细、各步骤控制器
+      ├─ web_automation/                       - Web 测试占位页
+      ├─ app_automation/                       - App 测试占位页
       ├─ performance/                          - 接口、场景、报告、作业、对比（machine/schedule 为占位页）
       ├─ task/                                 - 任务列表、执行记录、异步中心
       ├─ program/                              - 应用、环境、标签
@@ -225,7 +227,7 @@ frontend/
 ```
 
 - `views/**/index.vue` 是菜单组件约定的落点：菜单下发的 `component` 是目录片段，最终解析为 `/src/views{component}/index.vue`（见 7.2）。
-- `components/` 只放跨页面复用件；页面私有子组件放在页面目录的 `components/` 下（如 `views/autotest/steps/components/`）。
+- `components/` 只放跨页面复用件；页面私有子组件放在页面目录的 `components/` 下（如 `views/api_automation/steps/components/`）。
 - `composables/step-editor/` 是用例编辑器的逻辑主体，页面只做装配，不要在页面里复制一套序列化/校验逻辑。
 
 ---
@@ -446,7 +448,7 @@ dist/
 login / 启动 → permissionStore.generateRoutes()
   → api.getUserMenu()（POST /user/menu/list）
   → buildRoutes(data)：
-      父级：name = `${path}#${menu_id}`，component = Layout，meta{title:name, icon, order, keepAlive}
+      父级：name = `${path}#${menu_id}`，component = Layout，meta{title:name, icon, order, keepAlive, menuType}
       子级：name = `${joinPath(父path, 子path)}#${子menu_id}`
             component = vueModules[`/src/views${component}/index.vue`]
             meta{title, icon, order, keepAlive, componentName: 子菜单name}
@@ -456,7 +458,7 @@ login / 启动 → permissionStore.generateRoutes()
 
 约定与易错点：
 
-- **菜单 `component` 是目录片段**（如 `/autotest/testcase`），必须能命中 `/src/views/autotest/testcase/index.vue`；新增页面只建文件不改菜单，会在点击时得到空组件（白屏）而不是报错。
+- **菜单 `component` 是目录片段**（如 `/api_automation/testcase`），必须能命中 `/src/views/api_automation/testcase/index.vue`；新增页面只建文件不改菜单，会在点击时得到空组件（白屏）而不是报错。
 - **路由名 = 全路径 + `#menu_id`**：vue-router 名字表全局唯一，而菜单 `name` 只用于标题、允许不同目录重名；因此不要用菜单名当路由名，也不要手工拼接路由名做跳转（跳转用 `path`）。
 - **`meta.componentName` 必须等于菜单 `name`**，且页面 `defineOptions({ name })` 必须与之一致，否则 KeepAlive 匹配不上（表现为每次切换页签都重新挂载、重复请求）。
 - **菜单 `path` 需同父级唯一**，否则 `router.addRoute` 覆盖前一条，点击即 404。
@@ -465,7 +467,7 @@ login / 启动 → permissionStore.generateRoutes()
 ### 7.3 菜单与侧边栏
 
 - `permissionStore.menus` = `basicRoutes + accessRoutes` 中带 `name` 且未 `isHidden` 的顶层项；`SideMenu` 渲染时再按 `meta.order` 排序。
-- `SideMenu` 递归渲染：单子菜单会“提升”为父级展示，路径用 `resolvePath` 拼接，以 `/` 开头的子路径视为绝对路径。
+- `SideMenu` 递归渲染：后端 `catalog` 目录即使只有一个可见子菜单也保留目录层级；非目录的单子菜单会“提升”为父级展示，路径用 `resolvePath` 拼接，以 `/` 开头的子路径视为绝对路径。
 - 菜单项 `key` 用路由名，`activeKey` 取 `route.meta.activeMenu || route.name`；点击当前路径的菜单会触发 `appStore.reloadPage()`（重新挂载，而不是无效跳转）。
 - 图标：`meta.customIcon` 走本地 SVG 雪碧图（`icon-custom-*`），`meta.icon` 走 iconify；新增图标优先复用 iconify 集合，本地 SVG 放 `src/assets/svg/`。
 
@@ -756,11 +758,11 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 
 ## 11. 业务模块
 
-前端按页面域分 7 组，`autotest` 与 `performance` 是业务主体，其余为治理与工具：
+前端按页面域分 7 组，自动化与 `performance` 是业务主体，其余为治理与工具：
 
 | 模块 | 页面目录 | 职责 | 本文覆盖 |
 |------|----------|------|----------|
-| `autotest` | `views/autotest` | 用例、步骤编辑、报告、执行明细、各步骤控制器 | 11.1、12 章 |
+| 自动化 | `views/{api_automation,web_automation,app_automation}` | API 用例、步骤编辑、报告、执行明细、各步骤控制器，以及 Web/App 占位页 | 11.1、12 章 |
 | `performance` | `views/performance` | 压测接口/场景/负载预设/报告/对比/作业 | 11.2 |
 | `task` | `views/task` | 任务列表、执行记录、异步中心 | 11.3 |
 | `program` | `views/program` | 应用、环境绑定与环境配置、标签 | 11.4 |
@@ -768,7 +770,15 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | `toolbox` | `views/toolbox` | 造数、请求调试、JSON 处理、Python 帮助 | 11.6 |
 | 框架页 | `views/{workbench,login,profile,interface,error-page}` | 工作台、登录、个人信息、接口文档、错误页 | 11.6 |
 
-### 11.1 autotest — 接口自动化
+### 11.1 自动化页面
+
+三个菜单目录分别使用独立页面目录，后端接口路径、权限键与浏览器路由不因物理目录迁移而变化：
+
+| 菜单目录 | 浏览器路径 | 页面目录与子菜单 |
+|----------|------------|------------------|
+| API 自动化 | `/autotest` | `views/api_automation`：测试用例 `/autotest/testcase`、测试报告 `/autotest/report`、隐藏用例编辑 `/autotest/steps` |
+| WEB 自动化 | `/web-autotest` | `views/web_automation`：Web 测试 `/web-autotest/ui`，菜单 `component=/web_automation` |
+| APP 自动化 | `/app-autotest` | `views/app_automation`：App 测试 `/app-autotest/app`，菜单 `component=/app_automation` |
 
 #### 11.1.1 页面拓扑
 
@@ -776,13 +786,13 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 应用/标签/环境（program 域）── 供用例与执行配置引用
         │
         ▼
-测试用例（views/autotest/testcase）
+测试用例（views/api_automation/testcase）
   ├─ 新增/编辑/复制/删除/批量删除/导入导出（公共接口族）
   ├─ 执行（已保存树 → ExecConfigModal → /autotest/step/execute_or_debugging）
   └─ 历史抽屉（CaseHistoryDrawer）
         │ openCaseEditor
         ▼
-用例编辑（views/autotest/steps，多实例页签）
+用例编辑（views/api_automation/steps，多实例页签）
   ├─ CaseInfoPanel（用例信息/保存/调试/历史）
   ├─ 步骤树 + 拖拽 + 引用 + 复制 + 数据源批量入口
   ├─ 右侧控制器：http / tcp / database / redis / code / if / loop / wait
@@ -793,13 +803,13 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
         └─ 执行配置（ExecConfigModal + ExecConfigPanelBody）
               │ 执行 / 调试
               ▼
-报告（views/autotest/report）→ 同批次列表抽屉 → 执行明细工作台（ReportDetailDrawer：左侧步骤树 + 右侧步骤详情）
-执行明细（views/autotest/detail）
+报告（views/api_automation/report）→ 同批次列表抽屉 → 执行明细工作台（ReportDetailDrawer：左侧步骤树 + 右侧步骤详情）
+执行明细（views/api_automation/detail）
 ```
 
 #### 11.1.2 用例列表
 
-`views/autotest/testcase/index.vue`：
+`views/api_automation/testcase/index.vue`：
 
 - 查询体只提交后端支持的字段（`CASE_SEARCH_BODY_KEYS`）；`case_type` 是 UI 单选，提交时映射为 `case_types`。
 - 用例类型：`用户脚本`、`公共脚本`、`公共接口`（有且仅有一个 HTTP/TCP 请求步骤）。标签矩阵：用户脚本必选、公共脚本可选、公共接口禁止（标签控件直接禁用）；公共族均不挂数据源。
@@ -832,11 +842,11 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 
 | 页面/组件 | 接口 | 说明 |
 |-----------|------|------|
-| `views/autotest/report` | `/autotest/report/search`、`/search_batch_reports`、删除（单/批） | 一行 = 一次执行（批次代表行）；`has_multiple_dataset` 决定是否展开批次抽屉；任务维度的历史在任务列表的历史弹窗里看 |
-| `views/autotest/testcase/components/CaseHistoryDrawer` | `/autotest/report/search`、`/search_batch_reports`、`/query_export`、`/batch_reports_query_export` | 左抽屉「历史记录」与「执行报告」右上角均有全部/成功/失败选项卡（`case_state`，默认全部）；「下载报告」忽略状态与分页，由后端导出全量 xlsx |
+| `views/api_automation/report` | `/autotest/report/search`、`/search_batch_reports`、删除（单/批） | 一行 = 一次执行（批次代表行）；`has_multiple_dataset` 决定是否展开批次抽屉；任务维度的历史在任务列表的历史弹窗里看 |
+| `views/api_automation/testcase/components/CaseHistoryDrawer` | `/autotest/report/search`、`/search_batch_reports`、`/query_export`、`/batch_reports_query_export` | 左抽屉「历史记录」与「执行报告」右上角均有全部/成功/失败选项卡（`case_state`，默认全部）；「下载报告」忽略状态与分页，由后端导出全量 xlsx |
 | `components/autotest/ReportDetailDrawer` | `/autotest/detail/search_tree`、`/autotest/detail/get` | 单个大抽屉左右分栏：左侧 `ReportStepTree` 步骤树（循环按 `loop_cycles` 分轮、条件分支读取后端 `branch_items` 标注实际命中的 IF/ELIF/ELSE，支持搜索、展开/收起、仅看失败），右侧联动步骤详情（面包屑、上一步/下一步、循环轮次与命中分支卡片）；`search_tree` 同时返回裁剪前全量聚合（`descendant_count`/`descendant_failed_count`）与循环 `rounds`/`round_count`，前端不再补拉 `detail/get` 解析分支，`only_failed` 下轮次与容器统计仍为完整执行口径 |
 | `views/task/list/components/TaskHistoryModal` | `/report/search_task_batches`、`/search_batch_scripts`、`/search_script_round_reports`、`/task_batches_query_export`、`/batch_scripts_query_export` | 任务历史三段式：批次 → 脚本 → 轮次报告，逐层服务端分页；批次弹窗与「任务执行列表」抽屉均有全部/成功/失败过滤（`case_state`，默认全部）与全量下载 |
-| `views/autotest/detail` | `/autotest/detail/search`、批量删除 | 明细列表，查询 `case_id` 为字符串输入需转数值 |
+| `views/api_automation/detail` | `/autotest/detail/search`、批量删除 | 明细列表，查询 `case_id` 为字符串输入需转数值 |
 
 - 报告/明细的删除权限同样以后端注入的 `can_delete` 为准；批量删除先过滤再发请求。
 - 明细树由服务端组装，前端只渲染；不要在前端按 `parent_step_id` 自行重建层级。循环分轮仍由前端按 `loop_cycles` 组装展示节点，但轮次摘要、容器失败数读取后端裁剪前全量字段；`loop_path` 仅用于后端明细唯一键与嵌套路径诊断，前端不据此重算层级；`only_failed` 下不要用可见子树重新统计轮次或容器规模。
@@ -925,8 +935,8 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 |------|------|
 | `views/performance/schedule` | 「定时压测」空状态：负载预设定时调度未实现 |
 | `views/performance/machine` | 「执行机器」空状态：施压机器注册与监控未实现 |
-| `views/autotest/app` | 「App UI 测试」标题占位 |
-| `views/autotest/ui` | 「Web UI 测试」标题占位 |
+| `views/app_automation` | 「App UI 测试」标题占位 |
+| `views/web_automation` | 「Web UI 测试」标题占位 |
 | `views/system/database` | 「外部数据库」标题占位 |
 | `views/system/redis` | 「缓存数据库」标题占位 |
 | `views/toolbox/databaseSearch` | 「数据库查询」标题占位 |
@@ -951,7 +961,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 
 ## 12. 用例编辑器
 
-用例编辑器是全站最复杂的页面（`views/autotest/steps/index.vue` + `composables/step-editor/*`），维护前必须理解以下模型。
+用例编辑器是全站最复杂的页面（`views/api_automation/steps/index.vue` + `composables/step-editor/*`），维护前必须理解以下模型。
 
 ### 12.1 打开与实例模型
 
@@ -1209,7 +1219,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 **改造进度（2026-12-19）**：全部「新增/编辑」表单弹窗与抽屉已按基线改造完毕（17 个文件、19 处表单）：系统管理 5 个（用户/角色/菜单/路由/部门）、应用资产 3 个（应用/标签/环境绑定、环境配置）、测试用例生成脚本弹窗、压测 4 个（接口编辑/场景表单/场景编辑/对比创建）、任务表单、个人中心 2 个（资料/改密）、虚拟数据生成。
 其中成对字段已用两列：用户（邮箱/手机）、角色（代码/名称）、部门（代码/名称）、路由（方式/标签）、应用（状态/阶段、开发负责人/开发人员、测试负责人/测试人员）；菜单 10 个字段按「基本信息/路由配置/显示控制」分组。
 
-**不在范围内**（保持 `left`）：用例编辑器的步骤控制器（`views/autotest/*_controller/`、`components/autotest/Step*Panel.vue`）与只读调试/明细面板（`PerfApiDebugDrawer`、`PerfComparisonDrawer`、`performance/report/detail`）——它们是内联编辑区或只读展示，不是「提交新增/编辑」的表单，强行改成上下结构会打乱步骤树的密集布局。
+**不在范围内**（保持 `left`）：用例编辑器的步骤控制器（`views/api_automation/*_controller/`、`components/autotest/Step*Panel.vue`）与只读调试/明细面板（`PerfApiDebugDrawer`、`PerfComparisonDrawer`、`performance/report/detail`）——它们是内联编辑区或只读展示，不是「提交新增/编辑」的表单，强行改成上下结构会打乱步骤树的密集布局。
 
 占位符与标签的分工：**标签说明“这是什么”，`placeholder` 只给示例或格式**（如「如：订单中心」而不是「请输入应用名称」）；上下结构下标签常驻，用户填到一半不会忘记字段含义。
 - 表单校验用 `n-form` 的 `rules`，保存按钮 loading 绑定 `modalLoading`；保存成功后靠组件事件通知父级刷新（现有多数弹窗用 `saved`，任务向导用 `success`，跟随所在页面的既有命名）。

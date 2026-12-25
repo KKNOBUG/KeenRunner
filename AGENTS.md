@@ -8,7 +8,7 @@
 > 三条硬规则：① 改表/JSON 结构/枚举存量值先按 §7.3 申报获批；② 不擅自加依赖、改契约、做跨模块重构；③ 未实际验证不得声称完成。
 > 读法：§2 红线、§3 工作流、§9 误区必读；§1 用于定位，§4–§8、§10 按任务触发再读。
 > 范围：§2 与 §7.2 是硬约束；§6、§7 其余同步点是**改动时**必须补齐，不要求回头整改存量代码。
-> 核验：2026-12-19 @ 781adeca，路径 / README 章节引用 / 符号 / 命令均已实测（同日复核，修正 §1.1 工具箱去处、§6.3 路径基准、§8.2 权限键路径）。
+> 核验：2026-12-25 @ dc109e02，路径 / README 章节引用 / 符号 / 命令均已实测（本次同步 API/WEB/APP 自动化页面目录拆分）。
 
 ## 1. 项目定位与必读入口
 
@@ -235,7 +235,7 @@ KeenRunner 是测试管理平台：后端 FastAPI + Tortoise/MySQL + Celery/Redi
 前端 3 组：
 
 7. `frontend/src/composables/step-editor/useStepTreeSerialization.js`
-8. `frontend/src/views/autotest/steps/utils/{stepSourceJson,stepTreeMap,stepIcons}.js`、`steps/index.vue`（`stepDefinitions`/`editorMap`）
+8. `frontend/src/views/api_automation/steps/utils/{stepSourceJson,stepTreeMap,stepIcons}.js`、`steps/index.vue`（`stepDefinitions`/`editorMap`）
 9. 控制器组件与面板（`steps/components/`）；同时补 `frontend/src/composables/step-editor/useStepTreeValidation.js` 必填校验
 
 - 漏一处即断链；服务端枚举与执行器必须与前端同批。
@@ -247,7 +247,7 @@ import re; from pathlib import Path as P
 e = P('backend/enums/autotest_enum.py').read_text('utf-8')
 v = re.findall(r'=\s*"([^"]+)"', re.search(r'class AutoTestStepType\(StringEnum\):(.*?)(?=\nclass )', e, re.S).group(1))
 eng = P('backend/applications/autotest/services/autotest_step_engine.py').read_text('utf-8')
-fe = P('frontend/src/views/autotest/steps/utils/stepTreeMap.js').read_text('utf-8')
+fe = P('frontend/src/views/api_automation/steps/utils/stepTreeMap.js').read_text('utf-8')
 print(len(v), '| 无执行器:', [x for x in v if x not in eng] or '无', '| 前端未映射:', [x for x in v if x not in fe] or '无')
 EOF
 ```
@@ -361,8 +361,8 @@ EOF
 | `frontend/src/utils/http/index.js`、`interceptors.js`、`frontend/src/utils/permissionKey.js` | axios 实例 / token、成功判定、401 / 权限键 |
 | `frontend/src/router/`、`store/modules/permission/` | 动态路由、守卫、菜单→路由 |
 | `frontend/src/store/modules/user/index.js` | 会话、`canDeleteData`、清理 |
-| `frontend/src/views/autotest/steps/index.vue` | 用例编辑器主页面（`stepDefinitions`/`editorMap`） |
-| `frontend/src/views/autotest/steps/utils/`、`composables/step-editor/` | 类型映射与图标 / 步骤树序列化与校验 |
+| `frontend/src/views/api_automation/steps/index.vue` | 用例编辑器主页面（`stepDefinitions`/`editorMap`） |
+| `frontend/src/views/api_automation/steps/utils/`、`composables/step-editor/` | 类型映射与图标 / 步骤树序列化与校验 |
 | `frontend/src/layout/components/AppMain.vue`、`components/page/`、`components/table/` | KeepAlive 实例键 / 页面骨架与弹窗 |
 | `frontend/src/styles/autotest-theme.scss`、`frontend/build/constant.js` | 样式基线 / 代理目标（硬编码例外） |
 
@@ -386,7 +386,7 @@ EOF
 | `can_delete` 缺失时可以自己算 | 有值必须以它为准；缺失才回落归属比对 |
 | `typescript` 是可用技术栈 | 仅依赖存在；业务源码用 `.js`/`.vue`，唯一 `.ts` 是未接入构建的 Monaco 本地化文件；无 `tsconfig` |
 | `pnpm lint` 是交付门槛 | 缺少被继承配置，直接运行会报找不到 config；以 `pnpm build` + 人工核对为准 |
-| 占位页代表能力已实现 | `performance/schedule`、`performance/machine`、`views/autotest/app`、`views/autotest/ui`、`views/system/database`、`views/system/redis`、`views/toolbox/databaseSearch`、`views/top-menu`、`views/ai_manage/agent`、`views/ai_manage/mcp` 均不可据此推断 |
+| 占位页代表能力已实现 | `performance/schedule`、`performance/machine`、`views/app_automation`、`views/web_automation`、`views/system/database`、`views/system/redis`、`views/toolbox/databaseSearch`、`views/top-menu`、`views/ai_manage/agent`、`views/ai_manage/mcp` 均不可据此推断 |
 | `cache_key` 会读 Redis | 只落库，执行期不读 |
 | 公共接口可以打标签/挂数据源/拆多步骤 | 公共接口三者都禁止；公共脚本禁止数据源；用户脚本必须打标签 |
 | TCP 长连接可以直接用 | 长连接是预留实现，当前按短连接降级；`SEND_ONLY` 只发不收；不要新增连接方式 |

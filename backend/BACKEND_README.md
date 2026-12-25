@@ -542,7 +542,7 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 
 | 分类 | 表 | 内容 |
 |------|-----|------|
-| 菜单 | `krun_menu` | 7 个目录 + 33 个子菜单 + 1 个一级菜单 |
+| 菜单 | `krun_menu` | 9 个目录 + 33 个子菜单 + 1 个一级菜单 |
 | 路由 | `krun_router` | 与 FastAPI RBAC 路由同源（`refresh_router` 写入） |
 | 角色 | `krun_role` + `krun_role_menus` + `krun_role_routers` | 管理员 / 普通用户 / 访客用户三个内置角色及其数据范围、菜单与路由绑定 |
 | 部门 | `krun_dept` + `krun_dept_nest` | `SYSTEM_DEPT`、`AUTOTEST_DEPT` 与闭包表 |
@@ -550,6 +550,13 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 | 用户偏好 | `krun_user_preference` | 不灌入种子：按需在用户保存界面偏好时创建，读取无记录回落默认值 |
 
 角色已存在时不会重建，但会把管理员角色的数据范围校正为 `ALL`；用户为空而角色/部门未就绪时会报错并跳过，需确认前面的初始化是否成功。
+
+菜单表非空时启动种子不会重排存量菜单。自动化测试目录拆分后，已有环境先执行 dry-run 核对计划，确认并备份数据库后再追加 `--apply`；脚本保留原菜单 ID、移动 Web/App 子菜单并补齐新目录的角色绑定：
+
+```shell
+backend/.venv/bin/python -m backend.scripts.split_autotest_menu
+backend/.venv/bin/python -m backend.scripts.split_autotest_menu --apply
+```
 
 ### 8.2 业务示例种子（可选）
 

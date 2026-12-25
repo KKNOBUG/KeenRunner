@@ -25,7 +25,7 @@ function resolveMenuIcon(meta) {
   return null
 }
 
-/** 把后端菜单路由转换成 n-menu 的 options，并处理“单子路由折叠”与排序 */
+/** 把后端菜单路由转换成 n-menu 的 options，保留目录层级并处理单子路由折叠与排序 */
 export function buildMenuItem(route, basePath = '') {
   let menuItem = {
     label: domainText((route.meta && route.meta.title) || route.name),
@@ -41,8 +41,8 @@ export function buildMenuItem(route, basePath = '') {
 
   if (!visibleChildren.length) return menuItem
 
-  if (visibleChildren.length === 1) {
-    // 单个子路由处理
+  if (visibleChildren.length === 1 && route.meta?.menuType !== 'catalog') {
+    // 目录始终保留层级；其他节点的单个子路由提升展示
     const singleRoute = visibleChildren[0]
     menuItem = {
       ...menuItem,

@@ -1,11 +1,11 @@
 import { ref } from 'vue'
-import { mapBackendStep, forEachStep } from '@/views/autotest/steps/utils/stepTreeMap'
-import { toPositiveCaseId } from '@/views/autotest/steps/utils/prepareCaseExecute'
+import { mapBackendStep, forEachStep } from '@/views/api_automation/steps/utils/stepTreeMap'
+import { toPositiveCaseId } from '@/views/api_automation/steps/utils/prepareCaseExecute'
 import {
     isJsonTextEqual,
     parseAndValidateStepTreePayload,
     stripIdentityFieldsForNewCase,
-} from '@/views/autotest/steps/utils/stepSourceJson'
+} from '@/views/api_automation/steps/utils/stepSourceJson'
 
 /**
  * 源数据 JSON 模式：与步骤树模式互切，JSON 应用/重置

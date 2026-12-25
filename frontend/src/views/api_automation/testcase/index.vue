@@ -5,8 +5,8 @@ import {NButton, NDropdown, NCard, NForm, NFormItem, NInput, NSelect, NPopover, 
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import TheIcon from '@/components/icon/TheIcon.vue'
-import ExecConfigModal from '@/views/autotest/steps/components/ExecConfigModal.vue'
-import CaseHistoryDrawer from '@/views/autotest/testcase/components/CaseHistoryDrawer.vue'
+import ExecConfigModal from '@/views/api_automation/steps/components/ExecConfigModal.vue'
+import CaseHistoryDrawer from '@/views/api_automation/testcase/components/CaseHistoryDrawer.vue'
 import { useAutotestSavedCaseRun } from '@/composables/useAutotestSavedCaseRun'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'

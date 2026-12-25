@@ -280,24 +280,24 @@ import {CASE_ATTR_TONE, CASE_TYPE_TONE, renderToneTag} from '@/utils/common/tone
 import AppPage from "@/components/page/AppPage.vue";
 import CaseInfoPanel from './components/CaseInfoPanel.vue'
 import StepSourceJsonPanel from './components/StepSourceJsonPanel.vue'
-import CaseHistoryDrawer from '@/views/autotest/testcase/components/CaseHistoryDrawer.vue'
+import CaseHistoryDrawer from '@/views/api_automation/testcase/components/CaseHistoryDrawer.vue'
 import ScriptSelectDrawer from './components/ScriptSelectDrawer.vue'
 import ExecConfigModal from './components/ExecConfigModal.vue'
 import AddStepPopover from './components/AddStepPopover.vue'
 import RecursiveStepChildren from './components/RecursiveStepChildren.vue'
 import StepMethodText from './components/StepMethodText.vue'
-import ApiLoopEditor from "@/views/autotest/loop_controller/index.vue";
-import ApiCodeEditor from "@/views/autotest/run_code_controller/index.vue";
-import ApiHttpEditor from "@/views/autotest/http_controller/index.vue";
-import ApiTcpEditor from "@/views/autotest/tcp_controller/index.vue";
-import ApiDatabaseEditor from "@/views/autotest/database_controller/index.vue";
-import ApiRedisEditor from "@/views/autotest/redis_controller/index.vue";
-import ApiIfEditor from "@/views/autotest/condition_controller/index.vue";
-import ApiWaitEditor from "@/views/autotest/wait_controller/index.vue";
-import ApiUserVariablesEditor from "@/views/autotest/user_variables_controller/index.vue";
-import ApiQuoteEditor from "@/views/autotest/quote_controller/index.vue";
-import ApiAssertEditor from "@/views/autotest/assert_controller/index.vue";
-import ApiExtractEditor from "@/views/autotest/extract_controller/index.vue";
+import ApiLoopEditor from "@/views/api_automation/loop_controller/index.vue";
+import ApiCodeEditor from "@/views/api_automation/run_code_controller/index.vue";
+import ApiHttpEditor from "@/views/api_automation/http_controller/index.vue";
+import ApiTcpEditor from "@/views/api_automation/tcp_controller/index.vue";
+import ApiDatabaseEditor from "@/views/api_automation/database_controller/index.vue";
+import ApiRedisEditor from "@/views/api_automation/redis_controller/index.vue";
+import ApiIfEditor from "@/views/api_automation/condition_controller/index.vue";
+import ApiWaitEditor from "@/views/api_automation/wait_controller/index.vue";
+import ApiUserVariablesEditor from "@/views/api_automation/user_variables_controller/index.vue";
+import ApiQuoteEditor from "@/views/api_automation/quote_controller/index.vue";
+import ApiAssertEditor from "@/views/api_automation/assert_controller/index.vue";
+import ApiExtractEditor from "@/views/api_automation/extract_controller/index.vue";
 import api from "@/api";
 import { awaitPendingDataSourceSaves } from '@/composables/step-editor/pendingDataSourceSaves'
 import { broadcastCaseSaved } from '@/utils/common/caseEditorSync'

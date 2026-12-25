@@ -46,6 +46,7 @@ function buildRoutes(routes = []) {
         icon: e.icon,
         order: e.order,
         keepAlive: e.keepalive,
+        menuType: e.menu_type,
       },
       children: [],
     }

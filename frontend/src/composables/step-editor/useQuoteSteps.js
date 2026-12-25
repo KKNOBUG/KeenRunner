@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import api from '@/api'
-import { mapBackendStep, forEachStep, isQuoteStepType, buildQuoteStepsMapFromSteps } from '@/views/autotest/steps/utils/stepTreeMap'
+import { mapBackendStep, forEachStep, isQuoteStepType, buildQuoteStepsMapFromSteps } from '@/views/api_automation/steps/utils/stepTreeMap'
 
 export { isQuoteStepType }
 

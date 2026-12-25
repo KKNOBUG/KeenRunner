@@ -1,9 +1,9 @@
-import { forEachStep } from '@/views/autotest/steps/utils/stepTreeMap'
-import { toPositiveCaseId } from '@/views/autotest/steps/utils/prepareCaseExecute'
+import { forEachStep } from '@/views/api_automation/steps/utils/stepTreeMap'
+import { toPositiveCaseId } from '@/views/api_automation/steps/utils/prepareCaseExecute'
 import {
     createEmptyStepTreePayloadTemplate,
     stripIdentityFieldsForNewCase,
-} from '@/views/autotest/steps/utils/stepSourceJson'
+} from '@/views/api_automation/steps/utils/stepSourceJson'
 
 const LOCAL_TYPE_TO_BACKEND = {
     user_variables: '用户变量',

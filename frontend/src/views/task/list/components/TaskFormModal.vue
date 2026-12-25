@@ -32,7 +32,7 @@ import {
   hasScheduleConfig,
   scheduleStateFromExpr,
 } from '@/utils/common/schedule'
-import ExecConfigModal from '@/views/autotest/steps/components/ExecConfigModal.vue'
+import ExecConfigModal from '@/views/api_automation/steps/components/ExecConfigModal.vue'
 import { subscribeCaseSaved } from '@/utils/common/caseEditorSync'
 import ScheduleConfig from './ScheduleConfig.vue'
 import ScriptSelectModal from './ScriptSelectModal.vue'

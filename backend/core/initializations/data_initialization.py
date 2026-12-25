@@ -423,11 +423,11 @@ async def init_database_menu():
     await Menu.bulk_create(interface_children_menu)
     LOGGER.info(f"创建[接口管理]目录及子菜单成功")
 
-    # 自动化测试菜单配置
-    autotest_parent_menu = await menu_crud.create_menu(
+    # API 自动化菜单配置
+    api_parent_menu = await menu_crud.create_menu(
         MenuCreate(
             menu_type=MenuType.CATALOG,
-            name="自动化测试",
+            name="API 自动化",
             path="/autotest",
             order=4,
             parent_id=0,
@@ -439,31 +439,29 @@ async def init_database_menu():
             created_user=ADMIN,
         ),
     )
-    autotest_children_menu = [
+    api_children_menu = [
         Menu(
             menu_type=MenuType.MENU,
-            name="Web 测试",
-            path="ui",
+            name="测试用例",
+            path="testcase",
             order=1,
-            parent_id=autotest_parent_menu.id,
-            icon="gravity-ui:display",
+            parent_id=api_parent_menu.id,
+            icon="mdi:vector-link",
             is_hidden=False,
-            component="/autotest/ui",
-            keepalive=True
-            ,
+            component="/api_automation/testcase",
+            keepalive=True,
             created_user=ADMIN
         ),
         Menu(
             menu_type=MenuType.MENU,
-            name="App 测试",
-            path="app",
+            name="测试报告",
+            path="report",
             order=2,
-            parent_id=autotest_parent_menu.id,
-            icon="gravity-ui:smartphone",
+            parent_id=api_parent_menu.id,
+            icon="garden:document-search-stroke-12",
             is_hidden=False,
-            component="/autotest/ui",
-            keepalive=True
-            ,
+            component="/api_automation/report",
+            keepalive=True,
             created_user=ADMIN
         ),
         Menu(
@@ -471,43 +469,80 @@ async def init_database_menu():
             name="用例编辑",
             path="steps",
             order=3,
-            parent_id=autotest_parent_menu.id,
+            parent_id=api_parent_menu.id,
             icon="mdi:vector-difference",
             is_hidden=True,
-            component="/autotest/steps",
-            keepalive=True
-            ,
-            created_user=ADMIN
-        ),
-        Menu(
-            menu_type=MenuType.MENU,
-            name="测试用例",
-            path="testcase",
-            order=4,
-            parent_id=autotest_parent_menu.id,
-            icon="mdi:vector-link",
-            is_hidden=False,
-            component="/autotest/testcase",
-            keepalive=True
-            ,
-            created_user=ADMIN
-        ),
-        Menu(
-            menu_type=MenuType.MENU,
-            name="测试报告",
-            path="report",
-            order=5,
-            parent_id=autotest_parent_menu.id,
-            icon="garden:document-search-stroke-12",
-            is_hidden=False,
-            component="/autotest/report",
-            keepalive=True
-            ,
+            component="/api_automation/steps",
+            keepalive=True,
             created_user=ADMIN
         ),
     ]
-    await Menu.bulk_create(autotest_children_menu)
-    LOGGER.info(f"创建[自动化测试]目录及子菜单成功")
+    await Menu.bulk_create(api_children_menu)
+    LOGGER.info("创建[API 自动化]目录及子菜单成功")
+
+    # WEB 自动化菜单配置
+    web_parent_menu = await menu_crud.create_menu(
+        MenuCreate(
+            menu_type=MenuType.CATALOG,
+            name="WEB 自动化",
+            path="/web-autotest",
+            order=5,
+            parent_id=0,
+            icon="gravity-ui:display",
+            is_hidden=False,
+            component="Layout",
+            keepalive=False,
+            redirect="/web-autotest/ui",
+            created_user=ADMIN,
+        ),
+    )
+    await Menu.bulk_create([
+        Menu(
+            menu_type=MenuType.MENU,
+            name="Web 测试",
+            path="ui",
+            order=1,
+            parent_id=web_parent_menu.id,
+            icon="gravity-ui:display",
+            is_hidden=False,
+            component="/web_automation",
+            keepalive=True,
+            created_user=ADMIN
+        ),
+    ])
+    LOGGER.info("创建[WEB 自动化]目录及子菜单成功")
+
+    # APP 自动化菜单配置
+    app_parent_menu = await menu_crud.create_menu(
+        MenuCreate(
+            menu_type=MenuType.CATALOG,
+            name="APP 自动化",
+            path="/app-autotest",
+            order=6,
+            parent_id=0,
+            icon="gravity-ui:smartphone",
+            is_hidden=False,
+            component="Layout",
+            keepalive=False,
+            redirect="/app-autotest/app",
+            created_user=ADMIN,
+        ),
+    )
+    await Menu.bulk_create([
+        Menu(
+            menu_type=MenuType.MENU,
+            name="App 测试",
+            path="app",
+            order=1,
+            parent_id=app_parent_menu.id,
+            icon="gravity-ui:smartphone",
+            is_hidden=False,
+            component="/app_automation",
+            keepalive=True,
+            created_user=ADMIN
+        ),
+    ])
+    LOGGER.info("创建[APP 自动化]目录及子菜单成功")
 
     # 性能测试菜单配置
     perf_parent_menu = await menu_crud.create_menu(
@@ -515,7 +550,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="性能测试",
             path="/performance",
-            order=5,
+            order=7,
             parent_id=0,
             icon="gravity-ui:tachometer",
             is_hidden=False,
@@ -632,7 +667,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="任务管理",
             path="/task",
-            order=6,
+            order=8,
             parent_id=0,
             icon="gravity-ui:alarm",
             is_hidden=False,
@@ -692,7 +727,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="便捷工具",
             path="/toolbox",
-            order=7,
+            order=9,
             parent_id=0,
             icon="gravity-ui:hammer",
             is_hidden=False,
@@ -761,7 +796,7 @@ async def init_database_menu():
             menu_type=MenuType.MENU,
             name="一级菜单",
             path="/top-menu",
-            order=8,
+            order=10,
             parent_id=0,
             icon="material-symbols:featured-play-list-outline",
             is_hidden=False,
