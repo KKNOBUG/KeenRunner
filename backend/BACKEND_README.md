@@ -551,13 +551,6 @@ bash backend/celery_deploy.sh start-beat          | stop-beat
 
 角色已存在时不会重建，但会把管理员角色的数据范围校正为 `ALL`；用户为空而角色/部门未就绪时会报错并跳过，需确认前面的初始化是否成功。
 
-菜单表非空时启动种子不会重排存量菜单。自动化测试目录拆分后，已有环境先执行 dry-run 核对计划，确认并备份数据库后再追加 `--apply`；脚本保留原菜单 ID、移动 Web/App 子菜单并补齐新目录的角色绑定：
-
-```shell
-backend/.venv/bin/python -m backend.scripts.split_autotest_menu
-backend/.venv/bin/python -m backend.scripts.split_autotest_menu --apply
-```
-
 ### 8.2 业务示例种子（可选）
 
 应用/标签/环境等示例数据**不随启动灌入**，需要时手工执行 `scripts/data_initialization.sql`：
