@@ -229,7 +229,7 @@ const ROUND_PAGE_SIZES = [10, 20, 50, 100]
 
 /**
  * 打开脚本执行明细抽屉：轮次列表由 case_execute_count 驱动(round_no 从 1 起)，无需额外请求；
- * 轮次内场景行在展开轮次/翻页时按需请求，行内携带精确 dataset_name。
+ * 默认展开全部轮次，轮次内场景行在展开/翻页时按需请求，行内携带精确 dataset_name。
  */
 function openScriptDetailDrawer(scriptRow) {
   currentScript.value = scriptRow
@@ -246,7 +246,7 @@ function openScriptDetailDrawer(scriptRow) {
     loaded: false,
     loading: false,
   }))
-  expandedRoundNames.value = []
+  expandedRoundNames.value = rounds.value.map((round) => round._key)
   detailDrawerVisible.value = true
 }
 
@@ -859,7 +859,7 @@ const modalStyle = {
     </div>
   </NModal>
 
-  <NDrawer v-model:show="scriptDrawerVisible" placement="left" width="60%" :trap-focus="false">
+  <NDrawer v-model:show="scriptDrawerVisible" placement="left" width="min(1560px, 96vw)" :trap-focus="false">
     <NDrawerContent closable :native-scrollbar="false">
       <template #header>
         <div class="script-drawer-header-row">
@@ -916,7 +916,7 @@ const modalStyle = {
     </NDrawerContent>
   </NDrawer>
 
-  <NDrawer v-model:show="detailDrawerVisible" placement="left" width="60%" :trap-focus="false">
+  <NDrawer v-model:show="detailDrawerVisible" placement="left" width="min(1560px, 96vw)" :trap-focus="false">
     <NDrawerContent :title="`脚本执行明细 - ${currentScript ? resolveCaseName(currentScript) : ''}`" closable :native-scrollbar="false">
       <div v-if="rounds.length" class="script-drawer-body">
         <NCollapse v-model:expanded-names="expandedRoundNames" display-directive="show">

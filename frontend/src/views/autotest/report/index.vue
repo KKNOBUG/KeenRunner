@@ -361,6 +361,7 @@ const batchColumns = computed(() => [
     title: t('views.autotest.report.col_pass_rate'),
     key: 'step_pass_ratio',
     width: 100,
+    align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
       return dashText(row.step_pass_ratio)
@@ -389,6 +390,7 @@ const batchColumns = computed(() => [
     title: t('views.autotest.report.col_elapsed'),
     key: 'case_elapsed',
     width: 100,
+    align: 'center',
     ellipsis: { tooltip: true },
   }),
   {
@@ -527,6 +529,7 @@ const datasetColumns = [
     title: t('views.autotest.report.col_pass_rate'),
     key: 'step_pass_ratio',
     width: 100,
+    align: 'center',
     ellipsis: { tooltip: true },
     render(row) {
       return dashText(row.step_pass_ratio)
@@ -555,6 +558,7 @@ const datasetColumns = [
     title: t('views.autotest.report.col_elapsed'),
     key: 'case_elapsed',
     width: 100,
+    align: 'center',
     ellipsis: { tooltip: true },
   }),
   {
@@ -739,7 +743,7 @@ const datasetColumns = [
     <NDrawer
       v-model:show="datasetDrawerVisible"
       placement="left"
-      :width="'60%'"
+      width="min(1560px, 96vw)"
       :trap-focus="false"
     >
       <NDrawerContent :title="t('views.autotest.report.drawer_title')" closable :native-scrollbar="false">

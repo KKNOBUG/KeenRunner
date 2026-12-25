@@ -648,7 +648,7 @@ const datasetColumns = [
     v-else
     v-model:show="drawerVisible"
     placement="left"
-    :width="'60%'"
+    width="min(1560px, 96vw)"
     :trap-focus="false"
   >
     <NDrawerContent closable :native-scrollbar="false">
@@ -723,7 +723,7 @@ const datasetColumns = [
     v-if="!singleDatasetOnly"
     v-model:show="datasetDrawerVisible"
     placement="left"
-    :width="'60%'"
+    width="min(1560px, 96vw)"
     :trap-focus="false"
   >
     <NDrawerContent closable :native-scrollbar="false">

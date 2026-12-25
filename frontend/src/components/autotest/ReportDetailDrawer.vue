@@ -975,8 +975,8 @@ const fetchDetailList = async (row) => {
       currentDetail.value = null
     }
     if (!selectedRow.value) {
-      const firstFailed = findFirstFailedRow(displayTree.value)
-      if (firstFailed) selectRow(firstFailed, { focus: false, fetchDetail: canReadDetail() })
+      const defaultSelected = findFirstFailedRow(displayTree.value) || allStepRows.value[0]
+      if (defaultSelected) selectRow(defaultSelected, { focus: false, fetchDetail: canReadDetail() })
     }
   } catch (e) {
     if (seq !== fetchSeq) return
