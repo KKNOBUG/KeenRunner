@@ -71,6 +71,7 @@ function confirmCloseCaseEditors(paths) {
       type: 'warning',
       content: '有未保存的修改，关闭后将丢失，确定关闭吗？',
       positiveText: '关闭',
+      positiveButtonProps: { type: 'primary' },
       negativeText: '取消',
       confirm: () => resolve(true),
       cancel: () => resolve(false),
