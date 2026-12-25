@@ -1,12 +1,14 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
-import {h, onMounted, ref, computed, watch} from 'vue'
-import {NButton, NDropdown, NCard, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm, NRadio, NRadioGroup} from 'naive-ui'
+import {h, onMounted, ref, computed, watch, nextTick} from 'vue'
+import {NButton, NDropdown, NCard, NForm, NFormItem, NInput, NSelect, NPopover, NList, NListItem, NModal, NUpload, NUploadDragger, NAlert, NSpace, NPopconfirm, NRadio, NRadioGroup, NLayout, NLayoutContent} from 'naive-ui'
 
 import CommonPage from '@/components/page/CommonPage.vue'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import ExecConfigModal from '@/views/api_automation/steps/components/ExecConfigModal.vue'
 import CaseHistoryDrawer from '@/views/api_automation/testcase/components/CaseHistoryDrawer.vue'
+import CaseFolderTree from '@/views/api_automation/testcase/components/CaseFolderTree.vue'
+import CaseFolderTreeSelect from '@/components/autotest/CaseFolderTreeSelect.vue'
 import { useAutotestSavedCaseRun } from '@/composables/useAutotestSavedCaseRun'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
@@ -30,7 +32,7 @@ const { t } = useI18n()
  */
 const CASE_SEARCH_BODY_KEYS = new Set([
   'case_id', 'case_code', 'case_types', 'case_steps', 'case_state', 'case_last_time', 'case_version',
-  'case_name', 'case_tags', 'case_attr', 'case_project', 'session_variables',
+  'case_name', 'case_tags', 'case_attr', 'case_project', 'case_folder_id', 'session_variables',
   'page', 'page_size', 'order',
   'step_type', 'request_args_type', 'created_user', 'owner_user', 'updated_user', 'state',
 ])
@@ -42,6 +44,7 @@ const queryItems = ref({
   case_attr: null,
   case_type: null,
   case_project: null,
+  case_folder_id: null,
   case_tags: [],
   created_user: null,
   owner_user: null,
@@ -79,6 +82,53 @@ function buildCaseSearchBody(params = {}) {
 
 function fetchCaseList(params = {}) {
   return api.getApiTestcaseList(buildCaseSearchBody(params))
+}
+
+const folderTreeRef = ref(null)
+let applyingTreeSelection = false
+
+function handleFolderSelect({ project_id, case_folder_id }) {
+  applyingTreeSelection = true
+  queryItems.value.case_project = project_id
+  queryItems.value.case_folder_id = case_folder_id
+  checkedRowKeys.value = []
+  nextTick(() => {
+    applyingTreeSelection = false
+    $table.value?.handleSearch?.()
+  })
+}
+
+const moveFolderShow = ref(false)
+const moveFolderLoading = ref(false)
+const moveFolderRow = ref(null)
+const moveFolderId = ref(null)
+const moveProjectId = computed(() => moveFolderRow.value?.case_project?.project_id || null)
+
+function openMoveFolder(row) {
+  moveFolderRow.value = row
+  moveFolderId.value = row.case_folder_id ?? null
+  moveFolderShow.value = true
+}
+
+async function submitMoveFolder() {
+  const row = moveFolderRow.value
+  if (!row) return
+  if ((row.case_folder_id ?? null) === moveFolderId.value) {
+    moveFolderShow.value = false
+    return
+  }
+  moveFolderLoading.value = true
+  try {
+    await api.updateApiTestcaseList({ case_id: row.case_id, case_folder_id: moveFolderId.value })
+    window.$message?.success?.('移动目录成功')
+    moveFolderShow.value = false
+    checkedRowKeys.value = []
+    $table.value?.handleSearch?.()
+  } catch (error) {
+    console.error('移动用例目录失败:', error)
+  } finally {
+    moveFolderLoading.value = false
+  }
 }
 
 const userStore = useUserStore()
@@ -785,9 +835,14 @@ watch(() => queryItems.value.case_tags, (newVal) => {
   }
 }, { immediate: true })
 
-// 监听项目选择变化，重新加载标签
-watch(() => queryItems.value.case_project, (newVal) => {
+// 应用筛选变化时清理旧目录并同步树选中态；目录树主动选择时保留本次目录值
+watch(() => queryItems.value.case_project, (newVal, oldVal) => {
   loadTags(newVal)
+  if (!applyingTreeSelection && newVal !== oldVal) queryItems.value.case_folder_id = null
+  nextTick(() => folderTreeRef.value?.syncSelection(newVal, queryItems.value.case_folder_id))
+})
+watch(() => queryItems.value.case_folder_id, () => {
+  nextTick(() => folderTreeRef.value?.syncSelection(queryItems.value.case_project, queryItems.value.case_folder_id))
 })
 
 onMounted(() => {
@@ -798,9 +853,12 @@ onMounted(() => {
 })
 
 
-// 新建用例：统一入口注入 _tid 新开独立编辑实例（草稿不去重，每次新开）
+// 新建用例继承当前树选中的应用和目录，编辑器内仍可调整
 const customHandleAdd = () => {
-  openCaseEditor()
+  const caseInfo = queryItems.value.case_project
+      ? { case_project: queryItems.value.case_project, case_folder_id: queryItems.value.case_folder_id }
+      : null
+  openCaseEditor(caseInfo ? { caseInfo: JSON.stringify(caseInfo) } : {})
 }
 
 // 使用 computed 使 columns 依赖 runLoading / 分页元数据，点击运行或翻页后表格会重新渲染
@@ -994,6 +1052,12 @@ const columns = computed(() => {
             icon: renderIcon('material-symbols:edit-outline', {size: 16}),
             onClick: () => openCaseEdit(row),
           })
+          dropdownOptions.push({
+            label: '移动目录',
+            key: 'move-folder',
+            icon: renderIcon('material-symbols:drive-file-move-outline', {size: 16}),
+            onClick: () => openMoveFolder(row),
+          })
         }
         // 历史模态框的数据来自报告查询接口
         if (hasCaseApiPermission('post', '/autotest/report/search')) {
@@ -1092,7 +1156,10 @@ const columns = computed(() => {
 </script>
 
 <template>
-  <CommonPage show-footer :title="t('views.autotest.testcase.title')">
+  <NLayout has-sider wh-full>
+    <CaseFolderTree ref="folderTreeRef" @select="handleFolderSelect" />
+    <NLayoutContent>
+      <CommonPage show-footer :title="t('views.autotest.testcase.title')">
 
     <!--  搜索&表格  -->
     <CrudTable
@@ -1438,13 +1505,37 @@ const columns = computed(() => {
       </template>
     </NModal>
 
+    <NModal
+        v-model:show="moveFolderShow"
+        preset="card"
+        class="kc-modal--w-sm"
+        title="移动目录">
+      <NForm label-placement="top" require-mark-placement="right-hanging" size="small">
+        <NFormItem label="目标目录">
+          <CaseFolderTreeSelect
+              v-model:value="moveFolderId"
+              :project-id="moveProjectId"
+              placeholder="请选择目标目录，应用根目录可清空原目录"
+          />
+        </NFormItem>
+      </NForm>
+      <template #footer>
+        <NSpace justify="end">
+          <NButton @click="moveFolderShow = false">取消</NButton>
+          <NButton type="primary" :loading="moveFolderLoading" @click="submitMoveFolder">确认</NButton>
+        </NSpace>
+      </template>
+    </NModal>
+
     <ExecConfigModal ref="execConfigModalRef" v-model:run-loading="runLoading" />
     <CaseHistoryDrawer
         v-model:show="historyModalVisible"
         :case-row="historyCaseRow"
         modal
     />
-  </CommonPage>
+      </CommonPage>
+    </NLayoutContent>
+  </NLayout>
 </template>
 
 

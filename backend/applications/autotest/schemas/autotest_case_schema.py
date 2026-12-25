@@ -41,6 +41,7 @@ class AutoTestCaseBase(BaseModel):
     case_type: Optional[AutoTestCaseType] = Field(None, description="用例所属类型")
     case_attr: Optional[AutoTestCaseAttr] = Field(None, description="用例所属属性")
     case_project: Optional[int] = Field(None, ge=1, description="用例所属应用")
+    case_folder_id: Optional[int] = Field(None, ge=1, description="用例所属文件夹ID，null表示应用根目录")
     session_transfer: Optional[AutoTestSessionTransfer] = Field(None, description="变量池传递开关")
     session_variables: Optional[List[Dict[str, Any]]] = Field(None, description="会话变量(初始变量池)")
 

@@ -151,6 +151,13 @@ export default {
 
   // ---------- autotest：用例 / 步骤 / 报告 / 任务 ----------
   getApiTestcaseList: (data = {}) => request.post('/autotest/case/search', data),
+  /** 用例目录树。Body: project_id/parent_id/keyword/page/page_size */
+  searchApiTestcaseFolders: (data = {}) => request.post('/autotest/case_folder/search', data),
+  /** 用例目录详情及祖先面包屑。Query: folder_id */
+  getApiTestcaseFolder: (params = {}) => request.get('/autotest/case_folder/get', { params }),
+  createApiTestcaseFolder: (data = {}) => request.post('/autotest/case_folder/create', data),
+  updateApiTestcaseFolder: (data = {}) => request.post('/autotest/case_folder/update', data),
+  deleteApiTestcaseFolder: (params = {}) => request.delete('/autotest/case_folder/delete', { params }),
   createApiTestcaseList: (data = {}) => request.post('/autotest/case/create', data),
   updateApiTestcaseList: (data = {}) => request.post('/autotest/case/update', data),
   deleteApiTestcaseList: (params = {}) => {

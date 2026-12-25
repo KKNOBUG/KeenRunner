@@ -679,15 +679,15 @@ POST /autotest/task/run                     Celery Beat 每 60s
 #### 11.1.2 代码模型拓扑
 
 ```text
-views/（15 个业务视图 + __init__ 聚合出 autotest / autotest_public 两个蓝图）
+views/（16 个业务视图 + __init__ 聚合出 autotest / autotest_public 两个蓝图）
    │  只做参数接收、异常映射、统一响应
    ▼
-dependencies.py（AutoTestServices 聚合 12 个 CRUD）
+dependencies.py（AutoTestServices 聚合 12 个 CRUD；case_folder_crud 由目录视图独立注入）
    + DependTagScope / autotest_scope_guard（用例归属收敛）
    ▼
 services/
-   ├─ 单表 CRUD ×12
-   │    case / step / data_source / env / env_config / task / record /
+   ├─ 单表 CRUD ×13
+   │    case / case_folder / step / data_source / env / env_config / task / record /
    │    report / detail / project / tag / case_transfer
    ├─ 领域编排
    │    step_engine（执行内核门面）· step_crud（树保存与批量执行）· step_debug（调试）
@@ -698,7 +698,7 @@ services/
         protocol_http / protocol_tcp / sandbox / builtin_variables / util_kv
         placeholders/ · datagram/ · exchange/ · validation/
    ▼
-models/*_model.py（12 个模型文件、13 张表，env 与 env_bind 同文件）→ Tortoise → MySQL
+models/*_model.py（13 个模型文件、15 张表，env 与 env_bind 同文件，case_folder 与 closure 同文件）→ Tortoise → MySQL
 
 旁路：common/（HTTP/TCP 工具、DB/Redis 连接池、excel、jsonpath）
       celery_scheduler/tasks/（任务执行、单用例执行、4 个导入导出任务；另有压测与示例任务）
@@ -713,7 +713,10 @@ models/*_model.py（12 个模型文件、13 张表，env 与 env_bind 同文件�
 ```text
 krun_autotest_project（应用主数据，project_code）
    │
-   ├─< krun_autotest_case（case_project→project.id，case_code，owner_user，case_tags JSON）
+   ├─< krun_autotest_case_folder（project_id→project.id，parent_id 邻接关系）
+   │      └─< krun_autotest_case_folder_closure（ancestor_id / descendant_id / depth，派生关系）
+   ├─< krun_autotest_case（case_project→project.id，case_folder_id→case_folder.id，
+   │        case_code，owner_user，case_tags JSON；case_folder_id=NULL 表示应用根目录）
    │      ├─< krun_autotest_step（case_id，parent_step_id 逻辑自关联，
    │      │        step_no，step_code，step_type，branch_index）
    │      │      └─< krun_autotest_data_source（case_id + step_code，step_id，data_source_code）
@@ -786,11 +789,13 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 | 报告 | 每条数据场景独立报告；`report_code` 全局唯一；报告物理删除并同事务级联明细；批次代表行按 `batch_code` 聚合（`case_state=Min`、`step_pass_ratio` 累积、其余取 `Max(id)`） |
 | 记录 | `krun_autotest_record` 一行对应一条 Celery 消息；`task_prerun` 建 RUNNING，终态写 `celery_status`、耗时与 `task_summary`；扫描任务不写记录 |
 | 权限 | 步骤/数据源无独立归属，范围跟随所属用例（`scope.for_tag(autotest.case)` + `assert_case_writable`），不能用 `STEP`/`DATASET` 标签判定 |
+| 目录 | `case_folder.parent_id` 是层级事实源，闭包表仅在同事务派生；目录读/写/删跟随应用，点击目录包含全部子孙；用例移动要求写权限及同应用，空目录才可物理删除（任何状态用例均阻止） |
 
 #### 11.1.6 配套能力
 
 | 能力 | 入口 | 代码位置 |
 |------|------|----------|
+| 用例目录树 | `POST /autotest/case_folder/search`、`GET /get`、`POST /create`、`POST /update`、`DELETE /delete` | `autotest_case_folder_view.py` + `autotest_case_folder_crud.py`；资源族 `autotest.case_folder`，DataScope 跟随应用 |
 | 辅助函数 / 内置变量 | `GET /autotest/tool/get`、`/autotest/tool/builtin_variables` | `applications/autotest/views/autotest_tool_view.py` |
 | 单用例执行 / 调试 | `POST /autotest/step/execute_or_debugging`、`/autotest/step/batch_execute` | `applications/autotest/views/autotest_step_view.py` |
 | 公共接口导入/导出/转脚本 | `/autotest/case/*` 下 4 个 `*_async`（报文导出、脚本导出、脚本导入、转脚本）+ 模板下载 | `applications/autotest/views/autotest_case_view.py`、`applications/autotest/services/autotest_case_excel_service.py` |

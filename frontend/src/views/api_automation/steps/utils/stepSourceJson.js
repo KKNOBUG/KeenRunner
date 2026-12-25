@@ -34,6 +34,7 @@ export function createEmptyStepTreePayloadTemplate(casePartial = {}) {
       case_type: casePartial.case_type ?? '用户脚本',
       case_attr: casePartial.case_attr ?? null,
       case_project: casePartial.case_project ?? null,
+      case_folder_id: casePartial.case_folder_id ?? null,
       case_steps: casePartial.case_steps ?? 0,
       case_state: casePartial.case_state ?? null,
       session_variables: casePartial.session_variables ?? null,

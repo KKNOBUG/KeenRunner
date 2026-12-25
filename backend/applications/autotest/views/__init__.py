@@ -10,6 +10,7 @@ from fastapi import APIRouter
 
 from backend.enums import ResourceTag
 from .autotest_case_transfer_view import autotest_case_transfer
+from .autotest_case_folder_view import autotest_case_folder
 from .autotest_case_view import autotest_case
 from .autotest_data_source_view import autotest_data_source
 from .autotest_datagram_diff_view import datagram_diff_router
@@ -29,6 +30,7 @@ autotest = APIRouter()
 
 # tags 取 ResourceTag.desc（唯一事实源），启动契约据此绑定资源族，禁止手写中文字面量
 autotest.include_router(autotest_case, prefix="/case", tags=[ResourceTag.CASE.desc])
+autotest.include_router(autotest_case_folder, prefix="/case_folder", tags=[ResourceTag.CASE_FOLDER.desc])
 autotest.include_router(autotest_case_transfer, prefix="/case/transfer", tags=[ResourceTag.CASE.desc])
 autotest.include_router(autotest_step, prefix="/step", tags=[ResourceTag.STEP.desc])
 autotest.include_router(autotest_report, prefix="/report", tags=[ResourceTag.REPORT.desc])

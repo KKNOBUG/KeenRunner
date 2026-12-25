@@ -11,7 +11,9 @@ from typing import Optional, Dict, Any, List, Tuple, Union, Set
 
 from tortoise.exceptions import IntegrityError, FieldError
 from tortoise.expressions import Q
+from tortoise.transactions import in_transaction
 
+from backend.applications.autotest.models.autotest_case_folder_model import AutoTestCaseFolderModel
 from backend.applications.autotest.models.autotest_env_config_model import AutoTestEnvBindModel, AutoTestEnvConfigModel
 from backend.applications.autotest.models.autotest_project_model import AutoTestProjectModel
 from backend.applications.autotest.models.autotest_task_model import AutoTestTaskModel
@@ -299,6 +301,11 @@ class AutoTestProjectCrud(ScaffoldCrud[AutoTestProjectModel, AutoTestProjectCrea
             msg = f"应用[name={instance.project_name}]存在{cases_count}个用例, 无法直接删除"
             LOGGER.error(msg)
             raise DataBaseStorageException(message=msg)
+        folder_count = await AutoTestCaseFolderModel.filter(project_id=pid).count()
+        if folder_count > 0:
+            msg = f"应用[name={instance.project_name}]存在{folder_count}个用例目录, 无法直接删除"
+            LOGGER.error(msg)
+            raise DataBaseStorageException(message=msg)
         env_bind_ids = await AutoTestEnvBindModel.filter(project_id=pid, state__not=1).values_list("id", flat=True)
         if env_bind_ids:
             # 环境部分先查该应用下启用中的配置数：有配置报配置数；无配置但仍存在环境绑定时报绑定数
@@ -356,8 +363,10 @@ class AutoTestProjectCrud(ScaffoldCrud[AutoTestProjectModel, AutoTestProjectCrea
             LOGGER.error(error_message)
             raise NoPermissionException(message=error_message)
 
-        await self.assert_project_deletable(instance)
-        await instance.delete()
+        async with in_transaction():
+            instance = await self.model.filter(id=instance.id).select_for_update().first()
+            await self.assert_project_deletable(instance)
+            await instance.delete()
         return instance
 
     async def delete_projects(self, project_in: AutoTestProjectDelete, scope: DataScope) -> int:
@@ -418,10 +427,12 @@ class AutoTestProjectCrud(ScaffoldCrud[AutoTestProjectModel, AutoTestProjectCrea
             error_message: str = "删除应用信息失败, 存在不在当前用户可删除范围内的应用"
             LOGGER.error(error_message)
             raise NoPermissionException(message=error_message)
-        # 软删同样受引用关系约束：先全量校验再落库，保证批量操作全有或全无
-        for instance in targets:
-            await self.assert_project_deletable(instance)
-        await self.soft_delete_batch(ids=[instance.id for instance in targets])
+        # 软删同样受引用关系约束：逐应用加行锁后校验，目录/用例写入与删除串行
+        async with in_transaction():
+            for instance in targets:
+                locked = await self.model.filter(id=instance.id).select_for_update().first()
+                await self.assert_project_deletable(locked)
+            await self.soft_delete_batch(ids=[instance.id for instance in targets])
         return len(targets)
 
     async def select_projects(self, search: Q, page: int, page_size: int, order: List[str]) -> Tuple[int, List[AutoTestProjectModel]]:

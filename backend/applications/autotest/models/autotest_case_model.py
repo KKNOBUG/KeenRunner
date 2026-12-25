@@ -32,6 +32,8 @@ class AutoTestCaseModel(ScaffoldModel, MaintainMixin, TimestampMixin, StateModel
     case_state = fields.BooleanField(null=True, description="用例执行状态")
     case_version = fields.IntField(default=1, ge=1, description="用例更新版本")
     case_project = fields.IntField(default=1, ge=1, index=True, description="用例所属应用")
+    # 仅保存目录ID；目录路径由闭包关系计算，NULL表示应用根目录
+    case_folder_id = fields.BigIntField(null=True, default=None, ge=1, description="用例所属文件夹ID")
     case_last_time = fields.DatetimeField(null=True, description="用例最后一次执行时间")
     # session_variables 存储为List[Dict[str, Any]]格式, 每个元素均包含key、value、desc项
     session_variables = fields.JSONField(default=None, null=True, description="会话变量(初始变量池)")
@@ -51,6 +53,7 @@ class AutoTestCaseModel(ScaffoldModel, MaintainMixin, TimestampMixin, StateModel
             ("case_project", "case_name", "case_type"),
             ("case_project", "case_name", "state"),
             ("case_project", "owner_user", "state"),
+            ("case_folder_id", "state"),
             ("case_name", "state"),
         )
         ordering = ["-updated_time"]

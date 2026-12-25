@@ -812,6 +812,9 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 `views/api_automation/testcase/index.vue`：
 
 - 查询体只提交后端支持的字段（`CASE_SEARCH_BODY_KEYS`）；`case_type` 是 UI 单选，提交时映射为 `case_types`。
+- 左侧 `CaseFolderTree` 为「全部 → 应用 → 无限层级目录」：应用集合与 `application.project` 读权限一致，应用根节点后端分页，子目录按层懒加载，搜索返回命中节点及必要祖先；右键新建/重命名/删除分别校验应用写删权限，只有无子目录且无任何状态用例的空目录可物理删除。
+- 点击应用只增加 `case_project`；点击目录同时提交 `case_folder_id`，后端经闭包表查询当前及全部子孙目录，并与既有限权、公共用例规则取交集；切树节点后清空勾选并重置到第 1 页，首次进入仍查询全部可见用例。
+- 新建/编辑通过 `CaseFolderTreeSelect` 懒加载选择目录，深层选中值用目录面包屑回显；行操作「移动目录」复用 `/autotest/case/update`，要求用例写权限且目录与用例同应用，跨应用更新时旧目录自动清空。
 - 用例类型：`用户脚本`、`公共脚本`、`公共接口`（有且仅有一个 HTTP/TCP 请求步骤）。标签矩阵：用户脚本必选、公共脚本可选、公共接口禁止（标签控件直接禁用）；公共族均不挂数据源。
 - 行操作：执行（平铺按钮）、删除（平铺 + 行级 `can_delete`）、更多下拉里的编辑（打开/激活编辑页签）、复制（`copyCaseStepTree` → 带 `case_info` 打开新实例，数据源三元组被清空）、历史。
 - 批量操作：批量删除（`deleteApiTestcaseBatch`，先 `pickDeletableIds` 过滤）；转让（查询区「搜索」下拉，弹窗下拉选择真实用户作为转入人并填写说明；普通用户仅可转让自己的用例，管理员/超级用户可转让所有人的用例；一次性提交 `case_ids` 调用 `transferCase`）。
@@ -948,7 +951,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 
 | 页面 | 主要接口 |
 |------|----------|
-| 用例列表 | `/autotest/case/search`、`/create`、`/update`、`/delete`、`/deletes`、`/autotest/case/transfer/create`、4 个 `*_async`、`/import_template_download`；复制走 `/autotest/step/copy_tree` |
+| 用例列表 | `/autotest/case/search`、`/create`、`/update`、`/delete`、`/deletes`、`/autotest/case/transfer/create`、4 个 `*_async`、`/import_template_download`；复制走 `/autotest/step/copy_tree`；目录树走 `/autotest/case_folder/search`、目录详情 `/get`、增改删 `/create`、`/update`、`/delete` |
 | 用例编辑 | `/autotest/step/tree`、`/update_or_create_tree`、`/batch_copy_tree`、`/build_batch_tree`（引用内层）、`/autotest/tool/get`、`/tool/builtin_variables` |
 | 数据源 | `/autotest/data_source/**`（get/build/save_or_update/update_fields/单步与多步上传下载/模板/解绑/场景名） |
 | 执行/调试 | `/autotest/step/execute_or_debugging`、`/http_debugging`、`/tcp_debugging`、`/python_code_debugging`、`/redis_debugging`；多用例调试树 `/autotest/step/build_splice_tree`；配置弹窗另用 `/autotest/env/list`、`/autotest/env/query`、`/autotest/data_source/query_dataset_names` |

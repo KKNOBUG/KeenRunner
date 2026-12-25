@@ -8,7 +8,7 @@
 > 三条硬规则：① 改表/JSON 结构/枚举存量值先按 §7.3 申报获批；② 不擅自加依赖、改契约、做跨模块重构；③ 未实际验证不得声称完成。
 > 读法：§2 红线、§3 工作流、§9 误区必读；§1 用于定位，§4–§8、§10 按任务触发再读。
 > 范围：§2 与 §7.2 是硬约束；§6、§7 其余同步点是**改动时**必须补齐，不要求回头整改存量代码。
-> 核验：2026-12-25 @ dc109e02，路径 / README 章节引用 / 符号 / 命令均已实测（本次同步 API/WEB/APP 自动化页面目录拆分）。
+> 核验：2026-12-25 @ a3951af3，路径 / README 章节引用 / 符号 / 命令均已实测（本次新增 API 自动化用例目录树与闭包关系）。
 
 ## 1. 项目定位与必读入口
 
@@ -350,7 +350,7 @@ EOF
 | `backend/services/data_scope.py`、`dependency.py` | 行级数据权限 / 认证与权限依赖 |
 | `backend/enums/resource_enum.py`、`autotest_enum.py` | `ResourceTag` / 步骤与任务枚举 |
 | `backend/applications/autotest/services/autotest_step_engine.py`、`autotest_runtime/` | 执行引擎与 `EXECUTOR_MAP` / 协议与断言 |
-| `backend/applications/autotest/services/`：`autotest_step_crud.py`、`autotest_{report,detail,record}_crud.py` | 步骤树保存 / 报告、明细、执行记录 |
+| `backend/applications/autotest/services/`：`autotest_step_crud.py`、`autotest_case_folder_crud.py`、`autotest_{report,detail,record}_crud.py` | 步骤树保存 / 用例目录与闭包 / 报告、明细、执行记录 |
 | `backend/celery_scheduler/`：`celery_worker.py`、`celery_task_contract.py`、`tasks/` | Celery 实例 / 任务元数据 / 任务实现 |
 
 ### 8.2 前端

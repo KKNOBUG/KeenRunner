@@ -135,6 +135,16 @@
           </div>
 
           <div class="case-field">
+            <n-form-item label="所属目录" path="case_folder_id" :show-feedback="false">
+              <CaseFolderTreeSelect
+                  v-model:value="caseForm.case_folder_id"
+                  :project-id="caseForm.case_project"
+                  @update:show="folderSelectShow = $event"
+              />
+            </n-form-item>
+          </div>
+
+          <div class="case-field">
             <n-form-item
                 label="所属标签"
                 path="case_tags"
@@ -270,6 +280,7 @@ import {
   NTooltip,
 } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
+import CaseFolderTreeSelect from '@/components/autotest/CaseFolderTreeSelect.vue'
 import api from '@/api'
 
 const props = defineProps({
@@ -302,6 +313,7 @@ const caseInfoCollapsed = ref(true)
 
 const caseForm = reactive({
   case_project: null,
+  case_folder_id: null,
   case_name: '',
   case_tags: [],
   case_desc: '',
@@ -328,10 +340,11 @@ const tagPopoverShow = ref(false)
 const caseTypeSelectShow = ref(false)
 const caseAttrSelectShow = ref(false)
 const caseProjectSelectShow = ref(false)
+const folderSelectShow = ref(false)
 
-/** 任一选择弹层（用例类型/用例属性/所属应用/所属标签）处于展开状态 */
+/** 任一选择弹层（用例类型/用例属性/所属应用/所属目录/所属标签）处于展开状态 */
 const anyDropdownOpen = computed(() =>
-    caseTypeSelectShow.value || caseAttrSelectShow.value || caseProjectSelectShow.value || tagPopoverShow.value
+    caseTypeSelectShow.value || caseAttrSelectShow.value || caseProjectSelectShow.value || folderSelectShow.value || tagPopoverShow.value
 )
 
 const caseAttrOptions = [
@@ -377,6 +390,7 @@ const initCaseInfoFromRoute = () => {
           : caseInfo.case_project
     }
     caseForm.case_name = caseInfo.case_name || ''
+    caseForm.case_folder_id = caseInfo.case_folder_id ?? null
     if (Array.isArray(caseInfo.case_tags) && caseInfo.case_tags.length > 0) {
       caseForm.case_tags = caseInfo.case_tags
           .map((tag) => (typeof tag === 'object' ? tag.tag_id : tag))
@@ -451,8 +465,9 @@ const getSelectedTagNames = () => {
   return names.join(', ')
 }
 
-/** 用户在下拉框切换所属应用（水化赋值不触发）：剔除不属于新应用的已选标签，避免跨应用残留静默落库 */
+/** 用户切换应用时清空旧目录，再剔除不属于新应用的标签 */
 const onCaseProjectUserChange = (newProjectId) => {
+  caseForm.case_folder_id = null
   if (newProjectId == null || newProjectId === '') return
   if (!Array.isArray(caseForm.case_tags) || caseForm.case_tags.length === 0) return
   const pid = Number(newProjectId)
@@ -504,6 +519,7 @@ const hydrateFromStepTree = (data) => {
   const firstStepCase = data?.[0]?.case
   if (firstStepCase) {
     caseForm.case_project = firstStepCase.case_project || null
+    caseForm.case_folder_id = firstStepCase.case_folder_id ?? null
     caseForm.case_name = firstStepCase.case_name || ''
     caseForm.case_tags = firstStepCase.case_tags ?? []
     caseForm.case_desc = firstStepCase.case_desc || ''
@@ -513,6 +529,7 @@ const hydrateFromStepTree = (data) => {
   } else {
     // 无用例信息（新增页传入空数组等）：使用默认值，避免 keep-alive 复用时残留上一用例数据
     caseForm.case_project = null
+    caseForm.case_folder_id = null
     caseForm.case_name = ''
     caseForm.case_tags = []
     caseForm.case_desc = ''
@@ -530,6 +547,7 @@ const hydrateFromCasePayload = (caseInfo) => {
         : caseInfo.case_project
   }
   if (caseInfo.case_name != null) caseForm.case_name = caseInfo.case_name || ''
+  if (caseInfo.case_folder_id !== undefined) caseForm.case_folder_id = caseInfo.case_folder_id ?? null
   if (caseInfo.case_tags != null) {
     caseForm.case_tags = Array.isArray(caseInfo.case_tags)
         ? caseInfo.case_tags.map((tag) => (typeof tag === 'object' ? tag.tag_id : tag)).filter((id) => id != null)
@@ -544,6 +562,7 @@ const hydrateFromCasePayload = (caseInfo) => {
 const getCasePayload = () => ({
   case_name: caseForm.case_name || '',
   case_project: caseForm.case_project || null,
+  case_folder_id: caseForm.case_folder_id ?? null,
   // 公共接口强制不传标签；用户脚本/公共脚本快照拷贝（payload 构建到 axios 序列化之间存在 await 窗口）
   case_tags: isTagForbiddenCase.value
       ? null

@@ -14,9 +14,10 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Body, Query, Depends, UploadFile, File
 from starlette.responses import StreamingResponse
-from tortoise.expressions import Q
+from tortoise.expressions import Q, Subquery
 
 from backend.applications.autotest.dependencies import AutoTestServices, DependAutoTestServices
+from backend.applications.autotest.models.autotest_case_folder_model import AutoTestCaseFolderClosureModel
 from backend.applications.autotest.schemas.autotest_case_schema import (
     AutoTestCaseCreate,
     AutoTestCaseDelete,
@@ -397,6 +398,13 @@ async def search_cases(
             q &= Q(case_steps__gte=case_in.case_steps)
         if case_in.case_project:
             q &= Q(case_project=case_in.case_project)
+        if case_in.case_folder_id:
+            # 目录筛选固定包含全部子孙，并与既有 DataScope/公共用例条件取交集
+            q &= Q(case_folder_id__in=Subquery(
+                AutoTestCaseFolderClosureModel.filter(
+                    ancestor_id=case_in.case_folder_id
+                ).values("descendant_id")
+            ))
         if case_in.case_version:
             q &= Q(case_version__gte=case_in.case_version)
         if case_in.case_attr:

@@ -59,6 +59,8 @@ class ResourceTag(StringEnum):
 
     # ==================== 自动化测试 ====================
     CASE = ("autotest.case", "自动化测试:用例", ResourceDomain.AUTOTEST, True)
+    # 目录无独立归属，读写删范围跟随所属应用，不单独配置 DataScope
+    CASE_FOLDER = ("autotest.case_folder", "自动化测试:目录", ResourceDomain.AUTOTEST)
     # 步骤无独立归属，范围跟随所属用例（视图统一 for_tag(autotest.case)），不单独配置
     STEP = ("autotest.step", "自动化测试:步骤", ResourceDomain.AUTOTEST)
     REPORT = ("autotest.report", "自动化测试:报告", ResourceDomain.AUTOTEST, True)

@@ -11,8 +11,10 @@ from typing import Optional, Dict, Any, List, Set, Tuple
 
 from tortoise.exceptions import IntegrityError, FieldError
 from tortoise.expressions import Q
+from tortoise.transactions import in_transaction
 
 from backend.applications.autotest.models.autotest_case_model import AutoTestCaseModel
+from backend.applications.autotest.models.autotest_case_folder_model import AutoTestCaseFolderModel
 from backend.applications.autotest.models.autotest_data_source_model import AutoTestDataSourceModel
 from backend.applications.autotest.models.autotest_step_model import AutoTestStepModel
 from backend.applications.autotest.schemas.autotest_case_schema import AutoTestCaseCreate, AutoTestCaseUpdate
@@ -48,6 +50,24 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
     def __init__(self):
         """绑定用例模型，供基类通用CRUD复用。"""
         super().__init__(model=AutoTestCaseModel)
+        self._folder_cache: Dict[int, Optional[AutoTestCaseFolderModel]] = {}
+
+    async def _validate_case_folder(self, case_folder_id: Optional[int], case_project: int) -> None:
+        """
+        校验目录存在且与用例属于同一应用，目录行锁与删除共用同一事务。
+
+        :param case_folder_id: 目标目录ID，None表示应用根目录
+        :param case_project: 用例所属应用ID
+        :return: None
+        """
+        if case_folder_id is None:
+            return
+        folder = self._folder_cache.get(case_folder_id)
+        if case_folder_id not in self._folder_cache:
+            folder = await AutoTestCaseFolderModel.filter(id=case_folder_id).select_for_update().first()
+            self._folder_cache[case_folder_id] = folder
+        if not folder or folder.project_id != case_project:
+            raise ParameterException(message="目标文件夹不存在或不属于用例当前应用")
 
     async def get_by_id(self, case_id: int, on_error: bool = False, **kwargs) -> Optional[AutoTestCaseModel]:
         """
@@ -220,16 +240,22 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
 
     async def create_case(self, case_in: AutoTestCaseCreate, scope: DataScope) -> AutoTestCaseModel:
         """
-        创建用例；同应用同所属人同名且同类型时启用则拒绝，软删同名记录则恢复并覆盖表头，跨类型同名允许。
+        在事务中创建用例并锁定目标目录，避免目录删除与用例迁入竞争。
+
+        :param case_in: 用例创建入参
+        :param scope: 数据权限上下文
+        :return: 创建或恢复后的用例实例
+        """
+        async with in_transaction():
+            return await self._create_case(case_in, scope)
+
+    async def _create_case(self, case_in: AutoTestCaseCreate, scope: DataScope) -> AutoTestCaseModel:
+        """
+        执行用例创建或软删恢复。
 
         :param case_in: 用例创建schema
         :param scope: 数据权限上下文
         :return: 创建或恢复后的用例实例
-        :raises ParameterException: 标签准入不通过或所属人不为空校验失败
-        :raises NotFoundException: 所属应用不存在或已软删
-        :raises NoPermissionException: 所属应用归属不在当前用户可见范围
-        :raises DataAlreadyExistsException: 同唯一键的启用态用例已存在
-        :raises DataBaseStorageException: 落库失败（唯一索引冲突或关联标签无效）
         """
         case_name: str = case_in.case_name
         case_project: int = case_in.case_project
@@ -245,6 +271,7 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
 
         # B级父资源校验：应用必须存在且对当前用户可读，避免向不可见项目挂载用例
         await load_readable_project(scope, case_project)
+        await self._validate_case_folder(case_in.case_folder_id, case_project)
 
         if case_tags:
             await AutoTestTagCrud().get_by_ids(tag_ids=case_tags, on_error=True, state__not=1)
@@ -265,6 +292,11 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
 
         try:
             case_dict = case_in.model_dump(exclude_none=True, exclude_unset=True)
+            self.explicit_restored_null_fields(
+                payload=case_in,
+                update_dict=case_dict,
+                field_names=("case_folder_id",),
+            )
             case_dict.pop("created_user", None)
             case_dict["case_tags"] = case_tags
             if existing_case:
@@ -306,16 +338,22 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
 
     async def update_case(self, case_in: AutoTestCaseUpdate, scope: DataScope) -> AutoTestCaseModel:
         """
-        更新用例：按 case_id 优先/case_code 兜底定位，校验写权限后递增 case_version。
+        在事务中更新用例并锁定目标目录。
+
+        :param case_in: 用例更新入参
+        :param scope: 数据权限上下文
+        :return: 更新后的用例实例
+        """
+        async with in_transaction():
+            return await self._update_case(case_in, scope)
+
+    async def _update_case(self, case_in: AutoTestCaseUpdate, scope: DataScope) -> AutoTestCaseModel:
+        """
+        按 case_id 优先/case_code 兜底定位并更新用例。
 
         :param case_in: 用例更新schema，需含case_id或case_code
         :param scope: 数据权限上下文
         :return: 更新后的用例实例
-        :raises ParameterException: 定位参数为空、标签准入不通过、类型切换前置校验不通过
-        :raises NotFoundException: 用例不存在/已软删，或目标应用不存在
-        :raises NoPermissionException: 用例所属人或目标应用归属不在当前用户可操作范围
-        :raises DataAlreadyExistsException: 改后唯一键与其他用例冲突
-        :raises DataBaseStorageException: 落库失败（并发删除或索引冲突）
         """
         case_id: Optional[int] = case_in.case_id
         case_code: Optional[str] = case_in.case_code
@@ -349,8 +387,15 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
         self.explicit_restored_null_fields(
             payload=case_in,
             update_dict=update_dict,
-            # 这两个容器字段允许前端显式传null清空，不能被 exclude_none 过滤
-            field_names=("case_tags", "session_variables")
+            # case_tags/session_variables/case_folder_id允许前端显式传null清空，不能被 exclude_none 过滤
+            field_names=("case_tags", "session_variables", "case_folder_id")
+        )
+        effective_project = update_dict.get("case_project", instance.case_project)
+        if int(effective_project) != int(instance.case_project) and "case_folder_id" not in update_dict:
+            update_dict["case_folder_id"] = None
+        await self._validate_case_folder(
+            update_dict.get("case_folder_id", instance.case_folder_id),
+            effective_project,
         )
         effective_type = update_dict.get("case_type", instance.case_type)
         if effective_type in NO_TAG_CASE_TYPES:
@@ -640,6 +685,12 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
             batch_owners = await self.model.filter(owner_lookup, state__not=1).values_list("owner_user", flat=True)
             await scope.load_owners(batch_owners)
 
+        # 同一批次的目录一次预取并加行锁，避免逐条查库及删除目录与迁入竞争
+        folder_ids = {item.case_folder_id for item in cases_data if item.case_folder_id is not None}
+        if folder_ids:
+            folders = await AutoTestCaseFolderModel.filter(id__in=list(folder_ids)).select_for_update()
+            self._folder_cache.update({folder.id: folder for folder in folders})
+
         # 处理非原子：按入参顺序逐条落库，中途抛错不回滚，报错应逐条回显给用户修正而非整批重试
         for cid, case_data in enumerate(cases_data, start=1):
             case_id: Optional[int] = case_data.case_id
@@ -677,6 +728,7 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
                     raise ParameterException(message=error_message)
                 # 批量保存链路与单条创建一致：应用必须可读，避免向不可见应用挂载用例
                 await load_readable_project(scope, case_project)
+                await self._validate_case_folder(case_data.case_folder_id, case_project)
                 owner_user = get_current_username()
                 if not owner_user:
                     error_message: str = f"第{cid}条用例新增失败, 所属人员不允许为空"
@@ -693,6 +745,11 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
                     exclude_none=True,
                     exclude_unset=True,
                     exclude={"case_id", "case_code", "case_version"}
+                )
+                self.explicit_restored_null_fields(
+                    payload=case_data,
+                    update_dict=create_case_dict,
+                    field_names=("case_folder_id",),
                 )
                 create_case_dict["case_tags"] = case_tags
                 if existing_case_instance and existing_case_instance.state != 1:
@@ -751,7 +808,14 @@ class AutoTestCaseCrud(ScaffoldCrud[AutoTestCaseModel, AutoTestCaseCreate, AutoT
                 self.explicit_restored_null_fields(
                     payload=case_data,
                     update_dict=update_case_dict,
-                    field_names=("case_tags", "session_variables")
+                    field_names=("case_tags", "session_variables", "case_folder_id")
+                )
+                effective_project = update_case_dict.get("case_project", case_instance.case_project)
+                if int(effective_project) != int(case_instance.case_project) and "case_folder_id" not in update_case_dict:
+                    update_case_dict["case_folder_id"] = None
+                await self._validate_case_folder(
+                    update_case_dict.get("case_folder_id", case_instance.case_folder_id),
+                    effective_project,
                 )
                 if not update_case_dict:
                     processed_case.add((case_id, case_code))
