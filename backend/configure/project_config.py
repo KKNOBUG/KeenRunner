@@ -104,7 +104,14 @@ class ProjectConfig(BaseSettings):
 
     # 安全认证配置
     AUTH_JWT_ALGORITHM: str = "HS256"
-    AUTH_JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 2
+    # 访问令牌短命化：过期后由刷新令牌续签，缩短泄露后的可用窗口
+    AUTH_JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    # 刷新令牌滑动有效期：每次续签顺延；绝对上限到期后必须重新登录
+    AUTH_REFRESH_TOKEN_EXPIRE_DAYS: int = 3
+    AUTH_REFRESH_TOKEN_ABSOLUTE_EXPIRE_DAYS: int = 7
+    # 登录失败锁定：连续失败次数超过阈值后锁定指定分钟数
+    AUTH_LOGIN_FAIL_MAX_ATTEMPTS: int = 5
+    AUTH_LOGIN_LOCK_MINUTES: int = 10
     AUTH_SECRET_KEY: str = Field(..., min_length=64, description="JWT密钥")
     # 传输加密RSA私钥
     SECURITY_RSA_PRIVATE_KEY: str = Field(..., min_length=64, description="传输加密RSA私钥(PEM的单行base64)")
@@ -261,6 +268,8 @@ class ProjectConfig(BaseSettings):
     REDIS_PORT: str = Field(..., description="Redis端口")
     REDIS_USERNAME: str = Field("", description="Redis账户")
     REDIS_PASSWORD: str = Field(..., description="Redis密码")
+    # 后端应用业务Redis库号：认证会话/登录锁定等业务数据统一落此库，与Celery三库隔离
+    APP_REDIS_DB: int = Field(0, ge=0, le=15, description="后端应用业务Redis库号")
 
     # Celery Redis 数据库编号配置
     CELERY_BROKER_DB: int = Field(..., description="消息代理库号")
@@ -334,7 +343,7 @@ class ProjectConfig(BaseSettings):
                 },
             }
         }
-        self.REDIS_URL = self.build_redis_url(db=0)
+        self.REDIS_URL = self.build_redis_url(db=self.APP_REDIS_DB)
         return self
 
     @staticmethod

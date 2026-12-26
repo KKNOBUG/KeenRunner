@@ -11,17 +11,21 @@ from __future__ import annotations
 from typing import Iterable
 
 from fastapi import Request, status
+from fastapi.security import HTTPAuthorizationCredentials
 from starlette.exceptions import HTTPException
 
 from backend.configure import LOGGER, PROJECT_CONFIG
 from backend.core.responses import InternalErrorResponse, UnauthorizedResponse
 from backend.services import AuthControl
+from backend.services.dependency import extract_bearer_token
 
 # 公开入口白名单：登录、传输加密公钥、根路径、文档、静态资源与 TCP 测试服务器管理；
 PUBLIC_WHITELIST: tuple[str, ...] = (
     # login
     "POST /user/login",
     "POST /user/transfer_login",
+    # 刷新令牌续签：以刷新令牌为凭证，不要求访问令牌
+    "POST /user/token_renew",
     # 生成登录密码密文：加密只使用已公开的传输公钥，不返回私钥与明文
     "POST /user/encrypt_password_query",
 
@@ -112,7 +116,8 @@ async def auth_middleware(request: Request, call_next):
         request_method=request_method,
         request_path=request_path,
     )
-    token = request.headers.get("token")
+    authorization = request.headers.get("Authorization")
+    token = extract_bearer_token(authorization)
     if not token:
         if is_optional_auth:
             return await call_next(request)
@@ -123,15 +128,22 @@ async def auth_middleware(request: Request, call_next):
 
     try:
         # 此处只做认证；接口授权(RBAC)由路由依赖完成；
-        await AuthControl.is_authed(request=request, token=token)
+        await AuthControl.is_authed(
+            request=request,
+            credentials=HTTPAuthorizationCredentials(scheme="Bearer", credentials=token),
+        )
     except HTTPException as e:
         if e.status_code == 401:
             if is_optional_auth:
                 return await call_next(request)
-            return UnauthorizedResponse(
+            response = UnauthorizedResponse(
                 http_status_code=status.HTTP_401_UNAUTHORIZED,
                 message=str(e.detail),
             )
+            # 透传 RFC 6750 认证挑战头：访问令牌过期时前端据此续签，响应体业务码不变
+            if e.headers and "WWW-Authenticate" in e.headers:
+                response.headers["WWW-Authenticate"] = e.headers["WWW-Authenticate"]
+            return response
         LOGGER.error(f"请求服务鉴权异常, 请稍后重试: {e.detail}")
         return InternalErrorResponse(message="请求服务鉴权异常, 请稍后重试")
     except Exception as e:

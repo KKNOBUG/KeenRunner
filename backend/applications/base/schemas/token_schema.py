@@ -42,10 +42,17 @@ class CredentialsSchema(BaseModel):
         return plain_password
 
 
+class TokenRenewSchema(BaseModel):
+    """刷新令牌续签入参。"""
+
+    refresh_token: str = Field(..., min_length=16, max_length=256, description="刷新令牌")
+
+
 class JWTOut(BaseModel):
     """登录成功返回的令牌与用户信息。"""
 
     access_token: str = Field(..., description="访问令牌")
+    refresh_token: str = Field(..., description="刷新令牌")
     user_id: int = Field(..., description="用户ID")
     username: str = Field(..., max_length=32, description="用户账号")
     alias: str = Field(..., max_length=64, description="用户姓名")

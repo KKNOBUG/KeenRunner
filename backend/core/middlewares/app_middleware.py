@@ -13,6 +13,7 @@ from urllib.parse import unquote
 
 import orjson
 from fastapi import Request, Response
+from fastapi.security import HTTPAuthorizationCredentials
 from starlette.datastructures import FormData
 
 from backend.applications.base.models.audit_model import Audit
@@ -22,6 +23,7 @@ from backend.common.request_context import get_span_id, get_trace_id
 from backend.configure import PROJECT_CONFIG, GLOBAL_CONFIG, LOGGER
 from backend.enums import ResourceTag
 from backend.services import AuthControl
+from backend.services.dependency import extract_bearer_token
 from backend.services.resource_policy import LEGACY_TAG
 
 # 审计脱敏：凭证类字段在入库前遮蔽，避免拥有审计读权限的角色（Users 系统域只读）取到他人登录态与密码
@@ -321,9 +323,12 @@ async def logging_middleware(request: Request, call_next):
         try:
             # 获取用户信息
             user_obj: Optional[User] = None
-            token = request.headers.get("token")
+            token = extract_bearer_token(request.headers.get("Authorization"))
             if token:
-                user_obj: User = await AuthControl.is_authed(request=request, token=token)
+                user_obj: User = await AuthControl.is_authed(
+                    request=request,
+                    credentials=HTTPAuthorizationCredentials(scheme="Bearer", credentials=token),
+                )
             audit_log["user_id"] = user_obj.id if user_obj else 0
             audit_log["username"] = user_obj.username if user_obj else ""
         except Exception as e:

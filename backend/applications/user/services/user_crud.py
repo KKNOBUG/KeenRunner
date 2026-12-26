@@ -39,6 +39,7 @@ from backend.core.exceptions import (
 )
 from backend.enums import BuiltinRoleCode, UserType
 from backend.services import DEFAULT_RESET_PASSWORD, get_password_hash, verify_password
+from backend.services.auth_session_service import LoginAttemptGuard
 
 # 第三方迁移登录的演示账号，按账号规则直接放行，不请求第三方平台
 THIRD_PARTY_DEMO_ACCOUNTS: Tuple[str, ...] = (
@@ -180,8 +181,11 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         :param credentials: 登录凭证(username、password)
         :return: 用户实例
         """
-        user = await self.model.filter(username=credentials.username).first()
+        username = credentials.username
+        await LoginAttemptGuard.assert_login_allowed(username)
+        user = await self.model.filter(username=username).first()
         if not user:
+            await LoginAttemptGuard.record_login_failure(username)
             error_message: str = "用户名不存在"
             LOGGER.error(
                 f"{error_message}, "
@@ -189,10 +193,12 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
             )
             raise NotFoundException(message=error_message)
         if UserType.is_whitelist_user(user.user_type):
+            await LoginAttemptGuard.record_login_failure(username)
             LOGGER.warning(f"白名单用户[username={credentials.username}]拒绝密码登录")
             raise NoAuthenticateException(message="用户名或密码错误")
         verified = verify_password(credentials.password, user.password)
         if not verified:
+            await LoginAttemptGuard.record_login_failure(username)
             error_message: str = "用户名或密码错误"
             LOGGER.error(
                 f"{error_message}, "
@@ -203,6 +209,7 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
             error_message: str = "用户异常或已注销"
             LOGGER.error(error_message)
             raise NoPermissionException(message=error_message)
+        await LoginAttemptGuard.reset_login_failures(username)
         return user
 
     async def update_last_login(self, user_id: int) -> None:

@@ -387,7 +387,11 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 | `SERVER_DEBUG` | 是 | — | 调试开关。`true`：额外输出彩色控制台日志、FastAPI 调试异常页、Tortoise 异常处理；`false`：只写文件日志。迁移策略见 7.2 |
 | `AUTH_SECRET_KEY` | 是 | — | JWT 签名密钥（≥ 64 位）。登录/迁移登录令牌的签发与校验都用它，更换后所有已发令牌立即失效；与 RSA 私钥相互独立 |
 | `AUTH_JWT_ALGORITHM` | 否 | `HS256` | JWT 签名算法，一般不改；改动需前后端与运维同步 |
-| `AUTH_JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | 否 | `120` | 访问令牌有效期（分钟），写入 JWT 的 `exp`；白名单用户以元数据过期时间为准 |
+| `AUTH_JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | 否 | `60` | 访问令牌有效期（分钟），写入 JWT 的 `exp`；过期由刷新令牌续签；白名单用户以元数据过期时间为准 |
+| `AUTH_REFRESH_TOKEN_EXPIRE_DAYS` | 否 | `3` | 刷新令牌滑动有效期（天），每次续签顺延 |
+| `AUTH_REFRESH_TOKEN_ABSOLUTE_EXPIRE_DAYS` | 否 | `7` | 刷新会话绝对上限（天），到期必须重新登录 |
+| `AUTH_LOGIN_FAIL_MAX_ATTEMPTS` | 否 | `5` | 登录连续失败次数阈值，超过即锁定 |
+| `AUTH_LOGIN_LOCK_MINUTES` | 否 | `10` | 登录锁定时长（分钟） |
 | `SECURITY_RSA_PRIVATE_KEY` | 是 | — | 传输加密 RSA-2048 私钥（PEM 的单行 base64）。登录密码与环境配置密码解密共用，缺失会导致登录失败；启动只校验 base64/PEM 结构，位数在首次使用时校验 |
 | `THIRD_PARTY_USER_AUTH_URL` | 是 | — | 第三方/迁移用户校验地址，供 `POST /user/transfer_login` 调用 |
 | `THIRD_PARTY_SYNC_APPS_URL` | 是 | — | 第三方应用信息同步地址，供 `POST /autotest/project/sync` 调用 |
@@ -413,11 +417,12 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 | `REDIS_PORT` | 是 | — | Redis 端口 |
 | `REDIS_USERNAME` | 否 | 空 | Redis ACL 用户名，无 ACL 时留空 |
 | `REDIS_PASSWORD` | 是 | — | Redis 密码；进入连接串时做 URL 编码 |
+| `APP_REDIS_DB` | 否 | `0` | 后端应用业务库号（认证会话/登录锁定等 `KRUN:AUTH:*` 数据）；`REDIS_URL` 按此库号组装 |
 | `CELERY_BROKER_DB` | 是 | — | Celery broker（任务消息）库号；同机多实例须错开 |
 | `CELERY_BACKEND_DB` | 是 | — | Celery result backend（任务结果）库号；建议与 broker 分开 |
 | `CELERY_REDBEAT_DB` | 是 | — | RedBeat 调度与分布式锁库号；同机多实例**必须**错开，否则定时任务会重复/互抢 |
 
-> 业务缓存固定使用库 0（`REDIS_URL` 由代码组装）；三个 Celery 库号互不相同，避免消息、结果与调度锁相互污染。
+> 后端应用业务库由 `APP_REDIS_DB` 控制（默认库 0，`REDIS_URL` 由代码按它组装）；三个 Celery 库号互不相同，避免消息、结果与调度锁相互污染。
 
 ### 5.4 Oracle
 
@@ -451,7 +456,7 @@ FastAPI 默认的 `/docs`、`/redoc` 已关闭，只保留下列自定义路径�
 | 派生项 | 规则 |
 |--------|------|
 | `DATABASE_URL` / `DATABASE_CONNECTIONS` | 由 `DATABASE_*` 组装，连接名 `default` |
-| `REDIS_URL` | 由 `REDIS_*` 组装，固定库 0 |
+| `REDIS_URL` | 由 `REDIS_*` + `APP_REDIS_DB` 组装，库号默认 0 |
 | Celery `broker_url` / `result_backend` / `redbeat_redis_url` | 分别使用 `CELERY_BROKER_DB` / `CELERY_BACKEND_DB` / `CELERY_REDBEAT_DB` |
 | 队列名 | `{SERVER_PORT}_default`、`{SERVER_PORT}_autotest`、`{SERVER_PORT}_perf` |
 | PID / 日志 / 进程名 | 由部署脚本按端口命名：`gunicorn_{port}.pid`、`celery_worker_{port}.pid`、`celery_beat_{port}.pid`、`backend_main_{port}.log`、`Worker-{port}.log`、`Beat-{port}.log` |
@@ -902,7 +907,7 @@ except Exception as e:
 | 1 | `GZipMiddleware` | 响应压缩（大于 1KB 时） |
 | 2 | `request_context_middleware` | 解析/生成 `X-Trace-ID`、分配 SpanID，响应头回传；日志自动带 trace/span |
 | 3 | `logging_middleware` | 审计落库与脱敏；只处理写类动作、未识别动作与 403 拒绝 |
-| 4 | `auth_middleware` | 白名单放行；其余校验 `token`，失败返回 401 |
+| 4 | `auth_middleware` | 白名单放行；其余校验 `Authorization: Bearer`，失败返回 401（过期响应带 `WWW-Authenticate` 挑战头） |
 | 5 | `CORSMiddleware` | 跨域策略（`PROJECT_CONFIG.CORS_*`） |
 | 6 | 路由依赖 | `DependPermission`（RBAC）→ `DependTagScope`（行级数据权限）→ 视图 |
 | 7 | 视图 → 服务 → CRUD/模型 | 业务编排、事务、持久化 |
@@ -936,12 +941,13 @@ except Exception as e:
 - 偏好键白名单与默认值在 `schemas/user_preference_schema.py`（`APPEARANCE_DEFAULTS`）；新增偏好项只改白名单 + 前端默认值，历史行缺键由默认值补齐，不需要迁移。
 - 偏好属于个人界面配置，重置为物理删除；`/save` 与 `/reset` 会被审计中间件按 `update` 动作写入 `krun_audit`（仅 `/get` 属 read 不进审计）；`created_user/updated_user` 由登录上下文自动回填。
 
-令牌放在请求头 `token`（不是 `Authorization: Bearer`）。公开白名单（`auth_middleware.PUBLIC_WHITELIST`）：
+令牌放在请求头 `Authorization: Bearer <token>`（含白名单机器账号，旧 `token` 头不再识别）。公开白名单（`auth_middleware.PUBLIC_WHITELIST`）：
 
 | 方法 | 路径 | 用途 |
 |------|------|------|
 | `POST` | `/user/login` | 登录 |
 | `POST` | `/user/transfer_login` | 迁移登录 |
+| `POST` | `/user/token_renew` | 刷新令牌续签（旋转签发新令牌对） |
 | `POST` | `/user/encrypt_password_query` | 生成登录密码密文（公开公钥加密，不返回私钥/明文） |
 | `POST` | `/base/security/get_public_key` | 获取传输加密公钥 |
 | `GET` | `/` | 根路由/存活探测 |
@@ -1156,8 +1162,12 @@ tags -> ResourceTag.PERF_REPORT
 
 ### 15.1 用户认证
 
-- 令牌放在请求头 `token`；JWT 默认 `HS256`，有效期 120 分钟，必须包含 `exp`、`user_id`、`token_version` 三个声明。
+- 令牌放在请求头 `Authorization: Bearer`；JWT 默认 `HS256`，访问令牌有效期 60 分钟（`AUTH_JWT_ACCESS_TOKEN_EXPIRE_MINUTES`），必须包含 `exp`、`user_id`、`token_version` 三个声明。
 - 逐项校验：用户存在且未软删、`token_version` 与库内一致、白名单用户令牌与过期时间有效；任一不通过返回 HTTP 401。
+- 访问令牌过期的 401 响应携带 RFC 6750 挑战头 `WWW-Authenticate: Bearer error="invalid_token", error_description="The access token expired"`（响应体业务码仍统一 `400401`）：前端凭此头走 `/user/token_renew` 无感续签并重放原请求，其他 401 直接清理会话。
+- 刷新令牌为不透明随机串，存 Redis（`KRUN:AUTH:*`，见 `services/auth_session_service.py`）：滑动 3 天、绝对上限 7 天；续签时旋转作废旧令牌，30 秒宽限内重放返回同一响应（并发标签页容错），宽限外重放判定重用攻击并吊销该用户全部刷新会话；登出/改密/删号经 `token_version` 校验使刷新令牌同步失效。
+- 登录失败锁定：连续失败超过 5 次锁定 10 分钟（Redis 计数），登录成功清零；白名单账号拒密码登录也计失败，禁用账号不计；锁定计数按账号归一化（去空白转小写），MySQL 账号匹配不区分大小写，防止大小写变体绕过锁定。
+- Swagger/ReDoc 调试：`is_authed` 使用 FastAPI 原生 `HTTPBearer(auto_error=False, scheme_name="BearerAuth")`（dependency.py），文档自动生成安全声明与 `Authorize` 入口，粘贴 access_token 即可（自动补 `Bearer` 前缀）；`auto_error=False` 是为沿用项目统一 401 中文文案，缺头/非法 scheme 返回 None 后按现有文案拒绝。
 - 认证成功把用户写入 `request.state.current_user` 与请求上下文，同一请求只查一次用户表。
 - 登录与迁移登录是公开接口，登出走可选认证；管理员专属接口在 `DependPermission` 外叠加 `DependSuperUser`。
 

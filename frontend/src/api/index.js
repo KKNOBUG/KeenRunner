@@ -2,7 +2,8 @@ import { request } from '@/utils'
 import axios from 'axios'
 import { getToken } from '@/utils'
 
-
+// 鉴权请求头统一为 Authorization: Bearer，白名单机器账号同样走该头
+const authHeader = () => ({ Authorization: `Bearer ${getToken() || ''}` })
 
 /**
  * 前端 API 封装（与后端路由一一对应）。
@@ -10,6 +11,8 @@ import { getToken } from '@/utils'
 export default {
   // 登录相关
   login: (data) => request.post('/user/login', data, { noNeedToken: true }),
+  /** 刷新令牌续签：silent 标记由拦截器吞掉错误提示，失败统一走会话清理 */
+  tokenRenew: (data) => request.post('/user/token_renew', data, { noNeedToken: true, silent: true }),
   getUserInfo: () => request.post('/user/get_userinfo'),
   getUserMenu: () => request.post('/user/menu/list'),
   getUserRouters: () => request.post('/user/get_user_routers'),
@@ -186,7 +189,7 @@ export default {
       null,
       {
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   getAutoTestStepTree: (data = {}) => {
@@ -240,7 +243,7 @@ export default {
       data,
       {
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   /** Body：{ batch_code } —— 下载执行报告xlsx（忽略状态与分页，全量） */
@@ -249,7 +252,7 @@ export default {
       data,
       {
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   /** Body：{ task_code } —— 下载任务执行历史xlsx（忽略状态与分页，全量） */
@@ -258,7 +261,7 @@ export default {
       data,
       {
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   /** Body：{ batch_code } —— 下载任务执行列表xlsx（忽略状态与分页，全量） */
@@ -267,7 +270,7 @@ export default {
       data,
       {
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   deleteApiReport: (params = {}) => {
@@ -326,7 +329,7 @@ export default {
       `${import.meta.env.VITE_BASE_API}/autotest/task/record/${recordId}/attachments/${encodeURIComponent(key)}/download`,
       {
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   // 辅助函数列表（用户变量/占位符解析）
@@ -356,7 +359,7 @@ export default {
       {
         params,
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   /** Body：{ case_id } —— 解绑用例全部数据源（软删记录并清空步骤指针），公共家族(脚本/接口)保存时调用 */
@@ -371,7 +374,7 @@ export default {
       {
         params,
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   /** params：case_id、step_id、step_code —— 单步骤数据源模板下载（blob，按步骤报文生成默认原始数据） */
@@ -380,7 +383,7 @@ export default {
       {
         params,
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   /** params：case_id —— 汇总下载所有请求步骤的默认数据模板（blob） */
@@ -389,7 +392,7 @@ export default {
       {
         params,
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
 
@@ -406,7 +409,7 @@ export default {
       {
         params,
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   /** Body：PerfApiCreate —— 新增压测接口 */
@@ -448,7 +451,7 @@ export default {
       {
         params,
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
 
@@ -513,7 +516,7 @@ export default {
   /** Query：report_code —— 报告产物清单（场景快照/引擎日志/结果分片；裸 axios 直连，404=无产物由调用方静默处理） */
   getPerfReportArtifacts: (params = {}) => axios.get(
       `${import.meta.env.VITE_BASE_API}/perf/report/artifacts`,
-      { params, headers: { token: getToken() || '' } },
+      { params, headers: authHeader() },
   ),
   /** Query：report_code + name —— 下载报告产物文件（blob，白名单内） */
   downloadPerfReportArtifact: (params = {}) => axios.get(
@@ -521,7 +524,7 @@ export default {
       {
         params,
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
   /** Query：report_code —— 导出报告 xlsx 报表（blob，六 sheet） */
@@ -530,7 +533,7 @@ export default {
       {
         params,
         responseType: 'blob',
-        headers: { token: getToken() || '' },
+        headers: authHeader(),
       },
   ),
 

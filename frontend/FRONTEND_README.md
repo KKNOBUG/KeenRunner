@@ -103,7 +103,7 @@ pnpm dev              # 等价于 vite，默认 http://localhost:5173，启动�
 /login 输入账号密码
   → POST /base/security/get_public_key 取 RSA 公钥
   → 前端加密密码（明文 ≤ 245 字节；登录页另限 32 字符）
-  → POST /user/login 拿到 access_token，写本地存储
+  → POST /user/login 拿到 access_token + refresh_token，写本地存储
   → POST /user/get_userinfo + POST /user/menu/list + POST /user/get_user_routers
   → 动态注册路由与接口权限键 → 进入 /workbench
 ```
@@ -159,7 +159,7 @@ pnpm dev              # 等价于 vite，默认 http://localhost:5173，启动�
 - **路径别名**：`@` → `src`，`~` → `frontend` 根（用于 `~/i18n`、`~/settings`、`~/build/constant`）。
 - **自动注入**：Vue / vue-router 的组合式 API 由 `unplugin-auto-import` 注入；Naive UI 组件可由 `NaiveUiResolver` 自动注册，也允许按现有习惯显式 `import { NButton } from 'naive-ui'`（两种写法并存，跟随所在文件的风格）。
 - **接口集中**：业务接口声明在 `src/api/index.js`，页面不得散写 URL；唯一例外是传输公钥在 `utils/crypto` 里直连 `request`（避免 api → utils → crypto → api 的循环导入），不要在别处再开例外。
-- **请求唯一**：`src/utils/http` 只暴露一个 `request` 实例；下载/流式接口用裸 `axios` + `token` 头（见 10.4）。
+- **请求唯一**：`src/utils/http` 只暴露一个 `request` 实例；下载/流式接口用裸 `axios` + `Authorization: Bearer` 头（见 10.4）。
 - **时间格式**：统一 `YYYY-MM-DD HH:mm:ss`，用 `formatDateTime` 输出；不要各页自行拼格式。
 - **文案口径**：业务界面为中文；`vue-i18n` 只覆盖登录、工作台、个人信息、错误页等框架页，菜单标题由后端接口下发，不走 i18n。
 
@@ -253,8 +253,9 @@ frontend/
                                │ api.xxx()（src/api/index.js）
 ┌──────────────────────────────▼─────────────────────────────────────┐
 │ utils/http：单 axios 实例（baseURL = VITE_BASE_API，超时 60s）     │
-│ 请求拦截：补 token 请求头；noNeedToken 例外                        │
-│ 响应拦截：000000+success 判定；错误统一 $message；HTTP 401 清会话  │
+│ 请求拦截：补 Authorization: Bearer 请求头；noNeedToken 例外        │
+│ 响应拦截：000000+success 判定；错误统一 $message；401 过期挑战头   │
+│ 先续签再重放，其余 HTTP 401 清会话                                 │
 └──────────────────────────────┬─────────────────────────────────────┘
                                │ 开发：Vite 代理 /api（去掉前缀）
                                │ 生产：部署侧转发 /api/v1
@@ -302,7 +303,7 @@ index.html（内联 loading）
 一次接口调用依次经过：页面事件 → `api.xxx()` → `request` → 请求拦截器（token）→ 代理/网关 → 后端 → 响应拦截器（成功判定/错误提示/401）→ 调用方。
 
 - **失败提示默认由拦截器统一弹出**：`catch` 里正常只需 `console.error` 或释放 loading（见 10.2）；存量部分页面（如报告页、用例历史抽屉）会在 `catch` 里再弹一次，属历史写法，新增代码不要复制。
-- **登录态失效统一出口**：HTTP 401（或错误响应体里的 `400401`）在拦截器里 `clearSession` 并跳登录，页面不得再各写一套；业务成功态返回的 `400401` 只按业务失败提示，不清会话（见 10.3）。
+- **登录态失效统一出口**：HTTP 401（或错误响应体里的 `400401`）在拦截器里 `clearSession` 并跳登录，页面不得再各写一套；带过期挑战头的 401 先经续签重放，续签失败才清会话（见 10.3）；业务成功态返回的 `400401` 只按业务失败提示，不清会话。
 - **下载是例外**：裸 `axios` 不经过默认拦截器，鉴权失效由 `handleDownloadError` 收口（见 10.4）。
 
 ### 4.4 部署视图
@@ -538,7 +539,8 @@ login / 启动 → permissionStore.generateRoutes()
 
 | Key（实际存储） | 写入方 | 用途 |
 |-----------------|--------|------|
-| `ACCESS_TOKEN` | 登录成功 / 登出 | 令牌；所有请求头 `token` 的来源 |
+| `ACCESS_TOKEN` | 登录成功 / 续签 / 登出 | 访问令牌（60 分钟，以后端配置为准）；所有请求头 `Authorization: Bearer` 的来源 |
+| `REFRESH_TOKEN` | 登录成功 / 续签 / 登出 | 刷新令牌（滑动 3 天、绝对 7 天，以后端配置为准）；仅用于 `/user/token_renew` 续签 |
 | `LOGININFO` | 登录页 | 仅缓存账号（历史明文密码会被覆写丢弃） |
 | `TAGS` | 页签 store | 已打开页签列表（刷新恢复） |
 | `ACTIVETAG` | 页签 store | 上次激活页签 |
@@ -664,13 +666,14 @@ export const request = createAxios({ baseURL: import.meta.env.VITE_BASE_API })
 
 | 拦截器 | 行为 |
 |--------|------|
-| `reqResolve` | `config.noNeedToken` 为真直接放行；否则把本地 token 写入请求头 **`token`**（已有不覆盖） |
+| `reqResolve` | `config.noNeedToken` 为真直接放行；否则把本地 token 写入请求头 **`Authorization: Bearer <token>`**（已有不覆盖） |
 | `reqReject` | 原样 `reject` |
-| `resResolve` | 响应体缺失 → 按 HTTP 状态提示并 reject；`code === '000000' && status === 'success'` 才 `resolve(data)`，否则统一提示并 reject |
-| `resReject` | 无响应（网络/超时）按错误码提示；有响应时先判 401，再走统一错误文案 |
+| `resResolve` | 响应体缺失 → 按 HTTP 状态提示并 reject；`code === '000000' && status === 'success'` 才 `resolve(data)`，否则统一提示并 reject（`silent` 请求不弹提示） |
+| `resReject` | 无响应（网络/超时）按错误码提示；有响应时先判 `WWW-Authenticate` 过期挑战头走单飞续签并重放原请求，再判其余 401 清会话，最后走统一错误文案 |
 
-- 请求头字段是 **`token`**，不是 `Authorization: Bearer`。
-- `noNeedToken` 目前只用于登录；公钥接口本身是公开接口，即使带上 token 也不影响。其余接口一律带 token，不要为“先调通”随手加这个标记。
+- 请求头字段是 **`Authorization: Bearer`**，旧 `token` 头后端不再识别。
+- `noNeedToken` 只用于登录与刷新令牌续签；公钥接口本身是公开接口，即使带上 token 也不影响。其余接口一律带 token，不要为“先调通”随手加这个标记。
+- `silent` 目前只用于刷新令牌续签：失败不弹提示，由 401 统一清理收口，避免双弹。
 - 不要在页面里 `axios.create` 第二个实例；下载类接口的裸 `axios` 是唯一例外（10.4）。
 
 ### 10.2 成功/失败判定与错误文案
@@ -683,7 +686,7 @@ export const request = createAxios({ baseURL: import.meta.env.VITE_BASE_API })
 |--------|----------|
 | HTTP 400 / 401 / 403 / 404 / 500 | 请求参数错误 / 登录已过期 / 没有权限 / 资源或接口不存在 / 服务器异常 |
 | `400400` | 请求参数验证失败 |
-| `400401` | 请求服务鉴权失败（业务失败文案；仅错误响应中的 400401 会清会话，见 10.3） |
+| `400401` | 请求服务鉴权失败（业务失败文案；仅错误响应中的 400401 会清会话，见 10.3）。访问令牌过期不新增业务码，由 401 响应的 `WWW-Authenticate` 挑战头标识 |
 | `400403` | 请求服务不被接受 |
 | `400404` | 请求资源不可访达 |
 | `400405` / `400408` / `400429` | 请求方式不可访达 / 请求服务等待超时 / 请求速度不被允许 |
@@ -699,16 +702,17 @@ export const request = createAxios({ baseURL: import.meta.env.VITE_BASE_API })
 
 ### 10.3 401 与会话清理
 
-- 触发条件（仅 `resReject`，即 HTTP 非 2xx 的响应）：HTTP 401，或错误响应体 `code` 为 `401` / `'401'` / `'400401'`。
+- **访问令牌过期先续签**：HTTP 401 且响应头 `WWW-Authenticate` 含 `invalid_token` 与 `expired`（RFC 6750 挑战头）时，`resReject` 先走 `/user/token_renew` 单飞续签（并发 401 共享同一次刷新），成功后重放原请求（重放标记 `_isRetry`，仍失败不再二次续签）；续签失败才落入统一清理。响应体业务码保持 `400401` 不变。
+- 其余触发条件（仅 `resReject`，即 HTTP 非 2xx 的响应）：HTTP 401，或错误响应体 `code` 为 `401` / `'401'` / `'400401'`。
 - `resResolve`（HTTP 200）中的 `400401` 属业务失败：只按 `message` 提示，不清理会话、不跳转——否则登录失败会被误判成“登录态失效”而清空会话。
-- 处理：`userStore.clearSession()` —— 移除 token、重置页签与权限、移除动态路由、重置用户态，最后 `toLogin()` 带 `redirect` 回登录页。
+- 处理：`userStore.clearSession()` —— 移除访问/刷新双令牌、重置页签与权限、移除动态路由、重置用户态，最后 `toLogin()` 带 `redirect` 回登录页。
 - **不得再调用 `/user/logout`**：失效令牌下再请求会形成循环；主动退出才调用 `logout()`，且其 `finally` 必定本地清理。
 - 并发请求同时 401 时，只在“仍持有 token”时清理并提示一次，避免重复跳转与提示轰炸。
 - `clearSession` 也用于动态路由装配失败等“本地态不可信”的场景。
 
 ### 10.4 下载与上传
 
-**下载**走裸 `axios`（不套默认拦截器），显式带 `token`，`responseType: 'blob'`：
+**下载**走裸 `axios`（不套默认拦截器），显式带 `Authorization: Bearer`，`responseType: 'blob'`：
 
 ```js
 const res = await api.batchStepDatasetDownload({ case_id })   // 形如 axios.get(`${BASE}/...`, {...})
@@ -1101,7 +1105,7 @@ handleSaveAll()
 
 ### 13.1 认证
 
-- 令牌存 localStorage（`ACCESS_TOKEN`），随请求头 `token` 发送；令牌有效性与权限判定都在后端。
+- 令牌存 localStorage（`ACCESS_TOKEN` + `REFRESH_TOKEN`），访问令牌随请求头 `Authorization: Bearer` 发送，刷新令牌仅用于续签；令牌有效性与权限判定都在后端。
 - 登录密码用 RSA 公钥加密后提交；公钥懒加载并 Promise 缓存（`ensurePublicKey`），加密失败会清缓存以便重试。
 - 密码长度：登录页限 32 字符；传输层单块明文上限 245 字节（UTF-8），超出前端直接报错。
 - 退出登录：调用 `logout()`，`finally` 必定本地清理；令牌已失效时不得再调接口（见 10.3）。

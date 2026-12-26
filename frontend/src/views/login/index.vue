@@ -53,7 +53,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import {lStorage, setToken} from '@/utils'
+import {lStorage, setToken, setRefreshToken} from '@/utils'
 import {clearPublicKeyCache, encryptPassword} from '@/utils/crypto'
 import bgImg from '@/assets/images/login_bg.webp'
 import bgImgDark from '@/assets/images/login_bg_dark.webp'
@@ -124,6 +124,7 @@ async function handleLogin() {
 
     // 登录成功后设置 token
     setToken(res.data.access_token)
+    setRefreshToken(res.data.refresh_token)
     const userStore = useUserStore()
     userStore.setUserInfo(res.data)
 

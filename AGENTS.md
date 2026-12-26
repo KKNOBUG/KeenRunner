@@ -8,7 +8,7 @@
 > 三条硬规则：① 改表/JSON 结构/枚举存量值先按 §7.3 申报获批；② 不擅自加依赖、改契约、做跨模块重构；③ 未实际验证不得声称完成。
 > 读法：§2 红线、§3 工作流、§9 误区必读；§1 用于定位，§4–§8、§10 按任务触发再读。
 > 范围：§2 与 §7.2 是硬约束；§6、§7 其余同步点是**改动时**必须补齐，不要求回头整改存量代码。
-> 核验：2026-12-25 @ a3951af3，路径 / README 章节引用 / 符号 / 命令均已实测（本次新增 API 自动化用例目录树与闭包关系）。
+> 核验：2026-12-26 @ 64de863e，路径 / README 章节引用 / 符号 / 命令均已实测（本次认证改造：Authorization Bearer 硬切换、refresh token 双令牌续签、WWW-Authenticate 过期挑战头、登录失败锁定）。
 
 ## 1. 项目定位与必读入口
 
@@ -348,6 +348,7 @@ EOF
 | `backend/configure/project_config.py`、`celery_config.py` | 配置源 / 队列、任务路由与 Beat |
 | `backend/core/responses/`、`core/exceptions/`、`core/middlewares/` | 统一响应 / 异常 / 审计与认证 |
 | `backend/services/data_scope.py`、`dependency.py` | 行级数据权限 / 认证与权限依赖 |
+| `backend/services/auth_session_service.py` | 刷新令牌会话（Redis `KRUN:AUTH:*`，旋转+重用检测）与登录失败锁定 |
 | `backend/enums/resource_enum.py`、`autotest_enum.py` | `ResourceTag` / 步骤与任务枚举 |
 | `backend/applications/autotest/services/autotest_step_engine.py`、`autotest_runtime/` | 执行引擎与 `EXECUTOR_MAP` / 协议与断言 |
 | `backend/applications/autotest/services/`：`autotest_step_crud.py`、`autotest_case_folder_crud.py`、`autotest_{report,detail,record}_crud.py` | 步骤树保存 / 用例目录与闭包 / 报告、明细、执行记录 |
@@ -375,7 +376,8 @@ EOF
 | 易误读 | 实际口径 |
 |---|---|
 | 后端接口有 `/api` 前缀 | 没有；开发由 Vite 代理去掉 `/api`，生产由网关转发 `/api/v1` |
-| 认证头是 `Authorization: Bearer` | 是 `token` 请求头（`interceptors.js` 写入） |
+| 认证头是 `token` 请求头 | 已切换为 `Authorization: Bearer`（`interceptors.js` 写入），旧 `token` 头不再识别，白名单机器账号同走此头 |
+| 401 一律清会话 | 访问令牌过期的 401 带 RFC 6750 `WWW-Authenticate` 挑战头（`invalid_token` + `expired`，业务码仍 `400401`）：前端先 `/user/token_renew` 单飞续签并重放原请求，续签失败或其余 401 才 `clearSession`；访问令牌 60 分钟，刷新令牌存 Redis（`KRUN:AUTH:*`）滑动 3 天/绝对 7 天 |
 | 业务失败用 HTTP 4xx/5xx 判断 | 业务失败默认 HTTP 200；认证中间件令牌失败才是 401；以 `code`/`message` 为准 |
 | 成功只判 `code` | 必须 `code === '000000' && status === 'success'` |
 | 401 后调一次 `/logout` 更干净 | 失效令牌下禁止再调 `/logout`，只做本地 `clearSession` |

@@ -13,7 +13,8 @@ from functools import lru_cache
 from typing import List, Optional, Tuple, Dict
 
 import jwt
-from fastapi import Depends, Header, HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Security
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from tortoise.expressions import Q
 
 from backend.applications.base.models.role_model import Role
@@ -26,6 +27,28 @@ from backend.services import CTX_USER_ID, CTX_USERNAME
 
 # 认证必需声明：缺任一关键即视为非法令牌，避免无过期时间的长效凭证绕过
 REQUIRED_CLAIMS: tuple = ("exp", "user_id", "token_version")
+
+# RFC 6750：访问令牌过期的标准响应头，前端据此走刷新令牌续签，其余401仍按会话失效清理
+TOKEN_EXPIRED_WWW_AUTHENTICATE: str = 'Bearer error="invalid_token", error_description="The access token expired"'
+
+# 原生Bearer安全方案：自动生成OpenAPI安全声明与Authorize入口；auto_error关闭以沿用项目统一401中文文案
+_BEARER = HTTPBearer(auto_error=False, scheme_name="BearerAuth", bearerFormat="JWT")
+
+
+def extract_bearer_token(authorization: Optional[str]) -> Optional[str]:
+    """
+    从 Authorization 请求头解析 Bearer 凭证。
+
+    :param authorization: 请求头原始值，空值或格式非法返回None
+    :return: 令牌明文，解析失败返回None
+    """
+    if not authorization:
+        return None
+    scheme, _, credential = authorization.partition(" ")
+    if scheme.lower() != "bearer":
+        return None
+    credential = credential.strip()
+    return credential or None
 
 
 def _is_expired(expire_time: Optional[datetime]) -> bool:
@@ -46,12 +69,13 @@ def _is_expired(expire_time: Optional[datetime]) -> bool:
 
 class AuthControl:
     @classmethod
-    async def is_authed(cls, request: Request, token: str = Header(..., description="token验证")) -> "User":
+    async def is_authed(cls, request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Security(_BEARER)) -> "User":
         """
         认证当前请求并写入用户上下文。
 
         同一请求内中间件、路由依赖、审计会重复调用，命中request.state缓存时不再查库；
         缓存命中仍需重建上下文变量，中间件与端点可能运行在不同任务。
+        中间件与审计直接调用时自行构造HTTPAuthorizationCredentials传入。
         """
         user = getattr(request.state, "current_user", None)
         if user is not None:
@@ -59,6 +83,10 @@ class AuthControl:
             CTX_USERNAME.set((user.username or "").strip())
             return user
 
+        # HTTPBearer已保证credentials存在时凭证非空，缺头/非法scheme时则为None
+        if credentials is None:
+            raise HTTPException(status_code=401, detail="请求服务鉴权失败, 请携带有效 Token 进行访问")
+        token = credentials.credentials
         try:
             decode_data = jwt.decode(
                 jwt=token,
@@ -87,7 +115,11 @@ class AuthControl:
         except HTTPException:
             raise
         except jwt.ExpiredSignatureError:
-            raise HTTPException(status_code=401, detail="请求服务鉴权过期, 访问令牌过期, 请联系管理员后重试")
+            raise HTTPException(
+                status_code=401,
+                detail="请求服务鉴权过期, 访问令牌过期, 请联系管理员后重试",
+                headers={"WWW-Authenticate": TOKEN_EXPIRED_WWW_AUTHENTICATE},
+            )
         except jwt.InvalidTokenError:
             raise HTTPException(status_code=401, detail="请求服务鉴权失败, 访问令牌无效, 请联系管理员后重试")
         except Exception as e:

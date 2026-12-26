@@ -17,7 +17,7 @@ from tortoise.exceptions import IntegrityError
 
 from backend.applications.base.dependencies import get_menu_crud, get_router_crud
 from backend.applications.base.models.role_model import Role
-from backend.applications.base.schemas.token_schema import CredentialsSchema, JWTOut, JWTPayload
+from backend.applications.base.schemas.token_schema import CredentialsSchema, JWTOut, JWTPayload, TokenRenewSchema
 from backend.applications.base.services.menu_crud import MenuCrud
 from backend.applications.base.services.router_crud import RouterCrud
 from backend.applications.department.dependencies import get_dept_crud
@@ -55,6 +55,7 @@ from backend.core.responses import (
 )
 from backend.enums import BuiltinRoleCode, UserType
 from backend.services import CTX_USER_ID, DependAuth, create_access_token
+from backend.services.auth_session_service import AuthSessionService
 from backend.services.dependency import load_request_roles
 from backend.services.transport_crypto import encrypt_password as encrypt_transport_password
 
@@ -501,6 +502,11 @@ async def logout(
         return ForbiddenResponse(message="白名单用户不支持该操作")
     try:
         instance = await user_crud.logout(user_id=int(current_user.id))
+        try:
+            # 版本号递增已使刷新令牌失效，此处仅主动释放Redis会话；清理失败不阻断登出
+            await AuthSessionService.revoke_user(user_id=int(current_user.id))
+        except Exception:
+            LOGGER.warning(f"登出时清理刷新会话失败, 关键字段: [user_id={current_user.id}]")
         data = await instance.to_dict(
             exclude_fields=["password"],
             replace_fields={"id": "user_id"}
@@ -519,16 +525,38 @@ async def logout(
         return FailureResponse(message=error_message)
 
 
-def _build_login_payload(user: User) -> dict:
+# ==================== 公开端点：刷新令牌续签 ====================
+@user_public.post("/token_renew", summary="续签访问令牌", description="使用刷新令牌旋转签发新的令牌对，旧刷新令牌立即作废")
+async def renew_access_token(credentials: TokenRenewSchema = Body(..., description="刷新令牌")):
+    """
+    旋转刷新令牌并签发新令牌对；宽限窗口内的并发重放返回同一响应，窗口外重放按重用攻击吊销全部会话。
+
+    :param credentials: 续签入参（refresh_token）
+    :return: 统一响应，成功时 data 含 access_token/refresh_token/exp
+    """
+    try:
+        data = await AuthSessionService.renew(refresh_token=credentials.refresh_token)
+        return SuccessResponse(message="续签成功", data=data, total=1)
+    except NoAuthenticateException as e:
+        return UnauthorizedResponse(message=str(e.message))
+    except Exception:
+        error_message: str = "暂时无法续签访问令牌，请稍后重试"
+        LOGGER.error(f"{error_message}\n异常回溯: {traceback.format_exc()}")
+        return FailureResponse(message=error_message)
+
+
+async def _build_login_payload(user: User) -> dict:
     """
     组装登录成功响应体。
 
     :param user: 已通过校验的用户实例
-    :return: 可直接返回给前端的登录数据
+    :return: 可直接返回给前端的登录数据，含访问令牌与刷新令牌
     """
     access_token_expires = timedelta(minutes=PROJECT_CONFIG.AUTH_JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
     expire_time = datetime.now(timezone.utc) + access_token_expires
+    refresh_token = await AuthSessionService.issue(user)
     data = JWTOut(
+        refresh_token=refresh_token,
         access_token=create_access_token(
             data=JWTPayload(
                 user_id=user.id,
@@ -594,7 +622,7 @@ async def login(
         except (ParameterException, NotFoundException):
             return FailureResponse(message="登录失败，请稍后重试")
         LOGGER.info(f"用户[{credentials.username}]登录成功")
-        return SuccessResponse(message="登录成功", data=_build_login_payload(user))
+        return SuccessResponse(message="登录成功", data=await _build_login_payload(user))
     except Exception:
         # 原始异常与口令信息只进日志，对外统一为可重试提示
         error_message: str = "登录失败，请稍后重试"
@@ -636,7 +664,7 @@ async def transfer_login(
         except (ParameterException, NotFoundException):
             return FailureResponse(message="登录失败，请稍后重试")
         LOGGER.info(f"用户[{credentials.username}]登录成功")
-        return SuccessResponse(message="登录成功", data=_build_login_payload(user))
+        return SuccessResponse(message="登录成功", data=await _build_login_payload(user))
     except DataAlreadyExistsException:
         return FailureResponse(message="登录失败, 用户已存在")
     except Exception:

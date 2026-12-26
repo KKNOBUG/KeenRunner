@@ -78,10 +78,13 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> BaseRe
     :return: 与状态码对应的统一响应
     """
     if exc.status_code == status.HTTP_401_UNAUTHORIZED:
-        return UnauthorizedResponse(
+        response = UnauthorizedResponse(
             http_status_code=status.HTTP_401_UNAUTHORIZED,
             message=str(exc.detail) if hasattr(exc, "detail") else str(exc),
         )
+        if exc.headers and "WWW-Authenticate" in exc.headers:
+            response.headers["WWW-Authenticate"] = exc.headers["WWW-Authenticate"]
+        return response
 
     if exc.status_code == status.HTTP_403_FORBIDDEN:
         detail = str(exc.detail) if hasattr(exc, "detail") and exc.detail else None
