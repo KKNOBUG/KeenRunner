@@ -46,7 +46,7 @@ THIRD_PARTY_DEMO_ACCOUNTS: Tuple[str, ...] = (
     "CS1006", "CS1007", "CS1008", "CS1009", "CS1010",
 )
 
-# 用户列表搜索规则：contains 为包含匹配，exact 为等值匹配；state 由默认值语义单独处理
+# 用户列表搜索规则：contains 为包含匹配，exact 为等值匹配，role 为角色关联；state 由默认值语义单独处理
 USER_SEARCH_RULES: Dict[str, str] = {
     "username": "contains",
     "alias": "contains",
@@ -60,6 +60,7 @@ USER_SEARCH_RULES: Dict[str, str] = {
     "user_type": "exact",
     "is_superuser": "exact",
     "dept_id": "exact",
+    "role_id": "role",
 }
 
 
@@ -379,20 +380,26 @@ class UserCrud(ScaffoldCrud[User, UserCreate, UserUpdate]):
         """
         构建用户列表搜索条件。
 
-        :param filters: 字段名到查询值的映射，空值忽略，state 不传时默认只查未删除用户
+        :param filters: 字段名到查询值的映射，空值忽略，state 不传时默认只查未删除用户；
+            dept_include_children 为真时按部门及全部子孙筛选
         :return: 组合后的查询条件
         """
         q = Q()
         if filters.get("user_type") is None:
             q &= Q(user_type__not=UserType.THIRD_PARTY.value)
         for field, value in filters.items():
-            if field == "state" or value is None or value == "":
+            if field in {"state", "dept_include_children"} or value is None or value == "":
+                continue
+            if field == "dept_id" and filters.get("dept_include_children"):
+                q &= Q(dept_id__in=DepartmentCrud.department_descendant_subquery(value))
                 continue
             rule: Optional[str] = USER_SEARCH_RULES.get(field)
             if rule == "contains":
                 q &= Q(**{f"{field}__contains": value})
             elif rule == "exact":
                 q &= Q(**{field: value})
+            elif rule == "role":
+                q &= Q(roles__id=value)
         state: Optional[int] = filters.get("state")
         q &= Q(state=state) if state is not None else Q(state=0)
         return q

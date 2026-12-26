@@ -64,6 +64,8 @@ export default {
   refreshRouter: (data = {}) => request.post('/base/router/refresh', data),
   // 部门相关
   getDepts: (params = {}) => request.get('/dept/list', { params }),
+  /** 部门树。Body: parent_id/keyword/page/page_size */
+  searchDeptTree: (data = {}) => request.post('/dept/tree/search', data),
   /** 部门分页列表（平面数据），Body 同后端 DepartmentSelect */
   searchDeptList: (data = {}) => request.post('/dept/search', { page: 1, page_size: 10, order: ['id'], ...data }),
   createDept: (data = {}) => request.post('/dept/create', data),

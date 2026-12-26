@@ -101,6 +101,13 @@
       "user": {
         "title": "Users",
         "label_dept_list": "Departments",
+        "tree_all": "All",
+        "tree_search_placeholder": "Search departments",
+        "tree_loading": "Loading...",
+        "tree_empty": "No matching departments",
+        "tree_too_many": "Too many matches; refine the keyword",
+        "tree_load_more": "Load more departments",
+        "tree_load_more_children": "Load more child departments",
         "label_username": "Account",
         "label_alias": "Display name",
         "label_email": "Email",

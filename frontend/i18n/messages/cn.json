@@ -101,6 +101,13 @@
       "user": {
         "title": "用户列表",
         "label_dept_list": "部门列表",
+        "tree_all": "全部",
+        "tree_search_placeholder": "搜索部门",
+        "tree_loading": "加载中...",
+        "tree_empty": "无匹配部门",
+        "tree_too_many": "匹配结果较多，请细化关键字",
+        "tree_load_more": "加载更多部门",
+        "tree_load_more_children": "加载更多子部门",
         "label_username": "用户账号",
         "label_alias": "用户名称",
         "label_email": "电子邮箱",

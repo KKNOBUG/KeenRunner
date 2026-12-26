@@ -11,7 +11,7 @@ from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
 
 from tortoise.exceptions import IntegrityError
-from tortoise.expressions import Q
+from tortoise.expressions import Q, Subquery
 from tortoise.transactions import in_transaction
 
 from backend.applications.base.services.scaffold import ScaffoldCrud
@@ -20,6 +20,7 @@ from backend.applications.department.schemas.department_schema import (
     DepartmentBatchDelete,
     DepartmentCreate,
     DepartmentSelect,
+    DepartmentTreeSearch,
     DepartmentUpdate,
 )
 from backend.applications.user.models.user_model import User
@@ -84,6 +85,16 @@ class DepartmentCrud(ScaffoldCrud[Department, DepartmentCreate, DepartmentUpdate
         :return: 响应字典
         """
         return await instance.to_dict(replace_fields=DEPARTMENT_REPLACE_FIELDS)
+
+    @staticmethod
+    def department_descendant_subquery(department_id: int) -> Subquery:
+        """
+        构造部门及全部子孙的ID子查询，供用户等关联资源筛选复用。
+
+        :param department_id: 部门ID
+        :return: 部门及子孙ID子查询
+        """
+        return Subquery(DeptStruct.filter(ancestor=department_id).values("descendant"))
 
     async def get_by_name(self, name: str) -> List[Department]:
         """
@@ -246,6 +257,98 @@ class DepartmentCrud(ScaffoldCrud[Department, DepartmentCreate, DepartmentUpdate
             )
             raise DataAlreadyExistsException(message=error_message) from e
         return instance
+
+    @staticmethod
+    def _tree_node(department: Department, has_children: bool) -> Dict[str, Any]:
+        """
+        构造部门树节点。
+
+        :param department: 部门实例
+        :param has_children: 是否存在子部门
+        :return: 部门树节点字典
+        """
+        return {
+            "key": f"dept:{department.id}",
+            "label": department.name,
+            "node_type": "dept",
+            "dept_id": department.id,
+            "parent_id": department.parent_id,
+            "order": department.order,
+            "is_leaf": not has_children,
+        }
+
+    async def search_department_tree(self, search: DepartmentTreeSearch) -> Tuple[List[Dict[str, Any]], int]:
+        """
+        查询顶级部门、直接子部门或搜索裁剪树。
+
+        :param search: 部门树查询条件
+        :return: 节点列表与匹配总数
+        """
+        if search.keyword:
+            return await self._search_tree_nodes(search)
+        return await self._search_tree_children(search)
+
+    async def _search_tree_children(self, search: DepartmentTreeSearch) -> Tuple[List[Dict[str, Any]], int]:
+        """
+        分页查询指定父部门下的直接子部门。
+
+        :param search: 部门树查询条件
+        :return: 子部门节点与同级总数
+        """
+        parent_id = search.parent_id or 0
+        if parent_id:
+            await self.get_by_id(department_id=parent_id, on_error=True, state=0)
+        query = self.model.filter(parent_id=parent_id, state=0)
+        total = await query.count()
+        departments = await query.order_by("order", "id").offset(
+            (search.page - 1) * search.page_size
+        ).limit(search.page_size)
+        parent_rows = await self.model.filter(
+            parent_id__in=[department.id for department in departments],
+            state=0,
+        ).values_list("parent_id", flat=True) if departments else []
+        parents_with_children = set(parent_rows)
+        return [
+            self._tree_node(department, department.id in parents_with_children)
+            for department in departments
+        ], total
+
+    async def _search_tree_nodes(self, search: DepartmentTreeSearch) -> Tuple[List[Dict[str, Any]], int]:
+        """
+        搜索部门并只返回命中节点及其必要祖先。
+
+        :param search: 部门树查询条件
+        :return: 裁剪树与匹配总数
+        """
+        matched_query = self.model.filter(name__icontains=search.keyword, state=0)
+        total = await matched_query.count()
+        matched_departments = await matched_query.order_by("order", "id").offset(
+            (search.page - 1) * search.page_size
+        ).limit(search.page_size)
+        matched_ids = [department.id for department in matched_departments]
+        if not matched_ids:
+            return [], total
+        ancestor_ids = await DeptStruct.filter(descendant__in=matched_ids).values_list("ancestor", flat=True)
+        required_ids = set(matched_ids) | set(ancestor_ids)
+        departments = await self.model.filter(id__in=list(required_ids), state=0)
+        department_map = {department.id: department for department in departments}
+        nodes: Dict[int, Dict[str, Any]] = {}
+        roots: List[Dict[str, Any]] = []
+        for department in departments:
+            node = self._tree_node(department, False)
+            node["children"] = []
+            nodes[department.id] = node
+        for department in departments:
+            node = nodes[department.id]
+            if department.parent_id in department_map:
+                nodes[department.parent_id]["children"].append(node)
+            else:
+                roots.append(node)
+        for node in nodes.values():
+            node["children"].sort(key=lambda item: (item.get("order", 0), item["dept_id"]))
+            node["is_leaf"] = not node["children"]
+        roots.sort(key=lambda item: (item.get("order", 0), item["dept_id"]))
+        return roots, total
 
     async def get_dept_tree(self, name: Optional[str] = None) -> List[dict]:
         """

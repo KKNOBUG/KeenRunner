@@ -307,6 +307,8 @@ async def search_users(
         state: int = Query(default=None, description="状态(0:启用, 1:禁用)"),
         is_superuser: bool = Query(default=None, description="是否为超级管理员"),
         dept_id: int = Query(default=None, description="部门ID"),
+        role_id: int = Query(default=None, ge=1, description="角色ID"),
+        dept_include_children: bool = Query(default=False, description="是否包含所选部门的全部子孙部门"),
         user_crud: UserCrud = DependUserServices,
 ):
     """
@@ -324,6 +326,8 @@ async def search_users(
     :param state: 状态（0 启用、1 禁用）
     :param is_superuser: 是否为超级管理员
     :param dept_id: 部门 ID
+    :param role_id: 角色 ID
+    :param dept_include_children: 是否包含所选部门的全部子孙部门
     :param user_crud: 用户 CRUD 服务
     :return: 统一响应，成功时 data 为用户列表，含 roles 与 dept，不含密码，total 为总条数
     """
@@ -342,6 +346,8 @@ async def search_users(
                 "state": state,
                 "is_superuser": is_superuser,
                 "dept_id": dept_id,
+                "role_id": role_id,
+                "dept_include_children": dept_include_children,
             }
         )
         return SuccessResponse(message="查询成功", data=data, total=total)
@@ -387,6 +393,8 @@ async def list_users(
                 "user_type": user_in.user_type,
                 "is_superuser": user_in.is_superuser,
                 "dept_id": user_in.dept_id,
+                "role_id": user_in.role_id,
+                "dept_include_children": user_in.dept_include_children,
                 "state": user_in.state,
             }
         )

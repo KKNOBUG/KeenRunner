@@ -9,7 +9,7 @@
 from datetime import datetime
 from typing import List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from backend.applications.base.services.scaffold import UpperStr
 
@@ -67,6 +67,21 @@ class DepartmentSelect(BaseModel):
     updated_user: Optional[UpperStr] = Field(default=None, max_length=16, description="更新人员")
     created_time: Optional[datetime] = Field(default=None, description="创建时间")
     updated_time: Optional[datetime] = Field(default=None, description="更新时间")
+
+
+class DepartmentTreeSearch(BaseModel):
+    """部门树查询入参，支持按层加载和服务端搜索。"""
+
+    parent_id: Optional[int] = Field(default=None, ge=0, description="父部门ID，不传表示查询顶级部门")
+    keyword: Optional[str] = Field(default=None, max_length=64, description="部门名称关键字")
+    page: int = Field(default=1, ge=1, description="页码")
+    page_size: int = Field(default=100, ge=1, le=500, description="每页数量")
+
+    @field_validator("keyword", mode="before")
+    @classmethod
+    def _normalize_keyword(cls, value):
+        """搜索关键字去首尾空白。"""
+        return value.strip() if isinstance(value, str) else value
 
 
 class DepartmentBatchDelete(BaseModel):

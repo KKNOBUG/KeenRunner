@@ -15,6 +15,7 @@ from backend.applications.department.schemas.department_schema import (
     DepartmentCreate,
     DepartmentUpdate,
     DepartmentSelect,
+    DepartmentTreeSearch,
     DepartmentBatchDelete,
 )
 from backend.applications.department.services.department_crud import DepartmentCrud
@@ -189,6 +190,35 @@ async def get_department(
         LOGGER.error(
             f"{error_message}, "
             f"关键字段: [department_id={department_id}]\n"
+            f"异常回溯: {traceback.format_exc()}"
+        )
+        return FailureResponse(message=error_message)
+
+
+@dept.post("/tree/search", summary="查询部门树", description="按层加载部门或搜索部门裁剪树")
+async def search_department_tree(
+        search_in: DepartmentTreeSearch = Body(..., description="部门树查询条件"),
+        dept_crud: DepartmentCrud = DependDeptServices,
+):
+    """
+    查询顶级部门、直接子部门或搜索裁剪树。
+
+    :param search_in: 部门树查询条件
+    :param dept_crud: 部门 CRUD 服务
+    :return: 统一响应，data 为部门树节点，total 为同级或匹配总数
+    """
+    try:
+        data, total = await dept_crud.search_department_tree(search_in)
+        return SuccessResponse(message="查询成功", data=data, total=total)
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except NotFoundException as e:
+        return NotFoundResponse(message=str(e.message))
+    except Exception:
+        error_message: str = "暂时无法查询部门树，请稍后重试"
+        LOGGER.error(
+            f"{error_message}, "
+            f"关键字段: [parent_id={search_in.parent_id}, keyword={search_in.keyword}]\n"
             f"异常回溯: {traceback.format_exc()}"
         )
         return FailureResponse(message=error_message)

@@ -1,5 +1,5 @@
 <script setup>
-import {computed, h, onMounted, ref, resolveDirective, withDirectives} from 'vue'
+import {computed, h, nextTick, onMounted, ref, resolveDirective, watch, withDirectives} from 'vue'
 import {
   NButton,
   NCheckbox,
@@ -9,12 +9,10 @@ import {
   NInput,
   NLayout,
   NLayoutContent,
-  NLayoutSider,
   NPopconfirm,
   NSelect,
   NSpace,
   NSwitch,
-  NTree,
   NTreeSelect,
 } from 'naive-ui'
 
@@ -22,6 +20,7 @@ import CommonPage from '@/components/page/CommonPage.vue'
 import QueryBarItem from '@/components/query-bar/QueryBarItem.vue'
 import CrudModal from '@/components/table/CrudModal.vue'
 import CrudTable from '@/components/table/CrudTable.vue'
+import DepartmentTree from '@/views/system/user/components/DepartmentTree.vue'
 
 import {renderToneTag} from '@/utils/common/toneTag'
 import {apiPermissionKey, formatDateTime, renderIcon} from '@/utils'
@@ -115,24 +114,16 @@ const roleSelectOptions = computed(() =>
   (roleOption.value || []).map((r) => ({ label: r.name, value: r.role_id }))
 )
 
-/**
- * 用户列表数据源：全量拉取后前端筛选分页。
- * 后端/user/list不支持所属角色筛选，为保证筛选语义与分页正确性，统一在前端完成四个条件的过滤。
- */
-async function fetchUsers(params = {}) {
-  const res = await api.getUserList({ page: 1, page_size: 9999, state: 0 })
-  let list = res?.data || []
-  const username = (params.username || '').trim()
-  const alias = (params.alias || '').trim()
-  if (username) list = list.filter((u) => (u.username || '').includes(username))
-  if (alias) list = list.filter((u) => (u.alias || '').includes(alias))
-  if (params.dept_id != null) {
-    list = list.filter((u) => Number(u.dept?.dept_id) === Number(params.dept_id))
+/** 用户列表由后端执行账号、姓名、部门子树、角色筛选与分页。 */
+function fetchUsers(params = {}) {
+  const query = {
+    ...params,
+    username: (params.username || '').trim(),
+    alias: (params.alias || '').trim(),
+    state: 0,
   }
-  if (params.role_id != null) {
-    list = list.filter((u) => (u.roles || []).some((r) => Number(r.role_id) === Number(params.role_id)))
-  }
-  return { data: list, total: list.length }
+  if (query.dept_id != null) query.dept_include_children = true
+  return api.getUserList(query)
 }
 
 const columns = computed(() => {
@@ -316,23 +307,17 @@ const columns = computed(() => {
   ]
 })
 
-let lastClickedNodeId = null
+const departmentTreeRef = ref(null)
 
-// 部门树点击：写入筛选条件后走统一查询；再次点击同一节点取消筛选
-const nodeProps = ({option}) => {
-  return {
-    onClick() {
-      if (lastClickedNodeId === option.dept_id) {
-        queryItems.value.dept_id = null
-        lastClickedNodeId = null
-      } else {
-        queryItems.value.dept_id = option.dept_id
-        lastClickedNodeId = option.dept_id
-      }
-      $table.value?.handleSearch()
-    },
-  }
+function handleDepartmentSelect({ dept_id }) {
+  queryItems.value.dept_id = dept_id
+  checkedRowKeys.value = []
+  nextTick(() => $table.value?.handleSearch?.())
 }
+
+watch(() => queryItems.value.dept_id, (deptId) => {
+  nextTick(() => departmentTreeRef.value?.syncSelection(deptId))
+})
 
 const validateAddUser = {
   username: [
@@ -409,25 +394,7 @@ const validateAddUser = {
 
 <template>
   <NLayout has-sider wh-full>
-
-    <!--  部门树  -->
-    <NLayoutSider
-        bordered
-        content-style="padding: var(--kc-space-5);"
-        :collapsed-width="0"
-        :width="240"
-        show-trigger="arrow-circle">
-      <h1>{{ t('views.system.user.label_dept_list') }}</h1>
-      <br/>
-      <NTree
-          block-line
-          :data="deptOption"
-          key-field="dept_id"
-          label-field="name"
-          default-expand-all
-          :node-props="nodeProps">
-      </NTree>
-    </NLayoutSider>
+    <DepartmentTree ref="departmentTreeRef" @select="handleDepartmentSelect" />
 
     <!--  用户列表  -->
     <NLayoutContent>
@@ -440,7 +407,6 @@ const validateAddUser = {
             v-model:checked-row-keys="checkedRowKeys"
             :query-bar-props="queryBarProps"
             :is-pagination="true"
-            :remote="false"
             :columns="columns"
             :get-data="fetchUsers"
             :single-line="true"
@@ -468,17 +434,6 @@ const validateAddUser = {
                   type="text"
                   :placeholder="t('views.system.user.placeholder_alias')"
                   @keypress.enter="$table?.handleSearch()"
-              />
-            </QueryBarItem>
-            <QueryBarItem :label="t('views.system.user.label_dept') + '：'">
-              <NTreeSelect
-                  v-model:value="queryItems.dept_id"
-                  :options="deptOption"
-                  key-field="dept_id"
-                  label-field="name"
-                  :placeholder="t('views.system.user.placeholder_dept')"
-                  clearable
-                  default-expand-all
               />
             </QueryBarItem>
             <QueryBarItem :label="t('views.system.user.label_role') + '：'">
