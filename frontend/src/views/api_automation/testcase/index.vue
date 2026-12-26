@@ -46,9 +46,7 @@ const queryItems = ref({
   case_project: null,
   case_folder_id: null,
   case_tags: [],
-  created_user: null,
   owner_user: null,
-  updated_user: null,
 })
 
 /**
@@ -1205,16 +1203,6 @@ const columns = computed(() => {
               :placeholder="t('views.autotest.testcase.placeholder_type')"
           />
         </QueryBarItem>
-        <QueryBarItem :label="t('views.autotest.testcase.label_project')">
-          <NSelect
-              v-model:value="queryItems.case_project"
-              :options="projectOptions"
-              :loading="projectLoading"
-              clearable
-              filterable
-              :placeholder="t('views.autotest.testcase.placeholder_project')"
-          />
-        </QueryBarItem>
         <QueryBarItem :label="t('views.autotest.testcase.label_tags')">
           <NPopover
               v-model:show="tagPopoverShow"
@@ -1273,24 +1261,6 @@ const columns = computed(() => {
               clearable
               type="text"
               :placeholder="t('views.autotest.testcase.placeholder_owner')"
-              @keypress.enter="$table?.handleSearch()"
-          />
-        </QueryBarItem>
-        <QueryBarItem :label="t('views.autotest.testcase.label_created_by')">
-          <NInput
-              v-model:value="queryItems.created_user"
-              clearable
-              type="text"
-              :placeholder="t('views.autotest.testcase.placeholder_created_by')"
-              @keypress.enter="$table?.handleSearch()"
-          />
-        </QueryBarItem>
-        <QueryBarItem :label="t('views.autotest.testcase.label_updated_by')">
-          <NInput
-              v-model:value="queryItems.updated_user"
-              clearable
-              type="text"
-              :placeholder="t('views.autotest.testcase.placeholder_updated_by')"
               @keypress.enter="$table?.handleSearch()"
           />
         </QueryBarItem>
