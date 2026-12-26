@@ -113,6 +113,11 @@ const props = defineProps({
     type: String,
     default: 'python',
   },
+  /** Diff 左侧原始文本语言，缺省与当前编辑区一致 */
+  originalLang: {
+    type: String,
+    default: '',
+  },
   // 主题
   theme: {
     type: String,
@@ -237,10 +242,20 @@ const state = reactive({
  * - 根据 isDiff 创建单编辑器或 Diff 双栏
  * - 绑定内容变更、自定义右键菜单与光标事件
  */
+const disposeEditor = () => {
+  toRaw(editor.value)?.dispose()
+  toRaw(originalEditor.value)?.dispose()
+  toRaw(modifiedEditor.value)?.dispose()
+  editor.value = null
+  originalEditor.value = null
+  modifiedEditor.value = null
+}
+
 const initEditor = () => {
-  let options = {...state.options, ...props.options}
+  let options = {...state.options, ...props.options, value: props.value}
   // 主题统一跟随应用深/浅色模式（覆盖外部传入的 theme，保证全部编辑器主题一致）
   options.theme = resolvedTheme.value
+  state.contentBackup = props.value
   if (props.lang === 'xml') {
     ensureXmlFormattingProviders()
   }
@@ -279,101 +294,127 @@ const initEditor = () => {
         triggerCharacters: ['.'],
       }
   )
-  let modEditor
   if (props.isDiff) {
     editor.value = monaco.editor.createDiffEditor(monacoEditorRef.value, options)
-    originalEditor.value = monaco.editor.createModel(props.value, props.lang)
-    modifiedEditor.value = monaco.editor.createModel(props.oldString, props.lang)
+    originalEditor.value = monaco.editor.createModel(props.oldString, props.originalLang || props.lang)
+    modifiedEditor.value = monaco.editor.createModel(props.value, props.lang)
     toRaw(editor.value).setModel({
       original: toRaw(originalEditor.value),
       modified: toRaw(modifiedEditor.value)
     })
-    registerCustomEvent(editor.value.getModifiedEditor())
-    registerCustomEvent(editor.value.getOriginalEditor())
-    toRaw(editor.value.getModifiedEditor()).updateOptions({readOnly: props.readOnly});
-    toRaw(editor.value.getOriginalEditor()).updateOptions({readOnly: props.readOnly});
-
-    // setOptions()
-
+    const modifiedEditorInstance = toRaw(editor.value).getModifiedEditor()
+    registerCustomEvent(modifiedEditorInstance)
+    registerCustomEvent(toRaw(editor.value).getOriginalEditor())
+    modifiedEditorInstance.updateOptions({readOnly: props.readOnly})
+    toRaw(editor.value).getOriginalEditor().updateOptions({readOnly: true})
+    modifiedEditorInstance.onDidChangeModelContent(() => {
+      if (state.isSettingContent) return
+      const content = modifiedEditorInstance.getValue()
+      state.contentBackup = content
+      emit("update:value", content)
+    })
   } else {
     if (props.readOnly) {
       options.readOnly = true
     }
     editor.value = monaco.editor.create(monacoEditorRef.value, options)
-    modEditor = editor.value
-    registerCustomEvent(modEditor)
-    modEditor.onDidChangeModelContent(() => {
-      if (state.isSettingContent)
-        return;
-      const content = getValue();
-      state.contentBackup = content;
+    const editorInstance = toRaw(editor.value)
+    registerCustomEvent(editorInstance)
+    editorInstance.onDidChangeModelContent(() => {
+      if (state.isSettingContent) return
+      const content = editorInstance.getValue()
+      state.contentBackup = content
       emit("update:value", content)
     })
   }
 }
 
-/** 读取编辑器全文（供父组件 ref 调用或内部同步） */
-const getValue = () => {
-  return toRaw(editor.value).getValue()
+const getActiveEditor = () => {
+  if (!editor.value) return null
+  return props.isDiff ? toRaw(editor.value).getModifiedEditor() : toRaw(editor.value)
 }
 
-/**
- * 用新字符串替换编辑器全部内容
- * 可编辑模式下通过 executeEdits 写入并保留 undo 栈；只读模式直接 setValue
- */
+/** 读取当前编辑区全文，Diff 模式读取右侧修改区 */
+const getValue = () => {
+  return getActiveEditor()?.getValue() || ''
+}
+
+/** 用新字符串替换当前编辑区全部内容并保留编辑撤销栈 */
 const setValue = (val) => {
-  const isReadOnly = toRaw(editor.value).getRawOptions().readOnly;
+  const activeEditor = getActiveEditor()
+  if (!activeEditor) return
+  const isReadOnly = activeEditor.getRawOptions().readOnly
   if (isReadOnly) {
-    toRaw(editor.value).setValue(val)
+    activeEditor.setValue(val)
   } else {
-    const undoStack = getModel().undoStack;
-    toRaw(editor.value).executeEdits("replaceText", [{
-      range: getModel().getFullModelRange(),
+    const model = activeEditor.getModel()
+    const undoStack = model.undoStack
+    activeEditor.executeEdits("replaceText", [{
+      range: model.getFullModelRange(),
       text: val,
       forceMoveMarkers: true
-    }]);
-    getModel().undoStack = undoStack;
+    }])
+    model.undoStack = undoStack
   }
   setLineColor()
 }
 
 /** 返回当前选区内的文本；无选区时可能为空字符串 */
 const getSelectionValue = () => {
-  return toRaw(editor.value).getModel().getValueInRange(toRaw(editor.value).getSelection())
+  const activeEditor = getActiveEditor()
+  if (!activeEditor) return ''
+  return activeEditor.getModel().getValueInRange(activeEditor.getSelection())
 }
 
-/**
- * 在光标处插入文本（有选区则替换选区）
- * 更新 contentBackup 并 emit update:value；Diff 模式与只读场景下不执行
- */
+/** 以纯文本替换当前选区，不解析编辑器代码片段占位符 */
+const replaceSelection = (text) => {
+  const activeEditor = getActiveEditor()
+  if (!activeEditor || activeEditor.getRawOptions().readOnly) return
+  activeEditor.executeEdits('replaceSelection', [{
+    range: activeEditor.getSelection(),
+    text,
+    forceMoveMarkers: true,
+  }])
+  activeEditor.focus()
+}
+
+/** 在光标处插入文本（有选区则替换选区） */
 const insertAtCursor = (text) => {
   if (!text || !editor.value || props.isDiff) return
-  const ed = toRaw(editor.value)
-  const selection = ed.getSelection()
-  ed.executeEdits('insertSnippet', [{
+  const activeEditor = getActiveEditor()
+  const selection = activeEditor.getSelection()
+  activeEditor.executeEdits('insertSnippet', [{
     range: selection,
     text,
     forceMoveMarkers: true,
   }])
-  ed.focus()
-  const content = ed.getValue()
+  activeEditor.focus()
+  const content = activeEditor.getValue()
   state.contentBackup = content
   emit('update:value', content)
 }
 
 /** 获取当前文档 Model（可访问 undoStack、offset 等底层 API） */
 const getModel = () => {
-  return toRaw(editor.value).getModel()
+  return getActiveEditor()?.getModel()
+}
+
+/** 使用 Monaco 原生格式化器处理当前编辑区 */
+const formatDocument = async () => {
+  const action = getActiveEditor()?.getAction('editor.action.formatDocument')
+  if (!action) return false
+  await action.run()
+  return true
 }
 
 /** 折叠所有可折叠代码块 */
 const foldAll = () => {
-  toRaw(editor.value).getAction('editor.foldAll').run()
+  getActiveEditor()?.getAction('editor.foldAll')?.run()
 }
 
 /** 展开所有已折叠代码块 */
 const unfoldAll = () => {
-  toRaw(editor.value).getAction('editor.unfoldAll').run()
+  getActiveEditor()?.getAction('editor.unfoldAll')?.run()
 }
 
 /**
@@ -460,7 +501,7 @@ const copyToClipboard = () => {
  * 用于 setValue 后视觉标记变更区域，具体范围目前写死为 1～2 行
  */
 const setLineColor = () => {
-  toRaw(editor.value).createDecorationsCollection([
+  getActiveEditor()?.createDecorationsCollection([
     {
       options: {
         // className: 'monaco-content-class',
@@ -515,10 +556,19 @@ watch(
         ensureXmlFormattingProviders()
       }
       if (props.isDiff) {
-        // toRaw(editor.value).getOriginalEditor().setModelLanguage(toRaw(editor.value).getOriginalEditor().getModel(), newVal)
-        // toRaw(editor.value).getModifiedEditor().setModelLanguage(toRaw(editor.value).getModifiedEditor().getModel(), newVal)
+        monaco.editor.setModelLanguage(toRaw(modifiedEditor.value), newVal)
       } else {
         monaco.editor.setModelLanguage(toRaw(editor.value).getModel(), newVal)
+      }
+    },
+    {deep: true}
+)
+/** Diff 左侧语言独立更新，避免当前内容转换后污染原始快照 */
+watch(
+    () => props.originalLang,
+    (newVal) => {
+      if (props.isDiff && originalEditor.value && newVal) {
+        monaco.editor.setModelLanguage(toRaw(originalEditor.value), newVal)
       }
     },
     {deep: true}
@@ -530,11 +580,11 @@ watch(
       monaco.editor.setTheme(resolvedTheme.value)
     }
 )
-/** Diff / 普通模式切换时销毁旧实例并重新 initEditor */
+/** Diff / 普通模式切换时销毁旧实例与双栏 Model，再按最新内容初始化 */
 watch(
     () => props.isDiff,
     () => {
-      toRaw(editor.value)?.dispose()
+      disposeEditor()
       initEditor()
     },
     {deep: true}
@@ -543,17 +593,12 @@ watch(
 watch(
     () => props.oldString,
     (newVal) => {
-      toRaw(originalEditor.value).setValue(newVal)
+      if (props.isDiff && originalEditor.value) {
+        toRaw(originalEditor.value).setValue(newVal)
+      }
     },
     {deep: true}
 )
-// watch(
-//     () => props.newString,
-//     (newVal) => {
-//       toRaw(modifiedEditor.value).setValue(newVal)
-//     },
-//     {deep: true}
-// )
 
 /** 只读状态变化时同步到编辑器（单栏 / Diff 双栏） */
 watch(
@@ -562,7 +607,7 @@ watch(
       if (!editor.value) return
       if (props.isDiff) {
         toRaw(editor.value).getModifiedEditor()?.updateOptions({ readOnly })
-        toRaw(editor.value).getOriginalEditor()?.updateOptions({ readOnly })
+        toRaw(editor.value).getOriginalEditor()?.updateOptions({ readOnly: true })
       } else {
         toRaw(editor.value).updateOptions({ readOnly })
       }
@@ -583,10 +628,8 @@ onMounted(() => {
   monaco.editor.setTheme(resolvedTheme.value)
 })
 
-/** 组件卸载时释放编辑器实例，避免内存泄漏 */
-onUnmounted(() => {
-  toRaw(editor.value)?.dispose()
-})
+/** 组件卸载时释放编辑器实例与 Diff Model，避免内存泄漏 */
+onUnmounted(disposeEditor)
 
 /** 供父组件通过 ref 调用的公开 API */
 defineExpose({
@@ -596,7 +639,9 @@ defineExpose({
   foldAll,
   unfoldAll,
   getSelectionValue,
+  replaceSelection,
   insertAtCursor,
+  formatDocument,
 })
 </script>
 <style>

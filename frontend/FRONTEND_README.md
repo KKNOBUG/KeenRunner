@@ -138,7 +138,7 @@ pnpm dev              # 等价于 vite，默认 http://localhost:5173，启动�
 | 编辑器 / 表格 | `monaco-editor` 0.34.1（锁定精确版本）、`luckysheet` ^2.1.13 + `jquery` ^2.2.4 | 代码/JSON/SQL 编辑器；数据源矩阵表格（Luckysheet 全局依赖 jQuery） |
 | 图表 | `echarts` ^6.1.0、`vue-echarts` ^8.3.0 | 压测报告指标曲线 |
 | 加密 | `jsencrypt` ^3.5.4 | 登录密码与环境配置密码的 RSA-2048 传输加密 |
-| 工具 | `lodash-es`、`dayjs`、`@vueuse/core`、`highlight.js`、`vue-clipboard3` | 工具函数、时间处理、组合式能力、JSON 高亮、复制 |
+| 工具 | `lodash-es`、`dayjs`、`@vueuse/core`、`highlight.js`、`vue-clipboard3`、`js-yaml` 4.1.0 | 工具函数、时间处理、组合式能力、JSON 高亮、复制、标准 YAML 解析 |
 | 质量 | `eslint` ^8.46.0、`@zclzone/eslint-config` ^0.0.4、`@unocss/eslint-config` ^0.55.0 | 存量 ESLint 规则（配置现状见 15.1） |
 
 已安装但**当前源码未接入**（不要据此推断能力存在，也不要顺手改成“看起来顺手”的用法）：
@@ -931,7 +931,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | Swagger / ReDoc（`interface/*`） | iframe 直连后端文档页（必须同源后端，见 5.3） |
 | 虚拟数据（`toolbox/generate`） | 配置数量、年龄与人员/时间/随机数据选项；双栏展示配置与结果，支持 Monaco JSON 查看、复制和下载 |
 | 请求调试（`toolbox/request`） | 简易 HTTP 客户端（方法/URL/头/体）；**未挂菜单、当前不可达**（见 11.7），不要据此认为工具箱有调试入口 |
-| 文本解析（`toolbox/textAnalysis`） | JSON 美化/压缩/转义/Unicode 互转/比对/折叠，基于 Monaco |
+| 文本解析（`toolbox/textAnalysis`） | JSON 无损格式化/压缩及 JSON↔YAML/XML 双向转换、JSON 字符串转义还原、汉字 Unicode 编解码、选区转换、行清理、快照比对、复制下载，基于 Monaco 与原生 DOMParser；YAML 转换保留数字 token，XML 采用 `@attributes`/`#text` 映射且不保证无损往返，不支持 DOCTYPE/ENTITY 与 JSON 侧命名空间前缀键 |
 | Python 帮助（`toolbox/pythonHelpDoc`） | iframe 加载后端静态文档 |
 
 ### 11.7 占位页与不可用入口
@@ -1242,7 +1242,7 @@ apiPermissionKey('post', '/autotest/case/create')   // post/api/autotest/case/cr
 
 | 场景 | 组件 | 说明 |
 |------|------|------|
-| JSON / XML / Python / SQL / 文本对比 | `components/monaco/index.vue` | `v-model:value`、`isDiff` + `oldString`、`getValue/setValue/insertAtCursor`；主题跟随全局深浅色；worker 由组件内部设置 |
+| JSON / XML / Python / SQL / 文本对比 | `components/monaco/index.vue` | `v-model:value`、`isDiff` + `oldString`/`originalLang`（左侧只读快照及独立语言、右侧当前内容）、`getValue/setValue/replaceSelection/insertAtCursor/formatDocument`；主题跟随全局深浅色；worker 由组件内部设置 |
 | 数据源矩阵 / 压测数据集 | `components/common/Luckysheet.vue` | 开发从 `node_modules` 取资源，生产从 `${BASE_URL}/luckysheet`；`getDataForSave` 会去除空行列；保护行只读 |
 | 指标曲线 | `vue-echarts` + `usePerfMetrics` | 轴/分区/序列元数据集中在 composable，不要页面内重写 |
 

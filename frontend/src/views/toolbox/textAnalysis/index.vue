@@ -1,166 +1,219 @@
 <template>
   <AppPage>
-    <n-card>
-      <template #header>
-        <strong>Json解析</strong>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="beautifyJson">格式化</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="compressJson">压缩</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="escapeJson">转义</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="unEscapeJson">去除转义</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="chToUnicode">中文转Unicode</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="unicodeToCh">Unicode转中文</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="chToEn">中文逗号转英文逗号</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="foldAll">折叠</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="unfoldAll">展开</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="copy">复制</n-button>
-        <n-button plain type="primary" size="tiny" class="ml10" @click="jsonDiff">比对</n-button>
-      </template>
-    </n-card>
+    <div class="text-analysis-page">
+      <n-card class="toolbar-card">
+        <template #header>
+          <strong>文本解析</strong>
+        </template>
+        <template #header-extra>
+          <span class="editor-meta">{{ isDiff ? '比对模式' : '编辑模式' }} · {{ characterCount }} 字符</span>
+        </template>
 
-    <monaco-editor :lang="'json'"
-                   ref="monacoEditorRef"
-                   :is-diff="isDiff"
-                   :readOnly="false"
-                   :theme="'vs-dark'"
-                   v-model:value="jsonData">
-    </monaco-editor>
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <span class="toolbar-label">JSON</span>
+            <n-button size="small" secondary type="primary" :disabled="formatting" @click="handleFormat">格式化</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="handleCompact">压缩</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="handleJsonToYaml">JSON 转 YAML</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="handleYamlToJson">YAML 转 JSON</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="handleJsonToXml">JSON 转 XML</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="handleXmlToJson">XML 转 JSON</n-button>
+          </div>
+          <div class="toolbar-group">
+            <span class="toolbar-label">文本转换</span>
+            <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(encodeJsonString)">JSON 转义</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(decodeJsonString)">JSON 去转义</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(encodeChinese)">中文转 Unicode</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(decodeUnicode)">Unicode 解码</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(convertChineseComma)">中文逗号转英文</n-button>
+          </div>
+          <div class="toolbar-group">
+            <span class="toolbar-label">行处理</span>
+            <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(removeEmptyLines)">去除空行</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(trimContent)">去除首尾空白</n-button>
+          </div>
+          <div class="toolbar-group">
+            <span class="toolbar-label">视图</span>
+            <n-button size="small" secondary @click="handleFoldAll">折叠</n-button>
+            <n-button size="small" secondary @click="handleUnfoldAll">展开</n-button>
+            <n-button size="small" secondary :type="isDiff ? 'primary' : 'default'" :disabled="formatting" @click="handleToggleDiff">
+              {{ isDiff ? '退出比对' : '比对' }}
+            </n-button>
+          </div>
+        </div>
+        <div class="toolbar-footer">
+          <n-checkbox v-model:checked="selectionOnly">仅转换选区</n-checkbox>
+          <span class="toolbar-hint">JSON 格式化、压缩始终处理全文，其余转换支持选区；JSON 与 YAML/XML 互转后自动切换语法高亮。XML 使用 @attributes 与 #text 约定，文本和属性按字符串读取，不保证无损往返。</span>
+        </div>
+      </n-card>
 
+      <n-card class="editor-card">
+        <template #header>
+          <div v-if="isDiff" class="diff-heading">
+            <span>原始快照（只读）</span>
+            <span>当前内容（可编辑）</span>
+          </div>
+          <strong v-else>编辑区</strong>
+        </template>
+        <template #header-extra>
+          <n-space :size="8">
+            <n-button size="small" secondary @click="handleCopy">复制</n-button>
+            <n-button size="small" secondary @click="handleDownload">下载</n-button>
+            <n-button size="small" secondary :disabled="formatting" @click="handleClear">清空</n-button>
+          </n-space>
+        </template>
+        <div class="editor-shell">
+          <monaco-editor
+            ref="monacoEditorRef"
+            v-model:value="jsonData"
+            :lang="editorLanguage"
+            :is-diff="isDiff"
+            :old-string="originalText"
+            :original-lang="originalLanguage"
+            :options="editorOptions"
+          />
+        </div>
+      </n-card>
+    </div>
   </AppPage>
 </template>
-<script setup name="textAnalysis">
-import AppPage from "@/components/page/AppPage.vue";
 
+<script setup>
+import AppPage from '@/components/page/AppPage.vue'
+import useTextAnalysis from '@/composables/useTextAnalysis'
+import { copyTextToClipboard } from '@/utils/common/common'
 
-const jsonData = ref('')
-const monacoEditorRef = ref(null)
-const isDiff = ref(false)
+defineOptions({ name: '文本解析' })
 
-const beautifyJson = () => {
-  if (!jsonData.value) return
-  try {
-    setValue(JSON.stringify(JSON.parse(jsonData.value), null, 4))
-  } catch (e) {
-    $message.warning('JSON格式错误')
-  }
-}
+const {
+  monacoEditorRef,
+  jsonData,
+  editorLanguage,
+  originalText,
+  originalLanguage,
+  isDiff,
+  selectionOnly,
+  formatting,
+  editorOptions,
+  characterCount,
+  getEditorValue,
+  applyTransformation,
+  encodeJsonString,
+  decodeJsonString,
+  encodeChinese,
+  decodeUnicode,
+  convertChineseComma,
+  trimContent,
+  removeEmptyLines,
+  handleFormat,
+  handleCompact,
+  handleJsonToYaml,
+  handleYamlToJson,
+  handleJsonToXml,
+  handleXmlToJson,
+  handleFoldAll,
+  handleUnfoldAll,
+  handleToggleDiff,
+  handleDownload,
+  handleClear,
+} = useTextAnalysis()
 
-// 压缩Json
-const compressJson = () => {
-  if (!jsonData.value) return
-  try {
-    setValue(JSON.stringify(JSON.parse(jsonData.value)))
-  } catch (e) {
-    $message.warning('JSON格式错误')
-  }
-}
-
-const escapeJson = () => {
-  if (!jsonData.value) return
-  try {
-    setValue(jsonData.value.replace(/\r\n/g, '').replace(/"/g, '\\"'))
-  } catch (e) {
-    $message.warning('JSON格式错误')
-  }
-}
-
-const unEscapeJson = () => {
-  if (!jsonData.value) return
-  try {
-    setValue(jsonData.value.replace(/\\"/g, '"'))
-  } catch (e) {
-    $message.warning('JSON格式错误')
-  }
-}
-
-const unicodeToCh = () => {
-  if (!jsonData.value) return
-  // 控制循环跃迁
-  const str = jsonData.value;
-  let len = 1;
-  let result = '';
-  // 注意，这里循环变量的变化是i=i+len 了
-  for (let i = 0; i < str.length; i = i + len) {
-    len = 1;
-    let temp = str.charAt(i);
-    if (temp === '\\') {
-      // 找到形如 \u 的字符序列
-      if (str.charAt(i + 1) === 'u') {
-        // 提取从i+2开始(包括)的 四个字符
-        const unicode = str.substring((i + 2), (i + 2) + 4);
-        // 以16进制为基数解析unicode字符串，得到一个10进制的数字
-        result += String.fromCharCode(parseInt(unicode, 16).toString(10));
-        // 提取这个unicode经过了5个字符， 去掉这5次循环
-        len = 6;
-      } else {
-        result += temp;
-      }
-    } else {
-      result += temp;
-    }
-  }
-  setValue(result)
-  // return result;
-}
-
-// 把字符串中的汉字转换成Unicode
-const chToUnicode = () => {
-  if (!jsonData.value) return
-
-  function isChinese(s) {
-    return /[\u4e00-\u9fa5]/.test(s);
-  }
-
-  let str = jsonData.value;
-  let unicode = '';
-  for (let i = 0; i < str.length; i++) {
-    const temp = str.charAt(i);
-    if (isChinese(temp)) {
-      unicode += '\\u' + temp.charCodeAt(0).toString(16);
-    } else {
-      unicode += temp;
-    }
-  }
-  setValue(unicode)
-}
-
-
-const chToEn = () => {
-  if (!jsonData.value) return
-  setValue(jsonData.value.replace(/，/g, ','))
-}
-
-const foldAll = () => {
-  monacoEditorRef.value.foldAll()
-}
-
-const unfoldAll = () => {
-  monacoEditorRef.value.unfoldAll()
-}
-
-const copy = () => {
-  if (!jsonData.value) {
-    $message.warning('没有可复制的内容 👻')
-    return
-  }
-  commonFunction().copyText(jsonData.value)
-  $message.success('复制成功 🎉')
-}
-
-const jsonDiff = () => {
-  isDiff.value = !isDiff.value
-}
-
-const setValue = (value) => {
-  monacoEditorRef.value.setValue(value)
-}
+const handleCopy = () => copyTextToClipboard(getEditorValue(), '复制成功')
 </script>
 
 <style lang="scss" scoped>
-.json-header {
-  height: 80px;
+.text-analysis-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-space-4);
+  min-height: 100%;
 }
 
-:deep(.el-card__body) {
-  height: 95%;
+.toolbar-card {
+  flex: none;
+}
+
+.editor-meta,
+.toolbar-hint {
+  color: var(--kc-text-3);
+  font-size: var(--kc-fs-xs);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-3) var(--kc-space-5);
+}
+
+.toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-2);
+}
+
+.toolbar-label {
+  margin-right: var(--kc-space-1);
+  color: var(--kc-text-2);
+  font-size: var(--kc-fs-xs);
+  font-weight: var(--kc-fw-semibold);
+}
+
+.toolbar-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kc-space-3);
+  margin-top: var(--kc-space-4);
+  padding-top: var(--kc-space-3);
+  border-top: 1px solid var(--kc-border);
+}
+
+.editor-card {
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-card :deep(.n-card__content) {
+  height: 100%;
+  min-height: 560px;
+}
+
+.editor-shell {
+  height: 100%;
+  min-height: 560px;
+  overflow: hidden;
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius-sm);
+}
+
+.editor-shell :deep(.monaco-editor) {
+  min-height: 560px;
+}
+
+.diff-heading {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--kc-space-4);
+  width: 100%;
+  font-size: var(--kc-fs-sm);
+}
+
+@media (max-width: 666px) {
+  .toolbar-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .editor-card :deep(.n-card__content),
+  .editor-shell,
+  .editor-shell :deep(.monaco-editor) {
+    min-height: 420px;
+  }
+
+  .diff-heading {
+    gap: var(--kc-space-2);
+    font-size: var(--kc-fs-xs);
+  }
 }
 </style>
