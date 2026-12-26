@@ -810,6 +810,18 @@ async def init_database_menu():
             keepalive=False,
             created_user=ADMIN
         ),
+        Menu(
+            menu_type=MenuType.MENU,
+            name="知识手册",
+            path="knowledge",
+            order=7,
+            parent_id=toolbox_parent_menu.id,
+            icon="gravity-ui:book-open",
+            is_hidden=False,
+            component="/toolbox/knowledge",
+            keepalive=False,
+            created_user=ADMIN
+        ),
     ]
     await Menu.bulk_create(toolbox_children_menu)
     LOGGER.info(f"创建[便捷工具]目录及子菜单成功")

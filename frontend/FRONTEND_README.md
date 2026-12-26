@@ -9,7 +9,7 @@ KeenRunner 前端是测试管理平台的 Web 控制台：以单页应用（SPA�
 - **任务与异步**：任务三步向导（任务与调度 → 脚本与执行次数 → 环境与数据源）、立即执行/启停/复制、执行记录、异步中心与产物下载；
 - **平台治理**：用户、角色（菜单与接口权限 + 行级数据范围）、部门、菜单、路由、审计日志；
 - **应用资产**：应用（项目）、环境绑定与环境配置、标签；
-- **工具箱**：虚拟数据生成、文本解析、数据查询（占位）、Python 帮助文档；`toolbox/request`（HTTP 调试）页面存在但未挂菜单，当前不可达（见 11.7）。
+- **工具箱**：虚拟数据生成、文本解析、进制转换、加解密工具、知识手册（纯前端静态数据）、数据查询（占位）、Python 帮助文档；`toolbox/request`（HTTP 调试）页面存在但未挂菜单，当前不可达（见 11.7）。
 
 技术形态为 Vue 3（`<script setup>`）+ Vite 4 + Naive UI 的 SPA：状态用 Pinia、路由由后端菜单动态下发、请求统一走 `src/utils/http` 的 axios 单实例。
 
@@ -221,7 +221,7 @@ frontend/
       ├─ task/                                 - 任务列表、执行记录、异步中心
       ├─ program/                              - 应用、环境、标签
       ├─ system/                               - 用户、角色、菜单、路由、部门、审计（database/redis 为占位页）
-      ├─ toolbox/                              - 造数、文本解析、Python 帮助（databaseSearch 为占位页；request 未挂菜单）
+      ├─ toolbox/                              - 造数、文本解析、进制转换、加解密、知识手册、Python 帮助（databaseSearch 为占位页；request 未挂菜单）
       ├─ workbench/、login/、profile/、interface/、error-page/
       └─ ai_manage/、top-menu/                 - 占位页（见 11.7）
 ```
@@ -934,9 +934,10 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | 文本解析（`toolbox/textAnalysis`） | JSON 无损格式化/压缩及 JSON↔YAML/XML 双向转换、JSON 字符串转义还原、汉字 Unicode 编解码、选区转换、行清理、快照比对、复制下载，基于 Monaco 与原生 DOMParser；YAML 转换保留数字 token，XML 采用 `@attributes`/`#text` 映射且不保证无损往返，不支持 DOCTYPE/ENTITY 与 JSON 侧命名空间前缀键 |
 | 进制转换（`toolbox/baseConversion`） | 支持 2、8、10、16、32、58、62、64 与自定义 2～64 进制；BigInt 任意精度、字符表校验、前导零清理、负数、八组结果及逐项复制 |
 | 加解密工具（`toolbox/encryption`） | 本地支持 AES、DES、RC4、SM4、Rabbit、TripleDes，密钥允许为空；密文统一 Base64，支持严格解密校验、结果复制与回填；CryptoJS 算法使用随机盐口令模式，SM4 使用 SHA-256 派生密钥、CBC 与随机 IV |
+| 知识手册（`toolbox/knowledge`） | 纯前端静态知识库，共 1551 条：User-Agent、Content-Type、请求方式、HTTP 头、状态码、ASCII、HTML 转义、端口、Linux 与 Git 命令；分类导航支持隐藏/弹出、模糊搜索和折叠展开，另支持全局多关键词搜索、常用筛选、主题专属表格列、展开完整字段、单项/全字段复制与危险命令提示；`knowledgeData.js` 为数据，`knowledgeMeta.js` 为分类字段配置，无后端接口和后台 CRUD |
 | Python 帮助（`toolbox/pythonHelpDoc`） | iframe 加载后端静态文档 |
 
-进制转换与加解密工具菜单已加入初始化种子；既有数据库需在「系统管理 → 菜单」的便捷工具目录下分别新增 `baseConversion`（组件 `/toolbox/baseConversion`，排序 4，关闭 KeepAlive）与 `encryption`（组件 `/toolbox/encryption`，排序 5，关闭 KeepAlive），并在角色授权后开放。未执行该增量配置的环境不会出现菜单路由。
+进制转换、加解密工具与知识手册菜单已加入初始化种子；既有数据库需在「系统管理 → 菜单」的便捷工具目录下分别新增 `baseConversion`（组件 `/toolbox/baseConversion`，排序 4，关闭 KeepAlive）、`encryption`（组件 `/toolbox/encryption`，排序 5，关闭 KeepAlive）与 `knowledge`（组件 `/toolbox/knowledge`，排序 7，关闭 KeepAlive），并在角色授权后开放。未执行该增量配置的环境不会出现菜单路由。知识手册无新增接口，不需要刷新接口权限路由。
 
 ### 11.7 占位页与不可用入口
 
@@ -968,7 +969,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | 应用/环境/标签 | `/autotest/project/**`、`/autotest/env/**`、`/autotest/config/**`、`/autotest/tag/**` |
 | 压测 | `/perf/api/**`、`/perf/dataset/**`、`/perf/scene/**`、`/perf/load_preset/**`、`/perf/job/**`、`/perf/report/**`、`/perf/comparison/**` |
 | 系统 | `/user/**`、`/base/role/**`、`/base/menu/**`、`/base/router/**`、`/dept/**`、`/base/audit/**` |
-| 工具 | `/toolbox/generate/create_info` |
+| 工具 | `/toolbox/generate/create_info`；知识手册无接口，直接读取页面目录内静态数据 |
 
 ## 12. 用例编辑器
 
