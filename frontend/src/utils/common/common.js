@@ -165,18 +165,29 @@ export async function copyTextToClipboard(text, successMsg = '已复制到剪贴
         return false
     }
     try {
+        let copied = false
         if (navigator?.clipboard?.writeText) {
-            await navigator.clipboard.writeText(text)
-        } else {
+            try {
+                await navigator.clipboard.writeText(text)
+                copied = true
+            } catch {
+                copied = false
+            }
+        }
+        if (!copied) {
             const ta = document.createElement('textarea')
             ta.value = text
             ta.style.position = 'fixed'
             ta.style.left = '-9999px'
             document.body.appendChild(ta)
-            ta.select()
-            document.execCommand('copy')
-            document.body.removeChild(ta)
+            try {
+                ta.select()
+                copied = document.execCommand('copy')
+            } finally {
+                ta.remove()
+            }
         }
+        if (!copied) throw new Error('copy failed')
         if (successMsg) window.$message?.success?.(successMsg)
         return true
     } catch {

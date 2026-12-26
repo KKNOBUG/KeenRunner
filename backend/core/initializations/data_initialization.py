@@ -776,9 +776,21 @@ async def init_database_menu():
         ),
         Menu(
             menu_type=MenuType.MENU,
+            name="进制转换",
+            path="baseConversion",
+            order=4,
+            parent_id=toolbox_parent_menu.id,
+            icon="tabler:math",
+            is_hidden=False,
+            component="/toolbox/baseConversion",
+            keepalive=False,
+            created_user=ADMIN
+        ),
+        Menu(
+            menu_type=MenuType.MENU,
             name="数据查询",
             path="databaseSearch",
-            order=4,
+            order=5,
             parent_id=toolbox_parent_menu.id,
             icon="gravity-ui:layout-header-cells-large-letter-d",
             is_hidden=False,

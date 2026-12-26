@@ -932,7 +932,10 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | 虚拟数据（`toolbox/generate`） | 配置数量、年龄与人员/时间/随机数据选项；双栏展示配置与结果，支持 Monaco JSON 查看、复制和下载 |
 | 请求调试（`toolbox/request`） | 简易 HTTP 客户端（方法/URL/头/体）；**未挂菜单、当前不可达**（见 11.7），不要据此认为工具箱有调试入口 |
 | 文本解析（`toolbox/textAnalysis`） | JSON 无损格式化/压缩及 JSON↔YAML/XML 双向转换、JSON 字符串转义还原、汉字 Unicode 编解码、选区转换、行清理、快照比对、复制下载，基于 Monaco 与原生 DOMParser；YAML 转换保留数字 token，XML 采用 `@attributes`/`#text` 映射且不保证无损往返，不支持 DOCTYPE/ENTITY 与 JSON 侧命名空间前缀键 |
+| 进制转换（`toolbox/baseConversion`） | 支持 2、8、10、16、32、58、62、64 与自定义 2～64 进制；BigInt 任意精度、字符表校验、前导零清理、负数、八组结果及逐项复制 |
 | Python 帮助（`toolbox/pythonHelpDoc`） | iframe 加载后端静态文档 |
+
+进制转换菜单已加入初始化种子；既有数据库需在「系统管理 → 菜单」的便捷工具目录下新增 `baseConversion`（组件 `/toolbox/baseConversion`，排序 4，关闭 KeepAlive），并在角色授权后开放。未执行该增量配置的环境不会出现菜单路由。
 
 ### 11.7 占位页与不可用入口
 
