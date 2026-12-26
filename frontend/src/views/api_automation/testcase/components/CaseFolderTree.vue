@@ -227,9 +227,11 @@ function selectNode(node) {
 }
 
 function handleSelect(keys) {
+  // 重复点击当前节点时 NTree 返回空数组，保持原筛选；仅主动选择其他节点才切换查询
+  if (!keys.length) return
   const node = findNode(keys[0])?.node
   if (node?.node_type === 'more') return
-  selectedKeys.value = keys.length ? keys : ['all']
+  selectedKeys.value = keys
   selectNode(node || allNode)
 }
 
