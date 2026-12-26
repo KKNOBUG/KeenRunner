@@ -7,7 +7,6 @@
     class="case-folder-sider"
   >
     <div class="case-folder-panel">
-      <div class="case-folder-title">目录树</div>
       <NInput
         v-model:value="keyword"
         clearable
@@ -20,6 +19,7 @@
           :selected-keys="selectedKeys"
           :expanded-keys="expandedKeys"
           :node-props="nodeProps"
+          :render-prefix="renderPrefix"
           block-line
           @load="handleLoad"
           @update:selected-keys="handleSelect"
@@ -79,6 +79,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { NButton, NDropdown, NForm, NFormItem, NInput, NLayoutSider, NTree } from 'naive-ui'
 import CrudModal from '@/components/table/CrudModal.vue'
 import { useApiPermission } from '@/composables'
+import { renderIcon } from '@/utils'
 import api from '@/api'
 
 const emit = defineEmits(['select'])
@@ -100,6 +101,21 @@ let searchSequence = 0
 let searchTimer = null
 
 const projectNodes = computed(() => normalTreeData.value.filter((node) => node.node_type === 'project'))
+
+function renderPrefix({ option }) {
+  const iconMap = {
+    all: 'material-symbols:folder-copy-outline',
+    project: 'material-symbols:deployed-code-outline',
+    more: 'material-symbols:more-horiz',
+  }
+  if (option.node_type === 'folder') {
+    const icon = expandedKeys.value.includes(option.key)
+      ? 'material-symbols:folder-open-outline'
+      : 'material-symbols:folder-outline'
+    return renderIcon(icon, { size: 16 })()
+  }
+  return renderIcon(iconMap[option.node_type] || 'material-symbols:folder-outline', { size: 16 })()
+}
 
 function normalizeNodes(nodes) {
   const roots = nodes.map((node) => ({ ...node, isLeaf: node.is_leaf, children: node.children?.length ? [] : undefined }))
@@ -175,7 +191,8 @@ async function loadFolderPage(node, page = 1) {
       })
     }
     node.children = children
-    node.isLeaf = children.length === 0
+    // 已展开节点即使返回空数组也保留展开符号，与 NTree 原生空节点行为一致
+    node.isLeaf = false
   } catch (error) {
     console.error('加载子目录失败:', error)
     node.children = []
@@ -412,11 +429,6 @@ defineExpose({ reset, syncSelection })
   height: 100%;
   min-height: 0;
   padding: var(--kc-space-4);
-}
-
-.case-folder-title {
-  font-size: var(--kc-fs-md);
-  font-weight: var(--kc-fw-semibold);
 }
 
 .case-folder-tree {
