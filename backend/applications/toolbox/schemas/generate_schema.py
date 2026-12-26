@@ -20,6 +20,10 @@ PERSON_OPTION_MAP: Dict[str, str] = {
     "银行卡号": "card",
     "手机号码": "phone",
     "电子邮箱": "email",
+    "国家": "country",
+    "省份": "province",
+    "城市": "city",
+    "区县": "district",
     "家庭住址": "address",
     "公司名称": "company",
     "公司地址": "company_address",
@@ -41,6 +45,9 @@ RANDOM_OPTION_MAP: Dict[str, str] = {
     "时间戳": "timestamp",
     "流水号": "global",
     "随机数": "random",
+    "随机整数": "integer",
+    "随机小数": "decimal",
+    "随机字符串": "text",
 }
 
 
@@ -50,9 +57,21 @@ class GenerateVirtualInfo(BaseModel):
     number: int = Field(ge=1, le=100, description="生成条数")
     minAge: int = Field(ge=1, le=100, description="随机年龄下限")
     maxAge: int = Field(ge=1, le=150, description="随机年龄上限")
-    personOption: List[str] = Field(default_factory=lambda: list(PERSON_OPTION_MAP.keys()), description="人员字段选项（中文文案）")
-    datetimeOption: List[str] = Field(default_factory=lambda: list(DATETIME_OPTION_MAP.keys()), description="时间类型选项（中文文案）")
-    randomOption: List[str] = Field(default_factory=lambda: list(RANDOM_OPTION_MAP.keys()), description="随机标识选项（中文文案）")
+    personOption: List[str] = Field(
+        default_factory=lambda: list(PERSON_OPTION_MAP.keys()),
+        max_length=len(PERSON_OPTION_MAP),
+        description="人员字段选项（中文文案）",
+    )
+    datetimeOption: List[str] = Field(
+        default_factory=lambda: list(DATETIME_OPTION_MAP.keys()),
+        max_length=len(DATETIME_OPTION_MAP),
+        description="时间类型选项（中文文案）",
+    )
+    randomOption: List[str] = Field(
+        default_factory=lambda: list(RANDOM_OPTION_MAP.keys()),
+        max_length=len(RANDOM_OPTION_MAP),
+        description="随机标识选项（中文文案）",
+    )
 
     @field_validator('personOption')
     @classmethod
@@ -100,14 +119,16 @@ class GenerateVirtualInfo(BaseModel):
         return randomOption
 
     @model_validator(mode='after')
-    def check_age_range(self):
+    def validate_options_and_age_range(self):
         """
-        校验年龄区间：maxAge 不得小于 minAge。
+        校验选项无重复，且 maxAge 不得小于 minAge。
 
         :return: 校验通过的模型实例
         """
-        min_age = self.minAge
-        max_age = self.maxAge
-        if max_age < min_age:
+        for field_name in ("personOption", "datetimeOption", "randomOption"):
+            options = getattr(self, field_name)
+            if len(options) != len(set(options)):
+                raise ValueError(f"{field_name}字段存在重复元素")
+        if self.maxAge < self.minAge:
             raise ValueError("maxAge字段必须大于等于minAge字段")
         return self

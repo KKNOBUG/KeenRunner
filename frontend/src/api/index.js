@@ -152,6 +152,7 @@ export default {
   getTagList: (data = {}) => request.post('/autotest/tag/search', { page: 1, page_size: 9999, state: 0, ...data }),
 
   // 工具箱相关
+  /** 生成虚拟数据。Body: GenerateVirtualInfo（number/minAge/maxAge/personOption/datetimeOption/randomOption） */
   generateInfo: (data = {}) => request.post('/toolbox/generate/create_info', data),
 
   // ---------- autotest：用例 / 步骤 / 报告 / 任务 ----------

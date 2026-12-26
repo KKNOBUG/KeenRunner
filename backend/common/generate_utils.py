@@ -10,7 +10,7 @@ import random
 import string
 import threading
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Literal, Union, List
 
 from dateutil.relativedelta import relativedelta
@@ -162,7 +162,15 @@ class GenerateUtils:
         :param max_age: 必填项，最大年龄
         :return: 18 位身份证号码字符串
         """
-        return self.faker_cn.ssn(min_age=min_age, max_age=max_age)
+        today = datetime.now().date()
+        earliest_birthday = today - relativedelta(years=max_age + 1) + timedelta(days=1)
+        latest_birthday = today - relativedelta(years=min_age)
+        birthday = earliest_birthday + timedelta(days=random.randint(0, (latest_birthday - earliest_birthday).days))
+        raw_number = self.faker_cn.ssn(min_age=min_age, max_age=max_age)
+        # Faker 按 365 天换算年龄，保留地区与顺序码并重算生日、校验码，保证周岁不越界
+        number_without_checksum = raw_number[:6] + birthday.strftime("%Y%m%d") + raw_number[14:17]
+        checksum = str((1 - 2 * int(number_without_checksum, 13)) % 11).replace("10", "X")
+        return number_without_checksum + checksum
 
     @classmethod
     def generate_ident_card_birthday(cls, ident_card_number: str = "310109196606041652"):
@@ -272,10 +280,11 @@ class GenerateUtils:
             minute: int = 0,
             second: int = 0,
             fmt: Optional[Union[int, str]] = None,
-            is_microsecond: bool = False
+            is_microsecond: bool = False,
+            base_datetime: Optional[datetime] = None,
     ) -> Union[datetime, str]:
         """
-        根据当前日期时间自定义修改年、月、日、时、分、秒和格式
+        根据基准日期时间自定义修改年、月、日、时、分、秒和格式
 
         :param year: 非必填项，年份偏移量，正数为向后、负数为向前，默认0
         :param month: 非必填项，月份偏移量，默认0
@@ -285,10 +294,10 @@ class GenerateUtils:
         :param second: 非必填项，秒数偏移量，默认0
         :param fmt: 非必填项，输出格式；可为formats字段中的键或自定义格式串，默认不格式化
         :param is_microsecond: 非必填项，是否保留微秒，默认 False 时清零微秒
+        :param base_datetime: 非必填项，基准日期时间，默认取当前时间
         :return: 未指定fmt时返回datetime对象；指定fmt时返回格式化后的字符串，默认YYYY-MM-DD HH:MM:SS
         """
-        # 获取当前日期时间
-        current_datetime = datetime.now()
+        current_datetime = base_datetime if base_datetime is not None else datetime.now()
         if not is_microsecond:
             current_datetime = current_datetime.replace(microsecond=0)
 
@@ -333,7 +342,9 @@ class GenerateUtils:
         ident_card_number: str = self.generate_ident_card_number_condition(minAge, maxAge)
         ident_card_gender: str = self.generate_ident_card_gender(ident_card_number)
         ident_card_birthday: str = self.generate_ident_card_birthday(ident_card_number)
-        ident_card_age: int = int(self.generate_datetime(fmt=11)) - int(ident_card_birthday[:4])
+        birthday = datetime.strptime(ident_card_birthday, "%Y%m%d").date()
+        today = datetime.now().date()
+        ident_card_age = today.year - birthday.year - ((today.month, today.day) < (birthday.month, birthday.day))
         bank_card_name: str = self.generate_bank_account_number()
         resp: dict = {
             "name": ident_card_name,
@@ -344,6 +355,10 @@ class GenerateUtils:
             "card": bank_card_name,
             "phone": self.generate_phone(),
             "email": self.generate_email(),
+            "country": self.generate_country(),
+            "province": self.generate_province(),
+            "city": self.generate_city(),
+            "district": self.generate_district(),
             "address": self.generate_address(),
             "company": self.generate_company(),
             "company_address": self.generate_address(),
@@ -395,8 +410,8 @@ class GenerateUtils:
 
         :return: 自1970-01-01起算的整数时间戳(微秒精度)
         """
-        now = datetime.now()
-        timestamp = (now - datetime(1970, 1, 1)).total_seconds() * 1000000
+        now = datetime.now(timezone.utc)
+        timestamp = (now - datetime(1970, 1, 1, tzinfo=timezone.utc)).total_seconds() * 1000000
         return int(timestamp)
 
     @classmethod

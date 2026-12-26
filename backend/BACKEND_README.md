@@ -635,7 +635,7 @@ mysql -h <host> -P <port> -u <user> -p <database> < backend/scripts/data_initial
 | `base` | 菜单、角色、路由、审计、文件、权限规则、模型脚手架 | 略（基础设施） |
 | `user` | 登录/迁移登录、令牌、自身信息、白名单用户 | 略 |
 | `department` | 部门树与闭包表 | 略 |
-| `toolbox` | 仅虚拟数据生成（`POST /toolbox/generate/create_info`）；文本解析是纯前端页面，无后端接口 | 略 |
+| `toolbox` | 虚拟数据生成（`POST /toolbox/generate/create_info`）：人员（含地理信息）、统一时间快照的多格式时间、UUID/时间戳/流水号及随机数、整数、小数、字符串；文本解析是纯前端页面，无后端接口 | 略 |
 
 ### 11.1 autotest — 接口自动化
 

@@ -6,6 +6,7 @@
 @Module  : generate_service.py
 @DateTime: 2026/11/16 10:40
 """
+from datetime import datetime
 from typing import Any, Dict, List, Tuple
 
 from backend.applications.toolbox.schemas.generate_schema import GenerateVirtualInfo
@@ -18,12 +19,14 @@ DATETIME_OUTPUT_FIELDS: Dict[int, str] = {
     12: "M",
     13: "D",
     14: "H",
-    15: "M",
+    15: "m",
     16: "S",
+    17: "f",
 
     21: "YMD1",
     22: "YMD2",
     23: "YMD3",
+    24: "YMD4",
 
     31: "HMS1",
     32: "HMS2",
@@ -32,6 +35,8 @@ DATETIME_OUTPUT_FIELDS: Dict[int, str] = {
     41: "YMDHMS1",
     42: "YMDHMS2",
     43: "YMDHMS3",
+    44: "YMDHMS4",
+    45: "YMDHMS5",
 
     51: "YMDHMSF1",
     52: "YMDHMSF2",
@@ -117,14 +122,15 @@ def _generate_datetime_group(datetime_option: str) -> Dict[str, str]:
             for field, (minimum, maximum) in DATETIME_OFFSET_RANGES[datetime_option].items()
         }
 
+    base_datetime = datetime.now()
     group: Dict[str, str] = {}
     for fmt, field in DATETIME_OUTPUT_FIELDS.items():
-        # 月份与分钟共用输出字段 M，保留先写入的月份，避免覆盖
-        group.setdefault(field, GENERATE.generate_datetime(
+        group[field] = GENERATE.generate_datetime(
             **offsets,
             fmt=fmt,
-            is_microsecond=fmt > 50,
-        ))
+            is_microsecond=fmt == 17 or fmt > 50,
+            base_datetime=base_datetime,
+        )
     return group
 
 
@@ -133,8 +139,8 @@ def _generate_random_values(number: int, random_option: str) -> List[Any]:
     生成指定类型的随机标识列表。
 
     :param number: 生成条数
-    :param random_option: 随机标识类型，取值为 uuid、timestamp、global、random
-    :return: 随机标识列表
+    :param random_option: 随机数据类型，取值为 uuid、timestamp、global、random、integer、decimal、text
+    :return: 随机数据列表
     """
     if random_option == "uuid":
         return [GENERATE.generate_uuid() for _ in range(number)]
@@ -142,4 +148,10 @@ def _generate_random_values(number: int, random_option: str) -> List[Any]:
         return [GENERATE.generate_timestamp() for _ in range(number)]
     if random_option == "global":
         return [GENERATE.generate_global_serial_number() for _ in range(number)]
+    if random_option == "integer":
+        return [GENERATE.generate_random_int() for _ in range(number)]
+    if random_option == "decimal":
+        return [GENERATE.generate_random_float() for _ in range(number)]
+    if random_option == "text":
+        return [GENERATE.generate_string(length=10, digit=True, char=True) for _ in range(number)]
     return [GENERATE.generate_string(length=GENERATE.generate_random_int(6, 30)) for _ in range(number)]

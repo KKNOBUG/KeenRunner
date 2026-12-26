@@ -929,7 +929,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | 登录（`login`） | 账号密码（RSA 加密）、登录后重建动态路由、重置页签 |
 | 个人信息（`profile`） | 资料编辑、改密、头像上传；弹窗圆角对齐环境配置弹窗 |
 | Swagger / ReDoc（`interface/*`） | iframe 直连后端文档页（必须同源后端，见 5.3） |
-| 虚拟数据（`toolbox/generate`） | 选字段与范围生成假数据，结果 JSON 高亮展示 |
+| 虚拟数据（`toolbox/generate`） | 配置数量、年龄与人员/时间/随机数据选项；双栏展示配置与结果，支持 Monaco JSON 查看、复制和下载 |
 | 请求调试（`toolbox/request`） | 简易 HTTP 客户端（方法/URL/头/体）；**未挂菜单、当前不可达**（见 11.7），不要据此认为工具箱有调试入口 |
 | 文本解析（`toolbox/textAnalysis`） | JSON 美化/压缩/转义/Unicode 互转/比对/折叠，基于 Monaco |
 | Python 帮助（`toolbox/pythonHelpDoc`） | iframe 加载后端静态文档 |
@@ -1487,7 +1487,7 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 
 ### 15.1 代码风格与结构
 
-- 新组件一律 `<script setup>`，复杂逻辑抽 `composables/useXxx.js`；页面只做装配与事件编排。存量只有 `components/page/KeyValueTable.vue` 是 Options API（`views/toolbox/generate/index.vue` 是 `defineComponent + setup()` 的过渡写法），新代码不要模仿这两种。
+- 新组件一律 `<script setup>`，复杂逻辑抽 `composables/useXxx.js`；页面只做装配与事件编排。存量 `components/page/KeyValueTable.vue` 仍是 Options API，新代码不要模仿。
 - `defineOptions({ name })` 必须与菜单名一致（KeepAlive 依赖）；新增页面别忘。
 - 页面内分区注释（模板/状态/方法/样式）保持现有风格；不要新增装饰性分隔或长篇设计说明。
 - 命名见名知意：`handleXxx`（事件）、`fetchXxx/loadXxx`（取数）、`buildXxx`（构造 payload）、`resolveXxx`（解析/换算）、`useXxx`（组合式）。

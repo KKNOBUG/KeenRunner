@@ -278,7 +278,7 @@ def register_routers(app: FastAPI) -> None:
     app.include_router(router=user_secure, prefix="/user", tags=["系统管理:用户"], dependencies=[DependPermission])
     app.include_router(router=accept_user_secure, prefix="/user", tags=["系统管理:用户"], dependencies=[DependPermission, DependSuperUser])
     app.include_router(router=dept, prefix="/dept", tags=[ResourceTag.DEPT.desc], dependencies=[DependPermission])
-    app.include_router(router=toolbox, prefix="/toolbox", tags=["便捷工具:工具箱"], dependencies=[DependPermission])
+    app.include_router(router=toolbox, prefix="/toolbox", tags=[ResourceTag.TOOLBOX.desc], dependencies=[DependPermission])
     app.include_router(router=autotest, prefix="/autotest", dependencies=[DependPermission])
     app.include_router(router=autotest_public, prefix="/autotest")
     app.include_router(router=performance, prefix="/perf", dependencies=[DependPermission])
