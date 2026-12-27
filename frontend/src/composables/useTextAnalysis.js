@@ -25,19 +25,19 @@ export function minifyJsonText(text) {
   return result
 }
 
-class JsonNumber {
+export class JsonNumber {
   constructor(raw) {
     this.raw = raw
   }
 }
 
-class JsonObject {
+export class JsonObject {
   constructor(entries) {
     this.entries = entries
   }
 }
 
-class JsonParser {
+export class JsonParser {
   constructor(text) {
     this.text = text
     this.index = 0
@@ -312,7 +312,8 @@ const normalizeYamlNumber = (number) => (
   number.isInteger ? normalizeYamlInteger(number) : normalizeYamlFloat(number)
 )
 
-const serializeJsonValue = (value, indent = 0, ancestors = new WeakSet()) => {
+export const serializeJsonValue = (value, indent = 0, ancestors = new WeakSet()) => {
+  if (value instanceof JsonNumber) return value.raw
   if (value instanceof YamlNumber) {
     return normalizeYamlNumber(value)
   }
@@ -329,7 +330,7 @@ const serializeJsonValue = (value, indent = 0, ancestors = new WeakSet()) => {
     throw new Error('YAML 包含无法转换为 JSON 的数据类型')
   }
   if (ancestors.has(value)) {
-    throw new Error('YAML 包含循环引用，无法转换为 JSON')
+    throw new Error('数据包含循环引用，无法转换为 JSON')
   }
 
   ancestors.add(value)
@@ -343,7 +344,7 @@ const serializeJsonValue = (value, indent = 0, ancestors = new WeakSet()) => {
       ))
       return `[\n${items.join(',\n')}\n${padding}]`
     }
-    const entries = Object.entries(value)
+    const entries = value instanceof JsonObject ? value.entries : Object.entries(value)
     if (entries.length === 0) return '{}'
     const items = entries.map(([key, item]) => (
       `${childPadding}${JSON.stringify(key)}: ${serializeJsonValue(item, indent + 2, ancestors)}`
@@ -389,6 +390,120 @@ export function yamlToJson(text) {
     throw new Error('YAML 格式错误，请检查缩进和语法')
   }
   return serializeJsonValue(value)
+}
+
+export function sortJsonData(text, order = 'asc') {
+  if (!['asc', 'desc'].includes(order)) {
+    throw new Error('排序方式仅支持正序或倒序')
+  }
+  const sortValue = (value) => {
+    if (value instanceof JsonObject) {
+      const entries = value.entries.map(([key, item]) => [key, sortValue(item)])
+      entries.sort(([left], [right]) => {
+        const compared = left < right ? -1 : left > right ? 1 : 0
+        return order === 'asc' ? compared : -compared
+      })
+      return new JsonObject(entries)
+    }
+    if (Array.isArray(value)) return value.map(sortValue)
+    return value
+  }
+  return serializeJsonValue(sortValue(new JsonParser(text).parse()))
+}
+
+const shouldRemoveEmptyValue = (value, options) => {
+  if (options.has('null') && value === null) return true
+  if (options.has('emptyString') && value === '') return true
+  if (options.has('emptyArray') && Array.isArray(value) && value.length === 0) return true
+  return options.has('emptyObject') && value instanceof JsonObject && value.entries.length === 0
+}
+
+export function cleanJsonData(text, cleanupOptions) {
+  const options = new Set(cleanupOptions)
+  if (options.size === 0) {
+    throw new Error('请至少选择一种清理类型')
+  }
+  const cleanValue = (value) => {
+    if (value instanceof JsonObject) {
+      const entries = []
+      for (const [key, item] of value.entries) {
+        const cleaned = cleanValue(item)
+        if (!shouldRemoveEmptyValue(cleaned, options)) {
+          entries.push([key, cleaned])
+        }
+      }
+      return new JsonObject(entries)
+    }
+    if (Array.isArray(value)) {
+      return value.map(cleanValue).filter((item) => !shouldRemoveEmptyValue(item, options))
+    }
+    return value
+  }
+  return serializeJsonValue(cleanValue(new JsonParser(text).parse()))
+}
+
+const tomlString = (value) => JSON.stringify(value).replace(/[\u007f-\u009f\u2028\u2029]/g, (char) => (
+  `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
+))
+const tomlKey = (key) => /^[A-Za-z0-9_-]+$/.test(key) ? key : tomlString(key)
+const tomlIntegerMin = -(2n ** 63n)
+const tomlIntegerMax = 2n ** 63n - 1n
+
+const serializeTomlInline = (value, path) => {
+  if (value instanceof JsonNumber) {
+    if (/^-?\d+$/.test(value.raw)) {
+      const integer = BigInt(value.raw)
+      if (integer < tomlIntegerMin || integer > tomlIntegerMax) {
+        throw new Error(`${path} 的整数超出 TOML 64 位有符号整数范围`)
+      }
+    } else if (!Number.isFinite(Number(value.raw))) {
+      throw new Error(`${path} 的浮点数超出 TOML 可表示范围`)
+    }
+    return value.raw
+  }
+  if (value === null) {
+    throw new Error(`${path} 的值为 null，TOML 不支持 null`)
+  }
+  if (typeof value === 'string') return tomlString(value)
+  if (typeof value === 'boolean') return String(value)
+  if (Array.isArray(value)) {
+    return `[${value.map((item, index) => serializeTomlInline(item, `${path}[${index}]`)).join(', ')}]`
+  }
+  if (value instanceof JsonObject) {
+    if (value.entries.length === 0) return '{}'
+    const entries = value.entries.map(([key, item]) => (
+      `${tomlKey(key)} = ${serializeTomlInline(item, `${path}.${key}`)}`
+    ))
+    return `{ ${entries.join(', ')} }`
+  }
+  throw new Error(`${path} 包含无法转换为 TOML 的数据`)
+}
+
+export function jsonToToml(text) {
+  const root = new JsonParser(text).parse()
+  if (!(root instanceof JsonObject)) {
+    throw new Error('JSON 根节点必须是对象，才能转换为 TOML 文档')
+  }
+  const lines = []
+  const appendTable = (object, path) => {
+    const tables = []
+    for (const [key, value] of object.entries) {
+      if (value instanceof JsonObject && value.entries.length > 0) {
+        tables.push([key, value])
+      } else {
+        const currentPath = [...path, key].join('.')
+        lines.push(`${tomlKey(key)} = ${serializeTomlInline(value, currentPath)}`)
+      }
+    }
+    for (const [key, value] of tables) {
+      if (lines.length > 0) lines.push('')
+      const tablePath = [...path, key]
+      lines.push(`[${tablePath.map(tomlKey).join('.')}]`)
+      appendTable(value, tablePath)
+    }
+  }
+  appendTable(root, [])
+  return lines.join('\n')
 }
 
 const xmlNamePattern = /^[\p{L}_][\p{L}\p{N}_.-]*$/u
@@ -645,6 +760,7 @@ export default function useTextAnalysis() {
   const isDiff = ref(false)
   const selectionOnly = ref(false)
   const formatting = ref(false)
+  const cleanupOptions = ref(['null', 'emptyString', 'emptyArray', 'emptyObject'])
   const editorOptions = {
     minimap: { enabled: false },
     scrollBeyondLastLine: false,
@@ -713,6 +829,24 @@ export default function useTextAnalysis() {
     }
   }
 
+  const handleJsonSort = (order) => {
+    if (applyTransformation((text) => sortJsonData(text, order)) && !selectionOnly.value) {
+      editorLanguage.value = 'json'
+    }
+  }
+
+  const handleJsonToToml = () => {
+    if (applyTransformation(jsonToToml) && !selectionOnly.value) {
+      editorLanguage.value = 'ini'
+    }
+  }
+
+  const handleJsonCleanup = () => {
+    if (applyTransformation((text) => cleanJsonData(text, cleanupOptions.value)) && !selectionOnly.value) {
+      editorLanguage.value = 'json'
+    }
+  }
+
   const handleFormat = async () => {
     if (formatting.value) return
     const source = getEditorValue()
@@ -765,10 +899,6 @@ export default function useTextAnalysis() {
 
   const handleToggleDiff = () => {
     if (formatting.value) return
-    if (!isDiff.value && !getEditorValue()) {
-      window.$message?.warning('请先输入需要比对的内容')
-      return
-    }
     if (isDiff.value) {
       jsonData.value = getEditorValue()
       isDiff.value = false
@@ -822,6 +952,7 @@ export default function useTextAnalysis() {
     isDiff,
     selectionOnly,
     formatting,
+    cleanupOptions,
     editorOptions,
     characterCount,
     getEditorValue,
@@ -839,6 +970,9 @@ export default function useTextAnalysis() {
     handleYamlToJson,
     handleJsonToXml,
     handleXmlToJson,
+    handleJsonSort,
+    handleJsonToToml,
+    handleJsonCleanup,
     handleFoldAll,
     handleUnfoldAll,
     handleToggleDiff,

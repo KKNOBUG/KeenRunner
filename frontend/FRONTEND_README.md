@@ -931,7 +931,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 | Swagger / ReDoc（`interface/*`） | iframe 直连后端文档页（必须同源后端，见 5.3） |
 | 虚拟数据（`toolbox/generate`） | 配置数量、年龄与人员/时间/随机数据选项；双栏展示配置与结果，支持 Monaco JSON 查看、复制和下载 |
 | 请求调试（`toolbox/request`） | 简易 HTTP 客户端（方法/URL/头/体）；**未挂菜单、当前不可达**（见 11.7），不要据此认为工具箱有调试入口 |
-| 文本解析（`toolbox/textAnalysis`） | JSON 无损格式化/压缩及 JSON↔YAML/XML 双向转换、JSON 字符串转义还原、汉字 Unicode 编解码、选区转换、行清理、快照比对、复制下载，基于 Monaco 与原生 DOMParser；YAML 转换保留数字 token，XML 采用 `@attributes`/`#text` 映射且不保证无损往返，不支持 DOCTYPE/ENTITY 与 JSON 侧命名空间前缀键 |
+| 数据处理（`toolbox/textAnalysis`） | 卡片式工具目录与组件内独立工作区，切换保留输入状态；JSON 无损格式化/压缩/递归键排序/空值清理及 JSON↔TOML/YAML/XML/CSV 双向转换、多 JSON 深度或覆盖合并与数组去重、JSON 字符串转义还原、汉字 Unicode 编解码、选区转换、行清理、自动双栏比对、复制下载，基于 Monaco 与原生 DOMParser；折叠位于编辑器操作区，提示使用 ICON 悬浮；另有九种变量命名风格转换；YAML 转换保留数字 token，XML 采用 `@attributes`/`#text` 映射且不保证无损往返，不支持 DOCTYPE/ENTITY 与 JSON 侧命名空间前缀键 |
 | 进制转换（`toolbox/baseConversion`） | 支持 2、8、10、16、32、58、62、64 与自定义 2～64 进制；BigInt 任意精度、字符表校验、前导零清理、负数、八组结果及逐项复制 |
 | 加解密工具（`toolbox/encryption`） | 本地支持 AES、DES、RC4、SM4、Rabbit、TripleDes，密钥允许为空；密文统一 Base64，支持严格解密校验、结果复制与回填；CryptoJS 算法使用随机盐口令模式，SM4 使用 SHA-256 派生密钥、CBC 与随机 IV |
 | 知识手册（`toolbox/knowledge`） | 纯前端静态知识库，共 1551 条：User-Agent、Content-Type、请求方式、HTTP 头、状态码、ASCII、HTML 转义、端口、Linux 与 Git 命令；分类导航支持隐藏/弹出、模糊搜索和折叠展开，另支持全局多关键词搜索、常用筛选、主题专属表格列、展开完整字段、单项/全字段复制与危险命令提示；`knowledgeData.js` 为数据，`knowledgeMeta.js` 为分类字段配置，无后端接口和后台 CRUD |

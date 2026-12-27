@@ -764,7 +764,7 @@ async def init_database_menu():
         ),
         Menu(
             menu_type=MenuType.MENU,
-            name="文本解析",
+            name="数据处理",
             path="textAnalysis",
             order=3,
             parent_id=toolbox_parent_menu.id,

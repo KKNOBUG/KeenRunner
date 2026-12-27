@@ -77,6 +77,30 @@ const ensureXmlFormattingProviders = () => {
   })
 }
 
+let iniFoldingProviderRegistered = false
+const ensureIniFoldingProvider = () => {
+  if (iniFoldingProviderRegistered) return
+  iniFoldingProviderRegistered = true
+  monaco.languages.registerFoldingRangeProvider('ini', {
+    provideFoldingRanges(model) {
+      const ranges = []
+      let sectionStart = null
+      for (let line = 1; line <= model.getLineCount(); line += 1) {
+        if (/^\s*\[.*\]\s*$/.test(model.getLineContent(line).trim())) {
+          if (sectionStart !== null && line - 1 > sectionStart) {
+            ranges.push({ start: sectionStart, end: line - 1 })
+          }
+          sectionStart = line
+        }
+      }
+      if (sectionStart !== null && model.getLineCount() > sectionStart) {
+        ranges.push({ start: sectionStart, end: model.getLineCount() })
+      }
+      return ranges
+    },
+  })
+}
+
 const props = defineProps({
   /** @deprecated 与 value 二选一；当前实现以 value + update:value 为主 */
   modelValue: {
@@ -258,6 +282,9 @@ const initEditor = () => {
   state.contentBackup = props.value
   if (props.lang === 'xml') {
     ensureXmlFormattingProviders()
+  }
+  if (props.lang === 'ini') {
+    ensureIniFoldingProvider()
   }
   state.sqlSnippets = new SQLSnippets(
       monaco,
@@ -554,6 +581,9 @@ watch(
     (newVal) => {
       if (newVal === 'xml') {
         ensureXmlFormattingProviders()
+      }
+      if (newVal === 'ini') {
+        ensureIniFoldingProvider()
       }
       if (props.isDiff) {
         monaco.editor.setModelLanguage(toRaw(modifiedEditor.value), newVal)
