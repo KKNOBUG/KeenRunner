@@ -5,31 +5,28 @@
         <strong>命名配置</strong>
       </template>
 
-      <NForm label-placement="top" require-mark-placement="right-hanging">
-        <NFormItem label="原始字符串" class="name-input">
-          <NInput
-            v-model:value="rawInput"
-            type="textarea"
-            :rows="15"
-            placeholder="例如：HTTPServer、user_name 或 user-account.profile"
-            @keydown="errorMessage = ''"
-          />
-        </NFormItem>
+      <NInput
+        v-model:value="rawInput"
+        type="textarea"
+        :rows="15"
+        placeholder="例如：HTTPServer、user_name 或 user-account.profile"
+        class="name-input"
+        @keydown="errorMessage = ''"
+      />
 
-        <NAlert
-          v-if="errorMessage"
-          type="warning"
-          title="无法转换"
-          class="error-alert"
-        >
-          {{ errorMessage }}
-        </NAlert>
+      <NAlert
+        v-if="errorMessage"
+        type="warning"
+        title="无法转换"
+        class="error-alert"
+      >
+        {{ errorMessage }}
+      </NAlert>
 
-        <div class="form-actions">
-          <NButton @click="handleClear">清空</NButton>
-          <NButton type="primary" @click="handleConvert">一键转换</NButton>
-        </div>
-      </NForm>
+      <div class="form-actions">
+        <NButton @click="handleClear">清空</NButton>
+        <NButton type="primary" @click="handleConvert">一键转换</NButton>
+      </div>
     </NCard>
 
     <NCard class="result-card">
@@ -80,8 +77,6 @@ import {
   NButton,
   NCard,
   NEmpty,
-  NForm,
-  NFormItem,
   NInput,
 } from 'naive-ui'
 import useNamingConversion from '@/composables/useNamingConversion'

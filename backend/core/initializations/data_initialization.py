@@ -752,7 +752,7 @@ async def init_database_menu():
         ),
         Menu(
             menu_type=MenuType.MENU,
-            name="虚拟数据生成",
+            name="数据生成",
             path="generate",
             order=2,
             parent_id=toolbox_parent_menu.id,
@@ -788,7 +788,7 @@ async def init_database_menu():
         ),
         Menu(
             menu_type=MenuType.MENU,
-            name="加解密工具",
+            name="加密解密",
             path="encryption",
             order=5,
             parent_id=toolbox_parent_menu.id,
