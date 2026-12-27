@@ -679,8 +679,14 @@ const serializeXmlNode = (node, pretty, indent, serializer) => {
     const frame = stack[stack.length - 1]
     if (frame.children === null) {
       const current = frame.node
-      if (current.nodeType !== 1 || current.getAttribute('xml:space') === 'preserve' || preserveXmlInlineContent(current)) {
+      if (current.nodeType !== 1) {
         output.push(serializer.serializeToString(current))
+        stack.pop()
+        continue
+      }
+      if (current.getAttribute('xml:space') === 'preserve' || preserveXmlInlineContent(current)) {
+        // 注释和 CDATA 的换行已由 DOMParser 归一化，剩余回车需保留为字符引用。
+        output.push(serializer.serializeToString(current).replace(/\r/g, '&#13;'))
         stack.pop()
         continue
       }
