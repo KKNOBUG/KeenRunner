@@ -846,6 +846,18 @@ async def init_database_menu():
             keepalive=False,
             created_user=ADMIN
         ),
+        Menu(
+            menu_type=MenuType.MENU,
+            name="XPath解析",
+            path="xpathTester",
+            order=10,
+            parent_id=toolbox_parent_menu.id,
+            icon="tabler:file-type-xml",
+            is_hidden=False,
+            component="/toolbox/xpathTester",
+            keepalive=False,
+            created_user=ADMIN
+        ),
     ]
     await Menu.bulk_create(toolbox_children_menu)
     LOGGER.info(f"创建[便捷工具]目录及子菜单成功")
