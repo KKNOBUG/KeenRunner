@@ -89,64 +89,66 @@
         </n-alert>
       </n-card>
 
-      <n-card>
-        <template #header>
-          <strong>语法图</strong>
-        </template>
-        <template #header-extra>
-          <n-space :size="8" wrap>
-            <n-button size="small" secondary :disabled="!hasDiagram" @click="handleOpenDiagramModal">
-              全屏查看
-            </n-button>
-            <n-button size="small" secondary :disabled="!hasDiagram" @click="handleDownloadSvg">
-              下载 SVG
-            </n-button>
-            <n-button
-              size="small"
-              secondary
-              :loading="isExportingPng"
-              :disabled="!hasDiagram"
-              @click="handleDownloadPng"
-            >
-              下载 PNG
-            </n-button>
-            <n-button size="small" secondary :disabled="!hasDiagram" @click="handleCopyDiagram">
-              复制 SVG
-            </n-button>
-          </n-space>
-        </template>
+      <div class="diagram-section">
+        <n-card>
+          <template #header>
+            <strong>语法图</strong>
+          </template>
+          <template #header-extra>
+            <n-space :size="8" wrap>
+              <n-button size="small" secondary :disabled="!hasDiagram" @click="handleOpenDiagramModal">
+                全屏查看
+              </n-button>
+              <n-button size="small" secondary :disabled="!hasDiagram" @click="handleDownloadSvg">
+                下载 SVG
+              </n-button>
+              <n-button
+                size="small"
+                secondary
+                :loading="isExportingPng"
+                :disabled="!hasDiagram"
+                @click="handleDownloadPng"
+              >
+                下载 PNG
+              </n-button>
+              <n-button size="small" secondary :disabled="!hasDiagram" @click="handleCopyDiagram">
+                复制 SVG
+              </n-button>
+            </n-space>
+          </template>
 
-        <div v-if="hasDiagram" class="diagram-legend" aria-label="语法图颜色图例">
-          <span v-for="item in diagramLegend" :key="item.tone">
-            <i :class="['legend-swatch', `legend-swatch--${item.tone}`]" />
-            {{ item.label }}
-            <n-tooltip trigger="hover" placement="top">
-              <template #trigger>
-                <span class="legend-tip-trigger" tabindex="0" :aria-label="`${item.label}说明`">
-                  <TheIcon icon="material-symbols:info-outline" :size="14" />
-                </span>
-              </template>
-              <div class="legend-tip-content">{{ item.tip }}</div>
-            </n-tooltip>
-          </span>
-        </div>
-        <div v-if="hasDiagram" ref="diagramHost" class="diagram-viewport">
-          <div class="diagram-canvas" v-html="diagramResult.svg" />
-        </div>
-        <n-empty v-else-if="!path" description="输入 XPath 表达式以查看语法图" />
-        <n-alert v-else-if="expressionError" type="warning">
-          请先修正上方表达式错误，修正后自动生成语法图。
-        </n-alert>
-        <n-alert v-else type="warning" class="diagram-error">
-          语法图暂无法生成，匹配测试仍可使用。
-          <code>{{ diagramResult.error }}</code>
-        </n-alert>
-      </n-card>
+          <div v-if="hasDiagram" class="diagram-legend" aria-label="语法图颜色图例">
+            <span v-for="item in diagramLegend" :key="item.tone">
+              <i :class="['legend-swatch', `legend-swatch--${item.tone}`]" />
+              {{ item.label }}
+              <n-tooltip trigger="hover" placement="top">
+                <template #trigger>
+                  <span class="legend-tip-trigger" tabindex="0" :aria-label="`${item.label}说明`">
+                    <TheIcon icon="material-symbols:info-outline" :size="14" />
+                  </span>
+                </template>
+                <div class="legend-tip-content">{{ item.tip }}</div>
+              </n-tooltip>
+            </span>
+          </div>
+          <div v-if="hasDiagram" ref="diagramHost" class="diagram-viewport">
+            <div class="diagram-canvas" v-html="diagramResult.svg" />
+          </div>
+          <n-empty v-else-if="!path" description="输入 XPath 表达式以查看语法图" />
+          <n-alert v-else-if="expressionError" type="warning" class="diagram-error">
+            请先修正上方表达式错误，修正后自动生成语法图。
+          </n-alert>
+          <n-alert v-else type="warning" class="diagram-error">
+            语法图暂无法生成，匹配测试仍可使用。
+            <code>{{ diagramResult.error }}</code>
+          </n-alert>
+        </n-card>
+      </div>
 
       <n-modal
         v-model:show="isDiagramModalVisible"
         preset="card"
-        title="XPath 语法图"
+        title="语法图"
         class="kc-modal-squircle xpath-diagram-modal"
         :mask-closable="true"
         :close-on-esc="true"
@@ -342,7 +344,7 @@ const handleOpenDiagramModal = () => {
 
 .xml-input {
   width: 100%;
-  height: 360px;
+  height: 320px;
   margin: 0;
   padding: var(--kc-space-3);
   resize: none;
@@ -369,7 +371,7 @@ const handleOpenDiagramModal = () => {
   display: grid;
   align-content: start;
   gap: var(--kc-space-3);
-  height: 360px;
+  height: 320px;
   overflow: auto;
 }
 
@@ -383,10 +385,13 @@ const handleOpenDiagramModal = () => {
 
 .match-header {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--kc-space-2);
   margin-bottom: var(--kc-space-2);
+}
+
+.match-header :deep(.n-tag) {
+  flex: none;
 }
 
 .match-path,
@@ -403,9 +408,9 @@ const handleOpenDiagramModal = () => {
 }
 
 .match-value {
+  display: block;
   margin: 0;
   color: var(--kc-text-1);
-  font-size: var(--kc-fs-sm);
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -432,6 +437,11 @@ const handleOpenDiagramModal = () => {
 
 .error-alert {
   margin-top: var(--kc-space-4);
+}
+
+.diagram-section {
+  min-width: 0;
+  background: var(--kc-surface);
 }
 
 .diagram-legend {
@@ -517,6 +527,52 @@ const handleOpenDiagramModal = () => {
   max-width: none;
 }
 
+.diagram-viewport :deep(.xpath-diagram > rect) {
+  fill: var(--kc-surface);
+}
+
+.diagram-viewport :deep(.xpath-diagram path) {
+  stroke: var(--kc-text-3);
+}
+
+.diagram-viewport :deep(.xpath-diagram polygon) {
+  fill: var(--kc-text-3);
+}
+
+.diagram-viewport :deep(.xpath-node--root),
+.diagram-viewport :deep(.xpath-node--value) {
+  fill: color-mix(in srgb, var(--primary-color, #F4511E) 10%, var(--kc-surface));
+  stroke: var(--primary-color, #F4511E);
+}
+
+.diagram-viewport :deep(.xpath-node--name) {
+  fill: color-mix(in srgb, var(--info-color, #2080F0) 10%, var(--kc-surface));
+  stroke: var(--info-color, #2080F0);
+}
+
+.diagram-viewport :deep(.xpath-node--axis) {
+  fill: color-mix(in srgb, var(--success-color, #18A058) 10%, var(--kc-surface));
+  stroke: var(--success-color, #18A058);
+}
+
+.diagram-viewport :deep(.xpath-node--predicate) {
+  fill: color-mix(in srgb, var(--warning-color, #F0A020) 12%, var(--kc-surface));
+  stroke: var(--warning-color, #F0A020);
+}
+
+.diagram-viewport :deep(.step-rect) {
+  fill: none;
+  stroke: var(--kc-text-2);
+}
+
+.diagram-viewport :deep(.xpath-diagram text) {
+  fill: var(--kc-text-1);
+}
+
+.diagram-viewport :deep(.xpath-diagram .step-label) {
+  fill: var(--kc-text-2);
+}
+
 :global(.xpath-diagram-modal) {
   width: fit-content;
   min-width: min(480px, calc(100vw - 48px));
@@ -537,6 +593,10 @@ const handleOpenDiagramModal = () => {
   overflow: visible;
 }
 
+.diagram-error {
+  margin-top: var(--kc-space-3);
+}
+
 .diagram-error code {
   display: block;
   margin-top: var(--kc-space-1);
@@ -551,7 +611,7 @@ const handleOpenDiagramModal = () => {
 
 @media (max-width: 666px) {
   .xml-input {
-    height: 280px;
+    height: 260px;
   }
 
   .match-list {
