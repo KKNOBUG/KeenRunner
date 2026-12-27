@@ -593,6 +593,181 @@ const parseXmlDocument = (text) => {
   return document
 }
 
+const preserveXmlInlineContent = (element) => {
+  const childNodes = Array.from(element.childNodes)
+  const hasCharacterData = childNodes.some((node) => node.nodeType === 3 || node.nodeType === 4)
+  const onlyCharacterData = hasCharacterData && childNodes.every((node) => node.nodeType === 3 || node.nodeType === 4)
+  return onlyCharacterData || childNodes.some((node) => (
+    node.nodeType === 4 || (node.nodeType === 3 && Boolean(node.data.trim()))
+  ))
+}
+
+const readXmlProlog = (text) => {
+  const result = { doctype: null, nodes: [], hasEntity: false }
+  const skipDelimited = (index, delimiter) => {
+    const end = text.indexOf(delimiter, index)
+    return end < 0 ? text.length : end + delimiter.length
+  }
+  let index = 0
+  while (index < text.length) {
+    if (text.startsWith('<!--', index)) {
+      const end = skipDelimited(index + 4, '-->')
+      result.nodes.push(text.slice(index, end))
+      index = end
+      continue
+    }
+    if (text.startsWith('<?', index)) {
+      const end = skipDelimited(index + 2, '?>')
+      const isDeclaration = text.slice(index, index + 5).toLowerCase() === '<?xml' && /[\s?]/.test(text[index + 5] || '')
+      if (!isDeclaration) result.nodes.push(text.slice(index, end))
+      index = end
+      continue
+    }
+    if (text.slice(index, index + 9).toUpperCase() !== '<!DOCTYPE') {
+      if (text[index] === '<') return result
+      index += 1
+      continue
+    }
+
+    const start = index
+    index += 9
+    let subsetDepth = 0
+    let quote = ''
+    let isComplete = false
+    while (index < text.length) {
+      const char = text[index]
+      if (quote) {
+        if (char === quote) quote = ''
+        index += 1
+        continue
+      }
+      if (text.startsWith('<!--', index)) {
+        index = skipDelimited(index + 4, '-->')
+        continue
+      }
+      if (text.startsWith('<?', index)) {
+        index = skipDelimited(index + 2, '?>')
+        continue
+      }
+      if (text.slice(index, index + 8).toUpperCase() === '<!ENTITY') {
+        result.hasEntity = true
+      }
+      if (char === '"' || char === "'") {
+        quote = char
+      } else if (char === '[') {
+        subsetDepth += 1
+      } else if (char === ']') {
+        subsetDepth = Math.max(0, subsetDepth - 1)
+      } else if (char === '>' && subsetDepth === 0) {
+        result.doctype = text.slice(start, index + 1)
+        result.nodes.push(result.doctype)
+        index += 1
+        isComplete = true
+        break
+      }
+      index += 1
+    }
+    if (!isComplete) return result
+  }
+  return result
+}
+
+const serializeXmlNode = (node, pretty, indent, serializer) => {
+  const output = []
+  const stack = [{ node, indent, children: null, closingTag: '', index: 0 }]
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1]
+    if (frame.children === null) {
+      const current = frame.node
+      if (current.nodeType !== 1 || current.getAttribute('xml:space') === 'preserve' || preserveXmlInlineContent(current)) {
+        output.push(serializer.serializeToString(current))
+        stack.pop()
+        continue
+      }
+      const attributes = Array.from(current.attributes)
+        .map((attribute) => ` ${attribute.nodeName}="${escapeXmlAttribute(attribute.value)}"`)
+        .join('')
+      const openingTag = `<${current.nodeName}${attributes}>`
+      const children = Array.from(current.childNodes)
+        .filter((child) => child.nodeType !== 3 || Boolean(child.data.trim()))
+      if (children.length === 0) {
+        output.push(`${openingTag.slice(0, -1)} />`)
+        stack.pop()
+        continue
+      }
+      frame.children = children
+      frame.closingTag = `</${current.nodeName}>`
+      output.push(pretty ? `${openingTag}\n` : openingTag)
+    }
+
+    if (frame.index < frame.children.length) {
+      const child = frame.children[frame.index]
+      if (pretty) {
+        output.push(`${frame.index > 0 ? '\n' : ''}${' '.repeat(frame.indent + 2)}`)
+      }
+      frame.index += 1
+      stack.push({ node: child, indent: pretty ? frame.indent + 2 : 0, children: null, closingTag: '', index: 0 })
+      continue
+    }
+
+    if (pretty) output.push(`\n${' '.repeat(frame.indent)}`)
+    output.push(frame.closingTag)
+    stack.pop()
+  }
+  return output.join('')
+}
+
+const transformXmlWhitespace = (text, pretty) => {
+  if (typeof DOMParser === 'undefined' || typeof XMLSerializer === 'undefined') {
+    throw new Error('当前环境不支持 XML 解析')
+  }
+  const prolog = readXmlProlog(text)
+  if (prolog.hasEntity) {
+    throw new Error('不支持包含 ENTITY 的 XML 文档')
+  }
+  const document = parseXmlDocument(text)
+  if (!document) {
+    throw new Error('XML 格式错误，请检查标签、属性和命名空间')
+  }
+  if (document.doctype && !prolog.doctype) {
+    throw new Error('暂时无法保留 XML 的 DOCTYPE 声明')
+  }
+  const serializer = new XMLSerializer()
+  const nodes = Array.from(document.childNodes)
+    .filter((node) => node.nodeType !== 3 || Boolean(node.data.trim()))
+  const pendingProlog = [...prolog.nodes]
+  // 浏览器会把 DTD 内部注释和处理指令列为文档节点，只输出原文中的顶层节点。
+  const parts = []
+  let reachedRoot = false
+  for (const node of nodes) {
+    if (node.nodeType === 1) {
+      reachedRoot = true
+      parts.push(serializeXmlNode(node, pretty, 0, serializer))
+      continue
+    }
+    const source = node.nodeType === 10 ? prolog.doctype : serializer.serializeToString(node)
+    const expected = pendingProlog[0]
+    const matchesExpected = expected && (
+      source === expected || source.replace(/\r\n?/g, '\n') === expected.replace(/\r\n?/g, '\n')
+    )
+    if (reachedRoot) {
+      parts.push(source)
+    } else if (matchesExpected) {
+      parts.push(pendingProlog.shift())
+    }
+  }
+  const declaration = text.match(/^\uFEFF?(<\?xml(?=[\s?])[\s\S]*?\?>)/i)?.[1]
+  if (declaration) parts.unshift(declaration)
+  const result = parts.join(pretty ? '\n' : '')
+  if (!parseXmlDocument(result)) {
+    throw new Error('XML 格式化失败，请检查当前内容')
+  }
+  return result
+}
+
+export const formatXmlDocument = (text) => transformXmlWhitespace(text, true)
+export const minifyXmlDocument = (text) => transformXmlWhitespace(text, false)
+
 export function jsonToXml(text) {
   const value = new JsonParser(text).parse()
   let rootName = 'root'
@@ -850,8 +1025,21 @@ export default function useTextAnalysis() {
   const handleFormat = async () => {
     if (formatting.value) return
     const source = getEditorValue()
+    const isXml = editorLanguage.value === 'xml'
     if (!source) {
-      window.$message?.warning('请先输入 JSON 内容')
+      window.$message?.warning(`请先输入 ${isXml ? 'XML' : 'JSON'} 内容`)
+      return
+    }
+    if (isXml) {
+      formatting.value = true
+      try {
+        setEditorValue(formatXmlDocument(source))
+      } catch (error) {
+        console.error('XML 格式化失败', error)
+        window.$message?.warning(error.message || 'XML 格式化失败，请检查当前内容')
+      } finally {
+        formatting.value = false
+      }
       return
     }
     let originalTokens
@@ -882,8 +1070,18 @@ export default function useTextAnalysis() {
   const handleCompact = () => {
     if (formatting.value) return
     const source = getEditorValue()
+    const isXml = editorLanguage.value === 'xml'
     if (!source) {
-      window.$message?.warning('请先输入 JSON 内容')
+      window.$message?.warning(`请先输入 ${isXml ? 'XML' : 'JSON'} 内容`)
+      return
+    }
+    if (isXml) {
+      try {
+        setEditorValue(minifyXmlDocument(source))
+      } catch (error) {
+        console.error('XML 压缩失败', error)
+        window.$message?.warning(error.message || 'XML 压缩失败，请检查当前内容')
+      }
       return
     }
     try {

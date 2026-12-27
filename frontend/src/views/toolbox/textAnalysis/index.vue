@@ -19,15 +19,15 @@
         </template>
 
         <div class="toolbar">
-          <div v-if="['json', 'yaml', 'xml', 'toml', 'csv', 'cleanup'].includes(activeTool)" class="toolbar-group">
+          <div v-if="['json', 'xmlFormat', 'yaml', 'xml', 'toml', 'csv', 'cleanup'].includes(activeTool)" class="toolbar-group">
             <n-button v-if="showAction('format')" size="small" secondary type="primary" :disabled="formatting" @click="handleFormat">格式化</n-button>
             <n-button v-if="showAction('format')" size="small" secondary :disabled="formatting" @click="handleCompact">压缩</n-button>
             <n-button v-if="showAction('yaml')" size="small" secondary :disabled="formatting" @click="handleJsonToYaml">JSON 转 YAML</n-button>
             <n-button v-if="showAction('yaml')" size="small" secondary :disabled="formatting" @click="handleYamlToJson">YAML 转 JSON</n-button>
             <n-button v-if="showAction('xml')" size="small" secondary :disabled="formatting" @click="handleJsonToXml">JSON 转 XML</n-button>
             <n-button v-if="showAction('xml')" size="small" secondary :disabled="formatting" @click="handleXmlToJson">XML 转 JSON</n-button>
-            <n-button v-if="showAction('format')" size="small" secondary :disabled="formatting" @click="handleJsonSort('asc')">正序</n-button>
-            <n-button v-if="showAction('format')" size="small" secondary :disabled="formatting" @click="handleJsonSort('desc')">倒序</n-button>
+            <n-button v-if="showAction('json')" size="small" secondary :disabled="formatting" @click="handleJsonSort('asc')">正序</n-button>
+            <n-button v-if="showAction('json')" size="small" secondary :disabled="formatting" @click="handleJsonSort('desc')">倒序</n-button>
             <n-button v-if="showAction('toml')" size="small" secondary :disabled="formatting" @click="handleJsonToToml">JSON 转 TOML</n-button>
             <n-button v-if="showAction('toml')" size="small" secondary :disabled="formatting" @click="handleTomlToJson">TOML 转 JSON</n-button>
             <n-button v-if="showAction('csv')" size="small" secondary :disabled="formatting" @click="handleJsonToCsv">JSON 转 CSV</n-button>
@@ -49,10 +49,10 @@
               </div>
             </n-popover>
           </div>
-          <div v-if="['json', 'yaml', 'xml', 'toml'].includes(activeTool)" class="toolbar-group">
+          <div v-if="['json', 'xmlFormat', 'yaml', 'xml', 'toml'].includes(activeTool)" class="toolbar-group">
             <span class="toolbar-label">辅助处理</span>
-            <n-button v-if="showAction('format')" size="small" secondary :disabled="formatting" @click="applyTransformation(encodeJsonString)">JSON 转义</n-button>
-            <n-button v-if="showAction('format')" size="small" secondary :disabled="formatting" @click="applyTransformation(decodeJsonString)">JSON 去转义</n-button>
+            <n-button v-if="showAction('json')" size="small" secondary :disabled="formatting" @click="applyTransformation(encodeJsonString)">JSON 转义</n-button>
+            <n-button v-if="showAction('json')" size="small" secondary :disabled="formatting" @click="applyTransformation(decodeJsonString)">JSON 去转义</n-button>
             <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(encodeChinese)">中文转 Unicode</n-button>
             <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(decodeUnicode)">Unicode 解码</n-button>
             <n-button size="small" secondary :disabled="formatting" @click="applyTransformation(convertChineseComma)">中文逗号转英文</n-button>
@@ -83,8 +83,8 @@
               </template>
               {{ activeHint }}
             </n-tooltip>
-            <n-button v-if="['json', 'yaml', 'xml', 'toml'].includes(activeTool)" size="small" secondary @click="handleFoldAll">折叠</n-button>
-            <n-button v-if="['json', 'yaml', 'xml', 'toml'].includes(activeTool)" size="small" secondary @click="handleUnfoldAll">展开</n-button>
+            <n-button v-if="['json', 'xmlFormat', 'yaml', 'xml', 'toml'].includes(activeTool)" size="small" secondary @click="handleFoldAll">折叠</n-button>
+            <n-button v-if="['json', 'xmlFormat', 'yaml', 'xml', 'toml'].includes(activeTool)" size="small" secondary @click="handleUnfoldAll">展开</n-button>
             <n-dropdown trigger="click" :options="editorActionOptions" @select="handleEditorAction">
               <n-button size="small" secondary>
                 操作
@@ -130,6 +130,7 @@ defineOptions({ name: '数据处理' })
 
 const toolDefinitions = [
   { id: 'json', title: 'JSON 格式化', description: '格式化与压缩 JSON，递归调整键顺序，并支持折叠查看和字符串转义还原。', icon: 'material-symbols:braces', tone: 'info' },
+  { id: 'xmlFormat', title: 'XML 格式化', description: '格式化与压缩 XML，保留元素、属性、文本、注释和 CDATA，并支持折叠查看。', icon: 'material-symbols:code', tone: 'warning' },
   { id: 'yaml', title: 'JSON & YAML 互转', description: '在 JSON 与 YAML 间双向转换，支持嵌套结构并保留大整数原始精度。', icon: 'material-symbols:sync-alt', tone: 'success' },
   { id: 'xml', title: 'JSON & XML 互转', description: '在 JSON 与 XML 间转换对象、数组、属性和文本，自动处理特殊字符。', icon: 'material-symbols:code', tone: 'warning' },
   { id: 'toml', title: 'JSON & TOML 互转', description: '在 JSON 与 TOML 间转换表、数组和标量，覆盖常用配置场景。', icon: 'material-symbols:settings', tone: 'danger' },
@@ -141,7 +142,8 @@ const toolDefinitions = [
 ]
 
 const actionGroups = {
-  json: ['format', 'fold'],
+  json: ['format', 'json', 'fold'],
+  xmlFormat: ['format', 'fold'],
   yaml: ['yaml', 'fold'],
   xml: ['xml', 'fold'],
   toml: ['toml', 'fold'],
@@ -152,6 +154,7 @@ const actionGroups = {
 
 const toolHints = {
   json: '格式化与压缩始终处理全文，其余操作支持选区；折叠展开用于查看嵌套结构。',
+  xmlFormat: '格式化与压缩始终处理全文，保留混合内容中的文本空白；其余操作支持选区，折叠展开用于查看嵌套结构。',
   yaml: 'JSON 与 YAML 支持全文或选区互转，折叠展开用于查看嵌套结构。',
   xml: 'JSON 与 XML 支持全文或选区互转，使用 @attributes 与 #text 约定，文本和属性按字符串读取。',
   toml: 'JSON 与 TOML 支持全文或选区互转，整数和浮点格式按目标格式校验。',
@@ -172,6 +175,8 @@ const handleSelectTool = (tool) => {
     handleToggleDiff()
   }
   activeTool.value = tool
+  if (tool === 'json') editorLanguage.value = 'json'
+  if (tool === 'xmlFormat') editorLanguage.value = 'xml'
 }
 const handleBackCatalog = () => {
   handleSelectTool('')
