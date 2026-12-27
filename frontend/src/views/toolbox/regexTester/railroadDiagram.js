@@ -463,8 +463,8 @@ export function buildRailroadDiagram(ast, options = {}) {
   const endX = width - 8
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="railroad-diagram" role="img" aria-label="正则表达式铁路图">`,
-    '<title>正则表达式铁路图</title>',
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="railroad-diagram" role="img" aria-label="正则表达式语法图">`,
+    '<title>正则表达式语法图</title>',
     `<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">`,
     `<circle cx="7" cy="${mid}" r="4.5" fill="${palette.accent}" />`,
     path(`M11.5 ${mid} H${bodyX}`, palette),

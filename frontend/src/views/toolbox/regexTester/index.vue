@@ -124,7 +124,7 @@
       <div class="railroad-section">
         <n-card>
           <template #header>
-            <strong>铁路图</strong>
+            <strong>语法图</strong>
           </template>
           <template #header-extra>
             <n-space :size="8" wrap>
@@ -149,11 +149,19 @@
             </n-space>
           </template>
 
-          <div v-if="diagramResult.svg" class="diagram-legend" aria-label="铁路图颜色图例">
-            <span><i class="legend-swatch legend-swatch--literal" />文本</span>
-            <span><i class="legend-swatch legend-swatch--character" />字符</span>
-            <span><i class="legend-swatch legend-swatch--assertion" />零宽断言</span>
-            <span><i class="legend-swatch legend-swatch--reference" />捕获与引用</span>
+          <div v-if="diagramResult.svg" class="diagram-legend" aria-label="语法图颜色图例">
+            <span v-for="item in diagramLegend" :key="item.tone">
+              <i :class="['legend-swatch', `legend-swatch--${item.tone}`]" />
+              {{ item.label }}
+              <n-tooltip trigger="hover" placement="top">
+                <template #trigger>
+                  <span class="legend-tip-trigger" tabindex="0" :aria-label="`${item.label}说明`">
+                    <TheIcon icon="material-symbols:info-outline" :size="14" />
+                  </span>
+                </template>
+                <div class="legend-tip-content">{{ item.tip }}</div>
+              </n-tooltip>
+            </span>
           </div>
           <div
             v-if="diagramResult.svg"
@@ -164,10 +172,10 @@
           </div>
           <n-empty
             v-else-if="!pattern"
-            description="输入正则表达式以查看铁路图"
+            description="输入正则表达式以查看语法图"
           />
           <n-alert v-if="pattern && diagramResult.error" type="warning" class="diagram-error">
-            {{ diagramResult.nativeError ? '请先修正上方表达式错误，修正后自动生成铁路图。' : '铁路图暂无法解析，匹配测试仍可使用。' }}
+            {{ diagramResult.nativeError ? '请先修正上方表达式错误，修正后自动生成语法图。' : '语法图暂无法解析，匹配测试仍可使用。' }}
             <code v-if="!diagramResult.nativeError">{{ diagramResult.error }}</code>
           </n-alert>
         </n-card>
@@ -176,7 +184,7 @@
       <n-modal
         v-model:show="isDiagramModalVisible"
         preset="card"
-        title="铁路图"
+        title="语法图"
         class="kc-modal-squircle regex-diagram-modal"
         :mask-closable="true"
         :close-on-esc="true"
@@ -200,6 +208,12 @@ defineOptions({ name: '正则解析' })
 
 const regexFlags = REGEX_FLAGS
 const regexTemplates = REGEX_TEMPLATES
+const diagramLegend = [
+  { tone: 'literal', label: '文本', tip: '固定字面内容，按顺序匹配并消耗字符。例如 abc 匹配连续的 abc。' },
+  { tone: 'character', label: '字符', tip: '匹配一个符合范围或类别的字符。例如 \\d 匹配一个数字，[a-z] 匹配一个小写字母。' },
+  { tone: 'assertion', label: '零宽断言', tip: '只检查位置条件，不消耗字符。例如 ^、$、\\b 和 (?=abc)。' },
+  { tone: 'reference', label: '捕获与引用', tip: '捕获组保存匹配内容，反向引用再次匹配该内容。例如 (\\d+)-\\1 匹配 123-123。' },
+]
 const isDiagramModalVisible = ref(false)
 const diagramHost = ref(null)
 const highlightLayer = ref(null)
@@ -337,7 +351,7 @@ const handleDownloadPng = async () => {
 
 const handleCopyDiagram = () => {
   const svg = buildExportSvg()
-  if (svg) copyTextToClipboard(svg, '铁路图 SVG 已复制')
+  if (svg) copyTextToClipboard(svg, '语法图 SVG 已复制')
 }
 
 const handleOpenDiagramModal = () => {
@@ -421,10 +435,29 @@ const handleOpenDiagramModal = () => {
   font-size: var(--kc-fs-xs);
 }
 
-.diagram-legend span {
+.diagram-legend > span {
   display: inline-flex;
   align-items: center;
   gap: var(--kc-space-1);
+}
+
+.legend-tip-trigger {
+  display: inline-flex;
+  align-items: center;
+  color: var(--kc-text-3);
+  cursor: help;
+  outline: none;
+}
+
+.legend-tip-trigger:hover,
+.legend-tip-trigger:focus-visible {
+  color: var(--kc-text-1);
+}
+
+.legend-tip-content {
+  max-width: 280px;
+  white-space: normal;
+  line-height: 1.6;
 }
 
 .legend-swatch {
