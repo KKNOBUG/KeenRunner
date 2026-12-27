@@ -9,7 +9,7 @@ export const ENCRYPTION_ALGORITHM_OPTIONS = [
   { label: 'RC4', value: 'RC4' },
   { label: 'SM4', value: 'SM4' },
   { label: 'Rabbit', value: 'Rabbit' },
-  { label: 'TripleDes（3DES）', value: 'TripleDES' },
+  { label: 'TripleDES（3DES）', value: 'TripleDES' },
 ]
 
 const CRYPTO_JS_CIPHERS = {
@@ -122,7 +122,11 @@ export default function useEncryptionTool() {
   const resultOperation = ref('')
   const resultAlgorithm = ref('')
 
-  const resultTitle = computed(() => (resultOperation.value === 'decrypt' ? '解密结果' : '加密结果'))
+  const resultTitle = computed(() => {
+    if (resultOperation.value === 'decrypt') return '解密结果'
+    if (resultOperation.value === 'encrypt') return '加密结果'
+    return '操作结果'
+  })
 
   watch([algorithm, secretKey, inputText], () => {
     outputText.value = ''
@@ -134,8 +138,12 @@ export default function useEncryptionTool() {
   const handleTransform = (operation) => {
     outputText.value = ''
     errorMessage.value = ''
-    resultOperation.value = ''
+    resultOperation.value = operation
     resultAlgorithm.value = ''
+    if (operation === 'encrypt' && !inputText.value) {
+      errorMessage.value = '请输入要加密的内容'
+      return
+    }
     try {
       outputText.value = transformEncryptionText({
         operation,
@@ -150,7 +158,7 @@ export default function useEncryptionTool() {
       resultAlgorithm.value = algorithm.value
     } catch {
       errorMessage.value = operation === 'encrypt'
-        ? '加密失败，请输入明文并检查算法配置'
+        ? '加密失败，请检查输入内容后重试'
         : '解密失败，请检查算法、密钥和 Base64 密文是否正确'
     }
   }

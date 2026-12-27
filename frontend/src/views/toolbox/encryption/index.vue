@@ -16,7 +16,7 @@
                 v-model:value="secretKey"
                 type="password"
                 show-password-on="click"
-                placeholder="解密时使用相同密钥"
+                placeholder="解密需使用加密时的相同密钥"
                 clearable
               />
             </n-form-item>
@@ -31,11 +31,8 @@
             />
           </n-form-item>
 
-          <n-alert v-if="errorMessage" type="warning" title="操作未完成" class="error-alert">
-            {{ errorMessage }}
-          </n-alert>
           <div class="form-actions">
-            <n-button @click="handleClear">清空</n-button>
+            <n-button @click="handleClear">重置</n-button>
             <n-button secondary type="primary" @click="handleDecrypt">解密</n-button>
             <n-button type="primary" @click="handleEncrypt">加密</n-button>
           </div>
@@ -51,20 +48,23 @@
         </template>
         <template #header-extra>
           <n-space :size="8">
-            <n-button size="small" secondary :disabled="!outputText" @click="handleUseResult">回填输入</n-button>
+            <n-button size="small" secondary :disabled="!outputText" @click="handleUseResult">填入输入区</n-button>
             <n-button size="small" secondary type="primary" :disabled="!outputText" @click="handleCopy">复制结果</n-button>
           </n-space>
         </template>
 
         <div class="result-body">
+          <n-alert v-if="errorMessage" type="warning" title="操作未完成" class="error-alert">
+            {{ errorMessage }}
+          </n-alert>
           <n-input
-            v-if="outputText"
+            v-else-if="outputText"
             :value="outputText"
             type="textarea"
             readonly
             class="result-value"
           />
-          <n-empty v-else class="result-empty" description="完成左侧操作后，结果将在这里展示" />
+          <n-empty v-else class="result-empty" description="完成加密或解密后，结果将在这里展示" />
         </div>
       </n-card>
     </div>
@@ -112,8 +112,8 @@ const handleCopy = () => copyTextToClipboard(outputText.value, '复制成功')
 
 .encryption-settings {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--kc-space-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
 
 .input-content :deep(textarea),
@@ -128,7 +128,8 @@ const handleCopy = () => copyTextToClipboard(outputText.value, '复制成功')
 }
 
 .error-alert {
-  margin-bottom: var(--kc-space-4);
+  align-self: flex-start;
+  width: 100%;
 }
 
 .form-actions {
