@@ -142,7 +142,7 @@ const activeTopicKey = computed(() => activeGroup.value?.topic
 const activeCategoryKey = computed(() => selectedKey.value.startsWith('category:') ? selectedKey.value.slice(9) : '')
 const activeTopic = computed(() => KNOWLEDGE_TOPICS[activeTopicKey.value] || null)
 
-const GROUPED_TOPICS = ['ports', 'linux_cmd', 'git_cmd']
+const GROUPED_TOPICS = ['ports', 'linux_cmd', 'git_cmd', 'regex']
 
 function buildTopicNode(topic, meta) {
   return { key: `topic:${topic}`, label: meta.label, node_type: 'topic', isLeaf: true }

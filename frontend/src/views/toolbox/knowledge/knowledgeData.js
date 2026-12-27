@@ -1,5 +1,37 @@
 // 静态参考资料；源站存在旧版示例，现代 MIME 类型由项目补充，使用前请结合最新标准或本机帮助核对。
 export const KNOWLEDGE_DATA = {
+  "regex": [
+    { "group": "字符类", "pattern": ".", "description": "除换行符外的任意字符", "common": true },
+    { "group": "字符类", "pattern": "\\d", "description": "数字 [0-9]", "common": true },
+    { "group": "字符类", "pattern": "\\D", "description": "非数字", "common": true },
+    { "group": "字符类", "pattern": "\\w", "description": "单词字符 [A-Za-z0-9_]", "common": true },
+    { "group": "字符类", "pattern": "\\W", "description": "非单词字符", "common": true },
+    { "group": "字符类", "pattern": "\\s", "description": "空白字符", "common": true },
+    { "group": "字符类", "pattern": "\\S", "description": "非空白字符", "common": true },
+    { "group": "字符类", "pattern": "[abc]", "description": "集合中的任意字符", "common": true },
+    { "group": "字符类", "pattern": "[^abc]", "description": "不在集合中的任意字符", "common": true },
+    { "group": "字符类", "pattern": "[a-z]", "description": "字符范围", "common": true },
+    { "group": "量词", "pattern": "*", "description": "0 次或多次", "common": true },
+    { "group": "量词", "pattern": "+", "description": "1 次或多次", "common": true },
+    { "group": "量词", "pattern": "?", "description": "0 次或 1 次（可选）", "common": true },
+    { "group": "量词", "pattern": "{n}", "description": "恰好 n 次", "common": true },
+    { "group": "量词", "pattern": "{n,}", "description": "n 次或更多", "common": true },
+    { "group": "量词", "pattern": "{n,m}", "description": "n 到 m 次", "common": true },
+    { "group": "量词", "pattern": "*?", "description": "惰性（非贪婪）修饰符", "common": true },
+    { "group": "锚点", "pattern": "^", "description": "字符串/行的开头", "common": true },
+    { "group": "锚点", "pattern": "$", "description": "字符串/行的结尾", "common": true },
+    { "group": "锚点", "pattern": "\\b", "description": "单词边界", "common": true },
+    { "group": "锚点", "pattern": "\\B", "description": "非单词边界", "common": true },
+    { "group": "分组与环视", "pattern": "(abc)", "description": "捕获组", "common": true },
+    { "group": "分组与环视", "pattern": "(?:abc)", "description": "非捕获组", "common": true },
+    { "group": "分组与环视", "pattern": "(?<name>abc)", "description": "命名捕获组", "common": true },
+    { "group": "分组与环视", "pattern": "(?=abc)", "description": "正向前瞻", "common": true },
+    { "group": "分组与环视", "pattern": "(?!abc)", "description": "负向前瞻", "common": true },
+    { "group": "分组与环视", "pattern": "(?<=abc)", "description": "正向后顾", "common": true },
+    { "group": "分组与环视", "pattern": "(?<!abc)", "description": "负向后顾", "common": true },
+    { "group": "分组与环视", "pattern": "a|b", "description": "或（分支选择）", "common": true },
+    { "group": "分组与环视", "pattern": "\\1", "description": "反向引用第 1 组", "common": true }
+  ],
   "user_agent": [
     {
       "group": "PC端User-Agent",

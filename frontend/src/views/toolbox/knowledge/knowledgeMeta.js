@@ -2,12 +2,27 @@ export const KNOWLEDGE_CATEGORIES = [
   { key: 'http', label: 'HTTP' },
   { key: 'ascii', label: 'ASCII' },
   { key: 'html', label: 'HTML' },
+  { key: 'regex', label: '正则表达式' },
   { key: 'network', label: '网络端口' },
   { key: 'linux', label: 'Linux' },
   { key: 'git', label: 'Git' },
 ]
 
 export const KNOWLEDGE_TOPICS = {
+  regex: {
+    category: 'regex',
+    label: '正则表达式速查表',
+    description: '字符类、量词、锚点、分组与环视的 JavaScript 正则语法参考',
+    titleKey: 'pattern',
+    copyKey: 'pattern',
+    summaryKey: 'description',
+    source: '',
+    fields: [
+      { key: 'group', label: '语法分类', width: 170 },
+      { key: 'pattern', label: '表达式', width: 260, code: true },
+      { key: 'description', label: '含义说明', width: 560 },
+    ],
+  },
   user_agent: {
     category: 'http',
     label: 'User-Agent',

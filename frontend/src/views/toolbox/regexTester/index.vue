@@ -179,85 +179,6 @@
           <div class="diagram-canvas" v-html="diagramResult.svg" />
         </div>
       </n-modal>
-
-      <n-card>
-        <template #header>
-          <strong>替换预览</strong>
-        </template>
-
-        <div class="replacement-workspace">
-          <section class="replacement-section">
-            <div class="section-label">替换字符串</div>
-            <n-input
-              v-model:value="replacement"
-              :maxlength="2000"
-              placeholder="示例：[$&amp;]；有捕获组时可用 $1、$&lt;name&gt;"
-              class="replacement-input"
-              :status="replacementGuidance ? 'warning' : undefined"
-            />
-            <div v-if="replacementGuidance" class="replacement-guidance">
-              {{ replacementGuidance }}
-            </div>
-          </section>
-
-          <section class="replacement-section">
-            <div class="result-heading">
-              <span class="section-label">替换结果</span>
-              <n-button
-                v-if="hasReplacementPreview"
-                size="small"
-                secondary
-                type="primary"
-                :disabled="isMatching || !replacementResult"
-                @click="handleCopyReplacement"
-              >
-                复制结果
-              </n-button>
-            </div>
-            <div class="replacement-output">
-              <n-input
-                v-if="hasReplacementPreview"
-                :value="replacementResult"
-                type="textarea"
-                readonly
-                placeholder="替换结果"
-                class="replacement-result"
-              />
-              <n-empty
-                v-else
-                :description="isMatching ? '正在生成替换预览…' : matchError ? '修正表达式后显示替换预览' : '输入替换字符串，或预览删除匹配'"
-              >
-                <template v-if="!replacement" #extra>
-                  <n-button
-                    size="small"
-                    secondary
-                    :disabled="isMatching || !pattern || !testText || !!matchError"
-                    @click="handlePreviewEmptyReplacement"
-                  >
-                    预览删除结果
-                  </n-button>
-                </template>
-              </n-empty>
-            </div>
-          </section>
-        </div>
-      </n-card>
-
-      <n-card>
-        <n-collapse>
-          <n-collapse-item title="正则表达式速查表" name="cheat-sheet">
-            <div class="cheat-grid">
-              <section v-for="group in cheatSheet" :key="group.category" class="cheat-group">
-                <h3>{{ group.category }}</h3>
-                <div v-for="item in group.items" :key="item[0]" class="cheat-row">
-                  <code>{{ item[0] }}</code>
-                  <span>{{ item[1] }}</span>
-                </div>
-              </section>
-            </div>
-          </n-collapse-item>
-        </n-collapse>
-      </n-card>
     </div>
   </AppPage>
 </template>
@@ -267,13 +188,12 @@ import AppPage from '@/components/page/AppPage.vue'
 import useRegexTester from '@/composables/useRegexTester'
 import { copyTextToClipboard } from '@/utils/common/common'
 import { buildRailroadDiagram, DEFAULT_DIAGRAM_PALETTE } from './railroadDiagram'
-import { REGEX_CHEAT_SHEET, REGEX_FLAGS, REGEX_TEMPLATES } from './regexData'
+import { REGEX_FLAGS, REGEX_TEMPLATES } from './regexData'
 
 defineOptions({ name: '正则解析' })
 
 const regexFlags = REGEX_FLAGS
 const regexTemplates = REGEX_TEMPLATES
-const cheatSheet = REGEX_CHEAT_SHEET
 const isDiagramModalVisible = ref(false)
 const diagramHost = ref(null)
 const highlightLayer = ref(null)
@@ -282,23 +202,18 @@ const isExportingPng = ref(false)
 const {
   pattern,
   testText,
-  replacement,
   flags,
   matches,
   totalMatches,
-  replacementResult,
   matchError,
   isMatching,
   activeFlags,
   diagramResult,
   remainingMatchCount,
   highlightLimitReached,
-  hasReplacementPreview,
-  replacementGuidance,
   highlightSegments,
   handleToggleFlag,
   handleApplyTemplate,
-  handlePreviewEmptyReplacement,
 } = useRegexTester()
 
 const formatValue = (value) => JSON.stringify(value)
@@ -419,8 +334,6 @@ const handleCopyDiagram = () => {
   if (svg) copyTextToClipboard(svg, '铁路图 SVG 已复制')
 }
 
-const handleCopyReplacement = () => copyTextToClipboard(replacementResult.value, '替换结果已复制')
-
 const handleOpenDiagramModal = () => {
   isDiagramModalVisible.value = true
 }
@@ -447,10 +360,6 @@ const handleOpenDiagramModal = () => {
   align-items: stretch;
 }
 
-.replacement-section {
-  min-width: 0;
-}
-
 .match-card :deep(.n-card__content) {
   display: flex;
   flex-direction: column;
@@ -459,13 +368,6 @@ const handleOpenDiagramModal = () => {
 .match-card :deep(.n-empty) {
   flex: 1;
   justify-content: center;
-}
-
-.section-label {
-  margin-bottom: var(--kc-space-2);
-  color: var(--kc-text-2);
-  font-size: var(--kc-fs-sm);
-  font-weight: var(--kc-fw-medium);
 }
 
 .template-options {
@@ -484,9 +386,7 @@ const handleOpenDiagramModal = () => {
   background: linear-gradient(90deg, transparent, var(--kc-border), transparent);
 }
 
-.pattern-input :deep(input),
-.replacement-input :deep(input),
-.replacement-result :deep(textarea) {
+.pattern-input :deep(input) {
   font-family: var(--kc-font-mono, monospace);
 }
 
@@ -623,12 +523,6 @@ const handleOpenDiagramModal = () => {
   word-break: break-all;
 }
 
-.replacement-workspace {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--kc-space-4);
-}
-
 .test-editor {
   position: relative;
   height: 320px;
@@ -690,55 +584,6 @@ const handleOpenDiagramModal = () => {
 
 .limit-hint {
   margin-top: var(--kc-space-2);
-}
-
-.result-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--kc-space-2);
-  min-height: var(--kc-space-6);
-  margin-bottom: var(--kc-space-2);
-}
-
-.result-heading .section-label {
-  margin-bottom: 0;
-}
-
-.replacement-output {
-  display: flex;
-  flex-direction: column;
-  height: 144px;
-}
-
-.replacement-output :deep(.n-empty) {
-  flex: 1;
-  justify-content: center;
-}
-
-.replacement-result {
-  flex: 1;
-  min-height: 0;
-}
-
-.replacement-result :deep(.n-input__textarea),
-.replacement-result :deep(textarea) {
-  height: 100%;
-}
-
-.replacement-result :deep(textarea) {
-  resize: none;
-}
-
-.replacement-guidance {
-  margin-top: var(--kc-space-2);
-  color: var(--warning-color, #F0A020);
-  font-size: var(--kc-fs-xs);
-  line-height: 1.6;
-}
-
-.replacement-result :deep(textarea) {
-  word-break: break-all;
 }
 
 .match-list {
@@ -811,40 +656,6 @@ const handleOpenDiagramModal = () => {
   color: var(--kc-text-3);
 }
 
-.cheat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--kc-space-5);
-}
-
-.cheat-group h3 {
-  margin: 0 0 var(--kc-space-3);
-  color: var(--kc-text-1);
-  font-size: var(--kc-fs-md);
-  font-weight: var(--kc-fw-semibold);
-}
-
-.cheat-row {
-  display: grid;
-  grid-template-columns: minmax(64px, auto) minmax(0, 1fr);
-  gap: var(--kc-space-2);
-  padding: var(--kc-space-2) 0;
-  color: var(--kc-text-2);
-  border-bottom: 1px solid var(--kc-border);
-  font-size: var(--kc-fs-xs);
-}
-
-.cheat-row code {
-  color: var(--primary-color);
-  font-family: var(--kc-font-mono, monospace);
-}
-
-@media (max-width: 1199px) {
-  .cheat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 991px) {
   .primary-workspace {
     grid-template-columns: minmax(0, 1fr);
@@ -852,11 +663,6 @@ const handleOpenDiagramModal = () => {
 }
 
 @media (max-width: 666px) {
-  .replacement-workspace,
-  .cheat-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .test-editor {
     height: 260px;
   }

@@ -20,71 +20,28 @@ const resolveErrorMessage = (error) => {
   return '表达式无效，请检查括号、字符集合、转义和量词'
 }
 
-const collectCaptureInfo = (ast) => {
-  const info = { count: 0, names: {} }
+const collectNamedGroupNames = (ast) => {
+  const names = {}
   const visit = (node) => {
     if (!node) return
-    if (node.type === 'group' && (node.kind === 'capturing' || node.kind === 'named')) {
-      info.count = Math.max(info.count, node.number)
-      if (node.kind === 'named') info.names[node.number] = node.name
-    }
+    if (node.type === 'group' && node.kind === 'named') names[node.number] = node.name
     if (node.child) visit(node.child)
     node.elements?.forEach(visit)
     node.alternatives?.forEach(visit)
   }
   visit(ast)
-  return info
-}
-
-const findMissingCaptureReference = (value, info) => {
-  const names = Object.values(info.names)
-  for (let index = 0; index < value.length; index += 1) {
-    if (value[index] !== '$') continue
-    const next = value[index + 1]
-    if (next === '$') {
-      index += 1
-      continue
-    }
-    if (/^[1-9]$/.test(next || '')) {
-      const first = Number(next)
-      const following = value[index + 2]
-      let number = first
-      let token = `$${next}`
-      if (/^\d$/.test(following || '')) {
-        const pair = Number(`${next}${following}`)
-        if (pair <= info.count || first > info.count) {
-          number = pair
-          token = `$${pair}`
-          index += 1
-        }
-      }
-      if (number > info.count) return { number, token }
-      continue
-    }
-    if (next === '<') {
-      const end = value.indexOf('>', index + 2)
-      if (end === -1) continue
-      const name = value.slice(index + 2, end)
-      if (!names.includes(name)) return { name, token: `$<${name}>` }
-      index = end
-    }
-  }
-  return null
+  return names
 }
 
 export default function useRegexTester() {
   const pattern = ref(DEFAULT_PATTERN)
   const testText = ref(DEFAULT_REGEX_TEST_TEXT)
-  const replacement = ref('')
-  const emptyReplacementRequested = ref(false)
   const flags = ref(Object.fromEntries(REGEX_FLAGS.map((flag) => [flag.key, flag.default])))
   const matches = ref([])
   const highlights = ref([])
   const totalMatches = ref(0)
-  const replacementResult = ref('')
   const matchError = ref('')
   const isMatching = ref(false)
-  const isTimedOut = ref(false)
 
   let worker = null
   let timeoutTimer = null
@@ -124,29 +81,9 @@ export default function useRegexTester() {
     }
   })
 
-  const captureInfo = computed(() => collectCaptureInfo(diagramResult.value.ast))
-  const namedGroupNames = computed(() => captureInfo.value.names)
+  const namedGroupNames = computed(() => collectNamedGroupNames(diagramResult.value.ast))
   const remainingMatchCount = computed(() => Math.max(0, totalMatches.value - matches.value.length))
   const highlightLimitReached = computed(() => totalMatches.value > highlights.value.length)
-  const hasReplacementPreview = computed(() => Boolean(
-    (replacement.value || emptyReplacementRequested.value)
-      && pattern.value && testText.value && !matchError.value && !isTimedOut.value,
-  ))
-  const replacementGuidance = computed(() => {
-    if (!replacement.value || !diagramResult.value.ast) return ''
-    const missing = findMissingCaptureReference(replacement.value, captureInfo.value)
-    if (!missing) return ''
-    if (missing.name) {
-      const hasNamedGroups = Object.keys(captureInfo.value.names).length > 0
-      return hasNamedGroups
-        ? `当前表达式没有命名组“${missing.name}”，${missing.token} 会替换为空字符串。`
-        : `当前表达式没有命名捕获组，${missing.token} 会按普通文本保留。`
-    }
-    if (captureInfo.value.count === 0) {
-      return `当前表达式没有捕获组，${missing.token} 会按普通文本保留。可改用 $&，或用 (\\d+) 创建第 1 组。`
-    }
-    return `当前表达式只有 ${captureInfo.value.count} 个捕获组，${missing.token} 会按普通文本保留。`
-  })
 
   const highlightSegments = computed(() => {
     if (!testText.value) return []
@@ -182,14 +119,12 @@ export default function useRegexTester() {
     matches.value = []
     highlights.value = []
     totalMatches.value = 0
-    replacementResult.value = ''
   }
 
   const runMatch = (currentRunId) => {
     if (currentRunId !== runId) return
     stopWorker()
     matchError.value = ''
-    isTimedOut.value = false
 
     if (!pattern.value || !testText.value) {
       clearResults()
@@ -215,7 +150,6 @@ export default function useRegexTester() {
       stopWorker()
       clearResults()
       isMatching.value = false
-      isTimedOut.value = true
       matchError.value = '匹配超过 1 秒，已终止。请简化表达式、缩短测试文本或检查灾难性回溯。'
     }, MATCH_TIMEOUT)
 
@@ -226,7 +160,6 @@ export default function useRegexTester() {
       matches.value = result.matches
       highlights.value = result.highlights
       totalMatches.value = result.total
-      replacementResult.value = result.replacement
       matchError.value = result.error
         ? diagramResult.value.error || resolveErrorMessage(result.error)
         : ''
@@ -248,8 +181,6 @@ export default function useRegexTester() {
         pattern: pattern.value,
         flags: activeFlags.value,
         text: testText.value,
-        replacement: replacement.value,
-        includeReplacement: Boolean(replacement.value || emptyReplacementRequested.value),
         namedGroupNames: namedGroupNames.value,
       },
     })
@@ -261,13 +192,12 @@ export default function useRegexTester() {
     stopWorker()
     if (debounceTimer) clearTimeout(debounceTimer)
     matchError.value = ''
-    isTimedOut.value = false
     isMatching.value = Boolean(pattern.value && testText.value)
     if (!isMatching.value) clearResults()
     debounceTimer = setTimeout(() => runMatch(currentRunId), 120)
   }
 
-  watch([pattern, testText, replacement, activeFlags], scheduleMatch, { immediate: true })
+  watch([pattern, testText, activeFlags], scheduleMatch, { immediate: true })
 
   const handleToggleFlag = (key) => {
     flags.value[key] = !flags.value[key]
@@ -275,11 +205,6 @@ export default function useRegexTester() {
 
   const handleApplyTemplate = (template) => {
     pattern.value = template.pattern
-  }
-
-  const handlePreviewEmptyReplacement = () => {
-    emptyReplacementRequested.value = true
-    scheduleMatch()
   }
 
   onBeforeUnmount(() => {
@@ -291,23 +216,17 @@ export default function useRegexTester() {
   return {
     pattern,
     testText,
-    replacement,
     flags,
     matches,
     totalMatches,
-    replacementResult,
     matchError,
     isMatching,
-    isTimedOut,
     activeFlags,
     diagramResult,
     remainingMatchCount,
     highlightLimitReached,
-    hasReplacementPreview,
-    replacementGuidance,
     highlightSegments,
     handleToggleFlag,
     handleApplyTemplate,
-    handlePreviewEmptyReplacement,
   }
 }

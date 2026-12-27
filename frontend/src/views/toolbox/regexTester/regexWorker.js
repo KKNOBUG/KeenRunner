@@ -21,9 +21,9 @@ const buildMatch = (match, namedGroupNames) => ({
   })),
 })
 
-export function executeRegex({ pattern, flags, text, replacement, includeReplacement = false, namedGroupNames = {} }) {
+export function executeRegex({ pattern, flags, text, namedGroupNames = {} }) {
   if (!pattern || !text) {
-    return { matches: [], highlights: [], total: 0, replacement: '', error: '' }
+    return { matches: [], highlights: [], total: 0, error: '' }
   }
 
   try {
@@ -53,10 +53,9 @@ export function executeRegex({ pattern, flags, text, replacement, includeReplace
       if (match) collect(match)
     }
 
-    const replaced = includeReplacement ? text.replace(new RegExp(pattern, flags), replacement) : ''
-    return { matches, highlights, total, replacement: replaced, error: '' }
+    return { matches, highlights, total, error: '' }
   } catch (error) {
-    return { matches: [], highlights: [], total: 0, replacement: '', error: error.message }
+    return { matches: [], highlights: [], total: 0, error: error.message }
   }
 }
 
