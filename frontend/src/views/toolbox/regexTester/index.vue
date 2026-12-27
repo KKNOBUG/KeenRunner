@@ -81,7 +81,7 @@
             :key="template.name"
             size="small"
             secondary
-            :title="`匹配示例：${template.sample}`"
+            :title="`${template.description}；匹配示例：${template.sample}`"
             @click="handleApplyTemplate(template)"
           >
             {{ template.name }}
@@ -149,6 +149,12 @@
             </n-space>
           </template>
 
+          <div v-if="diagramResult.svg" class="diagram-legend" aria-label="铁路图颜色图例">
+            <span><i class="legend-swatch legend-swatch--literal" />文本</span>
+            <span><i class="legend-swatch legend-swatch--character" />字符</span>
+            <span><i class="legend-swatch legend-swatch--assertion" />零宽断言</span>
+            <span><i class="legend-swatch legend-swatch--reference" />捕获与引用</span>
+          </div>
           <div
             v-if="diagramResult.svg"
             ref="diagramHost"
@@ -254,7 +260,7 @@ const resolveDiagramPalette = () => {
     label: resolve('--kc-text-2') || DEFAULT_DIAGRAM_PALETTE.label,
     groupStroke: primary,
     accent: primary,
-    quantifier: warning,
+    quantifier: resolve('--kc-text-2') || DEFAULT_DIAGRAM_PALETTE.quantifier,
     background,
     tones: {
       literal: { fill: soft(info), stroke: info },
@@ -406,6 +412,48 @@ const handleOpenDiagramModal = () => {
   background: var(--kc-surface);
 }
 
+.diagram-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2) var(--kc-space-4);
+  margin-bottom: var(--kc-space-3);
+  color: var(--kc-text-2);
+  font-size: var(--kc-fs-xs);
+}
+
+.diagram-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid;
+  border-radius: var(--kc-radius-xs);
+}
+
+.legend-swatch--literal {
+  background: color-mix(in srgb, var(--info-color) 10%, var(--kc-surface));
+  border-color: var(--info-color);
+}
+
+.legend-swatch--character {
+  background: color-mix(in srgb, var(--success-color) 10%, var(--kc-surface));
+  border-color: var(--success-color);
+}
+
+.legend-swatch--assertion {
+  background: color-mix(in srgb, var(--warning-color) 12%, var(--kc-surface));
+  border-color: var(--warning-color);
+}
+
+.legend-swatch--reference {
+  background: color-mix(in srgb, var(--primary-color) 10%, var(--kc-surface));
+  border-color: var(--primary-color);
+}
+
 .diagram-viewport {
   max-height: 420px;
   padding: var(--kc-space-3);
@@ -492,12 +540,9 @@ const handleOpenDiagramModal = () => {
   fill: var(--kc-text-1);
 }
 
-.diagram-viewport :deep(.railroad-diagram text[font-size='11']) {
-  fill: var(--kc-text-2);
-}
-
+.diagram-viewport :deep(.railroad-diagram .group-label),
 .diagram-viewport :deep(.railroad-diagram .quantifier-label) {
-  fill: var(--warning-color, #F0A020);
+  fill: var(--kc-text-2);
 }
 
 .diagram-viewport :deep(.repeat-arrow) {

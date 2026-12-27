@@ -23,7 +23,7 @@ const buildMatch = (match, namedGroupNames) => ({
 
 export function executeRegex({ pattern, flags, text, namedGroupNames = {} }) {
   if (!pattern || !text) {
-    return { matches: [], highlights: [], total: 0, error: '' }
+    return { matches: [], highlights: [], total: 0, highlightLimitReached: false, error: '' }
   }
 
   try {
@@ -31,12 +31,16 @@ export function executeRegex({ pattern, flags, text, namedGroupNames = {} }) {
     const matches = []
     const highlights = []
     let total = 0
+    let nonEmptyTotal = 0
 
     const collect = (match) => {
       total += 1
       if (matches.length < MAX_MATCH_DETAILS) matches.push(buildMatch(match, namedGroupNames))
-      if (highlights.length < MAX_HIGHLIGHTS) {
-        highlights.push({ index: match.index, end: match.index + match[0].length })
+      if (match[0]) {
+        nonEmptyTotal += 1
+        if (highlights.length < MAX_HIGHLIGHTS) {
+          highlights.push({ index: match.index, end: match.index + match[0].length })
+        }
       }
     }
 
@@ -53,9 +57,9 @@ export function executeRegex({ pattern, flags, text, namedGroupNames = {} }) {
       if (match) collect(match)
     }
 
-    return { matches, highlights, total, error: '' }
+    return { matches, highlights, total, highlightLimitReached: nonEmptyTotal > highlights.length, error: '' }
   } catch (error) {
-    return { matches: [], highlights: [], total: 0, error: error.message }
+    return { matches: [], highlights: [], total: 0, highlightLimitReached: false, error: error.message }
   }
 }
 

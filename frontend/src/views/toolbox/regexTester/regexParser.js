@@ -15,11 +15,31 @@ const mergeLiterals = (elements) => {
   return merged
 }
 
+const countCapturingGroups = (source) => {
+  let count = 0
+  let inClass = false
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index]
+    if (char === '\\') {
+      index += 1
+      continue
+    }
+    if (char === '[') inClass = true
+    if (char === ']') inClass = false
+    if (inClass || char !== '(') continue
+    if (source[index + 1] !== '?') count += 1
+    else if (source[index + 2] === '<' && !['=', '!'].includes(source[index + 3])) count += 1
+  }
+  return count
+}
+
 class RegexParser {
-  constructor(source) {
+  constructor(source, flags = '') {
     this.source = String(source ?? '')
     this.index = 0
     this.captureCount = 0
+    this.captureTotal = countCapturingGroups(this.source)
+    this.unicode = flags.includes('u')
   }
 
   fail(message, position = this.index) {
@@ -193,7 +213,7 @@ class RegexParser {
 
     if (CHARACTER_TYPES.has(char)) return { type: 'characterType', name: char, raw }
 
-    if ((char === 'p' || char === 'P') && this.current() === '{') {
+    if (this.unicode && (char === 'p' || char === 'P') && this.current() === '{') {
       this.consume()
       const propertyStart = this.index
       while (this.index < this.source.length && this.current() !== '}') this.consume()
@@ -213,10 +233,16 @@ class RegexParser {
       return { type: 'backreference', name, raw: `\\k<${name}>` }
     }
 
-    if (!inClass && /^[1-9]$/.test(char)) {
-      let digits = char
-      while (/^\d$/.test(this.current() || '')) digits += this.consume()
-      return { type: 'backreference', number: Number(digits), raw: `\\${digits}` }
+    if (/^[0-9]$/.test(char)) {
+      if (!inClass && char !== '0') {
+        const followingDigits = this.source.slice(this.index).match(/^\d*/)[0]
+        const digits = `${char}${followingDigits}`
+        if (Number(digits) <= this.captureTotal) {
+          this.index += followingDigits.length
+          return { type: 'backreference', number: Number(digits), raw: `\\${digits}` }
+        }
+      }
+      return this.parseLegacyNumericEscape(char, start)
     }
 
     if (CONTROL_ESCAPES.has(char)) {
@@ -233,12 +259,13 @@ class RegexParser {
     }
 
     if (char === 'u') {
-      if (this.current() === '{') {
+      if (this.unicode && this.current() === '{') {
         const end = this.source.indexOf('}', this.index + 1)
         const digits = end === -1 ? '' : this.source.slice(this.index + 1, end)
         if (/^[0-9A-Fa-f]+$/.test(digits)) {
-          this.index = end + 1
           const codePoint = parseInt(digits, 16)
+          if (codePoint > 0x10FFFF) this.fail('Unicode 码点超出范围', start)
+          this.index = end + 1
           return { type: 'literal', value: String.fromCodePoint(codePoint), raw: `${raw}{${digits}}` }
         }
       }
@@ -256,6 +283,29 @@ class RegexParser {
     }
 
     return { type: 'literal', value: char, raw }
+  }
+
+  parseLegacyNumericEscape(firstDigit, start) {
+    if (this.unicode) {
+      if (firstDigit === '0' && !/^[0-9]$/.test(this.current() || '')) {
+        return { type: 'literal', value: '\0', raw: '\\0' }
+      }
+      this.fail('Unicode 模式下数字转义必须指向已存在的捕获组', start)
+    }
+    if (['8', '9'].includes(firstDigit)) {
+      return { type: 'literal', value: firstDigit, raw: `\\${firstDigit}` }
+    }
+
+    const maxDigits = Number(firstDigit) <= 3 ? 3 : 2
+    let digits = firstDigit
+    while (digits.length < maxDigits && /^[0-7]$/.test(this.current() || '')) {
+      digits += this.consume()
+    }
+    return {
+      type: 'literal',
+      value: String.fromCharCode(parseInt(digits, 8)),
+      raw: `\\${digits}`,
+    }
   }
 
   parseQuantifier(child) {
@@ -291,6 +341,6 @@ class RegexParser {
   }
 }
 
-export function parseRegex(source) {
-  return new RegexParser(source).parse()
+export function parseRegex(source, flags = '') {
+  return new RegexParser(source, flags).parse()
 }

@@ -42,6 +42,7 @@ export default function useRegexTester() {
   const totalMatches = ref(0)
   const matchError = ref('')
   const isMatching = ref(false)
+  const highlightLimitReached = ref(false)
 
   let worker = null
   let timeoutTimer = null
@@ -61,7 +62,7 @@ export default function useRegexTester() {
     let ast = null
     let parserError = ''
     try {
-      ast = parseRegex(pattern.value)
+      ast = parseRegex(pattern.value, activeFlags.value)
     } catch (error) {
       parserError = resolveErrorMessage(error)
     }
@@ -83,7 +84,6 @@ export default function useRegexTester() {
 
   const namedGroupNames = computed(() => collectNamedGroupNames(diagramResult.value.ast))
   const remainingMatchCount = computed(() => Math.max(0, totalMatches.value - matches.value.length))
-  const highlightLimitReached = computed(() => totalMatches.value > highlights.value.length)
 
   const highlightSegments = computed(() => {
     if (!testText.value) return []
@@ -119,6 +119,7 @@ export default function useRegexTester() {
     matches.value = []
     highlights.value = []
     totalMatches.value = 0
+    highlightLimitReached.value = false
   }
 
   const runMatch = (currentRunId) => {
@@ -160,6 +161,7 @@ export default function useRegexTester() {
       matches.value = result.matches
       highlights.value = result.highlights
       totalMatches.value = result.total
+      highlightLimitReached.value = result.highlightLimitReached
       matchError.value = result.error
         ? diagramResult.value.error || resolveErrorMessage(result.error)
         : ''
@@ -193,7 +195,7 @@ export default function useRegexTester() {
     if (debounceTimer) clearTimeout(debounceTimer)
     matchError.value = ''
     isMatching.value = Boolean(pattern.value && testText.value)
-    if (!isMatching.value) clearResults()
+    clearResults()
     debounceTimer = setTimeout(() => runMatch(currentRunId), 120)
   }
 
