@@ -822,6 +822,18 @@ async def init_database_menu():
             keepalive=False,
             created_user=ADMIN
         ),
+        Menu(
+            menu_type=MenuType.MENU,
+            name="正则解析",
+            path="regexTester",
+            order=8,
+            parent_id=toolbox_parent_menu.id,
+            icon="tabler:regex",
+            is_hidden=False,
+            component="/toolbox/regexTester",
+            keepalive=False,
+            created_user=ADMIN
+        ),
     ]
     await Menu.bulk_create(toolbox_children_menu)
     LOGGER.info(f"创建[便捷工具]目录及子菜单成功")
