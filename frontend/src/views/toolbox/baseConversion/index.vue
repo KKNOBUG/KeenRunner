@@ -5,13 +5,10 @@
         <template #header>
           <strong>进制配置</strong>
         </template>
-        <template #header-extra>
-          <span class="config-meta">支持 2～64 进制与超长整数</span>
-        </template>
 
         <n-form label-placement="top" require-mark-placement="right-hanging">
           <div class="base-settings">
-            <n-form-item label="输入进制">
+            <n-form-item label="预设进制">
               <n-select
                 :value="inputBase"
                 :options="baseOptions"
@@ -31,26 +28,23 @@
               />
             </n-form-item>
           </div>
-          <n-form-item label="待转换数字" class="number-input">
+          <n-form-item label="待转换整数" class="number-input">
             <n-input
               v-model:value="numberInput"
               type="textarea"
-              :rows="10"
-              placeholder="按当前进制输入整数，支持负号和超长整数"
+              :rows="15"
+              placeholder="按当前进制输入整数，支持负号，区分大小写"
               @keydown="handleKeydown"
             />
           </n-form-item>
 
           <div class="alphabet-hint">
-            <span>当前字符表</span>
-            <code>{{ currentAlphabet || '请先设置有效进制' }}</code>
+            <span>进制字符表</span>
+            <code>{{ currentAlphabet || '请输入 2～64 的整数' }}</code>
           </div>
-          <n-alert v-if="errorMessage" type="warning" title="无法转换" class="error-alert">
-            {{ errorMessage }}
-          </n-alert>
           <div class="form-actions">
-            <n-button @click="handleClear">清空</n-button>
-            <n-button type="primary" @click="handleConvert">立即转换</n-button>
+            <n-button @click="handleClear">重置</n-button>
+            <n-button type="primary" @click="handleConvert">转换</n-button>
           </div>
         </n-form>
       </n-card>
@@ -63,7 +57,10 @@
           <span v-if="resultRows.length" class="result-count">共 {{ resultRows.length }} 项</span>
         </template>
 
-        <div v-if="resultRows.length" class="result-grid">
+        <n-alert v-if="errorMessage" type="warning" title="无法转换">
+          {{ errorMessage }}
+        </n-alert>
+        <div v-else-if="resultRows.length" class="result-grid">
           <div v-for="row in resultRows" :key="row.base" class="result-item">
             <span class="result-label">{{ row.base }} 进制</span>
             <n-input
@@ -88,7 +85,7 @@
             </n-button>
           </div>
         </div>
-        <n-empty v-else class="result-empty" description="输入数字并点击“立即转换”，结果将同时展示 8 种进制" />
+        <n-empty v-else class="result-empty" description="输入整数并点击“转换”，这里将显示 8 种常用进制" />
       </n-card>
     </div>
   </AppPage>
@@ -103,8 +100,8 @@ import { copyTextToClipboard } from '@/utils/common/common'
 defineOptions({ name: '进制转换' })
 
 const baseOptions = [
-  ...[2, 8, 10, 16, 32, 58, 62, 64].map((value) => ({ label: `${value} 进制`, value })),
   { label: '自定义（2～64）', value: 'custom' },
+  ...[2, 8, 10, 16, 32, 58, 62, 64].map((value) => ({ label: `${value} 进制`, value })),
 ]
 const copyIcon = renderIcon('material-symbols:content-copy-outline', { size: 16 })
 
@@ -174,7 +171,6 @@ const handleKeydown = (event) => {
   overflow: hidden;
 }
 
-.config-meta,
 .result-count {
   color: var(--kc-text-3);
   font-size: var(--kc-fs-xs);
@@ -205,8 +201,9 @@ const handleKeydown = (event) => {
 
 .alphabet-hint {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: var(--kc-space-2);
+  gap: var(--kc-space-1);
   padding: var(--kc-space-3);
   color: var(--kc-text-3);
   font-size: var(--kc-fs-xs);
@@ -222,10 +219,6 @@ const handleKeydown = (event) => {
 .alphabet-hint code {
   color: var(--kc-text-2);
   overflow-wrap: anywhere;
-}
-
-.error-alert {
-  margin-top: var(--kc-space-4);
 }
 
 .form-actions {
@@ -296,10 +289,6 @@ const handleKeydown = (event) => {
 }
 
 @media (max-width: 666px) {
-  .config-meta {
-    display: none;
-  }
-
   .form-actions .n-button {
     flex: 1;
   }

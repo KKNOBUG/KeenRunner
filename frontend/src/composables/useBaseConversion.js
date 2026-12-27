@@ -1,25 +1,20 @@
 export const BASE_PRESETS = [2, 8, 10, 16, 32, 58, 62, 64]
 export const MAX_INPUT_LENGTH = 10000
 
-const DEFAULT_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/'
-const SPECIAL_ALPHABETS = {
-  32: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',
-  58: '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz',
-  64: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
-}
+const BASE_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/'
 
 export function resolveBaseAlphabet(base) {
   if (!Number.isInteger(base) || base < 2 || base > 64) {
     throw new Error('进制必须是 2～64 的整数')
   }
-  return SPECIAL_ALPHABETS[base] || DEFAULT_ALPHABET.slice(0, base)
+  return BASE_ALPHABET.slice(0, base)
 }
 
 const parseInteger = (input, base) => {
   const alphabet = resolveBaseAlphabet(base)
   const text = String(input ?? '').trim()
   if (!text) {
-    throw new Error('请输入待转换数字')
+    throw new Error('请输入待转换整数')
   }
   if (text.length > MAX_INPUT_LENGTH) {
     throw new Error(`输入内容不能超过 ${MAX_INPUT_LENGTH} 个字符`)
@@ -27,7 +22,7 @@ const parseInteger = (input, base) => {
   const negative = text.startsWith('-')
   const digits = negative ? text.slice(1) : text
   if (!digits) {
-    throw new Error('负号后必须输入数字')
+    throw new Error('负号后请输入数字')
   }
 
   let value = 0n
@@ -35,7 +30,7 @@ const parseInteger = (input, base) => {
   for (let index = 0; index < digits.length; index += 1) {
     const digit = alphabet.indexOf(digits[index])
     if (digit < 0) {
-      throw new Error(`第 ${index + 1} 位字符“${digits[index]}”不是 ${base} 进制允许的数字`)
+      throw new Error(`第 ${index + 1} 位“${digits[index]}”不在当前进制字符表中`)
     }
     value = value * bigBase + BigInt(digit)
   }
