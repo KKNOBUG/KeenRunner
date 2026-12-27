@@ -46,7 +46,6 @@ export function convertNaming(input) {
   }
 
   return {
-    source,
     words,
     results: NAMING_FORMATS.map(({ key, label }) => ({
       key,
@@ -58,18 +57,14 @@ export function convertNaming(input) {
 
 export default function useNamingConversion() {
   const rawInput = ref('')
-  const sourceInput = ref('')
   const resultItems = ref([])
   const errorMessage = ref('')
 
   const handleConvert = () => {
     errorMessage.value = ''
     try {
-      const converted = convertNaming(rawInput.value)
-      sourceInput.value = converted.source
-      resultItems.value = converted.results
+      resultItems.value = convertNaming(rawInput.value).results
     } catch (error) {
-      sourceInput.value = ''
       resultItems.value = []
       errorMessage.value = error.message || '转换失败，请检查输入内容'
     }
@@ -77,14 +72,12 @@ export default function useNamingConversion() {
 
   const handleClear = () => {
     rawInput.value = ''
-    sourceInput.value = ''
     resultItems.value = []
     errorMessage.value = ''
   }
 
   return {
     rawInput,
-    sourceInput,
     resultItems,
     errorMessage,
     handleConvert,
