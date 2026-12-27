@@ -134,5 +134,5 @@ export function buildPathDiagram(ast, options = {}) {
     }
   })
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="jsonpath-diagram" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="JSONPath 语法图"><rect width="100%" height="100%" fill="${palette.background}" rx="8" />${parts.join('')}</svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="jsonpath-diagram" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="JSONPath 语法图"><rect width="100%" height="100%" fill="${palette.background}" rx="8" /><g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace">${parts.join('')}</g></svg>`
 }

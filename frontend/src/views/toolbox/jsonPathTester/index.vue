@@ -88,9 +88,10 @@
         </n-alert>
       </n-card>
 
-      <n-card>
-        <template #header>
-          <strong>语法图</strong>
+      <div class="diagram-section">
+        <n-card>
+          <template #header>
+            <strong>语法图</strong>
         </template>
         <template #header-extra>
           <n-space :size="8" wrap>
@@ -115,14 +116,29 @@
           </n-space>
         </template>
 
+        <div v-if="diagramResult.svg" class="diagram-legend" aria-label="语法图颜色图例">
+          <span v-for="item in diagramLegend" :key="item.tone">
+            <i :class="['legend-swatch', `legend-swatch--${item.tone}`]" />
+            {{ item.label }}
+            <n-tooltip trigger="hover" placement="top">
+              <template #trigger>
+                <span class="legend-tip-trigger" tabindex="0" :aria-label="`${item.label}说明`">
+                  <TheIcon icon="material-symbols:info-outline" :size="14" />
+                </span>
+              </template>
+              <div class="legend-tip-content">{{ item.tip }}</div>
+            </n-tooltip>
+          </span>
+        </div>
         <div v-if="diagramResult.svg" ref="diagramHost" class="diagram-viewport">
           <div class="diagram-canvas" v-html="diagramResult.svg" />
         </div>
         <n-empty v-else-if="!path" description="输入 JSONPath 表达式以查看语法图" />
-        <n-alert v-else type="warning">
-          请先修正上方表达式错误，修正后自动生成语法图。
-        </n-alert>
-      </n-card>
+          <n-alert v-else type="warning">
+            请先修正上方表达式错误，修正后自动生成语法图。
+          </n-alert>
+        </n-card>
+      </div>
 
       <n-modal
         v-model:show="isDiagramModalVisible"
@@ -150,6 +166,13 @@ import { JSON_PATH_TEMPLATES } from './jsonPathData'
 defineOptions({ name: 'JSONPath解析' })
 
 const jsonPathTemplates = JSON_PATH_TEMPLATES
+const diagramLegend = [
+  { tone: 'root', label: '根节点', tip: '$ 表示完整 JSON 文档，是所有绝对查询的起点；过滤器中的 $ 仍指向这个根节点。' },
+  { tone: 'name', label: '成员', tip: '按对象成员名选择值，点号与括号写法等价，成员名区分大小写；数组和标量没有可选择的对象成员。' },
+  { tone: 'index', label: '索引与切片', tip: '索引只用于数组，从 0 开始，负数从末尾计数；切片起点包含、终点不包含，支持自定义步长和反向选择。' },
+  { tone: 'wildcard', label: '通配符', tip: '* 选择当前对象的全部成员值或数组的全部元素；递归段会先扩展到当前节点及其全部后代。' },
+  { tone: 'filter', label: '筛选', tip: '[?...] 对当前对象的成员值或数组元素逐个求值，支持存在性判断、严格比较、逻辑组合与标准函数。' },
+]
 const isDiagramModalVisible = ref(false)
 const diagramHost = ref(null)
 const isExportingPng = ref(false)
@@ -310,7 +333,7 @@ const handleOpenDiagramModal = () => {
 
 .json-input {
   width: 100%;
-  height: 360px;
+  height: 320px;
   margin: 0;
   padding: var(--kc-space-3);
   resize: none;
@@ -325,7 +348,11 @@ const handleOpenDiagramModal = () => {
   font-size: var(--kc-fs-sm);
   font-weight: var(--kc-fw-regular);
   line-height: 1.65;
+  letter-spacing: normal;
   tab-size: 4;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
   transition: border-color var(--kc-dur-fast);
 }
 
@@ -337,7 +364,7 @@ const handleOpenDiagramModal = () => {
   display: grid;
   align-content: start;
   gap: var(--kc-space-3);
-  height: 360px;
+  height: 320px;
   overflow: auto;
 }
 
@@ -351,7 +378,7 @@ const handleOpenDiagramModal = () => {
 
 .match-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--kc-space-2);
   margin-bottom: var(--kc-space-2);
 }
@@ -405,6 +432,73 @@ const handleOpenDiagramModal = () => {
   margin-top: var(--kc-space-4);
 }
 
+.diagram-section {
+  min-width: 0;
+  background: var(--kc-surface);
+}
+
+.diagram-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--kc-space-2) var(--kc-space-4);
+  margin-bottom: var(--kc-space-3);
+  color: var(--kc-text-2);
+  font-size: var(--kc-fs-xs);
+}
+
+.diagram-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+}
+
+.legend-tip-trigger {
+  display: inline-flex;
+  align-items: center;
+  color: var(--kc-text-3);
+  cursor: help;
+  outline: none;
+}
+
+.legend-tip-trigger:hover,
+.legend-tip-trigger:focus-visible {
+  color: var(--kc-text-1);
+}
+
+.legend-tip-content {
+  max-width: 280px;
+  white-space: normal;
+  line-height: 1.6;
+}
+
+.legend-swatch {
+  width: 12px;
+  height: 12px;
+  border: 1px solid;
+  border-radius: var(--kc-radius-xs);
+}
+
+.legend-swatch--root,
+.legend-swatch--filter {
+  background: color-mix(in srgb, var(--primary-color) 10%, var(--kc-surface));
+  border-color: var(--primary-color);
+}
+
+.legend-swatch--name {
+  background: color-mix(in srgb, var(--info-color) 10%, var(--kc-surface));
+  border-color: var(--info-color);
+}
+
+.legend-swatch--index {
+  background: color-mix(in srgb, var(--success-color) 10%, var(--kc-surface));
+  border-color: var(--success-color);
+}
+
+.legend-swatch--wildcard {
+  background: color-mix(in srgb, var(--warning-color) 12%, var(--kc-surface));
+  border-color: var(--warning-color);
+}
+
 .diagram-viewport {
   max-height: 420px;
   padding: var(--kc-space-3);
@@ -425,6 +519,52 @@ const handleOpenDiagramModal = () => {
   display: block;
   flex: none;
   max-width: none;
+}
+
+.diagram-viewport :deep(.jsonpath-diagram > rect) {
+  fill: var(--kc-surface-subtle);
+}
+
+.diagram-viewport :deep(.jsonpath-diagram path) {
+  stroke: var(--kc-text-3);
+}
+
+.diagram-viewport :deep(.jsonpath-diagram polygon) {
+  fill: var(--kc-text-3);
+}
+
+.diagram-viewport :deep(.jsonpath-diagram text) {
+  fill: var(--kc-text-1);
+}
+
+.diagram-viewport :deep(.jsonpath-diagram .segment-label) {
+  fill: var(--kc-text-2);
+}
+
+.diagram-viewport :deep(.segment-rect) {
+  fill: none;
+  stroke: var(--kc-text-3);
+}
+
+.diagram-viewport :deep(.jsonpath-node--root),
+.diagram-viewport :deep(.jsonpath-node--filter) {
+  fill: color-mix(in srgb, var(--primary-color, #F4511E) 10%, var(--kc-surface));
+  stroke: var(--primary-color, #F4511E);
+}
+
+.diagram-viewport :deep(.jsonpath-node--name) {
+  fill: color-mix(in srgb, var(--info-color, #2080F0) 10%, var(--kc-surface));
+  stroke: var(--info-color, #2080F0);
+}
+
+.diagram-viewport :deep(.jsonpath-node--index) {
+  fill: color-mix(in srgb, var(--success-color, #18A058) 10%, var(--kc-surface));
+  stroke: var(--success-color, #18A058);
+}
+
+.diagram-viewport :deep(.jsonpath-node--wildcard) {
+  fill: color-mix(in srgb, var(--warning-color, #F0A020) 12%, var(--kc-surface));
+  stroke: var(--warning-color, #F0A020);
 }
 
 :global(.jsonpath-diagram-modal) {
@@ -455,7 +595,7 @@ const handleOpenDiagramModal = () => {
 
 @media (max-width: 666px) {
   .json-input {
-    height: 280px;
+    height: 260px;
   }
 
   .match-list {
