@@ -117,10 +117,18 @@
         </template>
 
         <div v-if="hasDiagram" class="diagram-legend" aria-label="语法图颜色图例">
-          <span><i class="legend-swatch legend-swatch--name" />节点测试</span>
-          <span><i class="legend-swatch legend-swatch--axis" />轴与路径</span>
-          <span><i class="legend-swatch legend-swatch--predicate" />谓词</span>
-          <span><i class="legend-swatch legend-swatch--value" />值表达式</span>
+          <span v-for="item in diagramLegend" :key="item.tone">
+            <i :class="['legend-swatch', `legend-swatch--${item.tone}`]" />
+            {{ item.label }}
+            <n-tooltip trigger="hover" placement="top">
+              <template #trigger>
+                <span class="legend-tip-trigger" tabindex="0" :aria-label="`${item.label}说明`">
+                  <TheIcon icon="material-symbols:info-outline" :size="14" />
+                </span>
+              </template>
+              <div class="legend-tip-content">{{ item.tip }}</div>
+            </n-tooltip>
+          </span>
         </div>
         <div v-if="hasDiagram" ref="diagramHost" class="diagram-viewport">
           <div class="diagram-canvas" v-html="diagramResult.svg" />
@@ -161,6 +169,12 @@ import { XPATH_TEMPLATES } from './xpathData'
 defineOptions({ name: 'XPath解析' })
 
 const xpathTemplates = XPATH_TEMPLATES
+const diagramLegend = [
+  { tone: 'name', label: '节点测试', tip: '决定当前步骤选择哪类节点。例如 book 选择同名元素，* 选择任意元素，text() 选择文本节点。' },
+  { tone: 'axis', label: '轴与路径', tip: '确定查找方向和范围：/ 选择直接子级，// 选择任意深度的后代；parent::、following-sibling:: 等轴沿对应节点关系查找。' },
+  { tone: 'predicate', label: '谓词', tip: "在方括号中筛选当前候选节点，位置从 1 开始。例如 [1] 选择首项，[@category='fiction'] 按属性筛选，[price < 10] 按数值条件筛选。" },
+  { tone: 'value', label: '值表达式', tip: '对节点集合或值进行计算，可返回字符串、数字、布尔值或节点集合。例如 count(//book) 返回节点数量，//title | //author 返回节点并集。' },
+]
 const isDiagramModalVisible = ref(false)
 const diagramHost = ref(null)
 const isExportingPng = ref(false)
@@ -429,10 +443,29 @@ const handleOpenDiagramModal = () => {
   font-size: var(--kc-fs-xs);
 }
 
-.diagram-legend span {
+.diagram-legend > span {
   display: inline-flex;
   align-items: center;
   gap: var(--kc-space-1);
+}
+
+.legend-tip-trigger {
+  display: inline-flex;
+  align-items: center;
+  color: var(--kc-text-3);
+  cursor: help;
+  outline: none;
+}
+
+.legend-tip-trigger:hover,
+.legend-tip-trigger:focus-visible {
+  color: var(--kc-text-1);
+}
+
+.legend-tip-content {
+  max-width: 280px;
+  white-space: normal;
+  line-height: 1.6;
 }
 
 .legend-swatch {
