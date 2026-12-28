@@ -824,7 +824,7 @@ async def init_database_menu():
         ),
         Menu(
             menu_type=MenuType.MENU,
-            name="正则解析",
+            name="Regex解析",
             path="regexTester",
             order=8,
             parent_id=toolbox_parent_menu.id,

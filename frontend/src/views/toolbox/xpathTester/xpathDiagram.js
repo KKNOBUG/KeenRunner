@@ -1,3 +1,7 @@
+const MAX_DIAGRAM_WIDTH = 12000
+const MAX_DIAGRAM_HEIGHT = 2000
+const MAX_DIAGRAM_AREA = 4000000
+
 export const DEFAULT_XPATH_DIAGRAM_PALETTE = {
   rail: '#94a3b8',
   text: '#1e293b',
@@ -155,6 +159,9 @@ export function buildXPathDiagram(ast, options = {}) {
   const contentHeight = Math.max(...nodes.map((node) => node.height))
   const width = Math.ceil(contentWidth + padding * 2)
   const height = Math.ceil(contentHeight + padding * 2)
+  if (width > MAX_DIAGRAM_WIDTH || height > MAX_DIAGRAM_HEIGHT || width * height > MAX_DIAGRAM_AREA) {
+    throw new Error('语法图尺寸超出限制，请减少路径步骤、谓词或并集分支')
+  }
   const parts = []
   let x = padding
 

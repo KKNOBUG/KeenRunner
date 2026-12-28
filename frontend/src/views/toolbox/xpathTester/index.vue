@@ -121,11 +121,17 @@
             <span v-for="item in diagramLegend" :key="item.tone">
               <i :class="['legend-swatch', `legend-swatch--${item.tone}`]" />
               {{ item.label }}
-              <n-tooltip trigger="hover" placement="top">
+              <n-tooltip trigger="click" placement="top">
                 <template #trigger>
-                  <span class="legend-tip-trigger" tabindex="0" :aria-label="`${item.label}说明`">
+                  <button
+                    type="button"
+                    class="legend-tip-trigger"
+                    :aria-label="`${item.label}说明`"
+                    @keydown.enter.prevent="$event.currentTarget.click()"
+                    @keydown.space.prevent="$event.currentTarget.click()"
+                  >
                     <TheIcon icon="material-symbols:info-outline" :size="14" />
-                  </span>
+                  </button>
                 </template>
                 <div class="legend-tip-content">{{ item.tip }}</div>
               </n-tooltip>
@@ -462,9 +468,12 @@ const handleOpenDiagramModal = () => {
 .legend-tip-trigger {
   display: inline-flex;
   align-items: center;
+  padding: 0;
   color: var(--kc-text-3);
-  cursor: help;
+  background: transparent;
+  border: 0;
   outline: none;
+  cursor: help;
 }
 
 .legend-tip-trigger:hover,

@@ -1,9 +1,7 @@
 const MAX_MATCH_DETAILS = 50
 const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace'
-const PARSER_ERROR_NAMESPACES = [
-  'http://www.w3.org/1999/xhtml',
-  'http://www.mozilla.org/newlayout/xml/parsererror.xml',
-]
+const XHTML_NAMESPACE = 'http://www.w3.org/1999/xhtml'
+const MOZILLA_PARSER_ERROR_NAMESPACE = 'http://www.mozilla.org/newlayout/xml/parsererror.xml'
 
 const NODE_KINDS = {
   1: '元素',
@@ -17,10 +15,52 @@ const NODE_KINDS = {
 
 const resolveXmlError = (parserError) => {
   const message = parserError.textContent || ''
+  if (/Excessive (?:node nesting|depth)|XML_PARSE_HUGE|huge input/i.test(message)) {
+    return 'XML 嵌套层级或文档规模超过浏览器解析限制，请减少嵌套或拆分文档'
+  }
   const line = message.match(/(?:line|Line Number)\s*(?:Number)?\s*(\d+)/i)?.[1]
   const column = message.match(/(?:column|Column)\s*(\d+)/i)?.[1]
   const location = line ? `第 ${line} 行${column ? `第 ${column} 列` : ''}附近` : ''
   return `XML ${location}格式无效，请检查标签闭合、属性引号、实体转义与根元素`
+}
+
+const hasUnsupportedXmlDeclaration = (source) => {
+  let index = 0
+  while (index < source.length) {
+    if (source.startsWith('<!--', index)) {
+      const end = source.indexOf('-->', index + 4)
+      index = end < 0 ? source.length : end + 3
+      continue
+    }
+    if (source.startsWith('<![CDATA[', index)) {
+      const end = source.indexOf(']]>', index + 9)
+      index = end < 0 ? source.length : end + 3
+      continue
+    }
+    if (source.startsWith('<?', index)) {
+      const end = source.indexOf('?>', index + 2)
+      index = end < 0 ? source.length : end + 2
+      continue
+    }
+    if (source.startsWith('<!DOCTYPE', index) || source.startsWith('<!ENTITY', index)) return true
+    index += 1
+  }
+  return false
+}
+
+const isNativeParserError = (node) => {
+  if (node.namespaceURI === MOZILLA_PARSER_ERROR_NAMESPACE) {
+    return node === node.ownerDocument.documentElement && /XML Parsing Error:/.test(node.textContent || '')
+  }
+  if (node.namespaceURI !== XHTML_NAMESPACE) return false
+  const children = Array.from(node.children)
+  const hasErrorHeading = children.some((child) => (
+    child.localName === 'h3' && child.textContent?.trim() === 'This page contains the following errors:'
+  ))
+  const hasErrorLocation = children.some((child) => (
+    child.localName === 'div' && /error on line \d+ at column \d+:/i.test(child.textContent || '')
+  ))
+  return hasErrorHeading && hasErrorLocation
 }
 
 const resolveXPathError = (error) => {
@@ -116,7 +156,7 @@ const readResult = (result) => {
 
 export function executeXPath({ path, text }) {
   if (!path || !text) return { matches: [], total: 0, error: '', errorTarget: '' }
-  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(text)) {
+  if (hasUnsupportedXmlDeclaration(text)) {
     return {
       matches: [],
       total: 0,
@@ -126,8 +166,7 @@ export function executeXPath({ path, text }) {
   }
 
   const document = new DOMParser().parseFromString(text, 'application/xml')
-  const parserError = Array.from(document.getElementsByTagName('parsererror'))
-    .find((node) => PARSER_ERROR_NAMESPACES.includes(node.namespaceURI))
+  const parserError = Array.from(document.getElementsByTagName('parsererror')).find(isNativeParserError)
   if (parserError) {
     return { matches: [], total: 0, error: resolveXmlError(parserError), errorTarget: 'xml' }
   }
