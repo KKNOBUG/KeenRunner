@@ -15,8 +15,9 @@ const mergeLiterals = (elements) => {
   return merged
 }
 
-const countCapturingGroups = (source) => {
-  let count = 0
+const scanCapturingGroups = (source) => {
+  let total = 0
+  let named = 0
   let inClass = false
   for (let index = 0; index < source.length; index += 1) {
     const char = source[index]
@@ -27,18 +28,29 @@ const countCapturingGroups = (source) => {
     if (char === '[') inClass = true
     if (char === ']') inClass = false
     if (inClass || char !== '(') continue
-    if (source[index + 1] !== '?') count += 1
-    else if (source[index + 2] === '<' && !['=', '!'].includes(source[index + 3])) count += 1
+    if (source[index + 1] !== '?') total += 1
+    else if (source[index + 2] === '<' && !['=', '!'].includes(source[index + 3])) {
+      total += 1
+      named += 1
+    }
   }
-  return count
+  return { total, named }
 }
+
+const decodeGroupName = (rawName) => rawName.replace(/\\u(?:\{([0-9A-Fa-f]+)\}|([0-9A-Fa-f]{4}))/g, (match, braceDigits, plainDigits) => {
+  const codePoint = parseInt(braceDigits || plainDigits, 16)
+  if (codePoint > 0x10FFFF) throw new Error('命名组名称的 Unicode 码点超出范围')
+  return String.fromCodePoint(codePoint)
+})
 
 class RegexParser {
   constructor(source, flags = '') {
     this.source = String(source ?? '')
     this.index = 0
     this.captureCount = 0
-    this.captureTotal = countCapturingGroups(this.source)
+    const groupCounts = scanCapturingGroups(this.source)
+    this.captureTotal = groupCounts.total
+    this.hasNamedGroups = groupCounts.named > 0
     this.unicode = flags.includes('u')
   }
 
@@ -136,9 +148,10 @@ class RegexParser {
             this.consume()
           }
           if (this.current() !== '>') this.fail('命名捕获组缺少右尖括号', start)
-          name = this.source.slice(nameStart, this.index)
+          const rawName = this.source.slice(nameStart, this.index)
           this.consume()
-          if (!name) this.fail('命名捕获组名称不能为空', nameStart)
+          if (!rawName) this.fail('命名捕获组名称不能为空', nameStart)
+          name = decodeGroupName(rawName)
         }
       } else {
         this.fail('不支持该分组标记', start)
@@ -223,14 +236,15 @@ class RegexParser {
       return { type: 'unicodeProperty', negated: char === 'P', property, raw: `${raw}{${property}}` }
     }
 
-    if (!inClass && char === 'k' && this.current() === '<') {
+    if (!inClass && char === 'k' && this.current() === '<' && this.hasNamedGroups) {
       this.consume()
       const nameStart = this.index
       while (this.index < this.source.length && this.current() !== '>') this.consume()
       if (this.current() !== '>') this.fail('命名反向引用缺少右尖括号', start)
-      const name = this.source.slice(nameStart, this.index)
+      const rawName = this.source.slice(nameStart, this.index)
       this.consume()
-      return { type: 'backreference', name, raw: `\\k<${name}>` }
+      if (!rawName) this.fail('命名反向引用名称不能为空', nameStart)
+      return { type: 'backreference', name: decodeGroupName(rawName), raw: `\\k<${rawName}>` }
     }
 
     if (/^[0-9]$/.test(char)) {

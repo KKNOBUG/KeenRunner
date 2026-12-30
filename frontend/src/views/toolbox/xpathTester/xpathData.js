@@ -71,7 +71,7 @@ export const XPATH_TEMPLATES = [
   {
     name: '最后位置',
     path: '/store/book[last()]/title',
-    sample: 'The Lord of the Rings',
+    sample: '最后一本书的 title 元素（文本 The Lord of the Rings）',
     description: 'last() 返回当前上下文节点集合的大小，用于选择最后一个 book',
   },
   {
@@ -83,19 +83,19 @@ export const XPATH_TEMPLATES = [
   {
     name: '文本等值',
     path: "//book[title='Moby Dick']/isbn",
-    sample: '0-553-21311-3',
+    sample: 'Moby Dick 对应书籍的 isbn 元素',
     description: '比较元素的字符串值，再从符合条件的 book 中选择 isbn 子元素',
   },
   {
     name: '包含文本',
     path: "//book[contains(title, 'Sword')]/title",
-    sample: 'Sword of Honour',
+    sample: '含 Sword 标题的 title 元素（文本 Sword of Honour）',
     description: 'contains 判断第一个参数的字符串值是否包含第二个参数',
   },
   {
     name: '开头匹配',
     path: "//book[starts-with(author, 'J.')]/title",
-    sample: 'The Lord of the Rings',
+    sample: '作者以 J. 开头书籍的 title 元素（文本 The Lord of the Rings）',
     description: 'starts-with 判断作者字符串值是否以指定片段开头',
   },
   {
@@ -125,7 +125,7 @@ export const XPATH_TEMPLATES = [
   {
     name: '命名空间',
     path: '//media:cover',
-    sample: 'moby-dick.jpg',
-    description: 'media 前缀从 XML 根元素的 xmlns:media 声明解析；无前缀名称不自动使用默认命名空间',
+    sample: 'media:cover 元素（含文本 moby-dick.jpg）',
+    description: 'media 前缀从 XML 中的 xmlns:media 声明解析（优先根元素绑定）；无前缀名称不自动使用默认命名空间',
   },
 ]

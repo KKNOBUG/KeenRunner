@@ -122,8 +122,87 @@ class XPathParser {
 
   isLocationPath(source) {
     if (!LOCATION_START_PATTERN.test(source)) return false
+    if (this.hasTopLevelValueOperator(source)) return false
     const functionMatch = source.match(/^([A-Za-z_][\w.-]*(?::[A-Za-z_][\w.-]*)?)\s*\(/)
-    return !functionMatch || NODE_TEST_PATTERN.test(source)
+    if (!functionMatch || NODE_TEST_PATTERN.test(source)) return true
+    return functionMatch[1] === 'id' && this.isIdPathContinuation(source)
+  }
+
+  isIdPathContinuation(source) {
+    let quote = ''
+    let depth = 0
+    for (let index = source.indexOf('('); index < source.length; index += 1) {
+      const character = source[index]
+      if (quote) {
+        if (character === quote) quote = ''
+        continue
+      }
+      if (character === '"' || character === "'") {
+        quote = character
+        continue
+      }
+      if (character === '(') depth += 1
+      if (character === ')') {
+        depth -= 1
+        if (depth === 0) {
+          const rest = source.slice(index + 1).trimStart()
+          return rest.startsWith('/') || rest.startsWith('[')
+        }
+      }
+    }
+    return false
+  }
+
+  hasTopLevelValueOperator(source) {
+    let quote = ''
+    let parentheses = 0
+    let brackets = 0
+    for (let index = 0; index < source.length; index += 1) {
+      const character = source[index]
+      if (quote) {
+        if (character === quote) quote = ''
+        continue
+      }
+      if (character === '"' || character === "'") {
+        quote = character
+        continue
+      }
+      if (character === '(') {
+        parentheses += 1
+        continue
+      }
+      if (character === ')') {
+        parentheses -= 1
+        continue
+      }
+      if (character === '[') {
+        brackets += 1
+        continue
+      }
+      if (character === ']') {
+        brackets -= 1
+        continue
+      }
+      if (parentheses > 0 || brackets > 0) continue
+      if (character === '<' || character === '>' || character === '=' || character === '+') return true
+      if (/[A-Za-z_]/.test(character)) {
+        let end = index + 1
+        while (/[\w.-]/.test(source[end] || '')) end += 1
+        const word = source.slice(index, end)
+        if (['and', 'or', 'div', 'mod'].includes(word)) {
+          const previous = source.slice(0, index).trimEnd().slice(-1)
+          if (previous && !['/', '@', ':', '('].includes(previous)) return true
+        }
+        index = end - 1
+        continue
+      }
+      if (character === '-') {
+        const previousCharacter = source[index - 1] || ''
+        const nextCharacter = source[index + 1] || ''
+        if (/\s/.test(previousCharacter) || /\s/.test(nextCharacter) || nextCharacter === '(') return true
+      }
+    }
+    return false
   }
 
   parseStep(raw, relation) {

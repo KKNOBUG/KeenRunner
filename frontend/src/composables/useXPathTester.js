@@ -14,6 +14,7 @@ export default function useXPathTester() {
   const totalMatches = ref(0)
   const queryError = ref('')
   const expressionError = ref('')
+  const emptyHint = ref('')
   const isQuerying = ref(false)
 
   let debounceTimer = null
@@ -37,6 +38,7 @@ export default function useXPathTester() {
   const clearResults = () => {
     matches.value = []
     totalMatches.value = 0
+    emptyHint.value = ''
   }
 
   const runQuery = (currentRunId) => {
@@ -66,6 +68,7 @@ export default function useXPathTester() {
       if (currentRunId !== runId) return
       matches.value = result.matches
       totalMatches.value = result.total
+      emptyHint.value = result.emptyHint || ''
       queryError.value = result.errorTarget === 'xml' ? result.error : ''
       expressionError.value = result.errorTarget === 'expression' ? result.error : ''
     } catch (error) {
@@ -83,7 +86,7 @@ export default function useXPathTester() {
     queryError.value = ''
     expressionError.value = ''
     isQuerying.value = Boolean(path.value && xmlText.value)
-    clearResults()
+    if (!path.value || !xmlText.value) clearResults()
     debounceTimer = setTimeout(() => runQuery(currentRunId), QUERY_DEBOUNCE)
   }
 
@@ -105,6 +108,7 @@ export default function useXPathTester() {
     totalMatches,
     queryError,
     expressionError,
+    emptyHint,
     isQuerying,
     diagramResult,
     remainingMatchCount,

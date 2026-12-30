@@ -19,7 +19,21 @@ const resolveJsonError = (error, text) => {
   return 'JSON 格式无效，请检查括号、引号、逗号与字面值'
 }
 
-const appendName = (path, name) => `${path}[${JSON.stringify(name)}]`
+const SHORT_CONTROL_ESCAPES = { 8: '\\b', 9: '\\t', 10: '\\n', 12: '\\f', 13: '\\r' }
+const formatNormalizedName = (name) => {
+  let body = ''
+  for (let index = 0; index < name.length; index += 1) {
+    const code = name.charCodeAt(index)
+    if (code === 0x27) body += "\\'"
+    else if (code === 0x5C) body += '\\\\'
+    else if (SHORT_CONTROL_ESCAPES[code]) body += SHORT_CONTROL_ESCAPES[code]
+    else if (code < 0x20) body += `\\u${code.toString(16).padStart(4, '0')}`
+    else body += name[index]
+  }
+  return `'${body}'`
+}
+
+const appendName = (path, name) => `${path}[${formatNormalizedName(name)}]`
 
 const getChildren = (node) => {
   if (Array.isArray(node.value)) {

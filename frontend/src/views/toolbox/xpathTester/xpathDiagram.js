@@ -40,12 +40,14 @@ const escapeXml = (value) => String(value ?? '').replace(/[&<>"']/g, (character)
   "'": '&apos;',
 })[character])
 
+const SVG_FONT_FAMILY = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+
 let textMeasureContext
 const measureText = (value, fontSize = 12, fontWeight = 500) => {
   if (typeof document !== 'undefined') {
     if (textMeasureContext === undefined) textMeasureContext = document.createElement('canvas').getContext('2d')
     if (textMeasureContext) {
-      textMeasureContext.font = `${fontWeight} ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
+      textMeasureContext.font = `${fontWeight} ${fontSize}px ${SVG_FONT_FAMILY}`
       return textMeasureContext.measureText(String(value)).width
     }
   }
@@ -60,7 +62,7 @@ const compactText = (value, limit = 56) => {
 }
 
 const svgText = (x, y, value, palette, options = {}) => (
-  `<text x="${x}" y="${y}" text-anchor="${options.anchor || 'middle'}" font-size="${options.size || 12}" font-weight="${options.weight || 500}" fill="${options.color || palette.text}"${options.className ? ` class="${options.className}"` : ''}>${escapeXml(value)}</text>`
+  `<text x="${x}" y="${y}" text-anchor="${options.anchor || 'middle'}" font-family="${SVG_FONT_FAMILY}" font-size="${options.size || 12}" font-weight="${options.weight || 500}" fill="${options.color || palette.text}"${options.className ? ` class="${options.className}"` : ''}>${escapeXml(value)}</text>`
 )
 
 const createBox = (label, tone, title, palette) => {
@@ -80,9 +82,9 @@ const createBox = (label, tone, title, palette) => {
 }
 
 const createRootNode = (absolute, palette) => createBox(
-  absolute ? '/ · 文档根' : '上下文节点',
+  absolute ? '/ · 文档根' : '上下文节点（文档根 /）',
   'root',
-  absolute ? '从 XML 文档根节点开始' : '从当前上下文节点开始',
+  absolute ? '从 XML 文档根节点开始' : '相对路径以文档根节点（/）为上下文节点',
   palette,
 )
 

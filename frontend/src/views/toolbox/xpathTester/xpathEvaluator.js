@@ -1,5 +1,6 @@
 const MAX_MATCH_DETAILS = 50
 const XML_NAMESPACE = 'http://www.w3.org/XML/1998/namespace'
+const XMLNS_NAMESPACE = 'http://www.w3.org/2000/xmlns/'
 const XHTML_NAMESPACE = 'http://www.w3.org/1999/xhtml'
 const MOZILLA_PARSER_ERROR_NAMESPACE = 'http://www.mozilla.org/newlayout/xml/parsererror.xml'
 
@@ -57,15 +58,50 @@ const isNativeParserError = (node) => {
   const hasErrorHeading = children.some((child) => (
     child.localName === 'h3' && child.textContent?.trim() === 'This page contains the following errors:'
   ))
+  const hasSummaryHeading = children.some((child) => (
+    child.localName === 'h3' && child.textContent?.trim() === 'Below is a rendering of the page up to the first error.'
+  ))
   const hasErrorLocation = children.some((child) => (
     child.localName === 'div' && /error on line \d+ at column \d+:/i.test(child.textContent || '')
   ))
-  return hasErrorHeading && hasErrorLocation
+  return hasErrorHeading && hasSummaryHeading && hasErrorLocation
+}
+
+const hasVariableReference = (source) => {
+  let quote = ''
+  for (let index = 0; index < source.length; index += 1) {
+    const character = source[index]
+    if (quote) {
+      if (character === quote) quote = ''
+      continue
+    }
+    if (character === '"' || character === "'") {
+      quote = character
+      continue
+    }
+    if (character === '$' && /[A-Za-z_]/.test(source[index + 1] || '')) return true
+  }
+  return false
+}
+
+const collectDescendantNamespaces = (doc) => {
+  const namespaces = new Map()
+  const elements = doc.getElementsByTagName('*')
+  for (let index = 0; index < elements.length; index += 1) {
+    const attributes = elements[index].attributes
+    for (let attrIndex = 0; attrIndex < attributes.length; attrIndex += 1) {
+      const attribute = attributes[attrIndex]
+      if (attribute.namespaceURI === XMLNS_NAMESPACE && attribute.prefix === 'xmlns' && !namespaces.has(attribute.localName)) {
+        namespaces.set(attribute.localName, attribute.value)
+      }
+    }
+  }
+  return namespaces
 }
 
 const resolveXPathError = (error) => {
   if (error?.code === 52 || error?.name === 'NamespaceError') {
-    return '命名空间前缀未在 XML 根元素上声明，或前缀绑定无效'
+    return '命名空间前缀未在 XML 中声明，或前缀绑定无效'
   }
   return '表达式无效，请检查 XPath 1.0 语法、函数参数与命名空间前缀'
 }
@@ -85,6 +121,7 @@ const getNodePath = (node) => {
   if (node.nodeType === 2) return `${getNodePath(node.ownerElement)}/@${node.name}`
 
   const parentPath = node.parentNode ? getNodePath(node.parentNode) : ''
+  const basePath = node.parentNode?.nodeType === 9 ? '' : parentPath
   if (node.nodeType === 1) {
     if (node.parentNode?.nodeType === 9) return `/${node.nodeName}`
     const position = getSiblingPosition(node, (sibling) => (
@@ -94,15 +131,15 @@ const getNodePath = (node) => {
   }
   if (node.nodeType === 3 || node.nodeType === 4) {
     const position = getSiblingPosition(node, (sibling) => sibling.nodeType === 3 || sibling.nodeType === 4)
-    return `${parentPath}/text()[${position}]`
+    return `${basePath}/text()[${position}]`
   }
   if (node.nodeType === 8) {
     const position = getSiblingPosition(node, (sibling) => sibling.nodeType === 8)
-    return `${parentPath}/comment()[${position}]`
+    return `${basePath}/comment()[${position}]`
   }
   if (node.nodeType === 7) {
     const position = getSiblingPosition(node, (sibling) => sibling.nodeType === 7)
-    return `${parentPath}/processing-instruction()[${position}]`
+    return `${basePath}/processing-instruction()[${position}]`
   }
   return parentPath || '/'
 }
@@ -155,32 +192,56 @@ const readResult = (result) => {
 }
 
 export function executeXPath({ path, text }) {
-  if (!path || !text) return { matches: [], total: 0, error: '', errorTarget: '' }
+  if (!path || !text) return { matches: [], total: 0, error: '', errorTarget: '', emptyHint: '' }
   if (hasUnsupportedXmlDeclaration(text)) {
     return {
       matches: [],
       total: 0,
       error: '不支持 DOCTYPE 或 ENTITY 声明，请移除后使用普通 XML 内容',
       errorTarget: 'xml',
+      emptyHint: '',
+    }
+  }
+  if (hasVariableReference(path)) {
+    return {
+      matches: [],
+      total: 0,
+      error: '当前工具不支持 XPath 变量引用（$ 变量），请替换为字面量值',
+      errorTarget: 'expression',
+      emptyHint: '',
     }
   }
 
   const document = new DOMParser().parseFromString(text, 'application/xml')
   const parserError = Array.from(document.getElementsByTagName('parsererror')).find(isNativeParserError)
   if (parserError) {
-    return { matches: [], total: 0, error: resolveXmlError(parserError), errorTarget: 'xml' }
+    return { matches: [], total: 0, error: resolveXmlError(parserError), errorTarget: 'xml', emptyHint: '' }
   }
 
   try {
+    let descendantNamespaces = null
     const namespaceResolver = {
       lookupNamespaceURI(prefix) {
         if (prefix === 'xml') return XML_NAMESPACE
-        return document.documentElement?.lookupNamespaceURI(prefix) || null
+        const rootNamespace = document.documentElement?.lookupNamespaceURI(prefix)
+        if (rootNamespace) return rootNamespace
+        if (!descendantNamespaces) descendantNamespaces = collectDescendantNamespaces(document)
+        return descendantNamespaces.get(prefix) || null
       },
     }
     const result = document.evaluate(path, document, namespaceResolver, XPathResult.ANY_TYPE, null)
-    return { ...readResult(result), error: '', errorTarget: '' }
+    const parsed = readResult(result)
+    let emptyHint = ''
+    const isScalar = [XPathResult.NUMBER_TYPE, XPathResult.STRING_TYPE, XPathResult.BOOLEAN_TYPE].includes(result.resultType)
+    const defaultNamespace = document.documentElement?.lookupNamespaceURI(null)
+    if (!isScalar && parsed.total === 0 && defaultNamespace) {
+      const unquotedPath = path.replace(/'[^']*'|"[^"]*"/g, '')
+      if (!unquotedPath.includes(':')) {
+        emptyHint = `文档声明了默认命名空间（${defaultNamespace}），无前缀名称不会匹配该命名空间下的元素；可使用 local-name() 或加前缀查询`
+      }
+    }
+    return { ...parsed, error: '', errorTarget: '', emptyHint }
   } catch (error) {
-    return { matches: [], total: 0, error: resolveXPathError(error), errorTarget: 'expression' }
+    return { matches: [], total: 0, error: resolveXPathError(error), errorTarget: 'expression', emptyHint: '' }
   }
 }

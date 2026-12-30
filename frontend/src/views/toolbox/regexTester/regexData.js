@@ -77,7 +77,7 @@ export const REGEX_TEMPLATES = [
   {
     name: '中文字符',
     pattern: '[\\u4e00-\\u9fff]',
-    sample: '正则解析',
+    sample: '正',
     description: '匹配 U+4E00～U+9FFF 的常见 CJK 汉字，不覆盖全部中文字符',
   },
   {

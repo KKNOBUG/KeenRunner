@@ -195,7 +195,7 @@ export default function useRegexTester() {
     if (debounceTimer) clearTimeout(debounceTimer)
     matchError.value = ''
     isMatching.value = Boolean(pattern.value && testText.value)
-    clearResults()
+    if (!pattern.value || !testText.value) clearResults()
     debounceTimer = setTimeout(() => runMatch(currentRunId), 120)
   }
 

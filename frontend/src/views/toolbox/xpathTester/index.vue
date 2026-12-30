@@ -8,13 +8,12 @@
           </template>
           <template #header-extra>
             <span class="query-summary">
-              {{ isQuerying ? '正在解析…' : queryError || expressionError ? '解析未完成' : `找到 ${totalMatches} 项结果` }}
+              {{ summaryText }}
             </span>
           </template>
           <textarea
             v-model="xmlText"
             class="xml-input"
-            :maxlength="100000"
             placeholder="在此输入一个完整 XML 文档……"
             aria-label="XML 内容"
             spellcheck="false"
@@ -46,7 +45,7 @@
           </div>
           <n-empty
             v-else
-            :description="isQuerying ? '正在计算匹配结果…' : path && xmlText && !expressionError ? '无匹配' : '匹配结果将显示在此处'"
+            :description="isQuerying ? '正在计算匹配结果…' : path && xmlText && !expressionError ? (emptyHint || '无匹配') : '匹配结果将显示在此处'"
           />
         </n-card>
       </div>
@@ -76,7 +75,6 @@
 
         <n-input
           v-model:value="path"
-          :maxlength="2000"
           placeholder="如：//book[@category='fiction' and price < 10]/title"
           class="path-input"
           aria-label="XPath 表达式"
@@ -194,12 +192,19 @@ const {
   totalMatches,
   queryError,
   expressionError,
+  emptyHint,
   isQuerying,
   diagramResult,
   remainingMatchCount,
   handleApplyTemplate,
 } = useXPathTester()
 
+const summaryText = computed(() => {
+  if (isQuerying.value) return '正在解析…'
+  if (queryError.value || expressionError.value) return '解析未完成'
+  if (!path.value || !xmlText.value) return '待输入'
+  return `找到 ${totalMatches.value} 项结果`
+})
 const hasDiagram = computed(() => Boolean(diagramResult.value.svg && !expressionError.value))
 
 const formatValue = (match) => {
@@ -584,7 +589,7 @@ const handleOpenDiagramModal = () => {
 
 :global(.xpath-diagram-modal) {
   width: fit-content;
-  min-width: min(480px, calc(100vw - 48px));
+  min-width: min(320px, calc(100vw - 48px));
   max-width: 95vw;
   height: auto;
   max-height: 95vh;

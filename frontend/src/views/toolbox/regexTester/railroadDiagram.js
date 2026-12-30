@@ -423,7 +423,7 @@ function renderNode(node, context) {
         start: multiline ? '断言输入或每一行的开头，不消耗字符' : '断言整个输入的开头，不消耗字符',
         end: multiline
           ? '断言输入或每一行的结尾，不消耗字符'
-          : '断言整个输入的结尾，或末尾行终止符之前的位置，不消耗字符',
+          : '断言整个输入字符串的结尾，不消耗字符',
         wordBoundary: '按当前 flags 的单词字符规则断言单词边界，不消耗字符',
         nonWordBoundary: '按当前 flags 的单词字符规则断言非单词边界，不消耗字符',
       }

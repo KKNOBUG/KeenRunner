@@ -1,4 +1,5 @@
-const INTEGER_PATTERN = /^-?(?:0|[1-9]\d*)$/
+const INTEGER_PATTERN = /^(?:0|-?[1-9]\d*)$/
+const trimBlank = (value) => value.replace(/^[ \t\n\r]+|[ \t\n\r]+$/g, '')
 const NUMBER_PATTERN = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/
 const FUNCTION_PATTERN = /^[a-z][a-z0-9_]*/
 const COMPARISON_OPERATORS = ['==', '!=', '<=', '>=', '<', '>']
@@ -50,7 +51,7 @@ class JsonPathParser {
   }
 
   skipWhitespace() {
-    while (/\s/.test(this.current() || '')) this.index += 1
+    while (this.current() && ' \t\n\r'.includes(this.current())) this.index += 1
   }
 
   fail(message, position = this.index) {
@@ -143,12 +144,12 @@ class JsonPathParser {
   parseIndexOrSlice(start) {
     let end = this.index
     while (end < this.source.length && ![',', ']'].includes(this.source[end])) end += 1
-    const raw = this.source.slice(this.index, end).trim()
+    const raw = trimBlank(this.source.slice(this.index, end))
     this.index = end
     if (!raw) this.fail('选择器不能为空', start)
 
     if (raw.includes(':')) {
-      const parts = raw.split(':').map((part) => part.trim())
+      const parts = raw.split(':').map((part) => trimBlank(part))
       if (parts.length < 2 || parts.length > 3) this.fail('数组切片最多包含起点、终点和步长', start)
       const values = parts.map((part, index) => {
         if (!part) return null
@@ -237,7 +238,29 @@ class JsonPathParser {
     this.skipWhitespace()
     if (this.current() === '!' && this.current(1) !== '=') {
       this.consume()
-      return { type: 'not', expression: this.parseBasicExpression() }
+      this.skipWhitespace()
+      let target
+      if (this.current() === '(') {
+        this.consume()
+        const expression = this.parseLogicalOr()
+        this.skipWhitespace()
+        if (this.current() !== ')') this.fail('过滤条件缺少右括号')
+        this.consume()
+        target = { type: 'parenthesis', expression }
+      } else if (['@', '$'].includes(this.current())) {
+        target = { type: 'test', expression: this.parseQuery(this.current()) }
+      } else if (FUNCTION_PATTERN.test(this.source.slice(this.index))) {
+        const fn = this.parseFunction()
+        if (FUNCTION_DEFINITIONS[fn.name].result === 'value') this.fail(`${fn.name} 函数的结果不能作为布尔条件取反`)
+        target = { type: 'test', expression: fn }
+      } else {
+        this.fail('! 后只能跟括号表达式、查询或逻辑类型函数')
+      }
+      this.skipWhitespace()
+      if (COMPARISON_OPERATORS.some((item) => this.source.startsWith(item, this.index))) {
+        this.fail('! 取反结果不能直接参与值比较，请先用括号包住整个比较条件')
+      }
+      return { type: 'not', expression: target }
     }
     if (this.current() === '(') {
       this.consume()

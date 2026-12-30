@@ -8,7 +8,7 @@
           </template>
           <template #header-extra>
             <span class="match-summary">
-              {{ isMatching ? '正在匹配…' : `找到 ${totalMatches} 个匹配` }}
+              {{ matchSummary }}
             </span>
           </template>
 
@@ -22,7 +22,6 @@
             <textarea
               v-model="testText"
               class="test-input"
-              :maxlength="100000"
               placeholder="在此输入测试文本……"
               aria-label="测试内容"
               spellcheck="false"
@@ -44,7 +43,10 @@
             </span>
           </template>
 
-          <div v-if="matches.length" class="match-list">
+          <n-alert v-if="matchError" type="warning" title="无法完成匹配">
+            {{ matchError }}
+          </n-alert>
+          <div v-else-if="matches.length" class="match-list">
             <article v-for="(match, index) in matches" :key="`${match.index}-${index}`" class="match-item">
               <div class="match-header">
                 <n-tag size="small" type="info">匹配 {{ index + 1 }}</n-tag>
@@ -62,7 +64,7 @@
           </div>
           <n-empty
             v-else
-            :description="isMatching ? '正在计算匹配结果…' : pattern && testText && !matchError ? '无匹配' : '匹配结果将显示在此处'"
+            :description="isMatching ? '正在计算匹配结果…' : !pattern || !testText ? '匹配结果将显示在此处' : '无匹配'"
           />
         </n-card>
       </div>
@@ -107,7 +109,6 @@
 
         <n-input
           v-model:value="pattern"
-          :maxlength="2000"
           placeholder="如：(?<word>[A-Za-z]+)-(\d+)"
           class="pattern-input"
           aria-label="正则表达式"
@@ -115,10 +116,6 @@
           <template #prefix><code>/</code></template>
           <template #suffix><code>/{{ activeFlags }}</code></template>
         </n-input>
-
-        <n-alert v-if="matchError" type="warning" title="无法完成匹配" class="error-alert">
-          {{ matchError }}
-        </n-alert>
       </n-card>
 
       <div class="railroad-section">
@@ -153,11 +150,17 @@
             <span v-for="item in diagramLegend" :key="item.tone">
               <i :class="['legend-swatch', `legend-swatch--${item.tone}`]" />
               {{ item.label }}
-              <n-tooltip trigger="hover" placement="top">
+              <n-tooltip trigger="click" placement="top">
                 <template #trigger>
-                  <span class="legend-tip-trigger" tabindex="0" :aria-label="`${item.label}说明`">
+                  <button
+                    type="button"
+                    class="legend-tip-trigger"
+                    :aria-label="`${item.label}说明`"
+                    @keydown.enter.prevent="$event.currentTarget.click()"
+                    @keydown.space.prevent="$event.currentTarget.click()"
+                  >
                     <TheIcon icon="material-symbols:info-outline" :size="14" />
-                  </span>
+                  </button>
                 </template>
                 <div class="legend-tip-content">{{ item.tip }}</div>
               </n-tooltip>
@@ -204,7 +207,7 @@ import { copyTextToClipboard } from '@/utils/common/common'
 import { buildRailroadDiagram, DEFAULT_DIAGRAM_PALETTE } from './railroadDiagram'
 import { REGEX_FLAGS, REGEX_TEMPLATES } from './regexData'
 
-defineOptions({ name: '正则解析' })
+defineOptions({ name: 'Regex解析' })
 
 const regexFlags = REGEX_FLAGS
 const regexTemplates = REGEX_TEMPLATES
@@ -236,6 +239,12 @@ const {
   handleApplyTemplate,
 } = useRegexTester()
 
+const matchSummary = computed(() => {
+  if (isMatching.value) return '正在匹配…'
+  if (matchError.value) return '匹配未完成'
+  if (!pattern.value || !testText.value) return '待输入'
+  return `找到 ${totalMatches.value} 个匹配`
+})
 const formatValue = (value) => JSON.stringify(value)
 
 const handleTextScroll = (event) => {
@@ -417,10 +426,6 @@ const handleOpenDiagramModal = () => {
   margin-bottom: var(--kc-space-3);
 }
 
-.error-alert {
-  margin-top: var(--kc-space-4);
-}
-
 .railroad-section {
   min-width: 0;
   background: var(--kc-surface);
@@ -444,9 +449,12 @@ const handleOpenDiagramModal = () => {
 .legend-tip-trigger {
   display: inline-flex;
   align-items: center;
+  padding: 0;
   color: var(--kc-text-3);
-  cursor: help;
+  background: transparent;
+  border: 0;
   outline: none;
+  cursor: help;
 }
 
 .legend-tip-trigger:hover,
@@ -498,7 +506,7 @@ const handleOpenDiagramModal = () => {
 
 :global(.regex-diagram-modal) {
   width: fit-content;
-  min-width: min(480px, calc(100vw - 48px));
+  min-width: min(320px, calc(100vw - 48px));
   max-width: 95vw;
   height: auto;
   max-height: 95vh;
@@ -610,6 +618,7 @@ const handleOpenDiagramModal = () => {
 .test-input {
   position: absolute;
   inset: 0;
+  box-sizing: border-box;
   width: 100%;
   height: 100%;
   margin: 0;
@@ -625,10 +634,11 @@ const handleOpenDiagramModal = () => {
   white-space: pre-wrap;
   word-break: break-all;
   overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
 }
 
 .test-highlight {
-  overflow: hidden;
+  overflow: auto;
   color: transparent;
   pointer-events: none;
 }

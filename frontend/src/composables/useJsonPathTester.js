@@ -60,7 +60,7 @@ export default function useJsonPathTester() {
       clearResults()
       queryError.value = jsonText.value.length > MAX_JSON_TEXT_LENGTH
         ? `JSON 内容不能超过 ${MAX_JSON_TEXT_LENGTH} 个字符`
-        : `表达式不能超过 ${MAX_PATH_LENGTH} 个字符`
+        : ''
       isQuerying.value = false
       return
     }
