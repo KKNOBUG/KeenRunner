@@ -43,6 +43,7 @@ from backend.applications.autotest.services.autotest_scope_guard import (
     assert_parent_readable,
 )
 from backend.applications.autotest.services.autotest_step_engine import AutoTestStepExecutionEngine
+from backend.applications.autotest.services.autotest_file_transfer_service import AutoTestFileTransferService
 from backend.applications.autotest.services.autotest_tool_service import AutoTestToolService
 from backend.applications.base.services.scaffold import ScaffoldCrud
 from backend.configure import LOGGER
@@ -74,6 +75,7 @@ STEP_CLEARABLE_JSON_FIELDS: Tuple[str, ...] = (
 STEP_SAVE_CREATE_BATCH_SIZE = 200
 STEP_SAVE_UPDATE_BATCH_SIZE = 200
 STEP_CONTAINER_TYPES = frozenset({AutoTestStepType.LOOP, AutoTestStepType.IF})
+ConfigRequirement = Tuple[str, Optional[int], AutoTestConfigNodeType, str]
 
 
 async def _load_case_dataset_names(case_id: int) -> List[str]:
@@ -143,29 +145,28 @@ def _step_config_reference_requirements(
         step_type: Optional[AutoTestStepType],
         request_config_mode: Optional[str],
         request_project_id: Optional[int],
+        request_body: Optional[Dict[str, Any]],
         database_operates: Optional[List[Any]],
         redis_operates: Optional[List[Any]],
         step_label: str,
         require_request_mode: bool = True,
-) -> List[Tuple[str, Optional[int], str]]:
-    """
-    按步骤类型收集保存期需校验的环境配置引用：标识、期望所属应用与报错定位。
-
-    :param step_type: 步骤类型
-    :param request_config_mode: 请求环境配置逻辑标识
-    :param request_project_id: 请求应用ID（非空时校验 APP 节点配置归属）
-    :param database_operates: 数据库操作列表
-    :param redis_operates: Redis操作列表
-    :param step_label: 报错定位用的步骤名称/代码
-    :param require_request_mode: 是否要求请求型步骤必须携带标识
-    :return: [(config_mode, request_project_id, 报错定位)]
-    """
-    requirements: List[Tuple[str, Optional[int], str]] = []
+) -> List[ConfigRequirement]:
+    """按步骤类型收集保存期需校验的环境配置引用：标识、应用、节点类型与报错定位。"""
+    requirements: List[ConfigRequirement] = []
     if require_request_mode and step_type in (AutoTestStepType.HTTP, AutoTestStepType.TCP):
         requirements.append((
             _normalize_config_mode(request_config_mode),
             request_project_id,
+            AutoTestConfigNodeType.APP,
             f"步骤[{step_label}]的请求环境配置",
+        ))
+    if require_request_mode and step_type == AutoTestStepType.FILE_TRANSFER:
+        AutoTestFileTransferService.normalize_payload(request_body)
+        requirements.append((
+            _normalize_config_mode(request_config_mode),
+            request_project_id,
+            AutoTestConfigNodeType.FILE,
+            f"步骤[{step_label}]的文件传输环境配置",
         ))
     if step_type == AutoTestStepType.DATABASE:
         for operate in database_operates or []:
@@ -173,6 +174,7 @@ def _step_config_reference_requirements(
             requirements.append((
                 _normalize_config_mode(_get_operate_field(operate, "config_mode")),
                 None,
+                AutoTestConfigNodeType.DB,
                 f"步骤[{step_label}]的数据库操作[{operate_name}]环境配置",
             ))
     if step_type == AutoTestStepType.REDIS:
@@ -181,22 +183,17 @@ def _step_config_reference_requirements(
             requirements.append((
                 _normalize_config_mode(_get_operate_field(operate, "config_mode")),
                 None,
+                AutoTestConfigNodeType.REDIS,
                 f"步骤[{step_label}]的Redis操作[{operate_name}]环境配置",
             ))
     return requirements
 
 
-async def _assert_config_mode_references(requirements: List[Tuple[str, Optional[int], str]]) -> None:
-    """
-    保存前批量校验本次环境配置引用。
-
-    :param requirements: [(config_mode, request_project_id, 报错定位)]
-    :return: None
-    :raises ParameterException: 存在空标识、失效标识或跨应用引用
-    """
+async def _assert_config_mode_references(requirements: List[ConfigRequirement]) -> None:
+    """保存前批量校验本次环境配置引用。"""
     if not requirements:
         return
-    mode_set: List[str] = sorted({mode for mode, _, _ in requirements if mode})
+    mode_set: List[str] = sorted({mode for mode, _, _, _ in requirements if mode})
     config_rows: List[Dict[str, Any]] = []
     if mode_set:
         config_rows = await AutoTestEnvConfigModel.filter(
@@ -207,12 +204,12 @@ async def _assert_config_mode_references(requirements: List[Tuple[str, Optional[
         configs_by_mode.setdefault(str(row["config_mode"]), []).append(row)
 
     problems: List[str] = []
-    checked: Set[Tuple[str, Optional[int]]] = set()
-    for mode, project_id, label in requirements:
+    checked: Set[Tuple[str, Optional[int], AutoTestConfigNodeType]] = set()
+    for mode, project_id, expected_type, label in requirements:
         if not mode:
             problems.append(f"{label}不允许为空")
             continue
-        check_key: Tuple[str, Optional[int]] = (mode, project_id)
+        check_key: Tuple[str, Optional[int], AutoTestConfigNodeType] = (mode, project_id, expected_type)
         if check_key in checked:
             continue
         checked.add(check_key)
@@ -220,14 +217,17 @@ async def _assert_config_mode_references(requirements: List[Tuple[str, Optional[
         if not configs:
             problems.append(f"{label}引用的环境配置不存在或已删除(标识={mode})")
             continue
-        if project_id is not None:
-            app_configs: List[Dict[str, Any]] = [
-                row for row in configs
-                if _enum_value(row["env_type"]) == AutoTestConfigNodeType.APP.value
-            ]
-            if app_configs and all(int(row["project_id"] or 0) != int(project_id) for row in app_configs):
+        typed_configs = [
+            row for row in configs
+            if _enum_value(row["env_type"]) == expected_type.value
+        ]
+        if expected_type is not None and not typed_configs:
+            problems.append(f"{label}引用的环境配置在[{expected_type.value.upper()}]节点下不存在(标识={mode})")
+            continue
+        if project_id is not None and typed_configs:
+            if all(int(row["project_id"] or 0) != int(project_id) for row in typed_configs):
                 problems.append(
-                    f"{label}引用的环境配置[{app_configs[0]['config_name']}]不属于应用[project_id={project_id}]"
+                    f"{label}引用的环境配置[{typed_configs[0]['config_name']}]不属于应用[project_id={project_id}]"
                 )
     if problems:
         error_message: str = "步骤环境配置校验失败: " + "；".join(problems[:5])
@@ -237,14 +237,14 @@ async def _assert_config_mode_references(requirements: List[Tuple[str, Optional[
         raise ParameterException(message=error_message)
 
 
-def _collect_tree_config_mode_requirements(steps: List[AutoTestStepTreeUpdateItem]) -> List[Tuple[str, Optional[int], str]]:
+def _collect_tree_config_mode_requirements(steps: List[AutoTestStepTreeUpdateItem]) -> List[ConfigRequirement]:
     """
     递归收集整棵待保存步骤树的环境配置引用。
 
     :param steps: 当前层级的步骤节点列表
-    :return: [(config_mode, request_project_id, 报错定位)]
+    :return: [(config_mode, request_project_id, 节点类型, 报错定位)]
     """
-    requirements: List[Tuple[str, Optional[int], str]] = []
+    requirements: List[ConfigRequirement] = []
     for step in steps or []:
         step_type: Optional[AutoTestStepType] = step.step_type
         label: str = step.step_name or step.step_code or (
@@ -255,6 +255,7 @@ def _collect_tree_config_mode_requirements(steps: List[AutoTestStepTreeUpdateIte
             step_type=step_type,
             request_config_mode=step.request_config_mode,
             request_project_id=step.request_project_id,
+            request_body=step.request_body,
             database_operates=step.database_operates,
             redis_operates=step.redis_operates,
             step_label=label,
@@ -781,7 +782,7 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
             scope: Optional[DataScope] = None,
     ) -> List[int]:
         """
-        从用例步骤树中提取 HTTP/TCP 步骤与 DB/Redis 操作所选用的应用ID，升序去重。
+        从用例步骤树中提取 HTTP/TCP/文件传输步骤与 DB/Redis 操作所选用的应用ID，升序去重。
 
         :param case_id: 用例主键ID，与case_code二选一
         :param case_code: 用例标识代码，与case_id二选一
@@ -816,10 +817,10 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
 
         def recursive_require_project_ids(step: AutoTestStepTreeUpdateItem) -> None:
             """
-            递归收集HTTP/TCP/DB/Redis步骤上的project_id到外层集合。
+            递归收集HTTP/TCP/文件传输/DB/Redis步骤上的project_id到外层集合。
             """
             st_e = _norm_step_type(step.step_type)
-            if st_e in (AutoTestStepType.HTTP, AutoTestStepType.TCP):
+            if st_e in (AutoTestStepType.HTTP, AutoTestStepType.TCP, AutoTestStepType.FILE_TRANSFER):
                 _collect_project_id(step.request_project_id)
             elif st_e == AutoTestStepType.DATABASE:
                 for db_operate in step.database_operates or []:
@@ -881,6 +882,7 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
             step_type=step_in.step_type,
             request_config_mode=step_in.request_config_mode,
             request_project_id=step_in.request_project_id,
+            request_body=step_in.request_body,
             database_operates=step_in.database_operates,
             redis_operates=step_in.redis_operates,
             step_label=step_in.step_name or f"step_no={step_no}",
@@ -1034,6 +1036,7 @@ class AutoTestStepCrud(ScaffoldCrud[AutoTestStepModel, AutoTestStepCreate, AutoT
                 update_dict.get("request_config_mode") if request_mode_submitted else instance.request_config_mode
             ),
             request_project_id=update_dict.get("request_project_id", instance.request_project_id),
+            request_body=update_dict.get("request_body", instance.request_body),
             database_operates=step_in.database_operates,
             redis_operates=step_in.redis_operates,
             step_label=update_dict.get("step_name") or instance.step_name or f"步骤ID:{step_id}",

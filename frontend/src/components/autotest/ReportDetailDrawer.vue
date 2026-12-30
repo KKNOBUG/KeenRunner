@@ -412,7 +412,7 @@
                 <NCollapseItem
                     title="Basic"
                     name="requestBasic"
-                    v-if="isReportHttpStep || isReportTcpStep || isReportDatabaseStep || isReportRedisStep"
+                    v-if="isReportHttpStep || isReportTcpStep || isReportDatabaseStep || isReportRedisStep || isReportFileTransferStep"
                 >
                   <!-- HTTP / TCP 共用一块 Basic：类型相关字段 + 环境名称 + 配置名称 -->
                   <div v-if="isReportHttpStep || isReportTcpStep" class="step-info-grid">
@@ -444,6 +444,32 @@
                         </div>
                       </div>
                     </template>
+                    <div v-if="requestEnvName !== '-'" class="step-info-row">
+                      <div class="step-info-label">环境名称：</div>
+                      <div class="step-info-value">
+                        <NText copyable style="font-size: var(--kc-fs-xs);">{{ requestEnvName }}</NText>
+                      </div>
+                    </div>
+                    <div v-if="requestConfigName !== '-'" class="step-info-row">
+                      <div class="step-info-label">配置名称：</div>
+                      <div class="step-info-value">
+                        <NText copyable style="font-size: var(--kc-fs-xs);">{{ requestConfigName }}</NText>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-else-if="isReportFileTransferStep" class="step-info-grid">
+                    <div class="step-info-row">
+                      <div class="step-info-label">服务器地址：</div>
+                      <div class="step-info-value">
+                        <NText copyable style="font-family: monospace; font-size: var(--kc-fs-xs);">{{ requestUrl }}</NText>
+                      </div>
+                    </div>
+                    <div class="step-info-row">
+                      <div class="step-info-label">端口：</div>
+                      <div class="step-info-value">
+                        <NTag type="info" size="small">{{ requestPort }}</NTag>
+                      </div>
+                    </div>
                     <div v-if="requestEnvName !== '-'" class="step-info-row">
                       <div class="step-info-label">环境名称：</div>
                       <div class="step-info-value">
@@ -565,7 +591,11 @@
           <!-- 响应信息 -->
           <NTabPane name="response" tab="响应信息" v-if="hasResponseInfo">
             <NSpace vertical :size="16">
-              <NCollapse :default-expanded-names="['responseHeaders', 'responseBody']" arrow-placement="right">
+              <NCollapse
+                  :key="responseCollapseKey"
+                  :default-expanded-names="responseDefaultExpanded"
+                  arrow-placement="right"
+              >
                 <NCollapseItem title="Headers" name="responseHeaders" v-if="currentDetail.response_header">
                   <MonacoEditor
                       :value="formatJson(currentDetail.response_header)"
@@ -575,6 +605,24 @@
                 </NCollapseItem>
                 <NCollapseItem title="Cookies" name="responseCookies" v-if="currentDetail.response_cookie">
                   <pre style="white-space: pre-wrap; word-wrap: break-word;">{{ formatJson(currentDetail.response_cookie) }}</pre>
+                </NCollapseItem>
+                <NCollapseItem title="文件产物" name="responseFiles" v-if="isReportFileTransferStep && fileTransferArtifacts.length">
+                  <div class="rpt-file-artifacts">
+                    <div v-for="(file, index) in fileTransferArtifacts" :key="`${file.path}-${index}`" class="rpt-file-artifact kc-card">
+                      <div class="rpt-file-artifact__body">
+                        <div class="rpt-file-artifact__row">
+                          <span class="rpt-file-artifact__label">{{ file.operationLabel }}：</span>
+                          <span class="rpt-file-artifact__name" :title="file.name">{{ file.name }}</span>
+                          <span v-if="file.size != null" class="rpt-file-artifact__size">{{ formatFileSize(file.size) }}</span>
+                        </div>
+                        <div class="rpt-file-artifact__row rpt-file-artifact__row--path">
+                          <span class="rpt-file-artifact__label">远端文件路径：</span>
+                          <span class="rpt-file-artifact__path" :title="file.remotePath || '-'">{{ file.remotePath || '-' }}</span>
+                        </div>
+                      </div>
+                      <NButton size="tiny" type="primary" secondary class="rpt-file-artifact__download" @click="downloadFileTransferArtifact(file)">下载</NButton>
+                    </div>
+                  </div>
                 </NCollapseItem>
                 <NCollapseItem title="Body" name="responseBody">
                   <div v-if="isJsonResponse">
@@ -688,6 +736,7 @@ import { openCaseEditor } from '@/utils/common/caseEditorOpen'
 import { isCaseSuccess } from '@/views/api_automation/utils/reportBatchRows'
 import { getStepTypeIcon, getStepTypeIconClass } from '@/views/api_automation/steps/utils/stepIcons'
 import { backendTypeToLocal } from '@/views/api_automation/steps/utils/stepTreeMap'
+import { downloadBlobResponse, handleDownloadError } from '@/utils/common/downloadFile'
 import {
   branchLabel,
   branchTone,
@@ -1127,6 +1176,42 @@ const responseBodyText = computed(() => {
   return currentDetail.value?.response_body || currentDetail.value?.response_text || ''
 })
 
+const parsedResponseBody = computed(() => {
+  const body = responseBodyText.value
+  if (!body) return null
+  if (typeof body === 'object') return body
+  if (typeof body === 'string') {
+    try {
+      const parsed = JSON.parse(body)
+      return parsed && typeof parsed === 'object' ? parsed : null
+    } catch {
+      return null
+    }
+  }
+  return null
+})
+
+const FILE_TRANSFER_OPERATION_LABELS = {
+  local_upload: '本地文件上传',
+  host_download: '主机文件下载',
+  host_transfer: '主机文件中转',
+}
+
+const fileTransferArtifacts = computed(() => {
+  if (!isReportFileTransferStep.value) return []
+  const items = parsedResponseBody.value
+  if (!Array.isArray(items)) return []
+  return items
+      .filter((item) => item && item.local_path)
+      .map((item) => ({
+        name: item.file_name || '文件产物',
+        path: item.local_path,
+        size: item.size,
+        operationLabel: FILE_TRANSFER_OPERATION_LABELS[item.operation] || '文件传输',
+        remotePath: item.remote_path || '',
+      }))
+})
+
 const responseLanguage = computed(() => {
   // 优先从 response_header 判断
   const headers = currentDetail.value?.response_header
@@ -1366,6 +1451,11 @@ const isReportHttpStep = computed(() => reportStepType.value === 'HTTP请求')
 const isReportTcpStep = computed(() => reportStepType.value === 'TCP请求')
 const isReportDatabaseStep = computed(() => reportStepType.value === '数据库请求')
 const isReportRedisStep = computed(() => reportStepType.value === 'Redis请求')
+const isReportFileTransferStep = computed(() => reportStepType.value === '文件传输')
+const responseCollapseKey = computed(() => (isReportFileTransferStep.value ? 'file-transfer' : 'standard'))
+const responseDefaultExpanded = computed(() => (
+  isReportFileTransferStep.value ? ['responseFiles'] : ['responseHeaders', 'responseBody']
+))
 const isReportPythonStep = computed(() => {
   const t = reportStepType.value
   return t === '代码请求(Python)'
@@ -1481,7 +1571,8 @@ const run_code = computed(() => {
 })
 
 const hasResponseInfo = computed(() => {
-  const isRequestStep = (reportStepType.value || '').includes('请求')
+  const stepTypeText = reportStepType.value || ''
+  const isRequestStep = stepTypeText.includes('请求') || stepTypeText === '文件传输'
   const hasResponseData =
       !!(currentDetail.value?.response_body) ||
       !!(currentDetail.value?.response_header) ||
@@ -1491,7 +1582,8 @@ const hasResponseInfo = computed(() => {
 })
 
 const hasRequestInfo = computed(() => {
-  const isRequestStep = (reportStepType.value || '').includes('请求')
+  const stepTypeText = reportStepType.value || ''
+  const isRequestStep = stepTypeText.includes('请求') || stepTypeText === '文件传输'
   if (!isRequestStep) return false
   if (databaseOperatesForReport.value?.length) return true
   if (redisOperatesForReport.value?.length) return true
@@ -1579,6 +1671,22 @@ const getMethodTagType = (method) => {
   return 'default'
 }
 
+const formatFileSize = (size) => {
+  const n = Number(size || 0)
+  if (n < 1024) return `${n}B`
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`
+  return `${(n / 1024 / 1024).toFixed(1)}MB`
+}
+
+async function downloadFileTransferArtifact(file) {
+  try {
+    const res = await api.downloadFileTransferArtifact({ file_path: file.path, filename: file.name })
+    await downloadBlobResponse(res, file.name || '文件产物')
+  } catch (e) {
+    await handleDownloadError(e, '下载文件传输产物失败')
+  }
+}
+
 </script>
 
 <style scoped>
@@ -1626,7 +1734,7 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-drawer-sep {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-weight: 600;
 }
 
@@ -1644,8 +1752,79 @@ const getMethodTagType = (method) => {
   color: var(--autotest-tone-error);
 }
 
+.rpt-file-artifacts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-space-2);
+}
+
+.rpt-file-artifact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--kc-space-3);
+  padding: var(--kc-space-2) var(--kc-space-3);
+}
+
+.rpt-file-artifact__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-space-1);
+}
+
+.rpt-file-artifact__row {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+}
+
+.rpt-file-artifact__label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.rpt-file-artifact__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--kc-text-1);
+  font-size: var(--kc-fs-sm);
+  font-weight: 600;
+}
+
+.rpt-file-artifact__size {
+  flex-shrink: 0;
+  margin-left: var(--kc-space-1);
+  color: var(--kc-text-3);
+  font-size: var(--kc-fs-xs);
+  white-space: nowrap;
+}
+
+.rpt-file-artifact__row--path {
+  color: var(--kc-text-3);
+  font-size: var(--kc-fs-xs);
+}
+
+.rpt-file-artifact__path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: monospace;
+}
+
+.rpt-file-artifact__download {
+  flex-shrink: 0;
+}
+
 .rpt-drawer-result.is-muted {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-drawer-actions {
@@ -1682,14 +1861,14 @@ const getMethodTagType = (method) => {
   padding: var(--kc-space-1) var(--kc-space-3);
   border-top: 1px solid var(--n-border-color);
   background: var(--n-color);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-size: var(--kc-fs-2xs);
   line-height: 1.5;
 }
 
 .rpt-insight__icon {
   flex-shrink: 0;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-insight.is-failed .rpt-insight__icon {
@@ -1737,7 +1916,7 @@ const getMethodTagType = (method) => {
 
 .rpt-breadcrumb {
   --n-font-size: var(--kc-fs-xs);
-  --n-item-text-color: var(--n-text-color-3);
+  --n-item-text-color: var(--kc-text-3);
   --n-item-text-color-hover: var(--rpt-accent);
   --n-item-text-color-pressed: var(--rpt-accent);
   --n-item-text-color-active: var(--n-text-color);
@@ -1829,7 +2008,7 @@ const getMethodTagType = (method) => {
 
 .rpt-detail-loading-inline {
   font-size: var(--kc-fs-xs);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   flex-shrink: 0;
 }
 
@@ -1886,7 +2065,7 @@ const getMethodTagType = (method) => {
   gap: var(--kc-space-2);
   padding: var(--kc-space-6);
   text-align: center;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-detail-empty-icon {
@@ -1897,7 +2076,7 @@ const getMethodTagType = (method) => {
   height: 64px;
   border-radius: 50%;
   background: var(--n-color-embedded);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-detail-empty-title {
@@ -1957,7 +2136,7 @@ const getMethodTagType = (method) => {
 .rpt-inline-desc {
   font-size: var(--kc-fs-xs);
   font-weight: 400;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-round-list {
@@ -1972,7 +2151,7 @@ const getMethodTagType = (method) => {
 .rpt-round-hint {
   padding: 0 2px var(--kc-space-1);
   font-size: var(--kc-fs-xs);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-round-item {
@@ -2017,19 +2196,19 @@ const getMethodTagType = (method) => {
 }
 
 .rpt-round-meta {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-round-arrow {
   flex-shrink: 0;
   margin-left: auto;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-round-empty {
   padding: var(--kc-space-3) var(--kc-space-1);
   font-size: var(--kc-fs-xs);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-branch-hero {
@@ -2114,7 +2293,7 @@ const getMethodTagType = (method) => {
   flex-wrap: wrap;
   gap: var(--kc-space-2);
   font-size: var(--kc-fs-xs);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .rpt-branch-hero-cond-label {

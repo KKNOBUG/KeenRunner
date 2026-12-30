@@ -11,6 +11,8 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from backend.applications.autotest.schemas.autotest_step_schema import AutoTestStepTreeUpdateItem
+from backend.applications.autotest.services.autotest_file_transfer_service import AutoTestFileTransferService
+from backend.core.exceptions import ParameterException
 
 
 class ExecutorFieldsValidation:
@@ -118,6 +120,16 @@ class ExecutorFieldsValidation:
                             missing.append(f"{op_label}.database_name")
                         if not getattr(op, "project_name", None) and not getattr(op, "project_id", None):
                             missing.append(f"{op_label}.project_name|project_id")
+
+            elif step_type == AutoTestStepType.FILE_TRANSFER:
+                if not step.request_project_id:
+                    missing.append("request_project_id")
+                if not step.request_config_mode:
+                    missing.append("request_config_mode")
+                try:
+                    AutoTestFileTransferService.normalize_payload(step.request_body)
+                except ParameterException as exc:
+                    missing.append(f"request_body({exc.message})")
 
             elif step_type == AutoTestStepType.PYTHON:
                 if not step.code:

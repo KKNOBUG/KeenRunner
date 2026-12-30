@@ -17,6 +17,7 @@ const LOCAL_TYPE_TO_BACKEND = {
     quote_public_api: '引用公共接口',
     database: '数据库请求',
     redis: 'Redis请求',
+    file_transfer: '文件传输',
     assert: '断言',
     extract: '提取',
 }
@@ -396,6 +397,22 @@ export function useStepTreeSerialization({ steps, caseId, caseCode, appliedCaseM
             backendStep.redis_operates = Array.isArray(ops) && ops.length > 0 ? ops : null
             backendStep.extract_variables = resolveArrayField(config, original, 'extract_variables')
             backendStep.assert_validators = resolveArrayField(config, original, 'assert_validators')
+        } else if (step.type === 'file_transfer') {
+            backendStep.step_name = config.step_name !== undefined ? config.step_name : (original.step_name || step.name || '文件传输')
+            backendStep.step_desc = config.step_desc !== undefined ? config.step_desc : (original.step_desc ?? null)
+            backendStep.request_project_id = config.request_project_id ?? original.request_project_id ?? null
+            backendStep.request_config_mode = config.request_config_mode !== undefined
+                ? (config.request_config_mode || null)
+                : (original.request_config_mode || null)
+            const fileOperations = Array.isArray(config.operations) ? config.operations : []
+            backendStep.request_body = {
+                operations: fileOperations.map((item) => ({
+                    operation: item?.operation || '',
+                    remote_path: item?.remote_path || '',
+                    variable_name: item?.variable_name || null,
+                    local_file: item?.local_file || null,
+                })),
+            }
         }
 
         if (step.type !== 'if' && step.children && step.children.length > 0) {

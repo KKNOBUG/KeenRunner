@@ -254,6 +254,27 @@ const collectDebugRows = (sourceSteps, quoteStepsMap, caseId = null) => {
           }),
           makeTarget({ local_step_id: step.id, backend_key }),
       )
+    } else if (step.type === 'file_transfer') {
+      const cfg = step.config || {}
+      const orig = step.original || {}
+      const project_id = cfg.request_project_id ?? orig.request_project_id ?? null
+      if (!project_id) return
+      const config_mode = toMode(cfg.request_config_mode ?? orig.request_config_mode)
+      const backend_key = getBackendKeyFromStep(step)
+      const groupKey = config_mode ? `p:${project_id}|m:${config_mode}` : `p:${project_id}|step:${backend_key}`
+      addToGroup(
+          fileGroup,
+          groupKey,
+          () => ({
+            key: `file:${groupKey}`,
+            project_id,
+            config_mode: config_mode || null,
+            config_bucket: 'file',
+            env_id: stepEnvId,
+            targets: [],
+          }),
+          makeTarget({ local_step_id: step.id, backend_key }),
+      )
     } else if (step.type === 'database' || step.type === 'redis') {
       const isDb = step.type === 'database'
       const cfg = step.config || {}

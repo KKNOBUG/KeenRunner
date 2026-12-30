@@ -255,6 +255,66 @@ const validateHttpTcpStepsRequired = (stepList) => {
     return walk(stepList)
 }
 
+const validateFileTransferSteps = (stepList) => {
+    const walk = (list) => {
+        if (!Array.isArray(list)) return { valid: true }
+        for (const step of list) {
+            if (step.type === 'file_transfer') {
+                const config = step.config || {}
+                const original = step.original || {}
+                const stepLabel = step.name || config.step_name || original.step_name || '未命名步骤'
+                const projectId = config.request_project_id ?? original.request_project_id ?? null
+                const emptyProject = projectId === null || projectId === undefined || projectId === ''
+                const cfgMode = config.request_config_mode !== undefined
+                    ? String(config.request_config_mode ?? '').trim()
+                    : String(original.request_config_mode ?? '').trim()
+                const operations = Array.isArray(config.operations) ? config.operations : []
+
+                if (emptyProject) return { valid: false, message: `步骤：${stepLabel}，请选择所属应用后再保存` }
+                if (!cfgMode) return { valid: false, message: `步骤：${stepLabel}，请选择配置名称后再保存` }
+                if (!operations.length) return { valid: false, message: `步骤：${stepLabel}，请至少添加一条文件传输操作` }
+                for (let i = 0; i < operations.length; i++) {
+                    const item = operations[i] || {}
+                    const idxLabel = `第${i + 1}条`
+                    const operation = String(item.operation ?? '').trim()
+                    const remotePath = String(item.remote_path ?? '').trim()
+                    const variableName = String(item.variable_name ?? '').trim()
+                    const localFile = item.local_file
+                    if (!operation) return { valid: false, message: `步骤：${stepLabel}，${idxLabel}请选择操作类型后再保存` }
+                    if (!['local_upload', 'host_download', 'host_transfer'].includes(operation)) {
+                        return { valid: false, message: `步骤：${stepLabel}，${idxLabel}操作类型不支持，请重新选择` }
+                    }
+                    if (!remotePath) return { valid: false, message: `步骤：${stepLabel}，${idxLabel}请填写服务器文件路径后再保存` }
+                    if (!remotePath.startsWith('/') && !remotePath.startsWith('${')) {
+                        return { valid: false, message: `步骤：${stepLabel}，${idxLabel}服务器文件路径必须是Linux绝对路径` }
+                    }
+                    if (remotePath.includes('\\')) {
+                        return { valid: false, message: `步骤：${stepLabel}，${idxLabel}服务器文件路径不能使用Windows路径` }
+                    }
+                    if (remotePath.split('/').includes('..')) {
+                        return { valid: false, message: `步骤：${stepLabel}，${idxLabel}服务器文件路径不能包含..` }
+                    }
+                    if (operation === 'local_upload' && !localFile?.storage_path) {
+                        return { valid: false, message: `步骤：${stepLabel}，${idxLabel}请先上传本地文件后再保存` }
+                    }
+                    if (operation === 'host_transfer' && !variableName) {
+                        return { valid: false, message: `步骤：${stepLabel}，${idxLabel}请填写来源变量名称后再保存` }
+                    }
+                    if (operation === 'host_download' && remotePath.endsWith('/')) {
+                        return { valid: false, message: `步骤：${stepLabel}，${idxLabel}主机文件下载路径必须包含文件名` }
+                    }
+                }
+            }
+            if (step.children && step.children.length > 0) {
+                const child = walk(step.children)
+                if (!child.valid) return child
+            }
+        }
+        return { valid: true }
+    }
+    return walk(stepList)
+}
+
 const validateExtractAssertInSteps = (stepList) => {
     for (const step of stepList) {
         const config = step.config || {}
@@ -453,6 +513,7 @@ export function useStepTreeValidation({ stepDefinitions }) {
             () => validateXmlBodyInSteps(stepList),
             () => validateDatabaseSteps(stepList),
             () => validateRedisSteps(stepList),
+            () => validateFileTransferSteps(stepList),
             () => validateEmptyKeyInSteps(stepList),
             () => validateExtractAssertInSteps(stepList),
         ]
@@ -471,6 +532,7 @@ export function useStepTreeValidation({ stepDefinitions }) {
         validateXmlBodyInSteps,
         validateDatabaseSteps,
         validateRedisSteps,
+        validateFileTransferSteps,
         validateEmptyKeyInSteps,
         validateExtractAssertInSteps,
     }

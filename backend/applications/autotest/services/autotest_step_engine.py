@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import os
 import re
 import time
 import traceback
@@ -57,6 +58,11 @@ from backend.applications.autotest.schemas.autotest_step_schema import (
 )
 from backend.applications.autotest.services.autotest_runtime.sandbox import UserCodeSandbox
 from backend.applications.autotest.services.autotest_tool_service import AutoTestToolService
+from backend.applications.autotest.services.autotest_file_transfer_service import (
+    FILE_TRANSFER_OPERATION_HOST_DOWNLOAD,
+    FILE_TRANSFER_OPERATION_LOCAL_UPLOAD,
+    AutoTestFileTransferService,
+)
 from backend.applications.base.services.scaffold import unique_identify
 from backend.common import AioTcpClient
 from backend.common.cache.redis_connection_pool import get_app_redis_pool, RedisConnPoolFromConfig
@@ -131,14 +137,15 @@ class ResolvedStepExecuteConfig:
     config_host: Optional[str] = None
     config_port: Optional[str] = None
     database_name: Optional[str] = None
+    config_username: Optional[str] = None
+    config_password: Optional[str] = None
+    is_no_password: Optional[bool] = None
     # 解析失败类型：None=命中有效配置；empty=引用键不完整；missing=该环境未创建对应逻辑配置
     missing_error: Optional[str] = None
 
     @property
     def display_name(self) -> str:
-        """
-        缺失文案中的配置名称：快照无名称时以逻辑标识前8位定位。
-        """
+        """缺失文案中的配置名称：快照无名称时以逻辑标识前8位定位。"""
         if self.config_name:
             return self.config_name
         if self.config_mode:
@@ -372,6 +379,9 @@ class StepExecutionContext:
                 "config_host",
                 "config_port",
                 "database_name",
+                "config_username",
+                "config_password",
+                "is_no_password",
                 "env_bind_id",
                 "env_type",
             )
@@ -432,6 +442,17 @@ class StepExecutionContext:
                         if config_row.get("database_name") not in (None, "")
                         else None
                     )
+                    resolved.config_username = (
+                        str(config_row.get("config_username")).strip()
+                        if config_row.get("config_username") not in (None, "")
+                        else None
+                    )
+                    resolved.config_password = (
+                        str(config_row.get("config_password")).strip()
+                        if config_row.get("config_password") not in (None, "")
+                        else None
+                    )
+                    resolved.is_no_password = config_row.get("is_no_password")
             self.execute_config_index[cfg_key] = resolved
 
         self.env_bind_index = {
@@ -4193,6 +4214,149 @@ class DatagramDiffStepExecutor(BaseStepExecutor):
             raise StepExecutionError(result.error) from e
 
 
+class FileTransferStepExecutor(BaseStepExecutor):
+    """文件传输步骤执行器：按文件节点配置通过SFTP完成上传、下载或中转。"""
+
+    def _resolve_source_file(self, variable_name: str) -> Tuple[str, Optional[str]]:
+        """从变量值解析允许范围内的本地文件绝对路径与原始文件名。"""
+        try:
+            value = self.context.get_variable(variable_name)
+        except KeyError as e:
+            raise StepExecutionError(f"【文件传输】变量[{variable_name}]不存在，无法执行主机文件中转") from e
+        filename_hint = None
+        if isinstance(value, dict):
+            raw_hint = value.get("original_name") or value.get("name") or value.get("download_name")
+            filename_hint = os.path.basename(str(raw_hint).replace("\\", "/")) if raw_hint else None
+            value = value.get("storage_path") or value.get("path") or value.get("file_path")
+        try:
+            local_path = AutoTestFileTransferService.resolve_artifact_file(value, must_exist=True)
+        except ParameterException as e:
+            raise ParameterException(message=f"中转来源文件已不存在或已被清理（变量[{variable_name}]），请先完成前序文件生成后再执行") from None
+        return local_path, filename_hint
+
+    @staticmethod
+    def _append_extract(result: StepExecutionResult, index: int, variable_name: str, local_rel_path: str) -> None:
+        result.extract_variables.append({
+            "index": index,
+            "name": variable_name,
+            "source": "文件传输",
+            "scope": "ALL",
+            "expr": "本地文件路径",
+            "extract_value": local_rel_path,
+            "success": True,
+            "error": "",
+        })
+
+    async def _execute(self, result: StepExecutionResult) -> None:
+        try:
+            current_step_config: ResolvedStepExecuteConfig = self.require_execute_config(
+                label="文件传输",
+                expected_config_type=AutoTestConfigNodeType.FILE,
+            )
+            payload = AutoTestFileTransferService.normalize_payload(self.step.request_body)
+            sftp_config = AutoTestFileTransferService.build_sftp_config(current_step_config)
+            operations = payload["operations"]
+            result.request = {
+                "request_project_id": self.step.request_project_id,
+                "request_env_name": current_step_config.env_name,
+                "request_config_name": current_step_config.config_name,
+                "request_config_mode": current_step_config.config_mode,
+                "request_url": current_step_config.config_host,
+                "request_port": str(current_step_config.config_port or "22"),
+                "request_body": payload,
+            }
+            self.context.log(
+                f"【文件传输】开始执行: \n\t"
+                f"数量={len(operations)}\n\t"
+                f"环境={current_step_config.env_name}\n\t"
+                f"配置={current_step_config.display_name}",
+                step_code=self.step_code,
+            )
+            start = time.perf_counter()
+            response_items: List[Dict[str, Any]] = []
+
+            async with AutoTestFileTransferService.open_sftp_client(sftp_config) as sftp:
+                for op_index, item in enumerate(operations):
+                    operation = item["operation"]
+                    remote_path = str(self.context.resolve_placeholders(item["remote_path"], step_code=self.step_code) or "").strip()
+                    variable_name = item.get("variable_name")
+                    self.context.log(
+                        f"【文件传输】执行操作: \n\t"
+                        f"操作类型={operation}\n\t"
+                        f"远端路径={remote_path}\n\t"
+                        f"变量名称={variable_name}",
+                        step_code=self.step_code,
+                    )
+
+                    if operation == FILE_TRANSFER_OPERATION_LOCAL_UPLOAD:
+                        local_file = item["local_file"]
+                        try:
+                            local_path = AutoTestFileTransferService.resolve_staged_file(local_file["storage_path"])
+                        except ParameterException as ex:
+                            raise ParameterException(
+                                message=f"【文件传输】本地暂存文件已被清理（{local_file['original_name']}），请重新选择并上传该文件后再执行"
+                            ) from None
+                        target_path = await AutoTestFileTransferService.upload_file(
+                            sftp,
+                            local_path,
+                            remote_path,
+                            filename=local_file.get("original_name"),
+                        )
+                        local_rel_path = local_file["storage_path"]
+                        item_result = {
+                            "operation": operation,
+                            "file_name": local_file["original_name"],
+                            "size": os.path.getsize(local_path),
+                            "local_path": local_rel_path,
+                            "remote_path": target_path,
+                        }
+                        if variable_name:
+                            self._append_extract(result, op_index, variable_name, local_rel_path)
+                    elif operation == FILE_TRANSFER_OPERATION_HOST_DOWNLOAD:
+                        file_info = await AutoTestFileTransferService.download_file(sftp, remote_path)
+                        local_rel_path = file_info["storage_path"]
+                        item_result = {
+                            "operation": operation,
+                            "file_name": file_info["original_name"],
+                            "size": file_info["size"],
+                            "local_path": local_rel_path,
+                            "remote_path": remote_path,
+                        }
+                        if variable_name:
+                            self._append_extract(result, op_index, variable_name, local_rel_path)
+                    else:
+                        source_abs, filename_hint = self._resolve_source_file(variable_name)
+                        target_path = await AutoTestFileTransferService.upload_file(
+                            sftp,
+                            source_abs,
+                            remote_path,
+                            filename=filename_hint,
+                        )
+                        local_rel_path = AutoTestFileTransferService.to_output_relative_path(source_abs)
+                        item_result = {
+                            "operation": operation,
+                            "file_name": filename_hint or AutoTestFileTransferService.default_file_name(source_abs),
+                            "size": os.path.getsize(source_abs),
+                            "local_path": local_rel_path,
+                            "remote_path": target_path,
+                        }
+
+                    response_items.append(item_result)
+
+            elapsed = time.perf_counter() - start
+            result.response = {
+                "response_body": response_items,
+                "response_text": orjson.dumps(response_items, default=str).decode("UTF-8"),
+                "response_elapsed": f"{elapsed:.2f}",
+            }
+            self.context.log(f"【文件传输】执行成功: 共{len(response_items)}条操作", step_code=self.step_code)
+        except Exception as e:
+            result.success = False
+            result.error = AutoTestToolService.format_step_error_message(step=self.step, exception=e, is_child_step=False)
+            self.context.log(result.error, step_code=self.step_code)
+            raise StepExecutionError(result.error) from e
+
+
 class DefaultStepExecutor(BaseStepExecutor):
     """默认步骤执行器：仅顺序执行子步骤，作为未映射步骤类型的回退，容器类步骤也走这里。"""
 
@@ -4230,6 +4394,7 @@ class StepExecutorFactory:
         AutoTestStepType.PYTHON: PythonStepExecutor,
         AutoTestStepType.DATABASE: DataBaseStepExecutor,
         AutoTestStepType.REDIS: RedisStepExecutor,
+        AutoTestStepType.FILE_TRANSFER: FileTransferStepExecutor,
         AutoTestStepType.LOOP: LoopStepExecutor,
         AutoTestStepType.IF: ConditionStepExecutor,
         AutoTestStepType.WAIT: WaitStepExecutor,
@@ -4445,11 +4610,7 @@ class AutoTestStepExecutionEngine:
         return all_res
 
     @staticmethod
-    def aggregate_root_step_logs(
-            context: StepExecutionContext,
-            root_result: StepExecutionResult,
-            root_step_code: str
-    ) -> None:
+    def aggregate_root_step_logs(context: StepExecutionContext, root_result: StepExecutionResult, root_step_code: str) -> None:
         """
         将根步骤下所有子步骤的日志按 step_code 收集后，追加到该根步骤在 context.logs 中的日志列表。
 
@@ -4458,6 +4619,7 @@ class AutoTestStepExecutionEngine:
         :param root_step_code: 根步骤的step_code，用于写回context.logs
         :return: None
         """
+
         def collect_child_step_nos(result: StepExecutionResult) -> List[str]:
             """
             递归收集该结果及其子结果的step_code列表。

@@ -140,6 +140,7 @@ class ProjectConfig(BaseSettings):
     OUTPUT_DOWNLOAD_DIR: str = os.path.abspath(os.path.join(OUTPUT_DIR, "download"))
     OUTPUT_JMX_DIR: str = os.path.abspath(os.path.join(OUTPUT_DIR, "jmx"))
     OUTPUT_LOGS_DIR: str = os.path.abspath(os.path.join(OUTPUT_DIR, "logs"))
+    OUTPUT_SSH_DIR: str = os.path.abspath(os.path.join(OUTPUT_DIR, "ssh"))
     OUTPUT_TEMPLATE_DIR: str = os.path.abspath(os.path.join(OUTPUT_DIR, "template"))
     OUTPUT_UPLOAD_DIR: str = os.path.abspath(os.path.join(OUTPUT_DIR, "upload"))
     OUTPUT_MEDIA_DIR: str = os.path.abspath(os.path.join(OUTPUT_DIR, "media"))

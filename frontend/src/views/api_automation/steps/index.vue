@@ -292,6 +292,7 @@ import ApiHttpEditor from "@/views/api_automation/http_controller/index.vue";
 import ApiTcpEditor from "@/views/api_automation/tcp_controller/index.vue";
 import ApiDatabaseEditor from "@/views/api_automation/database_controller/index.vue";
 import ApiRedisEditor from "@/views/api_automation/redis_controller/index.vue";
+import ApiFileTransferEditor from "@/views/api_automation/file_transfer_controller/index.vue";
 import ApiIfEditor from "@/views/api_automation/condition_controller/index.vue";
 import ApiWaitEditor from "@/views/api_automation/wait_controller/index.vue";
 import ApiUserVariablesEditor from "@/views/api_automation/user_variables_controller/index.vue";
@@ -333,6 +334,7 @@ const stepDefinitions = {
   code: {label: '代码请求(Python)', allowChildren: false, icon: STEP_TYPE_ICONS.code},
   database: {label: '数据库请求', allowChildren: false, icon: STEP_TYPE_ICONS.database},
   redis: {label: 'Redis请求', allowChildren: false, icon: STEP_TYPE_ICONS.redis},
+  file_transfer: {label: '文件传输', allowChildren: false, icon: STEP_TYPE_ICONS.file_transfer},
   quote_public_script: {label: '引用公共脚本', allowChildren: false, icon: STEP_TYPE_ICONS.quote_public_script},
   quote_public_api: {label: '引用公共接口', allowChildren: false, icon: STEP_TYPE_ICONS.quote_public_api},
   assert: {label: '断言', allowChildren: false, icon: STEP_TYPE_ICONS.assert},
@@ -346,6 +348,7 @@ const {
   validateXmlBodyInSteps,
   validateDatabaseSteps,
   validateRedisSteps,
+  validateFileTransferSteps,
   validateEmptyKeyInSteps,
   validateExtractAssertInSteps,
 } = useStepTreeValidation({ stepDefinitions })
@@ -357,6 +360,7 @@ const editorMap = {
   http: ApiHttpEditor,
   database: ApiDatabaseEditor,
   redis: ApiRedisEditor,
+  file_transfer: ApiFileTransferEditor,
   if: ApiIfEditor,
   wait: ApiWaitEditor,
   user_variables: ApiUserVariablesEditor,
@@ -1373,6 +1377,12 @@ const handleSaveAll = async () => {
       return
     }
 
+    const fileTransferValidation = validateFileTransferSteps(steps.value)
+    if (!fileTransferValidation.valid) {
+      window.$message?.error?.(fileTransferValidation.message)
+      return
+    }
+
     // 键值对去空校验：存在 Key 为空的项时不允许保存
     const emptyKeyValidation = validateEmptyKeyInSteps(steps.value)
     if (!emptyKeyValidation.valid) {
@@ -1592,6 +1602,11 @@ const handleDebug = async () => {
   const redisValidation = validateRedisSteps(steps.value)
   if (!redisValidation.valid) {
     window.$message?.error?.(redisValidation.message)
+    return
+  }
+  const fileTransferValidation = validateFileTransferSteps(steps.value)
+  if (!fileTransferValidation.valid) {
+    window.$message?.error?.(fileTransferValidation.message)
     return
   }
   await execConfigModalRef.value?.openDebug({
@@ -1823,7 +1838,7 @@ const editorComponent = computed(() => {
 
 const currentEditorNeedsProject = computed(() => {
   const t = currentStep.value?.type
-  return t === 'http' || t === 'tcp' || t === 'database' || t === 'redis' || t === 'quote_public_script' || t === 'quote_public_api'
+  return t === 'http' || t === 'tcp' || t === 'database' || t === 'redis' || t === 'file_transfer' || t === 'quote_public_script' || t === 'quote_public_api'
 })
 
 const currentEditorNeedsVarAssist = computed(() => {
@@ -1957,7 +1972,15 @@ const insertStep = (parentId, type, index = null, extraConfig = null) => {
                             extract_variables: [],
                             assert_validators: []
                           }
-                          : type === 'assert'
+                          : type === 'file_transfer'
+                              ? {
+                                step_name: '文件传输',
+                                step_desc: '',
+                                request_project_id: null,
+                                request_config_mode: null,
+                                operations: [],
+                              }
+                              : type === 'assert'
                               ? {
                                 step_name: '断言',
                                 assert_validators: []
@@ -1980,7 +2003,9 @@ const insertStep = (parentId, type, index = null, extraConfig = null) => {
                       ? '数据库请求'
                       : type === 'redis'
                           ? 'Redis请求'
-                          : type === 'assert'
+                          : type === 'file_transfer'
+                              ? '文件传输'
+                              : type === 'assert'
                               ? '断言'
                               : type === 'extract'
                                   ? '提取'
@@ -2403,6 +2428,12 @@ const updateStepConfig = (id, config) => {
         step.name = String(config.step_name).trim()
       } else if (!String(step.name || '').trim()) {
         step.name = 'Redis请求'
+      }
+    } else if (step.type === 'file_transfer') {
+      if (config.step_name !== undefined && String(config.step_name).trim()) {
+        step.name = String(config.step_name).trim()
+      } else if (!String(step.name || '').trim()) {
+        step.name = '文件传输'
       }
     } else if (step.type === 'quote_public_script' || step.type === 'quote_public_api') {
       if (config.step_name !== undefined && config.step_name !== null) {

@@ -94,6 +94,7 @@ const buildItem = (key, { label, desc, iconName, disabled } = {}) => {
     code: '代码请求(Python)',
     database: '数据库请求',
     redis: 'Redis请求',
+    file_transfer: '文件传输',
     assert: '断言',
     extract: '提取',
     wait: '等待控制',
@@ -145,6 +146,10 @@ const menuSections = computed(() => {
         }),
         buildItem('redis', {
           desc: '执行 Redis 命令，验证数据的状态与完整性',
+          disabled: onlyHttpTcp,
+        }),
+        buildItem('file_transfer', {
+          desc: '通过 SFTP 上传、下载或中转文件',
           disabled: onlyHttpTcp,
         }),
         buildItem('assert', {

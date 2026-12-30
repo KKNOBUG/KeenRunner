@@ -286,7 +286,7 @@
 
               <div v-if="panel.debugFileRowsForSelected.length" class="exec-config-section">
                 <div class="exec-config-section-title">
-                  File Server
+                  文件传输
                   <n-tag size="small" type="success">{{ panel.debugFileRowsForSelected.length }}条</n-tag>
                 </div>
                 <div class="exec-config-table">

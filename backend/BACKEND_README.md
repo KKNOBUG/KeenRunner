@@ -4,7 +4,7 @@ KeenRunner 后端是测试管理平台的服务端：为 Web 前端提供 HTTP A
 
 核心能力：
 
-- **接口自动化**：用例与步骤树编排、数据源驱动、环境配置、任务调度、报告与执行明细，以及 HTTP、TCP、数据库、Redis、Python 等步骤（共 14 类）的执行与调试；
+- **接口自动化**：用例与步骤树编排、数据源驱动、环境配置、任务调度、报告与执行明细，以及 HTTP、TCP、数据库、Redis、Python、文件传输等步骤（共 15 类）的执行与调试；
 - **性能压测**：压测接口、场景编排、负载预设、报告与对比、数据集与造数作业，由独立 Locust 子进程实际施压；
 - **平台治理**：用户、角色、部门、菜单与路由管理，接口 RBAC 与行级数据权限，操作审计；
 - **任务与调度**：Celery 异步队列、RedBeat 定时扫描、执行记录与产物下载；
@@ -752,7 +752,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 
 #### 11.1.4 步骤种类
 
-`AutoTestStepType` 共 14 种，枚举存储中文值，前端常量与后端枚举必须同步；其中「报文比对」前端步骤编辑器尚未映射（只出现在明细展示），改编辑器时别漏这一类：
+`AutoTestStepType` 共 15 种，枚举存储中文值，前端常量与后端枚举必须同步；其中「报文比对」前端步骤编辑器尚未映射（只出现在明细展示），改编辑器时别漏这一类：
 
 | 存储值 | 关键配置 | 说明 |
 |--------|----------|------|
@@ -765,6 +765,7 @@ krun_autotest_record（task_code / batch_code / case_ids JSON / celery_id /
 | 代码请求(Python) | `code` | 受限沙箱：长度、模块白名单、禁改属性、反射逃逸名单 |
 | 数据库请求 | `database_operates`（每项含 `config_mode`）、`database_searched` | 执行期按引用配置建池并解密密码；支持 MySQL/TDSQL/Oracle/PostgreSQL（PG 要求库编码 UTF8、单条 SQL） |
 | Redis请求 | `redis_operates`（每项含 `config_mode`）、`redis_searched` | 同上，库号与免密开关由配置决定 |
+| 文件传输 | `request_body.operations`（`operation`/`remote_path`/`variable_name`/`local_file`）、`request_project_id`、`request_config_mode`（FILE 节点） | 本地文件上传（`local_upload`）、主机文件下载（`host_download`）、主机文件中转（`host_transfer`）；SFTP 免密密钥位于 `backend/output/ssh/`（可选 `known_hosts` 校验主机指纹），或使用配置密码认证；单文件 ≤20M；响应 `response_body` 为按序操作结果对象数组（`operation`/`file_name`/`size`/`local_path`/`remote_path`，上传的 `remote_path` 为完整落点路径） |
 | 引用公共脚本 | `quote_case_id` + children | 复用公共脚本步骤树 |
 | 引用公共接口 | `quote_case_id` | 被引用用例必须只有一个 HTTP/TCP 根请求步骤 |
 | 报文比对 | `datagram_field_compare` | JSON/XML 字段级差异 |

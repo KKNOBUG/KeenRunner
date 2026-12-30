@@ -223,6 +223,17 @@ export default {
   /** Body: { case_ids?: number[], case_codes?: string[] } —— 批量复制多用例步骤树副本，data 为 [{case, steps}] 数组（按入参顺序，全有或全无） */
   batchCopyCaseStepTree: (data = {}) => request.post('/autotest/step/batch_copy_tree', data),
   updateOrCreateStepTree: (data = {}) => request.post('/autotest/step/update_or_create_tree', data),
+  getFileTransferPublicKey: () => request.get('/autotest/step/file_transfer/public_key'),
+  /** FormData 多值键 files：批量暂存本地文件（单个≤20M，失败整批回滚），返回 [{original_name, storage_path, size}] */
+  uploadFileTransferStepFiles: (formData) => request.post('/autotest/step/file_transfer/upload', formData),
+  downloadFileTransferArtifact: (params = {}) => axios.get(
+      `${import.meta.env.VITE_BASE_API}/autotest/step/file_transfer/download`,
+      {
+        params,
+        responseType: 'blob',
+        headers: authHeader(),
+      },
+  ),
   httpRequestDebugging: (data = {}) => request.post('/autotest/step/http_debugging', data),
   tcpRequestDebugging: (data = {}) => request.post('/autotest/step/tcp_debugging', data),
   pythonCodeDebugging: (data = {}) => request.post('/autotest/step/python_code_debugging', data),

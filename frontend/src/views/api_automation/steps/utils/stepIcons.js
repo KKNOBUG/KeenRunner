@@ -17,6 +17,7 @@ export const STEP_TYPE_ICONS = {
     code: 'fluent:code-py-16-filled', // 代码请求(Python)
     database: 'gravity-ui:abbr-sql', // 数据库请求
     redis: 'carbon:database-redis', // Redis请求
+    file_transfer: 'gravity-ui:folder-arrow-up', // 文件传输
     quote_public_script: 'gravity-ui:route', // 引用公共脚本
     quote_public_api: 'gravity-ui:plug-connection', // 引用公共接口
     assert: 'gravity-ui:list-check', // 断言
@@ -44,6 +45,7 @@ export const STEP_TYPE_ICON_CLASSES = {
     code: 'icon-code', // 代码请求(Python)
     database: 'icon-database', // 数据库请求
     redis: 'icon-redis', // Redis请求
+    file_transfer: 'icon-file-transfer', // 文件传输
     quote_public_script: 'icon-quote', // 引用公共脚本
     quote_public_api: 'icon-quote', // 引用公共接口（与脚本共用引用色）
     assert: 'icon-assert', // 断言

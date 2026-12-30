@@ -16,6 +16,7 @@ export const VALID_STEP_TYPES = new Set([
   '代码请求(Python)',
   '数据库请求',
   'Redis请求',
+  '文件传输',
   '引用公共脚本',
   '引用公共接口',
   '断言',

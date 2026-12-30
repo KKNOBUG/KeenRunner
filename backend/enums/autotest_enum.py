@@ -51,6 +51,7 @@ class AutoTestStepType(StringEnum):
     PYTHON = "代码请求(Python)"
     DATABASE = "数据库请求"
     REDIS = "Redis请求"
+    FILE_TRANSFER = "文件传输"
     QUOTE_PUBLIC_SCRIPT = "引用公共脚本"
     QUOTE_PUBLIC_API = "引用公共接口"
     DIFF = "报文比对"

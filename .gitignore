@@ -15,6 +15,8 @@ __pycache__
 backend/.env
 backend/.idea
 backend/.vscode
+backend/output/ssh/*
+!backend/output/ssh/__init__.py
 backend/output/logs/*.log
 backend/output/logs/*.lock
 backend/output/logs/*.zip

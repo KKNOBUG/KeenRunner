@@ -6,12 +6,16 @@
 @Module  : autotest_step_view.py
 @DateTime: 2025/4/28
 """
+import asyncio
+import os
 import traceback
 import uuid
 from datetime import datetime
 from typing import List, Dict, Any, Optional, Set
+from urllib.parse import quote
 
-from fastapi import APIRouter, Body, Query
+from fastapi import APIRouter, Body, Query, UploadFile, File
+from starlette.responses import StreamingResponse
 from tortoise.expressions import Q
 from tortoise.transactions import in_transaction
 
@@ -36,6 +40,7 @@ from backend.applications.autotest.schemas.autotest_step_schema import (
     step_variables_list_from_storage,
 )
 from backend.applications.autotest.services.autotest_data_source_service import DataSourceService
+from backend.applications.autotest.services.autotest_file_transfer_service import AutoTestFileTransferService
 from backend.applications.autotest.services.autotest_scope_guard import (
     CASE_TAG,
     assert_parent_readable,
@@ -64,6 +69,7 @@ from backend.core.responses import (
 )
 from backend.enums import AutoTestReportType, AutoTestStepType, PUBLIC_CASE_TYPES
 from backend.services import DataScope, DependTagScope
+from backend.services.file_transfer import FileTransfer
 
 autotest_step = APIRouter()
 
@@ -1197,3 +1203,46 @@ async def batch_execute_cases(
     except Exception as e:
         LOGGER.error(f"批量执行用例失败，异常描述: {e}\n{traceback.format_exc()}")
         return FailureResponse(message=f"批量执行失败，异常描述: {e}")
+
+
+@autotest_step.get("/file_transfer/public_key", summary="获取文件传输免密公钥", description="查询文件传输步骤使用的SFTP免密登录公钥")
+async def get_file_transfer_public_key():
+    try:
+        public_key = await asyncio.to_thread(AutoTestFileTransferService.ensure_ssh_key_pair)
+        return SuccessResponse(message="查询成功", data={"public_key": public_key})
+    except Exception:
+        LOGGER.error(f"获取文件传输免密公钥失败\n{traceback.format_exc()}")
+        return FailureResponse(message="获取文件传输免密公钥失败，请稍后重试")
+
+
+@autotest_step.post("/file_transfer/upload", summary="批量暂存文件传输文件", description="上传本地文件到服务端暂存目录，任一失败整批回滚")
+async def upload_file_transfer_files(files: List[UploadFile] = File(..., description="文件对象列表")):
+    try:
+        data = await AutoTestFileTransferService.save_upload_files(files)
+        return SuccessResponse(message="上传成功", data=data)
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except Exception:
+        LOGGER.error(f"暂存文件传输文件失败\n{traceback.format_exc()}")
+        return FailureResponse(message="暂时无法上传文件，请稍后重试")
+
+
+@autotest_step.get("/file_transfer/download", summary="下载文件传输产物", description="下载文件传输步骤在服务端暂存或从SFTP主机下载的文件产物")
+async def download_file_transfer_artifact(
+        file_path: str = Query(..., description="文件传输产物相对路径"),
+        filename: Optional[str] = Query(None, description="下载文件名"),
+):
+    try:
+        path = AutoTestFileTransferService.resolve_artifact_file(file_path, must_exist=True)
+        name = os.path.basename((filename or "").replace("\\", "/")) or os.path.basename(path)
+        quoted_name: str = quote(name)
+        return StreamingResponse(
+            content=FileTransfer.iter_download_file_chunks(download_file=path),
+            media_type="application/octet-stream",
+            headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quoted_name}"},
+        )
+    except ParameterException as e:
+        return ParameterResponse(message=str(e.message))
+    except Exception:
+        LOGGER.error(f"下载文件传输产物失败, file_path={file_path}\n{traceback.format_exc()}")
+        return FailureResponse(message="暂时无法下载文件，请稍后重试")

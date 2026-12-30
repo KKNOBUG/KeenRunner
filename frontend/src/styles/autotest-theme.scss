@@ -331,6 +331,11 @@ html.dark {
   color: var(--autotest-step-icon-control);
 }
 
+.step-tree-container .step-icon.icon-file-transfer,
+.add-step-menu .add-step-item-icon.icon-file-transfer {
+  color: var(--autotest-step-icon-datasource);
+}
+
 .add-step-menu .add-step-item-icon.icon-datasource {
   color: var(--autotest-step-icon-datasource);
 }

@@ -13,6 +13,7 @@ const stepDefinitions = {
   code: { allowChildren: false },
   database: { allowChildren: false },
   redis: { allowChildren: false },
+  file_transfer: { allowChildren: false },
   quote_public_script: { allowChildren: false },
   quote_public_api: { allowChildren: false },
   assert: { allowChildren: false },
@@ -57,6 +58,8 @@ export const backendTypeToLocal = (step_type) => {
       return 'database'
     case 'Redis请求':
       return 'redis'
+    case '文件传输':
+      return 'file_transfer'
     case '断言':
       return 'assert'
     case '提取':
@@ -291,6 +294,21 @@ export function mapBackendStep(step) {
       redis_operates: ops.length ? ops : [],
       extract_variables: Array.isArray(step.extract_variables) ? step.extract_variables : [],
       assert_validators: Array.isArray(step.assert_validators) ? step.assert_validators : [],
+    }
+  } else if (localType === 'file_transfer') {
+    const body = normalizeRequestBody(step.request_body)
+    const operations = Array.isArray(body.operations) ? body.operations : []
+    base.config = {
+      step_name: step.step_name || '',
+      step_desc: step.step_desc || '',
+      request_project_id: step.request_project_id ?? null,
+      request_config_mode: step.request_config_mode ?? null,
+      operations: operations.map((item) => ({
+        operation: item?.operation || '',
+        remote_path: item?.remote_path || '',
+        variable_name: item?.variable_name || '',
+        local_file: item?.local_file || null,
+      })),
     }
   } else if (localType === 'assert') {
     base.config = {

@@ -19,6 +19,7 @@ dependencies = [
     "asyncclick==8.1.7.2",
     "asyncmy==0.2.11",
     "asyncpg==0.32.0",
+    "asyncssh==2.23.1",
     "atlastk==0.13.3",
     "attrs==25.3.0",
     "celery>=5.4.0",
