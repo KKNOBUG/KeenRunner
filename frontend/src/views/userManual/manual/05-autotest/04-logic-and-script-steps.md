@@ -13,6 +13,10 @@ relatedFiles:
   - backend/applications/autotest/services/autotest_step_engine.py
   - backend/applications/autotest/services/autotest_runtime/sandbox.py
   - backend/applications/autotest/services/autotest_runtime/validation/executor_fields.py
+  - frontend/src/components/common/KeyValueEditor.vue
+  - frontend/src/components/autotest/StepExtractPanel.vue
+  - frontend/src/components/autotest/StepAssertPanel.vue
+  - frontend/src/composables/step-editor/useDictCardSort.js
 ---
 
 ## 1. 覆盖范围与公共规则
@@ -42,9 +46,9 @@ HTTP/TCP 见[《HTTP 与 TCP 请求步骤》](./03-http-and-tcp-steps.md)，文�
 
 用户变量步骤往会话变量池写一批键值对，适合准备账号、业务 ID 和公共参数。默认步骤名为 `用户定义变量`。
 
-面板编辑 `session_variables`，每行包含 `key`、`value` 和 `desc`。
+面板编辑 `session_variables`，每行包含 `key`、`value` 和 `desc`。按住每行最左侧的拖拽手柄上下拖动即可调整行顺序（只读态手柄置灰不可拖）。
 
-**怎么跑**：按列表从上到下一行一行执行。每行先解析 `value` 里的占位符，再立即写入会话池；后面的行可以直接引用本步前面刚写好的变量。同名 key 覆盖旧值。
+**怎么跑**：按列表从上到下一行一行执行。每行先解析 `value` 里的占位符，再立即写入会话池；后面的行可以直接引用本步前面刚写好的变量。同名 key 覆盖旧值。因此拖动行顺序会直接改变写入与覆盖先后：如果后一行引用了本步刚写入的变量，或两行配了同名 key，调序后最终结果可能随之改变。
 
 字段与限制：
 
@@ -344,6 +348,11 @@ def calc_order() -> dict:
 
 面板顶部「查到即止」对应 `database_searched`（默认 `false`），下方是操作卡片列表。
 
+「请求」「提取」「断言」三个页签的卡片都支持**整卡拖动换序**（卡片上没有手柄图标）：按住卡片标题栏或卡片内非输入区域拖动即可，单击标题仍是折叠/展开，下拉框、SQL/表达式输入框和按钮区域不会触发拖动。换序后各卡展开/折叠状态保持不变，「请求」卡片名称不变；名称为空而显示默认标题的卡片，标题里的序号按新位置重排。
+
+- **「请求」卡片顺序就是 SQL 实际执行顺序**：拖动会改变 SQL 执行先后、「查到即止」停止的位置以及结果写入变量池的先后，有先后依赖的多条 SQL（如先写后读）请注意前后位置。
+- **「提取」「断言」卡片顺序就是逐项执行顺序**：同名变量提取成功仍是后写覆盖先写；断言逐项检查，单项失败不阻断后续项。
+
 单条操作 `DataBaseOperates` 字段：
 
 | 字段 | 约束 | 说明 |
@@ -408,6 +417,8 @@ def calc_order() -> dict:
 
 Redis 步骤按 `redis_operates` 顺序执行命令，单条 `expr` 可写多行命令，不能挂子步骤。顶部「查到即止」`redis_searched` 默认 `false`。
 
+「请求」「提取」「断言」页签的卡片同样支持整卡拖动换序（拖法与上方数据库卡片一致）。调整「请求」卡片会直接改变 Redis 命令的执行先后、「查到即止」的生效位置以及同名 `variable_name` 多条命令覆盖结果的先后；「提取」「断言」卡片顺序即后端逐项处理顺序。
+
 面板「调试」调 `/autotest/step/redis_debugging`，需选择 REDIS 节点的环境 `env_id`。
 
 单条操作字段与约束：
@@ -458,7 +469,7 @@ Redis「断言」页也能选 `variable_name`（不是固定变量池），表�
 | 目标 `case_type` | 只能是 `公共脚本` | 只能是 `公共接口` |
 | 必填字段 | `quote_case_id`（目标用例 ID，整数 `>=1`） | `quote_case_id`（整数 `>=1`） |
 | 壳上的变量 / 提取 / 断言追加 | **不支持合并**进内层，内层内容保持只读复用 | **支持合并**进被引用接口内**每个 HTTP/TCP 根步骤**；非 HTTP/TCP 根步骤不合并 |
-| 合并细节 | 不合并 | `defined_variables`：宿主追加项同 key 时替换原项并放到列表末尾；提取和断言：保留原列表，在末尾追加宿主项 |
+| 合并细节 | 不合并 | `defined_variables`：宿主追加项同 key 时替换原项并放到列表末尾；提取和断言：保留原列表，在末尾追加宿主项（追加面板中原数据行/卡带 `_locked` 锁定不可拖且保持在前面，宿主追加项之间可拖动换序） |
 | 壳挂数据源 | **不允许** | **允许**；数据挂在宿主用例下（`宿主 case_id + 引用壳 step_code`），只作用于本次引用链的内层请求 |
 | 会话变量池关系 | **半隔离**：执行时先用被引用脚本的初始池建独立池跑，跑完（含异常退出时 `finally`）把整个引用池按 key 合并回宿主，同名覆盖宿主；宿主独有 key 保留 | **共享池**：先解析被引用接口初始变量池并并入宿主（同名覆盖宿主），随后内层步骤直接在宿主池上读写，产出即时可见 |
 
@@ -488,7 +499,7 @@ Redis「断言」页也能选 `variable_name`（不是固定变量池），表�
 
 ## 10. 断言（`断言`，`assert`）与提取（`提取`，`extract`）
 
-这两个独立步骤不依附 HTTP/TCP，专门用来在流程中途检查或加工**当前变量池**。
+这两个独立步骤不依附 HTTP/TCP，专门用来在流程中途检查或加工**当前变量池**。两者的规则卡片都支持直接按住卡片非输入区域整卡拖动换序，卡片顺序就是实际执行顺序（提取同名规则后写覆盖先写，断言逐项跑完再汇总），单击标题仍为折叠/展开。
 
 ### 10.1 独立断言步骤（`assert`）
 

@@ -13,6 +13,9 @@ relatedFiles:
   - backend/applications/autotest/services/autotest_runtime/placeholders/resolver.py
   - frontend/src/components/autotest/StepDataSourcePanel.vue
   - frontend/src/utils/autotestExtractAssert.js
+  - frontend/src/components/autotest/StepExtractPanel.vue
+  - frontend/src/components/autotest/StepAssertPanel.vue
+  - frontend/src/composables/step-editor/useDictCardSort.js
 ---
 
 ## 1. 功能入口与使用前提
@@ -221,6 +224,8 @@ HTTP/TCP 请求步骤执行时会注入 5 个内置变量（只在运行时局�
 
 `SOME` 必须填 `expr`；`ALL` 通常可省略 `expr`，唯一例外是**变量池来源**：无论 `ALL` 还是 `SOME` 都要求 `expr` 非空并按 JSONPath 取值，不会直接返回整个变量池。
 
+面板上每条提取是一张卡片（默认折叠，点标题展开/收起），支持**整卡拖动换序**：按住卡片标题栏或卡片内非输入区域拖动即可，卡片上没有额外的拖拽手柄图标。输入框、下拉框、开关和复制/删除按钮区域不会触发拖动，换序后每张卡的展开/折叠状态保持不变。卡片顺序即提取管线逐条处理的顺序；被锁定的原数据卡（`_locked`）不可拖动且保持原位，追加卡片之间可自由调整先后。
+
 ### 7.1 提取来源清单
 
 `source` 在后端会去空白转小写后匹配，因此大小写不敏感；下表列出前端选项文案及其后端小写键。
@@ -310,6 +315,8 @@ HTTP/TCP 请求步骤执行时会注入 5 个内置变量（只在运行时局�
 ![步骤面板「断言」页签实景（断言项与表达式配置列表）](./images/assert-tab-panel.png)
 
 ### 8.1 断言字段与取值边界
+
+断言卡片与第 7 节提取卡片一样支持整卡拖动换序（同样无手柄图标、点标题折叠、表单控件与按钮上不触发拖动、折叠状态随卡保留）。列表顺序即逐项断言顺序，单项失败记入失败结果并继续执行后面的断言项，全部跑完再汇总。
 
 断言字段固定为 `name`、`source`、`expr`、`operation`、`except_value`（注意拼写不是 `expect_value`）。`operation` 在 schema 层按 16 个枚举校验，非法值直接报参数校验失败。
 

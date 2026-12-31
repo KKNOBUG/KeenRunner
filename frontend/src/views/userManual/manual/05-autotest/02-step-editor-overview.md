@@ -13,6 +13,8 @@ relatedFiles:
   - frontend/src/composables/step-editor/useStepTreeSerialization.js
   - frontend/src/utils/common/caseEditorOpen.js
   - backend/applications/autotest/schemas/autotest_step_schema.py
+  - frontend/src/components/common/KeyValueEditor.vue
+  - frontend/src/composables/step-editor/useDictCardSort.js
 ---
 
 ## 1. 入口与页面布局
@@ -70,6 +72,8 @@ relatedFiles:
 - **空白处**：拖到步骤树空白区域，放到根级末尾。
 - **非法落点**：落点在被拖节点自身或其后代内时直接取消拖拽，不会把节点误丢到根级。
 - **分支归属**：进出条件分支会自动维护 `branch_index`；拖出条件分支到根级或非分支父级时会删掉 `branch_index`。
+
+> 这里说的是左侧「步骤树」的拖拽。右侧步骤配置面板内另有拖拽规则：键值行按住行首手柄拖动换序；提取、断言、数据库/Redis 操作和文件传输卡片可整卡或按行手柄拖动换序，具体交互见对应步骤章节。
 
 ### 3.3 嵌套与层级限制
 

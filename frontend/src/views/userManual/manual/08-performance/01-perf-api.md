@@ -13,6 +13,10 @@ relatedFiles:
   - frontend/src/views/performance/api/components/PerfApiDebugDrawer.vue
   - backend/applications/performance/views/perf_api_view.py
   - backend/applications/performance/services/perf_api_crud.py
+  - frontend/src/components/common/KeyValueEditor.vue
+  - frontend/src/components/autotest/StepExtractPanel.vue
+  - frontend/src/components/autotest/StepAssertPanel.vue
+  - frontend/src/composables/step-editor/useDictCardSort.js
 ---
 
 「压测接口」是一份独立施压资产：一个请求，加上它的变量提取和断言。它没有步骤树，也不是「API 自动化」里用例步骤的镜像，两边保存后互不回写。
@@ -138,6 +142,8 @@ relatedFiles:
 | 提取 | `extract_variables` 列表，标签徽标显示条数 |
 | 断言 | `assert_validators` 列表，标签徽标显示条数 |
 
+「请求头」、请求体 `params`/`form-data`/`x-www-form-urlencoded` 以及「变量」页的键值表，每行最左侧都有拖拽手柄图标，按住行首手柄即可上下换序（只读态不可拖），顺序随接口配置一起保存。
+
 请求体的 `bodyType` 与落库字段对应关系：
 
 - `none`：清空 `request_body` 和 `request_text`。
@@ -158,6 +164,8 @@ relatedFiles:
 
 - 面板下拉是 `Response Json` 这类显示值，存库和引擎用的是 `response json` 小写键。映射表之外的旧值会原样透传。
 - 断言里的「变量池」保留为字符串 `变量池`（后端同时接受 `session_variables`）。
+
+这里的提取、断言卡片与功能自动化一致，可直接按住卡片标题栏或非输入区域整卡拖动换序（无手柄图标，点标题仍是折叠/展开，表单控件与按钮上不触发拖动，展开/折叠状态随卡保留），换序后的列表顺序随接口保存；一次请求内仍是先提取、后断言（见 6.2 节）。
 
 ### 6.1 支持的来源（没有 XML）
 

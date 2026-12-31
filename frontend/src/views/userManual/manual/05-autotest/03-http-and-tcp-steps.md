@@ -13,6 +13,10 @@ relatedFiles:
   - backend/applications/autotest/services/autotest_runtime/protocol_http.py
   - backend/applications/autotest/services/autotest_runtime/protocol_tcp.py
   - backend/common/request/tcp_async_utils.py
+  - frontend/src/components/common/KeyValueEditor.vue
+  - frontend/src/components/autotest/StepExtractPanel.vue
+  - frontend/src/components/autotest/StepAssertPanel.vue
+  - frontend/src/composables/step-editor/useDictCardSort.js
 ---
 
 ## 1. 共同前提：环境配置引用与执行环境
@@ -61,6 +65,15 @@ HTTP 请求步骤适合调 REST 接口、上传表单或发送 XML 报文。常�
 - **下方结果卡片**：调试后显示请求信息、响应信息、数据提取、断言结果和执行日志。
 
 其中「变量」对应 `defined_variables`，「提取」对应 `extract_variables`，「断言」对应 `assert_validators`。
+
+面板内调整配置先后顺序有两种方式（与左侧步骤树拖拽互不干扰）：
+
+- **键值行**：「请求头」、请求体的 `params`/`form-data`/`x-www-form-urlencoded` 以及「变量」页签，每行最左侧都有拖拽手柄图标。按住手柄上下拖动即可换序，输入框文字选择与编辑不受影响；整体只读或行被锁定时手柄置灰不可拖。
+- **「提取」「断言」卡片**：卡片上没有手柄图标，直接按住卡片标题栏或卡片里的非输入区域拖动即可整卡换位。单击标题文字仍是折叠/展开（鼠标移动约 5px 以上才进入拖拽），每张卡原有的展开/折叠状态在换序后会保留在它自己身上。
+- **卡片顺序就是执行顺序**：提取按卡片从上到下依次执行，同一变量名被多条规则提取成功时**后写覆盖先写**，拖动同名规则的先后会直接改变最终变量值；断言也按卡片顺序逐项检查，某一项失败只记失败，不会中断后面的断言项。
+- 卡片内的输入框、下拉选择、单选/开关以及复制/删除按钮区域不会触发卡片拖动；点击按钮和修改参数照常生效。
+
+TCP 步骤的「变量」键值行与「提取」「断言」卡片复用同一套面板，拖拽手柄和整卡拖动的操作方式与此一致。
 
 ### 2.2 请求方法与 URL 拼接规则
 

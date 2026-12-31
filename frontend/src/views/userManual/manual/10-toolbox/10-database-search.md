@@ -13,6 +13,8 @@ relatedFiles:
   - backend/applications/toolbox/views/__init__.py
   - backend/applications/toolbox/views/generate_view.py
   - backend/core/initializations/app_initialization.py
+  - frontend/src/views/api_automation/database_controller/index.vue
+  - frontend/src/composables/step-editor/useDictCardSort.js
 ---
 
 ## 1. 一句话结论：本菜单暂未开放
@@ -76,7 +78,7 @@ relatedFiles:
 
 - **顶部「查到即止」开关**（字段 `database_searched`，默认关闭）：鼠标悬停「查到即止」文字可看到提示「首条查询若返回至少一行数据，则终止本步骤内后续 SQL，不再执行」。只查一条 SQL 时保持默认关闭即可。
 - **步骤名称与步骤描述**：「步骤名称」必填（占位「请输入步骤名称」），「步骤描述」选填。
-- **「请求」页签下的数据库操作卡片**：每个步骤默认带操作卡片，还可点下方的虚线按钮「添加数据库操作」加多条 SQL，按列表顺序执行。卡片标题默认可直接看，也可点「编辑显示名称」修改（操作名称在同一数据库步骤内不能重复，最长 128 字符）。
+- **「请求」页签下的数据库操作卡片**：每个步骤默认带操作卡片，还可点下方的虚线按钮「添加数据库操作」加多条 SQL，按列表顺序执行。调整 SQL 先后时直接按住卡片标题栏或卡片内非输入区域拖动整卡换序即可（卡片无手柄图标，单击标题仍是折叠/展开，下拉框、SQL 输入框和按钮上不会触发拖动）。卡片标题默认可直接看，也可点「编辑显示名称」修改（操作名称在同一数据库步骤内不能重复，最长 128 字符）。
 
 每张操作卡片里有 4 个核心必填项：
 
