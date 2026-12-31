@@ -86,7 +86,7 @@ export function useOperatesListEditor({
 
     const opDefaultTitle = (key) => {
         const i = opKeys.value.indexOf(Number(key))
-        const n = i >= 0 ? i + 1 : Number(key) + 1
+        const n = i >= 0 ? i + 1 : (Number(key) || 1)
         return `${labelPrefix} ${n}`
     }
 
@@ -169,7 +169,7 @@ export function useOperatesListEditor({
     const addOp = () => {
         editingOpKey.value = ''
         const keys = opKeys.value
-        const newKey = keys.length ? Math.max(...keys) + 1 : 0
+        const newKey = keys.length ? Math.max(...keys) + 1 : 1
         const row = emptyOp()
         row.name = nextUniqueOpName()
         form[operatesField][newKey] = row
@@ -188,7 +188,7 @@ export function useOperatesListEditor({
         if (!row) return
         editingOpKey.value = ''
         const keys = opKeys.value
-        const newKey = keys.length ? Math.max(...keys) + 1 : 0
+        const newKey = keys.length ? Math.max(...keys) + 1 : 1
         form[operatesField][newKey] = {
             ...row,
             name: nextUniqueOpName()

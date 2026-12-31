@@ -55,11 +55,26 @@
               <span>请求</span>
             </n-badge>
           </template>
-          <n-space vertical :size="8" class="extract-validator-list">
-            <div v-for="(item, key) in state.form.database_operates" :key="key" class="db-op-card-wrap">
+          <div class="extract-validator-list step-card-sort-list">
+            <VueDraggable
+                v-model="opSortableItems"
+                class="step-card-sort-items"
+                :disabled="props.readonly"
+                :filter="cardSortFilter"
+                :prevent-on-filter="false"
+                :fallback-tolerance="5"
+                :animation="150"
+                easing="cubic-bezier(0.2, 0, 0, 1)"
+                :force-fallback="true"
+                :fallback-on-body="true"
+                ghost-class="step-card-sort-ghost"
+                drag-class="step-card-sort-fallback"
+                @start="handleSortStart"
+            >
+            <div v-for="item in opSortableItems" :key="resolveOpItemKey(item)" class="db-op-card-wrap step-card-sort-item">
               <n-card
                   size="small"
-                  :class="['kc-hover-border', { 'is-item-collapsed': opCollapseState[key] }]"
+                  :class="['kc-hover-border', { 'is-item-collapsed': opCollapseState[opKeyOf(item)] }]"
               >
                 <template #header>
                   <div class="extract-validator-card-header db-op-header">
@@ -67,20 +82,20 @@
                         class="db-op-title-row"
                         role="button"
                         tabindex="0"
-                        @click="toggleOpCollapse(key)"
-                        @keydown.enter.prevent="toggleOpCollapse(key)"
+                        @click="toggleOpCollapse(opKeyOf(item))"
+                        @keydown.enter.prevent="toggleOpCollapse(opKeyOf(item))"
                     >
                       <TheIcon
                           class="panel-collapse-icon"
-                          :icon="opCollapseState[key] ? 'material-symbols:chevron-right' : 'material-symbols:expand-more'"
+                          :icon="opCollapseState[opKeyOf(item)] ? 'material-symbols:chevron-right' : 'material-symbols:expand-more'"
                           :size="20"
                       />
-                      <template v-if="editingDatabaseOpKey === String(key) && !props.readonly">
+                      <template v-if="editingDatabaseOpKey === String(opKeyOf(item)) && !props.readonly">
                         <n-input
                             v-model:value="item.name"
                             size="small"
                             class="db-op-title-input"
-                            :placeholder="databaseOpDefaultTitle(key)"
+                            :placeholder="databaseOpDefaultTitle(opKeyOf(item))"
                             clearable
                             @click.stop
                             @blur="endEditDatabaseOpTitle"
@@ -88,10 +103,10 @@
                         />
                       </template>
                       <template v-else>
-                        <span class="db-op-title-text">{{ databaseOpDisplayTitle(item, key) }}</span>
+                        <span class="db-op-title-text">{{ databaseOpDisplayTitle(item, opKeyOf(item)) }}</span>
                         <n-tooltip v-if="!props.readonly" trigger="hover">
                           <template #trigger>
-                            <n-button text size="tiny" class="db-op-title-edit" @click.stop="startEditDatabaseOpTitle(key)">
+                            <n-button text size="tiny" class="db-op-title-edit" @click.stop="startEditDatabaseOpTitle(opKeyOf(item))">
                               <template #icon>
                                 <TheIcon icon="material-symbols:edit-outline" :size="18"/>
                               </template>
@@ -102,12 +117,12 @@
                       </template>
                     </div>
                     <n-space @click.stop>
-                      <n-button text @click="duplicateOp(key)" type="info" size="small" :disabled="props.readonly">
+                      <n-button text @click="duplicateOp(opKeyOf(item))" type="info" size="small" :disabled="props.readonly">
                         <template #icon>
                           <TheIcon icon="material-symbols:content-copy" :size="18"/>
                         </template>
                       </n-button>
-                      <n-button text @click="removeOp(key)" type="error" size="small" :disabled="props.readonly">
+                      <n-button text @click="removeOp(opKeyOf(item))" type="error" size="small" :disabled="props.readonly">
                         <template #icon>
                           <TheIcon icon="material-symbols:delete-outline" :size="18"/>
                         </template>
@@ -164,8 +179,9 @@
                 </div>
               </n-card>
             </div>
+            </VueDraggable>
             <n-button type="primary" @click="addOp" block dashed :disabled="props.readonly">添加数据库操作</n-button>
-          </n-space>
+          </div>
         </n-tab-pane>
 
         <n-tab-pane name="extract" tab="提取">
@@ -218,6 +234,7 @@ import {
   NTabs,
   NTooltip
 } from 'naive-ui'
+import {VueDraggable} from 'vue-draggable-plus'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import StepExtractPanel from '@/components/autotest/StepExtractPanel.vue'
 import StepAssertPanel from '@/components/autotest/StepAssertPanel.vue'
@@ -232,7 +249,7 @@ import {
   hydrateExtractDictFromBackend,
   normalizeBackendList,
 } from '@/utils/autotestExtractAssert'
-import { useStepEditorForm, useOperatesListEditor, findProjectNameById, findProjectIdByName } from '@/composables/step-editor'
+import { useStepEditorForm, useOperatesListEditor, useDictCardSort, findProjectNameById, findProjectIdByName } from '@/composables/step-editor'
 
 const props = defineProps({
   config: {type: Object, default: () => ({})},
@@ -296,7 +313,7 @@ const hydrateDatabaseForm = (p) => {
   const list = !src ? [] : Array.isArray(src) ? src : typeof src === 'object' ? Object.values(src) : []
   const next = {}
   list.forEach((row, index) => {
-    next[index] = {
+    next[index + 1] = {
       name: row.name ?? '',
       desc: row.desc ?? '',
       project_id: row.project_id ?? findProjectIdByName(p.projectOptions, row.project_name),
@@ -377,6 +394,20 @@ const {
     expr: '',
     variable_name: ''
   }),
+})
+
+const {
+  sortableItems: opSortableItems,
+  keyOf: opKeyOf,
+  resolveItemKey: resolveOpItemKey,
+  cardSortFilter,
+  handleSortStart,
+} = useDictCardSort({
+  getDict: () => form.database_operates,
+  setDict: (nextDict) => { form.database_operates = nextDict },
+  collapseState: opCollapseState,
+  readonly: () => props.readonly,
+  onSortStart: endEditDatabaseOpTitle,
 })
 
 /** 步骤切换后重置折叠态并预加载各操作项所属应用的配置（表单灌入由 useStepEditorForm 完成） */

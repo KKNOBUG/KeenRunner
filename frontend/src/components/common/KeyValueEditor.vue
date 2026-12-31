@@ -1,7 +1,9 @@
 <template>
   <n-card :bordered="false" size="small">
     <!-- 标题行 -->
-    <n-grid :cols="24" :x-gap="10" class="header-row">
+    <div class="kv-row-layout header-row">
+      <span class="drag-handle-spacer" aria-hidden="true"></span>
+      <n-grid :cols="24" :x-gap="10" class="kv-grid">
       <n-gi :span="isFormDataAndForBody ? 2 : 8">
         <n-text strong v-if="isFormDataAndForBody">类型</n-text>
         <n-text strong v-else>变量</n-text>
@@ -16,15 +18,41 @@
         <n-text strong>描述</n-text>
       </n-gi>
       <n-gi :span="2">
-        <n-button v-if="!disabled" @click="openBatchAddModal" type="primary" tertiary>
+        <n-button v-if="!disabled" @click="openBatchAddModal" type="primary" tertiary block>
           批量
         </n-button>
       </n-gi>
-    </n-grid>
+      </n-grid>
+    </div>
 
-    <!-- 数据行，使用 v-for 指令遍历 items 数组，为每个元素生成一行 -->
-    <div v-for="(item, index) in items" :key="index" class="key-value-row">
-      <n-grid :cols="24" :x-gap="10">
+    <VueDraggable
+        :model-value="items"
+        :disabled="disabled"
+        handle=".drag-handle"
+        filter=".drag-handle.is-disabled"
+        :prevent-on-filter="false"
+        :animation="150"
+        easing="cubic-bezier(0.2, 0, 0, 1)"
+        :force-fallback="true"
+        :fallback-on-body="true"
+        ghost-class="kv-row-drag-ghost"
+        drag-class="kv-row-drag-fallback"
+        @start="handleDragStart"
+        @update:model-value="handleSortUpdate"
+    >
+      <div
+          v-for="(item, index) in items"
+          :key="resolveRowKey(item)"
+          class="key-value-row kv-row-layout"
+      >
+        <span
+            class="drag-handle"
+            :class="{ 'is-disabled': disabled || item._locked }"
+            title="拖拽调整顺序"
+        >
+          <TheIcon icon="mdi:drag" :size="18"/>
+        </span>
+        <n-grid :cols="24" :x-gap="10" class="kv-grid">
         <!-- Key 列，根据是否为 form-data 模式且是请求体部分，显示不同内容 -->
         <n-gi :span="isFormDataAndForBody ? 2 : 8">
           <!-- 如果不是 form-data 模式且是请求体部分，显示输入框用于输入变量名称 -->
@@ -257,18 +285,23 @@
               @click="handleRemove(index)"
               type="primary"
               tertiary
+              block
           >
             删除
           </n-button>
         </n-gi>
-      </n-grid>
-    </div>
+        </n-grid>
+      </div>
+    </VueDraggable>
 
     <!-- 操作行，显示“添加”按钮，点击后触发 handleAdd 方法；整体置灰(keepActionsDisabled)时保留置灰态 -->
-    <div v-if="!disabled || keepActionsDisabled" class="add-button-container">
-      <n-button @click="handleAdd" type="primary" dashed block class="add-button" :disabled="disabled">
-        添加
-      </n-button>
+    <div v-if="!disabled || keepActionsDisabled" class="add-button-container kv-row-layout">
+      <span class="drag-handle-spacer" aria-hidden="true"></span>
+      <div class="add-button-wrap kv-grid">
+        <n-button @click="handleAdd" type="primary" dashed block class="add-button" :disabled="disabled">
+          添加
+        </n-button>
+      </div>
     </div>
 
     <!-- 批量添加模态框 -->
@@ -297,6 +330,7 @@
 
 <script setup>
 import {computed, defineEmits, defineProps, ref, watch} from 'vue';
+import {VueDraggable} from 'vue-draggable-plus';
 import TheIcon from "@/components/icon/TheIcon.vue";
 
 
@@ -354,6 +388,8 @@ const associationTargetIndex = ref(-1);
 const associationTab = ref('variables');
 const associationSearch = ref('');
 const associationPreview = ref('');
+let rowKeySeed = 0;
+const rowKeyMap = new WeakMap();
 
 const wrapPlaceholder = (inner) => '${' + inner + '}';
 
@@ -439,6 +475,32 @@ const handleRemove = (index) => {
   emit('update:items', newItems);
   // 触发 remove 事件
   emit('remove', index);
+};
+
+// 行对象不写入额外键，仅用 WeakMap 维持换序前后的稳定节点身份
+const resolveRowKey = (item) => {
+  if (!rowKeyMap.has(item)) rowKeyMap.set(item, ++rowKeySeed);
+  return rowKeyMap.get(item);
+};
+
+const handleDragStart = () => {
+  associationTargetIndex.value = -1;
+};
+
+// 锁定行固定在原下标，与批量添加“锁定行原位保留”口径一致
+const pinLockedItems = (source, nextItems) => {
+  const lockedSlots = [];
+  source.forEach((item, index) => {
+    if (item?._locked) lockedSlots.push({ index, item });
+  });
+  if (!lockedSlots.length) return nextItems;
+  const result = nextItems.filter((item) => !item?._locked);
+  lockedSlots.forEach(({ index, item }) => result.splice(index, 0, item));
+  return result;
+};
+
+const handleSortUpdate = (nextItems) => {
+  emit('update:items', pinLockedItems(props.items, nextItems));
 };
 
 // 打开批量添加模态框的方法
@@ -558,14 +620,55 @@ const confirmAssociationValue = (index) => {
 
 <style scoped>
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
+.kv-row-layout {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+}
+
+.kv-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.drag-handle,
+.drag-handle-spacer {
+  flex: 0 0 20px;
+  width: 20px;
+}
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  color: var(--kc-text-3);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.drag-handle:hover:not(.is-disabled) {
+  color: var(--primary-color);
+}
+
+.drag-handle:active:not(.is-disabled) {
+  cursor: grabbing;
+}
+
+.drag-handle.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 .key-value-row {
   margin-top: var(--step-editor-gap);
+  border-radius: var(--kc-radius-sm);
 }
 
 .add-button-container {
   margin-top: var(--kc-space-5);
   padding: 0;
-  width: 98.6%;
 }
 
 /* 确保文件上传按钮与垃圾桶在同一行 */
@@ -724,4 +827,20 @@ const confirmAssociationValue = (index) => {
   font-size: var(--kc-fs-sm);
 }
 
+</style>
+
+<style>
+/* fallback 拖影挂载在 body 下，使用非 scoped 类名 */
+.kv-row-drag-ghost {
+  opacity: 0.4;
+}
+
+.kv-row-drag-fallback {
+  margin-top: 0 !important;
+  opacity: 0.96;
+  background: var(--kc-surface);
+  border-radius: var(--kc-radius-sm);
+  box-shadow: var(--kc-shadow-pop);
+  cursor: grabbing;
+}
 </style>

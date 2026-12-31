@@ -483,7 +483,8 @@ pre.log-item,
 
 .step-editor-card .extract_variables-item .n-card,
 .step-editor-card .validator-item .n-card,
-.step-editor-card .db-op-card-wrap .n-card {
+.step-editor-card .db-op-card-wrap .n-card,
+.step-card-sort-fallback .n-card {
   border: 1px solid var(--kc-border);
   border-radius: var(--kc-radius-md);
   background-color: var(--kc-surface);
@@ -492,7 +493,8 @@ pre.log-item,
 
 .step-editor-card .extract_variables-item .n-card-header,
 .step-editor-card .validator-item .n-card-header,
-.step-editor-card .db-op-card-wrap .n-card-header {
+.step-editor-card .db-op-card-wrap .n-card-header,
+.step-card-sort-fallback .n-card-header {
   display: flex;
   align-items: center;
   min-height: 36px;
@@ -506,7 +508,8 @@ pre.log-item,
 
 .step-editor-card .extract_variables-item .n-card-header__main,
 .step-editor-card .validator-item .n-card-header__main,
-.step-editor-card .db-op-card-wrap .n-card-header__main {
+.step-editor-card .db-op-card-wrap .n-card-header__main,
+.step-card-sort-fallback .n-card-header__main {
   display: flex;
   align-items: center;
   flex: 1;
@@ -517,8 +520,18 @@ pre.log-item,
 
 .step-editor-card .extract_variables-item .n-card__content,
 .step-editor-card .validator-item .n-card__content,
-.step-editor-card .db-op-card-wrap .n-card__content {
+.step-editor-card .db-op-card-wrap .n-card__content,
+.step-card-sort-fallback .n-card__content {
   padding: var(--kc-space-2) var(--kc-space-3);
+}
+
+.step-card-sort-fallback .n-card.is-item-collapsed .n-card-header {
+  box-shadow: none;
+}
+
+.step-card-sort-fallback .n-card.is-item-collapsed .n-card__content {
+  display: none;
+  padding: 0;
 }
 
 .step-editor-card .extract_variables-item .n-card.kc-hover-border:hover,
@@ -711,4 +724,42 @@ html.dark .luckysheet-container .luckysheet-column-count-header {
 
 html.dark .luckysheet-container .luckysheet-grid-window {
   border-color: var(--n-border-color);
+}
+
+/* ========== 配置卡片整卡拖拽换序（提取/断言面板、数据库/Redis 操作卡） ========== */
+.step-card-sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-space-2);
+  width: 100%;
+}
+
+.step-card-sort-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kc-space-2);
+}
+
+.step-card-sort-item .extract-validator-card-header,
+.step-card-sort-item .db-op-header,
+.step-card-sort-item .n-card__content {
+  cursor: grab;
+}
+
+.step-card-sort-ghost {
+  opacity: 0.4;
+}
+
+.step-card-sort-fallback {
+  opacity: 0.96;
+  border-radius: var(--kc-radius-md);
+  box-shadow: var(--kc-shadow-pop);
+  cursor: grabbing;
+  transition: none !important;
+}
+
+.step-card-sort-fallback .n-card {
+  border-color: color-mix(in srgb, var(--primary-color) 42%, var(--kc-border));
+  background-color: var(--kc-surface);
+  box-shadow: none !important;
 }

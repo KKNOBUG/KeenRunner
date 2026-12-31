@@ -1,9 +1,29 @@
 <template>
-  <n-space vertical :size="8" class="extract-validator-list">
-    <div v-for="(item, key) in model" :key="key" class="extract_variables-item">
+  <div class="extract-validator-list step-card-sort-list">
+    <VueDraggable
+        v-model="sortableItems"
+        class="step-card-sort-items"
+        :disabled="readonly"
+        :filter="cardSortFilter"
+        :prevent-on-filter="false"
+        :fallback-tolerance="5"
+        :animation="150"
+        easing="cubic-bezier(0.2, 0, 0, 1)"
+        :force-fallback="true"
+        :fallback-on-body="true"
+        ghost-class="step-card-sort-ghost"
+        drag-class="step-card-sort-fallback"
+        @start="handleSortStart"
+    >
+      <div
+          v-for="item in sortableItems"
+          :key="resolveItemKey(item)"
+          class="extract_variables-item step-card-sort-item"
+          :class="{ 'is-card-sort-locked': item._locked }"
+      >
       <n-card
           size="small"
-          :class="['kc-hover-border', { 'is-item-collapsed': collapseState[key] }]"
+          :class="['kc-hover-border', { 'is-item-collapsed': collapseState[keyOf(item)] }]"
       >
         <template #header>
           <div class="extract-validator-card-header">
@@ -11,23 +31,23 @@
                 class="extract-validator-title-wrap"
                 role="button"
                 tabindex="0"
-                @click="toggleCollapse(key)"
-                @keydown.enter.prevent="toggleCollapse(key)"
+                @click="toggleCollapse(keyOf(item))"
+                @keydown.enter.prevent="toggleCollapse(keyOf(item))"
             >
               <TheIcon
                   class="extract-validator-collapse-icon"
-                  :icon="collapseState[key] ? 'material-symbols:chevron-right' : 'material-symbols:expand-more'"
+                  :icon="collapseState[keyOf(item)] ? 'material-symbols:chevron-right' : 'material-symbols:expand-more'"
                   :size="20"
               />
               <span class="extract-validator-title">{{ formatExtractCardTitle(item, mode) }}</span>
             </div>
             <n-space @click.stop>
-              <n-button text type="info" size="small" :disabled="readonly" @click="duplicateItem(key)">
+              <n-button text type="info" size="small" :disabled="readonly" @click="duplicateItem(keyOf(item))">
                 <template #icon>
                   <TheIcon icon="material-symbols:content-copy" :size="18" />
                 </template>
               </n-button>
-              <n-button text type="error" size="small" :disabled="readonly || item._locked" @click="removeItem(key)">
+              <n-button text type="error" size="small" :disabled="readonly || item._locked" @click="removeItem(keyOf(item))">
                 <template #icon>
                   <TheIcon icon="material-symbols:delete-outline" :size="18" />
                 </template>
@@ -35,7 +55,7 @@
             </n-space>
           </div>
         </template>
-        <div v-show="!collapseState[key]">
+        <div v-show="!collapseState[keyOf(item)]">
           <n-form
               :model="item"
               label-width="90px"
@@ -138,9 +158,10 @@
           </n-form>
         </div>
       </n-card>
-    </div>
+      </div>
+    </VueDraggable>
     <n-button type="primary" block dashed :disabled="readonly" @click="addItem">添加提取</n-button>
-  </n-space>
+  </div>
 </template>
 
 <script setup>
@@ -159,7 +180,9 @@ import {
   NSwitch,
   NTooltip,
 } from 'naive-ui'
+import { VueDraggable } from 'vue-draggable-plus'
 import TheIcon from '@/components/icon/TheIcon.vue'
+import { useDictCardSort } from '@/composables/step-editor'
 import {
   createEmptyExtractItem,
   EXTRACT_MODE_DATABASE,
@@ -202,6 +225,18 @@ const variableScopeHint = computed(() =>
 )
 
 const collapseState = reactive({})
+const {
+  sortableItems,
+  keyOf,
+  resolveItemKey,
+  cardSortFilter,
+  handleSortStart,
+} = useDictCardSort({
+  getDict: () => model.value,
+  setDict: (nextDict) => { model.value = nextDict },
+  collapseState,
+  readonly: () => props.readonly,
+})
 
 function syncCollapseKeys() {
   const keys = new Set(Object.keys(model.value || {}))

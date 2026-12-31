@@ -64,15 +64,41 @@
     </n-form>
 
     <n-card :bordered="false" size="small" class="file-transfer-operations-card">
-      <n-grid :cols="24" :x-gap="10" class="file-transfer-header">
-        <n-gi :span="4"><n-text strong>操作类型</n-text></n-gi>
-        <n-gi :span="10"><n-text strong>服务器文件路径</n-text></n-gi>
-        <n-gi :span="8"><n-text strong>文件 / 变量</n-text></n-gi>
-        <n-gi :span="2" />
-      </n-grid>
+      <div class="file-transfer-layout-row">
+        <span class="file-transfer-handle-spacer" aria-hidden="true"></span>
+        <n-grid :cols="24" :x-gap="10" class="file-transfer-header file-transfer-grid">
+          <n-gi :span="4"><n-text strong>操作类型</n-text></n-gi>
+          <n-gi :span="10"><n-text strong>服务器文件路径</n-text></n-gi>
+          <n-gi :span="8"><n-text strong>文件 / 变量</n-text></n-gi>
+          <n-gi :span="2" />
+        </n-grid>
+      </div>
 
-      <div v-for="(operation, index) in form.operations" :key="operation._key" class="file-transfer-row">
-        <n-grid :cols="24" :x-gap="10">
+      <!-- 暂存上传按行下标回填结果，上传期间禁用拖拽 -->
+      <VueDraggable
+          v-model="form.operations"
+          :disabled="props.readonly || uploadingIndex !== null"
+          handle=".file-transfer-drag-handle"
+          :animation="150"
+          easing="cubic-bezier(0.2, 0, 0, 1)"
+          :force-fallback="true"
+          :fallback-on-body="true"
+          ghost-class="ft-row-drag-ghost"
+          drag-class="ft-row-drag-fallback"
+      >
+        <div
+            v-for="(operation, index) in form.operations"
+            :key="operation._key"
+            class="file-transfer-row file-transfer-layout-row"
+        >
+          <span
+              class="file-transfer-drag-handle"
+              :class="{ 'is-disabled': props.readonly || uploadingIndex !== null }"
+              title="拖拽调整执行顺序"
+          >
+            <TheIcon icon="mdi:drag" :size="18" />
+          </span>
+          <n-grid :cols="24" :x-gap="10" class="file-transfer-grid">
           <n-gi :span="4">
             <n-select
                 v-model:value="operation.operation"
@@ -118,16 +144,21 @@
                 v-if="!props.readonly"
                 type="primary"
                 tertiary
+                block
                 @click="removeOperation(index)"
             >
               删除
             </n-button>
           </n-gi>
-        </n-grid>
-      </div>
+          </n-grid>
+        </div>
+      </VueDraggable>
 
-      <div v-if="!props.readonly" class="file-transfer-add-row">
-        <n-button type="primary" dashed block @click="addOperation">添加</n-button>
+      <div v-if="!props.readonly" class="file-transfer-add-row file-transfer-layout-row">
+        <span class="file-transfer-handle-spacer" aria-hidden="true"></span>
+        <div class="file-transfer-grid">
+          <n-button type="primary" dashed block @click="addOperation">添加</n-button>
+        </div>
       </div>
     </n-card>
     <input ref="fileInputRef" type="file" multiple class="file-transfer-native-input" @change="handleFileChange" />
@@ -137,6 +168,7 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { NButton, NCard, NForm, NFormItem, NGi, NGrid, NInput, NSelect, NText, NTooltip, useMessage } from 'naive-ui'
+import { VueDraggable } from 'vue-draggable-plus'
 import TheIcon from '@/components/icon/TheIcon.vue'
 import { useStepEditorForm } from '@/composables/step-editor'
 import { buildConfigModeOptions, renderConfigModeLabel } from '@/composables/step-editor/configModeSelect'
@@ -266,6 +298,8 @@ const removeOperation = (index) => {
   form.operations.splice(index, 1)
 }
 
+
+
 const handleOperationChange = (value, index) => {
   const operation = form.operations[index]
   if (!operation) return
@@ -380,6 +414,47 @@ const formatSize = (size) => {
   margin-top: var(--kc-space-3);
 }
 
+.file-transfer-layout-row {
+  display: flex;
+  align-items: center;
+  gap: var(--kc-space-1);
+}
+
+.file-transfer-grid {
+  flex: 1;
+  min-width: 0;
+}
+
+.file-transfer-drag-handle,
+.file-transfer-handle-spacer {
+  flex: 0 0 20px;
+  width: 20px;
+}
+
+.file-transfer-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  color: var(--kc-text-3);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.file-transfer-drag-handle:hover:not(.is-disabled) {
+  color: var(--primary-color);
+}
+
+.file-transfer-drag-handle:active:not(.is-disabled) {
+  cursor: grabbing;
+}
+
+.file-transfer-drag-handle.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
 /* 与 KeyValueEditor 表头按钮行同高，使表头文字到首行间距与行间距一致 */
 .file-transfer-header {
   min-height: 34px;
@@ -387,11 +462,11 @@ const formatSize = (size) => {
 
 .file-transfer-row {
   margin-top: var(--step-editor-gap);
+  border-radius: var(--kc-radius-sm);
 }
 
 .file-transfer-add-row {
   margin-top: var(--kc-space-5);
-  width: 98.6%;
 }
 
 .file-transfer-upload-button {
@@ -410,5 +485,20 @@ const formatSize = (size) => {
   display: none;
 }
 
+</style>
 
+<style>
+/* fallback 拖影挂载在 body 下，使用非 scoped 类名 */
+.ft-row-drag-ghost {
+  opacity: 0.4;
+}
+
+.ft-row-drag-fallback {
+  margin-top: 0 !important;
+  opacity: 0.96;
+  background: var(--kc-surface);
+  border-radius: var(--kc-radius-sm);
+  box-shadow: var(--kc-shadow-pop);
+  cursor: grabbing;
+}
 </style>
