@@ -357,8 +357,9 @@ onBeforeUnmount(() => {
 
 .manual-sidebar,
 .manual-outline {
+  /* 吸顶基准对齐滚动容器内容区上缘（容器已带 padding-top），保证左右栏与正文卡片初始顶部一致 */
   position: sticky;
-  top: var(--kc-space-3);
+  top: 0;
   max-height: calc(100vh - var(--app-header-height, 60px) - var(--app-tags-height, 50px) - 90px);
   overflow-y: auto;
 }
