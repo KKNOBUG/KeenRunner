@@ -319,12 +319,9 @@
       </div>
     </template>
     <n-collapse-transition :show="!responseCardCollapsed">
-      <!-- 加载状态 -->
-      <div v-if="debugLoading" class="debug-loading">
-        <n-spin size="large" description="正在发送请求，请稍候..."/>
-      </div>
-      <!-- 响应内容 -->
-      <n-tabs v-else type="line" animated>
+      <!-- 响应内容：调试期间用遮罩保留页签与编辑器状态，不卸载重建 -->
+      <n-spin :show="debugLoading">
+      <n-tabs type="line" animated>
         <!-- 请求信息 -->
         <n-tab-pane name="requestInfo">
           <template #tab>
@@ -477,6 +474,7 @@
           <n-empty v-else description="暂无执行日志"/>
         </n-tab-pane>
       </n-tabs>
+      </n-spin>
     </n-collapse-transition>
   </n-card>
 
@@ -1182,11 +1180,11 @@ const getBodyCount = computed(() => {
 watch(
     () => state.form.jsonBody,
     (newVal) => {
-      if (newVal?.trim() && !['json'].includes(state.form.bodyType)) {
+      if (props.readonly || isExternalUpdate()) return
+      if (newVal?.trim() && state.form.bodyType !== 'json') {
         state.form.bodyType = 'json'
       }
-    },
-    {deep: true}
+    }
 )
 
 const monacoEditorOptions = (readOnly) => {
@@ -1431,6 +1429,20 @@ const confirmDebugModal = () => {
 }
 
 /* 调试方法：先选环境再发请求 */
+const validateDebugConfig = () => {
+  const extractCheck = validateExtractList(buildExtractForBackend())
+  if (!extractCheck.valid) {
+    $message.error(extractCheck.message)
+    return false
+  }
+  const assertCheck = validateAssertList(buildValidatorsForBackend())
+  if (!assertCheck.valid) {
+    $message.error(assertCheck.message)
+    return false
+  }
+  return true
+}
+
 const debugging = async () => {
   try {
     await formRef.value?.validate?.()
@@ -1438,25 +1450,14 @@ const debugging = async () => {
     $message.warning("请填写必填字段")
     return
   }
+  if (!validateDebugConfig()) return
   openDebugModal()
 }
 
 const doDebugRequest = async (env_id) => {
-  const extractCheck = validateExtractList(buildExtractForBackend())
-  if (!extractCheck.valid) {
-    $message.error(extractCheck.message)
-    return
-  }
-  const assertCheck = validateAssertList(buildValidatorsForBackend())
-  if (!assertCheck.valid) {
-    $message.error(assertCheck.message)
-    return
-  }
-
   const userStore = useUserStore()
   const currentUser = userStore.username
   debugLoading.value = true
-  response.value = null
 
   try {
     const cfg = buildConfigFromState()
@@ -1548,7 +1549,8 @@ const doDebugRequest = async (env_id) => {
       })
     }
   } catch {
-    // 失败提示由全局响应拦截器统一弹出
+    // 失败提示由全局响应拦截器统一弹出；不保留上一次结果以免误读
+    response.value = null
   } finally {
     // 关闭加载状态
     debugLoading.value = false

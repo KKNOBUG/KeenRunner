@@ -6,7 +6,8 @@ export { isQuoteStepType }
 
 const QUOTE_INNER_PREFIX = 'quote-inner:'
 
-export const getQuoteInnerKey = (quoteStepId, flatIndex) => `${QUOTE_INNER_PREFIX}${quoteStepId}:${flatIndex}`
+export const getQuoteInnerKey = (quoteStepId, innerIdOrIndex) =>
+    `${QUOTE_INNER_PREFIX}${quoteStepId}:${encodeURIComponent(String(innerIdOrIndex))}`
 
 export const parseQuoteInnerKey = (key) => {
     if (!key || typeof key !== 'string' || !key.startsWith(QUOTE_INNER_PREFIX)) return null
@@ -14,9 +15,9 @@ export const parseQuoteInnerKey = (key) => {
     const colon = rest.indexOf(':')
     if (colon === -1) return null
     const quoteStepId = rest.slice(0, colon)
-    const flatIndex = parseInt(rest.slice(colon + 1), 10)
-    if (Number.isNaN(flatIndex)) return null
-    return { quoteStepId, flatIndex }
+    const token = decodeURIComponent(rest.slice(colon + 1))
+    const flatIndex = parseInt(token, 10)
+    return { quoteStepId, token, flatIndex }
 }
 
 export const getQuoteStepsFlattened = (list, depth = 0, out = []) => {
@@ -40,7 +41,6 @@ export const getQuoteStepsFlattened = (list, depth = 0, out = []) => {
  * @param {(id: string) => boolean} deps.removeStep - 从树中删除步骤
  * @param {import('vue').Ref<Map>} deps.stepExpandStates - 展开状态
  * @param {import('vue').Ref<Array>} deps.selectedKeys - 选中步骤
- * @param {() => void} deps.updateStepDisplayNames - 刷新展示名
  */
 export function useQuoteSteps({
     steps,
@@ -49,7 +49,6 @@ export function useQuoteSteps({
     removeStep,
     stepExpandStates,
     selectedKeys,
-    updateStepDisplayNames,
 }) {
     const quoteStepsMap = ref({})
     const stashedQuoteStepsWhenPublic = ref([])
@@ -133,7 +132,8 @@ export function useQuoteSteps({
         if (!parsed) return null
         const list = quoteStepsMap.value[parsed.quoteStepId] || []
         const flat = getQuoteStepsFlattened(list)
-        const item = flat[parsed.flatIndex]
+        const item = flat.find(x => String(x.step?.id ?? '') === parsed.token)
+            || (Number.isInteger(parsed.flatIndex) ? flat[parsed.flatIndex] : null)
         if (!item) return null
         return { ...item.step, isQuoteInner: true }
     }
@@ -161,7 +161,6 @@ export function useQuoteSteps({
         if (quoteIds.includes(selectedKey) || (selectedQuoteId && quoteIds.includes(selectedQuoteId))) {
             selectedKeys.value = [steps.value[0]?.id].filter(Boolean)
         }
-        updateStepDisplayNames()
         return quoteIds.length
     }
 
@@ -199,7 +198,6 @@ export function useQuoteSteps({
             list.splice(safeIndex, 0, step)
         }
         stashedQuoteStepsWhenPublic.value = []
-        updateStepDisplayNames()
         refreshAllQuoteSteps()
         return sorted.length
     }

@@ -2,7 +2,6 @@ import { ref } from 'vue'
 import { mapBackendStep, forEachStep } from '@/views/api_automation/steps/utils/stepTreeMap'
 import { toPositiveCaseId } from '@/views/api_automation/steps/utils/prepareCaseExecute'
 import {
-    isJsonTextEqual,
     parseAndValidateStepTreePayload,
     stripIdentityFieldsForNewCase,
 } from '@/views/api_automation/steps/utils/stepSourceJson'
@@ -20,7 +19,6 @@ import {
  * @param {import('vue').Ref} deps.caseInfoPanelRef - CaseInfoPanel 组件 ref
  * @param {object} deps.stepDefinitions - 步骤类型定义表
  * @param {() => string} deps.buildSourceJsonFromMemoryTree - 内存树序列化
- * @param {() => void} deps.updateStepDisplayNames - 刷新展示名
  * @param {() => void} deps.refreshAllQuoteSteps - 批量刷新引用脚本内层步骤
  * @param {(msg: string) => void} deps.notifyError - 错误提示
  */
@@ -34,15 +32,17 @@ export function useSourceJsonMode({
     caseInfoPanelRef,
     stepDefinitions,
     buildSourceJsonFromMemoryTree,
-    updateStepDisplayNames,
     refreshAllQuoteSteps,
+    loadedCaseSessionVariables,
     notifyError,
 }) {
     const treeMode = ref(true)
     const sourceJsonText = ref('')
+    const baselineSourceJsonText = ref('')
     const sourceJsonApplyLoading = ref(false)
 
-    const isSourceJsonDirty = () => !isJsonTextEqual(sourceJsonText.value, buildSourceJsonFromMemoryTree())
+    // 与进入源模式/最近一次应用时的 JSON 基线比较：不受源模式下用例信息表单改动干扰，也无需每次全树序列化
+    const isSourceJsonDirty = () => sourceJsonText.value !== baselineSourceJsonText.value
 
     const markExpandStatesForMappedSteps = (list) => {
         forEachStep(list, (s) => {
@@ -61,6 +61,11 @@ export function useSourceJsonMode({
             return { ok: false, message: '部分步骤无法转换为步骤树（请检查 step_type 等字段）' }
         }
         caseInfoPanelRef.value?.hydrateFromCasePayload?.(normalized.case)
+        if (loadedCaseSessionVariables) {
+            loadedCaseSessionVariables.value = Array.isArray(normalized.case?.session_variables) && normalized.case.session_variables.length > 0
+                ? normalized.case.session_variables
+                : null
+        }
         if (isNewCasePage) {
             appliedCaseMeta.value = { case_id: null, case_code: null }
         } else {
@@ -75,9 +80,9 @@ export function useSourceJsonMode({
         stepExpandStates.value = new Map()
         markExpandStatesForMappedSteps(mapped)
         selectedKeys.value = mapped[0]?.id ? [mapped[0].id] : []
-        updateStepDisplayNames()
         refreshAllQuoteSteps()
         sourceJsonText.value = buildSourceJsonFromMemoryTree()
+        baselineSourceJsonText.value = sourceJsonText.value
         return { ok: true }
     }
 
@@ -89,6 +94,7 @@ export function useSourceJsonMode({
 
     const resetSourceJson = () => {
         sourceJsonText.value = buildSourceJsonFromMemoryTree()
+        baselineSourceJsonText.value = sourceJsonText.value
         window.$message?.success?.('已恢复为当前步骤树数据')
     }
 
@@ -109,6 +115,7 @@ export function useSourceJsonMode({
 
     const enterSourceMode = () => {
         sourceJsonText.value = buildSourceJsonFromMemoryTree()
+        baselineSourceJsonText.value = sourceJsonText.value
         treeMode.value = false
     }
 

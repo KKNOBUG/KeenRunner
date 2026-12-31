@@ -267,10 +267,8 @@
       </div>
     </template>
     <n-collapse-transition :show="!responseCardCollapsed">
-      <div v-if="debugLoading" class="debug-loading">
-        <n-spin size="large" description="正在发送请求，请稍候..."/>
-      </div>
-      <n-tabs v-else type="line" animated>
+      <n-spin :show="debugLoading">
+      <n-tabs type="line" animated>
         <n-tab-pane name="requestInfo">
           <template #tab>
             <n-badge :value="2" :max="99" show-zero>
@@ -296,6 +294,7 @@
               <n-collapse-item title="Redis操作" name="requestBody">
                 <monaco-editor
                     v-model:value="formattedRedisOperates"
+                    lang="json"
                     :options="monacoEditorOptions(true)"
                     class="json-editor kc-editor-body"
                 />
@@ -314,6 +313,7 @@
               <n-collapse-item :title="`Body (${contentType})`" name="responseBody">
                 <monaco-editor
                     v-model:value="formattedResponse"
+                    lang="json"
                     :options="monacoEditorOptions(true)"
                     class="json-editor kc-editor-body"
                 />
@@ -367,6 +367,7 @@
           <n-empty v-else description="暂无执行日志"/>
         </n-tab-pane>
       </n-tabs>
+      </n-spin>
     </n-collapse-transition>
   </n-card>
 

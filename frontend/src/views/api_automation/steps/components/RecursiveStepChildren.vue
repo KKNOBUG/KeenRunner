@@ -71,7 +71,7 @@
                   <span v-else class="step-twist is-placeholder" aria-hidden="true"></span>
                   <TheIcon :icon="getStepIcon(child.type)" :size="16" class="step-icon" :class="getStepIconClass(child.type)"/>
                   <StepMethodText :step="child"/>
-                  <span class="step-name-text">{{ getStepDisplayName(child.name, child.id) }}</span>
+                  <span class="step-name-text">{{ child.name || '步骤' }}</span>
                   <span v-if="getCollapsedChildCount(child)" class="step-collapsed-count">{{ getCollapsedChildCount(child) }} 步</span>
                   <span class="step-number">#{{ getStepNumber(child.id) }}</span>
                   <span class="step-actions">
@@ -185,7 +185,7 @@
               <span v-else class="step-twist is-placeholder" aria-hidden="true"></span>
               <TheIcon :icon="getStepIcon(child.type)" :size="16" class="step-icon" :class="getStepIconClass(child.type)"/>
               <StepMethodText :step="child"/>
-              <span class="step-name-text">{{ getStepDisplayName(child.name, child.id) }}</span>
+              <span class="step-name-text">{{ child.name || '步骤' }}</span>
               <span v-if="getCollapsedChildCount(child)" class="step-collapsed-count">{{ getCollapsedChildCount(child) }} 步</span>
               <span class="step-number">#{{ getStepNumber(child.id) }}</span>
               <span class="step-actions">
@@ -283,7 +283,6 @@ const {
   selectedKeys,
   getStepIcon,
   getStepIconClass,
-  getStepDisplayName,
   getStepNumber,
   handleSelect,
   handleDragStart,

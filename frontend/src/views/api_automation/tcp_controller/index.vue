@@ -319,12 +319,9 @@
       </div>
     </template>
     <n-collapse-transition :show="!responseCardCollapsed">
-      <!-- 加载状态 -->
-      <div v-if="debugLoading" class="debug-loading">
-        <n-spin size="large" description="正在发送请求，请稍候..."/>
-      </div>
-      <!-- 响应内容 -->
-      <n-tabs v-else type="line" animated>
+      <!-- 响应内容：调试期间用遮罩保留页签与编辑器状态，不卸载重建 -->
+      <n-spin :show="debugLoading">
+      <n-tabs type="line" animated>
         <!-- 请求信息 -->
         <n-tab-pane name="requestInfo">
           <template #tab>
@@ -428,6 +425,7 @@
           <n-empty v-else description="暂无执行日志"/>
         </n-tab-pane>
       </n-tabs>
+      </n-spin>
     </n-collapse-transition>
   </n-card>
 
@@ -1064,21 +1062,33 @@ watch(
     },
 )
 
-/** 切换模式时排版 + raw 模式冲突处理 */
+/** 切换模式时排版 + raw 模式冲突处理：先回原值再弹确认，避免取消时二次触发格式化 */
+let skipNextBodyTypeWatch = false
 watch(
     () => state.form.bodyType,
     (type, prev) => {
+      if (skipNextBodyTypeWatch) {
+        skipNextBodyTypeWatch = false
+        return
+      }
       if (props.readonly) return
       if (prev == null || prev === type) return
 
-      // 切换到 raw 模式时，若已有 XML 数据，弹窗确认是否清空
       if (type === 'raw' && prev !== 'raw') {
         const xmlStr = (state.form.xmlBody ?? '').trim()
         if (xmlStr) {
-          if (window.confirm('切换到 raw 模式将清空已有 XML 数据，是否继续？')) {
-            state.form.xmlBody = ''
-          } else {
+          if (window.$dialog?.confirm) {
+            skipNextBodyTypeWatch = true
             state.form.bodyType = prev
+            window.$dialog.confirm({
+              title: '切换到 raw 模式',
+              content: '切换到 raw 模式将清空已有 XML 数据，是否继续？',
+              confirm: () => {
+                state.form.xmlBody = ''
+                skipNextBodyTypeWatch = true
+                state.form.bodyType = 'raw'
+              },
+            })
             return
           }
         }
@@ -1161,28 +1171,7 @@ watch(
     { immediate: true }
 )
 
-// 使用防抖，避免频繁触发；JSON/XML 语法错误不阻断 emit，由 steps/index.vue 统一校验拦截保存
-let emitTimer = null
-watch(
-    () => [
-      state.form.step_name, state.form.step_desc,
-      state.form.request_project_id, state.form.request_config_mode,
-      state.form.bodyType, state.form.xmlBody, state.form.jsonBody, state.form.rawBody,
-      state.form.data_source_id, state.form.data_source_name, state.form.data_source_desc,
-      state.form.tcp_radix, state.form.tcp_radix_length, state.form.tcp_datagram_length,
-      state.form.tcp_request_end_symbol, state.form.tcp_response_end_symbol,
-      state.form.tcp_response_timeout, state.form.tcp_connect_type, state.form.tcp_encoding, state.form.tcp_hex_string,
-      state.form.extract_variables, state.form.assert_validators
-    ],
-    () => {
-      if (props.readonly) return
-      if (emitTimer) clearTimeout(emitTimer)
-      emitTimer = setTimeout(() => {
-        emit('update:config', buildConfigFromState())
-      }, 300)
-    },
-    {deep: true}
-)
+/* update:config 防抖统一由 useStepEditorForm 负责，避免双计时器重复 emit */
 
 /* =================== Debug（与 AutoTestTcpDebugRequest 一致，仅传 schema 所需字段） =================== */
 const response = ref(null)
@@ -1440,6 +1429,28 @@ const confirmDebugModal = () => {
   doDebugRequest(envId)
 }
 
+const validateDebugConfig = () => {
+  if (jsonBodyError.value) {
+    window.$message?.error?.(jsonBodyError.value)
+    return false
+  }
+  if (xmlBodyError.value) {
+    window.$message?.error?.(xmlBodyError.value)
+    return false
+  }
+  const extractCheck = validateExtractList(buildExtractForBackend())
+  if (!extractCheck.valid) {
+    window.$message?.error?.(extractCheck.message)
+    return false
+  }
+  const assertCheck = validateAssertList(buildValidatorsForBackend())
+  if (!assertCheck.valid) {
+    window.$message?.error?.(assertCheck.message)
+    return false
+  }
+  return true
+}
+
 const debugging = async () => {
   try {
     await formRef.value?.validate?.()
@@ -1447,33 +1458,12 @@ const debugging = async () => {
     window.$message?.warning?.('请填写必填字段')
     return
   }
+  if (!validateDebugConfig()) return
   openDebugModal()
 }
 
 const doDebugRequest = async (env_id) => {
-  // 语法校验：JSON 或 XML 有语法错误时阻止调试
-  if (jsonBodyError.value) {
-    window.$message?.error?.(jsonBodyError.value)
-    return
-  }
-  if (xmlBodyError.value) {
-    window.$message?.error?.(xmlBodyError.value)
-    return
-  }
-
-  const extractCheck = validateExtractList(buildExtractForBackend())
-  if (!extractCheck.valid) {
-    window.$message?.error?.(extractCheck.message)
-    return
-  }
-  const assertCheck = validateAssertList(buildValidatorsForBackend())
-  if (!assertCheck.valid) {
-    window.$message?.error?.(assertCheck.message)
-    return
-  }
-
   debugLoading.value = true
-  response.value = null
   try {
     const cfg = buildConfigFromState()
     const original = props.step?.original || {}
@@ -1531,7 +1521,8 @@ const doDebugRequest = async (env_id) => {
       window.$message?.success?.('调试成功')
     }
   } catch {
-    // 失败提示由全局响应拦截器统一弹出
+    // 失败提示由全局响应拦截器统一弹出；不保留上一次结果以免误读
+    response.value = null
   } finally {
     debugLoading.value = false
   }

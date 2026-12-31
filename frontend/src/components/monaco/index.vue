@@ -266,10 +266,20 @@ const state = reactive({
  * - 根据 isDiff 创建单编辑器或 Diff 双栏
  * - 绑定内容变更、自定义右键菜单与光标事件
  */
+const completionDisposables = []
+
 const disposeEditor = () => {
+  while (completionDisposables.length) {
+    completionDisposables.pop()?.dispose?.()
+  }
+  const diffOriginalModel = toRaw(originalEditor.value)?.getModel?.()
+  const diffModifiedModel = toRaw(modifiedEditor.value)?.getModel?.()
   toRaw(editor.value)?.dispose()
   toRaw(originalEditor.value)?.dispose()
   toRaw(modifiedEditor.value)?.dispose()
+  for (const model of [diffOriginalModel, diffModifiedModel]) {
+    if (model && !model.isDisposed()) model.dispose()
+  }
   editor.value = null
   originalEditor.value = null
   modifiedEditor.value = null
@@ -293,8 +303,10 @@ const initEditor = () => {
       props.dbs
   )
 
-  monaco.languages.register({id: props.lang})
-  monaco.languages.registerCompletionItemProvider(
+  if (!monaco.languages.getLanguages().some((l) => l.id === props.lang)) {
+    monaco.languages.register({id: props.lang})
+  }
+  completionDisposables.push(monaco.languages.registerCompletionItemProvider(
       props.lang,
       {
         async provideCompletionItems(model, position) {
@@ -320,7 +332,7 @@ const initEditor = () => {
         },
         triggerCharacters: ['.'],
       }
-  )
+  ))
   if (props.isDiff) {
     editor.value = monaco.editor.createDiffEditor(monacoEditorRef.value, options)
     originalEditor.value = monaco.editor.createModel(props.oldString, props.originalLang || props.lang)

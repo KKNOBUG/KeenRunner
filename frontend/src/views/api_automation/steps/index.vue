@@ -90,7 +90,7 @@
                           :class="getStepIconClass(step.type)"
                       />
                       <StepMethodText :step="step"/>
-                      <span class="step-name-text">{{ getStepDisplayName(step.name, step.id) }}</span>
+                      <span class="step-name-text">{{ step.name || '步骤' }}</span>
                       <span v-if="getCollapsedChildCount(step)" class="step-collapsed-count">{{ getCollapsedChildCount(step) }} 步</span>
                       <span class="step-number">#{{ getStepNumber(step.id) }}</span>
                       <span class="step-actions">
@@ -141,14 +141,14 @@
                       <div class="quote-inner-list">
                         <div
                             v-for="(item, idx) in getQuoteStepsFlattened(quoteStepsMap[step.id] || [])"
-                            :key="'quote-' + step.id + '-' + idx + '-' + (item.step.id || '')"
+                            :key="'quote-' + step.id + '-' + (item.step.id || idx)"
                             class="step-item quote-inner-item"
                             :class="{
-                              'is-selected': selectedKeys.includes(getQuoteInnerKey(step.id, idx)),
+                              'is-selected': selectedKeys.includes(getQuoteInnerKey(step.id, item.step.id)),
                               'is-skipped': !!item.step.step_is_skipped || !!step.step_is_skipped,
                             }"
                             :style="{ marginLeft: (item.depth * 20) + 'px' }"
-                            @click.stop="handleSelect([getQuoteInnerKey(step.id, idx)])"
+                            @click.stop="handleSelect([getQuoteInnerKey(step.id, item.step.id)])"
                         >
                           <span class="step-name" :title="item.step.name || '步骤'">
                             <span class="step-twist is-placeholder" aria-hidden="true"></span>
@@ -455,12 +455,13 @@ const {
   expandLeftPanel,
 } = useLeftPanelResize()
 
+// 首帧渲染前同步恢复本地保存的左栏宽度，避免先按 350px 渲染再跳宽
+loadLeftPanelWidth()
+
 /** 布局变化计数器：步骤树折叠/展开/拖拽调宽时递增，通知右侧编辑器内表格重算尺寸 */
 const layoutVersion = ref(0)
 watch([leftPanelCollapsed, leftPanelWidth], () => {
   layoutVersion.value++
-  // 名称可见字数取决于当前树宽，面板变化后需按新宽度重算，避免沿用旧宽度下的截断结果
-  if (!leftPanelCollapsed.value) scheduleStepDisplayNameUpdate()
 })
 
 const {
@@ -669,7 +670,6 @@ const confirmCopySteps = async () => {
     }
     if (insertedCount > 0) {
       fillQuoteStepsMapFromSteps(mappedGroups.flat())
-      updateStepDisplayNames()
       if (lastInsertedId) selectedKeys.value = [lastInsertedId]
       window.$message?.success?.(`已复制${insertedCount}个步骤`)
     } else {
@@ -1099,7 +1099,6 @@ const {
   removeStep: (id) => removeStep(id),
   stepExpandStates,
   selectedKeys,
-  updateStepDisplayNames: () => updateStepDisplayNames(),
 })
 
 /** 祖先是否被跳过（继承灰显；子开关可保留但不生效） */
@@ -1246,13 +1245,17 @@ const {
   caseInfoPanelRef,
   stepDefinitions,
   buildSourceJsonFromMemoryTree,
-  updateStepDisplayNames: () => updateStepDisplayNames(),
   refreshAllQuoteSteps,
+  loadedCaseSessionVariables,
   notifyError,
 })
 
 // 基准快照为实例内私有状态（多实例互不干扰）；脏状态同步注册表供页签关闭确认与脏标记查询
-const { isDirty, markSaved: markDirtySaved, markLoaded: markDirtyLoaded, reset: resetDirty } = useDirtyCheck(buildSourceJsonFromMemoryTree, { editorKey })
+const { isDirty, markSaved: markDirtySaved, markLoaded: markDirtyLoaded, reset: resetDirty } = useDirtyCheck(buildSourceJsonFromMemoryTree, {
+  editorKey,
+  watchSources: [() => steps.value, () => caseInfoPanelRef.value?.caseForm],
+  extraDirty: () => !treeMode.value && isSourceJsonDirty(),
+})
 
 /** 回写编辑实例身份：页签标题（用例名）与注册表用例名，供关闭确认文案与页签渲染；一律按本实例自有页签 path，禁用全局 route（休眠实例看到的是别的页签） */
 const syncEditorIdentity = () => {
@@ -1704,7 +1707,6 @@ const loadStepsFromCopy = (caseInfo) => {
   selectedKeys.value = [mappedSteps[0]?.id].filter(Boolean)
   fillQuoteStepsMapFromSteps(mappedSteps)
   initializeStepExpandStates()
-  updateStepDisplayNames()
   return true
 }
 
@@ -1782,23 +1784,15 @@ const loadSteps = async ({ force = false } = {}) => {
 /**
  * 左侧树选中步骤，驱动右侧编辑器。
  *
- * 切换前先等待上一个编辑器保存数据源（异步），保存期间用户可能又点了别的步骤；
- * 用递增序号保证只有最后一次点击能落地，避免旧请求晚返回后把选中项改回去
- * （表现为点 A 却显示之前 B 的编辑页）。
+ * 立即切换选中项，数据源持久化交由子面板卸载时快照保存链路处理。
  */
-let selectionRequestSeq = 0
-const handleSelect = async (keys) => {
-  const prevKey = selectedKeys.value?.[0]
+const handleSelect = (keys) => {
   const nextKey = keys?.[0]
-  const requestSeq = ++selectionRequestSeq
-  if (prevKey && prevKey !== nextKey) {
-    try {
-      await activeStepEditorRef.value?.saveDataSource?.({ force: false })
-    } catch (_) {
-      /* 错误由 http 拦截器统一提示 */
-    }
+  if (nextKey && nextKey !== selectedKeys.value?.[0] && activeStepEditorRef.value?.isUploading?.()) {
+    window.$message?.warning?.('当前步骤有文件正在上传，请等待上传完成后再切换步骤')
+    return
   }
-  if (requestSeq !== selectionRequestSeq) return
+  // 立即切换驱动右侧编辑器；脏数据源由子面板卸载钩子以 cachedMatrix 快照保存并纳入 trackDataSourceSave 在途队列
   selectedKeys.value = keys
 }
 
@@ -1899,10 +1893,15 @@ const editorComponentProps = computed(() => {
     step,
     projectOptions: currentEditorNeedsProject.value ? editorProjectOptions.value : [],
     projectLoading: currentEditorNeedsProject.value ? editorProjectLoading.value : false,
-    availableVariableList: currentEditorNeedsVarAssist.value ? availableVariableList.value : [],
-    builtinVariableList: currentEditorNeedsBuiltinVars.value ? builtinVariableList.value : [],
-    assistFunctions: currentEditorNeedsVarAssist.value ? assistFunctionsList.value : [],
     readonly: !!step.isQuoteInner,
+  }
+  // 仅按声明接收的控制器下发变量提示 props，避免多根 fragment 子组件出现非 props 透传告警
+  if (currentEditorNeedsVarAssist.value) {
+    props.availableVariableList = availableVariableList.value
+    props.assistFunctions = assistFunctionsList.value
+  }
+  if (currentEditorNeedsBuiltinVars.value) {
+    props.builtinVariableList = builtinVariableList.value
   }
   if ((step.type === 'quote_public_script' || step.type === 'quote_public_api') && !step.isQuoteInner) {
     props.reselectHandler = handleQuoteReselect
@@ -1910,10 +1909,12 @@ const editorComponentProps = computed(() => {
   if (step.isQuoteInner && currentQuoteOverlay.value) {
     props.quoteOverlay = currentQuoteOverlay.value
   }
-  if (step.type === 'http' || step.type === 'tcp') {
-    props.hideDataSource = isPublicFamilyCase.value
+  if (step.type === 'http' || step.type === 'tcp' || step.type === 'code' || step.type === 'redis') {
     // 调试占位符替换需并入用例级初始变量池（新建未保存步骤无 original.case，由页面统一取）
     props.caseSessionVariables = caseSessionVariables.value
+  }
+  if (step.type === 'http' || step.type === 'tcp') {
+    props.hideDataSource = isPublicFamilyCase.value
     // 公共接口：Request 面板「所属应用」锁定为用例所属应用（只读），由父级监听强制同步
     props.lockProject = isPublicApiCase.value
     props.caseProjectId = isPublicApiCase.value ? (caseInfoPanelRef.value?.caseForm?.case_project ?? null) : null
@@ -2153,7 +2154,6 @@ const handleAddStep = (type, parentId, branchIndex = null) => {
   const created = insertStep(parentId, type)
   if (created) {
     selectedKeys.value = [created.id]
-    updateStepDisplayNames()
   }
 }
 
@@ -2182,7 +2182,6 @@ const handleAddStepToBranch = (type, parentId, branchIndex) => {
     }
     children.splice(insertIdx, 0, created)
     selectedKeys.value = [created.id]
-    updateStepDisplayNames()
   }
 }
 
@@ -2638,7 +2637,6 @@ watch([() => caseId.value, () => caseCode.value, () => ownQuery.value.case_info]
 
 
 onMounted(async () => {
-  loadLeftPanelWidth()
   await loadSteps()
   // 辅助函数列表（用于用户变量/关联数据）
   try {
@@ -2698,7 +2696,6 @@ provide('stepTreeContext', {
   selectedKeys,
   getStepIcon,
   getStepIconClass,
-  getStepDisplayName,
   getStepNumber,
   handleSelect,
   handleDragStart,
@@ -2972,11 +2969,7 @@ provide('stepTreeContext', {
   opacity: 0.55;
 }
 
-/* 已注释的行常显行内操作，便于直接恢复执行 */
-:deep(.step-item.is-skipped > .step-item-distance > .step-name > .step-actions),
-:deep(.step-item.is-skipped > .step-item-child > .step-name > .step-actions) {
-  display: flex;
-}
+
 
 /* 容器行（循环 / 条件分支 / 引用）：浅底小节头，与普通步骤行区分（字号/字重/行高保持全树统一） */
 :deep(.step-item.is-container > .step-item-distance > .step-name),

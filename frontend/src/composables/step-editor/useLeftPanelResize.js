@@ -15,8 +15,15 @@ export function useLeftPanelResize() {
 
     let startX = 0
     let startWidth = WIDTH_DEFAULT
+    let lastClientX = 0
+    let rafId = null
 
-    const clamp = (w) => Math.min(WIDTH_MAX, Math.max(WIDTH_MIN, w))
+    const resolveDynamicMax = () => {
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1440
+        return Math.min(WIDTH_MAX, Math.max(280, Math.floor(vw * 0.5)))
+    }
+
+    const clamp = (w) => Math.min(resolveDynamicMax(), Math.max(WIDTH_MIN, w))
 
     const loadWidth = () => {
         try {
@@ -34,15 +41,29 @@ export function useLeftPanelResize() {
         } catch { /* ignore */ }
     }
 
+    const applyMove = () => {
+        rafId = null
+        leftPanelWidth.value = clamp(startWidth + lastClientX - startX)
+    }
+
     const onMove = (event) => {
-        leftPanelWidth.value = clamp(startWidth + event.clientX - startX)
+        lastClientX = event.clientX
+        if (rafId == null) {
+            rafId = requestAnimationFrame(applyMove)
+        }
     }
 
     const stopResize = () => {
+        if (rafId != null) {
+            cancelAnimationFrame(rafId)
+            rafId = null
+            leftPanelWidth.value = clamp(startWidth + lastClientX - startX)
+        }
         leftPanelResizing.value = false
         saveWidth()
         document.removeEventListener('mousemove', onMove)
         document.removeEventListener('mouseup', stopResize)
+        window.removeEventListener('blur', stopResize)
         document.body.style.cursor = ''
         document.body.style.userSelect = ''
     }
@@ -52,11 +73,13 @@ export function useLeftPanelResize() {
         if (event.detail > 1) return
         leftPanelResizing.value = true
         startX = event.clientX
+        lastClientX = event.clientX
         startWidth = leftPanelWidth.value
         document.body.style.cursor = 'col-resize'
         document.body.style.userSelect = 'none'
         document.addEventListener('mousemove', onMove)
         document.addEventListener('mouseup', stopResize)
+        window.addEventListener('blur', stopResize)
     }
 
     const collapse = () => {
