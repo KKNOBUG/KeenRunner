@@ -480,8 +480,8 @@ login / 启动 → permissionStore.generateRoutes()
 | `auth` | 无 token：白名单（`/login`、`/404`）直接放行，其余重定向登录并带 `redirect`；有 token 访问 `/login` 重定向首页 |
 | `page-title` | `document.title = 页面标题 + 分隔符 + VITE_TITLE`（分隔符为竖线） |
 
-- 守卫**只判断本地是否存在 token**，不校验有效性；令牌失效由首个请求的 401 触发统一清理（见 10.3）。
-- 动态路由在守卫安装前已注册，因此首次导航不会“先 404 再补路由”。
+- 守卫**只判断本地是否存在 token**，不校验有效性；令牌失效由首个请求的 401 触发统一清理（见 10.3），但属于旧 token 的迟到 401 不会清理新会话。
+- 动态路由在守卫安装前已注册；`resetRouter()` 保留兜底路由。若运行中动态路由被重置或跨标签页重登导致目标落入兜底路由（`redirectedFrom`）或无匹配，登录态下 `auth` 守卫会先调用 `addDynamicRoutes()` 补齐路由并重放原地址，仅重试一次防死循环。
 
 ### 7.5 页签（Tags）
 

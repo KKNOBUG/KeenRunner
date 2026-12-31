@@ -140,8 +140,12 @@ export async function resReject(error) {
   if (isUnauthorized) {
     const code = rawCode ?? status
     const message = '登录已过期，请重新登录'
-    // 仅在仍持有token时清理会话并提示一次；登出后并发到达的401不再重复清理/提示/跳转
-    if (getToken()) {
+    // 旧 token 发出的请求迟到返回 401 时，不得清掉重登/续签后已写入的新 token 与动态路由
+    const requestAuth = String(error.config?.headers?.Authorization || '')
+    const requestToken = requestAuth.startsWith('Bearer ') ? requestAuth.slice(7) : ''
+    const isStaleTokenRequest = Boolean(requestToken) && requestToken !== getToken()
+    // 仅在仍持有token且非旧令牌请求时清理会话并提示一次；登出后并发到达的401不再重复清理/提示/跳转
+    if (getToken() && !isStaleTokenRequest) {
       useUserStore().clearSession()
       window.$message?.error(message, { keepAliveOnHover: true })
     }
