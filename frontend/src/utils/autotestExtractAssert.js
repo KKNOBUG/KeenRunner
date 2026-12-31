@@ -253,6 +253,11 @@ export function hydrateExtractDictFromBackend(list, extractMode) {
   return dict
 }
 
+const formatExceptValueForInput = (value) => {
+  if (value === null || value === undefined) return ''
+  return typeof value === 'object' ? JSON.stringify(value) : String(value)
+}
+
 export function hydrateAssertDictFromBackend(list, assertMode) {
   const dict = {}
   const rows = normalizeBackendList(list)
@@ -264,7 +269,7 @@ export function hydrateAssertDictFromBackend(list, assertMode) {
         source: resolveDatabaseSourceVar(item),
         jsonpath: item.expr || '',
         assertion: item.operation || '等于',
-        value: item.except_value != null ? String(item.except_value) : '',
+        value: formatExceptValueForInput(item.except_value),
       }
     } else if (assertMode === ASSERT_MODE_PYTHON) {
       dict[key] = {
@@ -272,7 +277,7 @@ export function hydrateAssertDictFromBackend(list, assertMode) {
         object: '变量池',
         jsonpath: item.expr || '',
         assertion: item.operation || '等于',
-        value: item.except_value != null ? String(item.except_value) : '',
+        value: formatExceptValueForInput(item.except_value),
       }
     } else {
       dict[key] = {
@@ -280,7 +285,7 @@ export function hydrateAssertDictFromBackend(list, assertMode) {
         object: item.source || 'Response Json',
         jsonpath: item.expr || '',
         assertion: item.operation || '等于',
-        value: item.except_value != null ? String(item.except_value) : '',
+        value: formatExceptValueForInput(item.except_value),
             extractIndex: item.extractIndex ?? 0,
       }
     }

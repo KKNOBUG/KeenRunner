@@ -138,6 +138,7 @@
             <n-input
                 v-model:value="form.condition_expr"
                 placeholder="变量名, 例如: ${count} 或 ${status}"
+                :maxlength="128"
                 :disabled="props.readonly"
             />
           </n-form-item>
@@ -337,7 +338,7 @@ const buildLoopConfig = (f) => {
       condition_compare: f.condition_compare || DEFAULT_ASSERTION_OPERATION,
       condition_value: f.condition_value || ''
     }
-    config.loop_timeout = Math.min(f.loop_timeout || 120, MAX_LOOP_TIMEOUT)
+    config.loop_timeout = Math.min(f.loop_timeout ?? 0, MAX_LOOP_TIMEOUT)
     config.loop_index = loopVarOrNull(f.loop_index)
     config.loop_key = null
     config.loop_value = null

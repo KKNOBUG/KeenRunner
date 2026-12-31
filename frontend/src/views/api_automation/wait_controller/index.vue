@@ -54,7 +54,7 @@ const { form } = useStepEditorForm({
         ? Number(p.config.seconds)
         : (p.step?.original?.wait ? Number(p.step.original.wait) : DEFAULT_SECONDS)
   }),
-  buildConfig: (f) => ({ seconds: f.seconds || 0 }),
+  buildConfig: (f) => ({ seconds: f.seconds ?? 0 }),
   watchFields: (f) => [f.seconds],
   debounceMs: 300,
 })

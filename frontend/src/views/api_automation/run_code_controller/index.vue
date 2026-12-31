@@ -95,17 +95,19 @@
     </n-card>
 
     <n-card
-        v-if="debugResponse"
+        v-if="debugResponse || debugLoading"
         :bordered="false"
         class="step-editor-card"
     >
       <template #header>
         <div class="panel-title">Response</div>
       </template>
+      <n-spin :show="debugLoading">
       <n-tabs type="line" animated class="debug-tabs">
         <n-tab-pane name="result" tab="结果">
           <monaco-editor
               :value="debugResultText"
+              lang="json"
               :options="responseEditorOptions"
               class="response-editor kc-editor-body kc-editor-body--tall"
               :read-only="true"
@@ -127,13 +129,14 @@
           <n-empty v-else description="暂无断言结果"/>
         </n-tab-pane>
       </n-tabs>
+      </n-spin>
     </n-card>
   </div>
 </template>
 
 <script setup>
 import { withResizableColumns } from '@/utils/common/tableResizable'
-import { ref, computed, h } from 'vue'
+import { ref, computed } from 'vue'
 import {
   NBadge,
   NButton,
@@ -143,12 +146,13 @@ import {
   NForm,
   NFormItem,
   NInput,
+  NSpin,
   NTabPane,
   NTabs,
 } from 'naive-ui'
 import MonacoEditor from "@/components/monaco/index.vue"
 import StepAssertPanel from '@/components/autotest/StepAssertPanel.vue'
-import { renderToneTag } from '@/utils/common/toneTag'
+import { buildDebugAssertResultColumns, PYTHON_ASSERT_SOURCE_LABELS } from '@/utils/common/debugAssertColumns'
 import {
   ASSERT_MODE_PYTHON,
   buildAssertListFromDict,
@@ -169,7 +173,8 @@ const props = defineProps({
     type: Object,
     default: () => ({})
   },
-  readonly: { type: Boolean, default: false }
+  readonly: { type: Boolean, default: false },
+  caseSessionVariables: { type: Array, default: null }
 })
 
 const emit = defineEmits(['update:config'])
@@ -246,8 +251,8 @@ def generate_test_data() -> dict:
     email = '\${generate_email()}'
     address = '\${generate_address()}'
     id_card = '\${generate_ident_card_number()}'
-    birthday = f'\${{generate_ident_card_birthday(ident_card_number={id_card})}}'
-    gender = f'\${{generate_ident_card_gender(ident_card_number={id_card})}}'
+    birthday = id_card[6:14]
+    gender = '男' if int(id_card[16]) % 2 == 1 else '女'
     datetime_str1 = '\${generate_datetime(fmt=11)}'
     datetime_str2 = '\${generate_datetime(fmt=21)}'
     datetime_str3 = '\${generate_datetime(fmt=31)}'
@@ -255,7 +260,7 @@ def generate_test_data() -> dict:
     datetime_str5 = '\${generate_datetime(fmt=42)}'
     datetime_str6 = '\${generate_datetime(fmt=51)}'
     datetime_str7 = '\${generate_datetime(fmt=52)}'
-    random_float = '\${generate_float(min_=100, max_=999, num_3)}'
+    random_float = '\${generate_random_float(min_=100, max_=999, num_=3)}'
     random_int1 = '\${generate_random_int(min_=100000, max_=999999)}'
     random_int2 = '\${generate_random_int(min_=100, max_=999)}'
     random_int3 = '\${generate_string(length=10, digit=True)}'
@@ -346,6 +351,7 @@ const debugResponse = ref(null)
 const debugResultData = computed(() => {
   const d = debugResponse.value
   if (!d) return {}
+  if (typeof d === 'object' && d.error) return { result: d.result ?? null, error: d.error }
   if (typeof d === 'object' && d.result !== undefined) return d.result ?? {}
   return d
 })
@@ -368,41 +374,7 @@ const debugResultText = computed(() => {
 })
 
 // 断言结果列（复用 HTTP 请求页面断言结果结构）
-const debugValidatorColumns = [
-  { title: '断言名称', key: 'name', width: 120, ellipsis: { tooltip: true } },
-  {
-    title: '断言对象',
-    key: 'source',
-    width: 120,
-    render: (row) => {
-      const sourceMap = { '变量池': '变量池', 'session_variables': '变量池' }
-      return sourceMap[row.source] || row.source
-    }
-  },
-  { title: '断言路径', key: 'expr', width: 120, ellipsis: { tooltip: true } },
-  {
-    title: '结果值',
-    key: 'actual_value',
-    width: 150,
-    ellipsis: { tooltip: true },
-    render: (row) => (row.actual_value === null || row.actual_value === undefined) ? '-' : String(row.actual_value)
-  },
-  { title: '断言方式', key: 'operation', width: 100 },
-  {
-    title: '期望值',
-    key: 'except_value',
-    width: 120,
-    ellipsis: { tooltip: true },
-    render: (row) => (row.except_value === null || row.except_value === undefined) ? '-' : String(row.except_value)
-  },
-  {
-    title: '断言结果',
-    key: 'success',
-    width: 100,
-    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
-  },
-  { title: '错误信息', key: 'error', ellipsis: { tooltip: true }, render: (row) => row.error || '-' }
-]
+const debugValidatorColumns = buildDebugAssertResultColumns({ sourceLabels: PYTHON_ASSERT_SOURCE_LABELS })
 
 // 调试功能
 const handleDebug = async () => {
@@ -417,7 +389,6 @@ const handleDebug = async () => {
   }
 
   debugLoading.value = true
-  debugResponse.value = null
 
   try {
     const requestData = {
@@ -425,7 +396,7 @@ const handleDebug = async () => {
       code: form.code,
       request_args_type: 'raw',
       defined_variables: [],
-      session_variables: [],
+      session_variables: Array.isArray(props.caseSessionVariables) && props.caseSessionVariables.length > 0 ? props.caseSessionVariables : null,
       assert_validators: buildValidatorsForBackend(),
     }
 
@@ -435,7 +406,13 @@ const handleDebug = async () => {
       window.$message?.success?.(response.message || '代码调试成功')
     }
   } catch (error) {
-    console.error('调试请求异常:', error)
+    // 断言未通过或代码执行异常时后端在 FailureResponse.data 携带结果与断言明细（前端拦截器放在 error.error.data）
+    const failureData = error?.error?.data
+    debugResponse.value = {
+      result: failureData && typeof failureData === 'object' ? (failureData.result ?? null) : null,
+      assert_validators: Array.isArray(failureData?.assert_validators) ? failureData.assert_validators : [],
+      error: failureData?.error || error?.message || '代码调试失败',
+    }
   } finally {
     debugLoading.value = false
   }

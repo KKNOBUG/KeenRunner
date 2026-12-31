@@ -324,6 +324,64 @@ const validateFileTransferSteps = (stepList) => {
     return walk(stepList)
 }
 
+const validateBranchAndLoopSteps = (stepList) => {
+    const walk = (list) => {
+        if (!Array.isArray(list)) return { valid: true }
+        for (const step of list) {
+            const config = step.config || {}
+            const original = step.original || {}
+            const stepName = step.name || config.step_name || original.step_name || '未命名步骤'
+
+            if (step.type === 'if') {
+                const branches = Array.isArray(config.branch_items) && config.branch_items.length
+                    ? config.branch_items
+                    : (Array.isArray(original.branch_items) ? original.branch_items : [])
+                for (let i = 0; i < branches.length; i++) {
+                    const b = branches[i] || {}
+                    if (b.branch_type === 'else') continue
+                    const label = b.branch_type === 'if' ? 'IF' : 'ELIF'
+                    const expr = String(b.branch_conditions?.condition_expr ?? '').trim()
+                    if (!expr) {
+                        return { valid: false, message: `步骤：${stepName}，${label} 分支的条件表达式不能为空` }
+                    }
+                    if (expr.length > 128) {
+                        return { valid: false, message: `步骤：${stepName}，${label} 分支的条件表达式长度不能超过 128 个字符` }
+                    }
+                }
+            }
+
+            if (step.type === 'loop') {
+                const mode = config.loop_mode || original.loop_mode || '次数循环'
+                if (mode === '列表循环' || mode === '字典循环') {
+                    const iterable = String(config.loop_iterable ?? original.loop_iterable ?? '').trim()
+                    if (!iterable) {
+                        return { valid: false, message: `步骤：${stepName}，${mode}的对象来源不能为空` }
+                    }
+                } else if (mode === '条件循环') {
+                    const expr = String(
+                        config.loop_conditions?.condition_expr
+                        ?? (config.condition_expr !== undefined ? config.condition_expr : original.loop_conditions?.condition_expr)
+                        ?? ''
+                    ).trim()
+                    if (!expr) {
+                        return { valid: false, message: `步骤：${stepName}，条件循环的条件表达式不能为空` }
+                    }
+                    if (expr.length > 128) {
+                        return { valid: false, message: `步骤：${stepName}，条件循环的条件表达式长度不能超过 128 个字符` }
+                    }
+                }
+            }
+
+            if (step.children && step.children.length > 0) {
+                const child = walk(step.children)
+                if (!child.valid) return child
+            }
+        }
+        return { valid: true }
+    }
+    return walk(stepList)
+}
+
 const validateExtractAssertInSteps = (stepList) => {
     for (const step of stepList) {
         const config = step.config || {}
@@ -510,6 +568,7 @@ export function useStepTreeValidation({ stepDefinitions }) {
             () => validateDatabaseSteps(stepList),
             () => validateRedisSteps(stepList),
             () => validateFileTransferSteps(stepList),
+            () => validateBranchAndLoopSteps(stepList),
             () => validateEmptyKeyInSteps(stepList),
             () => validateExtractAssertInSteps(stepList),
         ]
@@ -529,6 +588,7 @@ export function useStepTreeValidation({ stepDefinitions }) {
         validateDatabaseSteps,
         validateRedisSteps,
         validateFileTransferSteps,
+        validateBranchAndLoopSteps,
         validateEmptyKeyInSteps,
         validateExtractAssertInSteps,
     }

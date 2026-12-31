@@ -130,7 +130,7 @@
                     </n-space>
                   </div>
                 </template>
-                <div v-show="!opCollapseState[key]" class="db-op-body">
+                <div v-show="!opCollapseState[opKeyOf(item)]" class="db-op-body">
                   <n-form class="step-editor-form" :model="item" label-width="90px" label-placement="left" size="small">
                     <div class="db-op-field-rows">
                       <div class="db-op-field-row db-op-field-row--cols3">

@@ -329,7 +329,9 @@ HTTP、TCP、Redis 单步调试共用统一返回壳，`data` 字段如下：
 | 接口 | 入参特殊要求 | 返回与失败口径 |
 | --- | --- | --- |
 | `/tcp_debugging` | `step_name`、`request_project_id` 必填；支持 `env_id`/`request_config_mode`、进制 `tcp_radix`、长度宽度 `tcp_radix_length`（2～10）、结束符、编码、`tcp_response_timeout` 等 | 走统一返回壳。长连接暂未实现，日志记录「已按短连接降级执行」后单次收发；未收到响应时生成的 `notice` 会被视图弹出并作为顶层 `message` 返回 |
-| `/python_code_debugging` | `step_name`（必填字符串，空串时后端补默认名）与 `code` 必填；另可传 `defined_variables`、`session_variables`、`assert_validators` | `data` 是 `{result, assert_validators}`，**不是统一返回壳**。断言失败返回失败响应，消息 `Python代码调试失败`，`data` 额外带 `error` |
+| `/python_code_debugging` | `step_name`（必填字符串，空串时后端补默认名）与 `code` 必填；另可传 `defined_variables`、`session_variables`、`assert_validators` | `data` 是 `{result, assert_validators}`，**不是统一返回壳**。断言失败返回失败响应，消息 `Python代码调试失败`，`data` 额外带 `error`（此时前端仍保留结果卡并在「断言」页签展示失败明细） |
+
+用例 `case.session_variables`（初始变量池）随步骤树保存/源 JSON 应用无损保留，HTTP/TCP/Python/Redis 单步调试会将其作为 `session_variables` 下发参与占位解析；调试期间结果区以加载遮罩覆盖而不卸载编辑器与页签。
 | `/redis_debugging` | `env_id`（必填整数）、`step_name` 必填；`redis_operates` 至少一条，否则报 `参数[redis_operates]不允许为空, 请至少提供一条Redis操作配置`；每条可带各自 `project_id` 和 `config_mode` | 走统一返回壳。顶层 `env_id` 用来反查逻辑环境名，各操作再按自身应用与 `config_mode` 解析连接；Redis 自动写入变量池的结果可能前置合并进提取结果 |
 
 Python 单步调试还有两个硬边界：

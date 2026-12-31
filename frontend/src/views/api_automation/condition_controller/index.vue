@@ -107,6 +107,7 @@
                   <n-input
                       v-model:value="branch.branch_conditions.condition_expr"
                       placeholder="${var} 或具体数据"
+                      :maxlength="128"
                       :disabled="props.readonly"
                   />
                 </n-form-item>
@@ -246,7 +247,25 @@ const addElse = () => {
 }
 
 const removeBranch = (index) => {
-  form.branch_items.splice(index, 1)
+  const branch = form.branch_items[index]
+  if (!branch) return
+  const childCount = Array.isArray(props.step?.children)
+    ? props.step.children.filter(c => (c.branch_index ?? 0) === index).length
+    : 0
+  const doRemove = () => {
+    if (form.branch_items[index]?._key === branch._key) form.branch_items.splice(index, 1)
+  }
+  if (window.$dialog?.confirm) {
+    window.$dialog.confirm({
+      title: '删除分支',
+      content: childCount > 0
+        ? `该分支下包含 ${childCount} 个子步骤（含其子级），删除后将一并移除且不可撤销，是否继续？`
+        : '确定删除该分支吗？',
+      confirm: doRemove,
+    })
+  } else {
+    doRemove()
+  }
 }
 
 const moveBranch = (index, direction) => {

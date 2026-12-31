@@ -240,6 +240,7 @@
         :selected-for-copy="selectedForCopy"
         :selected-for-quote="selectedForQuote"
         :quote-multi-select="isQuoteMultiSelect"
+        :confirm-loading="scriptConfirmLoading"
         @confirm-copy="confirmCopySteps"
         @confirm-quote="confirmQuoteSelection"
     />
@@ -349,6 +350,7 @@ const {
   validateDatabaseSteps,
   validateRedisSteps,
   validateFileTransferSteps,
+  validateBranchAndLoopSteps,
   validateEmptyKeyInSteps,
   validateExtractAssertInSteps,
 } = useStepTreeValidation({ stepDefinitions })
@@ -568,35 +570,42 @@ const onSelectPublicScript = (row) => {
  * 【引用公共脚本/公共接口】确认引用：按已选列表批量插入引用壳，再一次拼接接口拉取全部引用内部步骤
  * 壳仅存 quote_case_id 引用，内部步骤展示数据由 splice 批量返回，避免逐壳请求
  */
+const scriptConfirmLoading = ref(false)
+
 const confirmQuoteSelection = async () => {
+  if (scriptConfirmLoading.value) return
   const rows = selectedForQuote.value
   if (!rows.length) {
     window.$message?.warning?.('请至少选择一个公共用例')
     return
   }
-  const parentId = quotePublicScriptParentId.value
-  const branchIndex = quotePublicScriptBranchIndex.value
-  const defaultName = scriptDrawerMode.value === 'quote_public_api' ? '引用公共接口' : '引用公共脚本'
-  const createdShells = []
-  for (const row of rows) {
-    const created = insertStep(parentId, scriptDrawerMode.value, null, { quote_case_id: row.case_id, step_name: row.case_name || defaultName })
-    if (created) {
-      placeStepInBranch(parentId, created, branchIndex)
-      created.original = { ...(created.original || {}), quote_case: snapshotQuoteCaseFromScriptRow(row) }
-      createdShells.push(created)
+  scriptConfirmLoading.value = true
+  try {
+    const parentId = quotePublicScriptParentId.value
+    const branchIndex = quotePublicScriptBranchIndex.value
+    const defaultName = scriptDrawerMode.value === 'quote_public_api' ? '引用公共接口' : '引用公共脚本'
+    const createdShells = []
+    for (const row of rows) {
+      const created = insertStep(parentId, scriptDrawerMode.value, null, { quote_case_id: row.case_id, step_name: row.case_name || defaultName })
+      if (created) {
+        placeStepInBranch(parentId, created, branchIndex)
+        created.original = { ...(created.original || {}), quote_case: snapshotQuoteCaseFromScriptRow(row) }
+        createdShells.push(created)
+      }
     }
+    if (createdShells.length) {
+      selectedKeys.value = [createdShells[createdShells.length - 1].id]
+      await loadQuoteStepsViaBatchTree(createdShells)
+    } else {
+      window.$message?.warning?.('引用失败：目标父步骤已不存在，请刷新后重试')
+    }
+    quotePublicScriptDrawerVisible.value = false
+    quotePublicScriptParentId.value = null
+    quotePublicScriptBranchIndex.value = null
+    selectedForQuote.value = []
+  } finally {
+    scriptConfirmLoading.value = false
   }
-  if (createdShells.length) {
-    selectedKeys.value = [createdShells[createdShells.length - 1].id]
-    updateStepDisplayNames()
-    await loadQuoteStepsViaBatchTree(createdShells)
-  } else {
-    window.$message?.warning?.('引用失败：目标父步骤已不存在，请刷新后重试')
-  }
-  quotePublicScriptDrawerVisible.value = false
-  quotePublicScriptParentId.value = null
-  quotePublicScriptBranchIndex.value = null
-  selectedForQuote.value = []
 }
 
 // 复制模式：将用例加入待复制列表
@@ -635,6 +644,7 @@ const removeFromQuoteSelection = (row) => {
  * 4. 副本响应内嵌引用链，零请求填充 quoteStepsMap
  */
 const confirmCopySteps = async () => {
+  if (scriptConfirmLoading.value) return
   const rows = selectedForCopy.value
   if (!rows.length) {
     window.$message?.warning?.('请至少选择一个脚本')
@@ -642,6 +652,7 @@ const confirmCopySteps = async () => {
   }
   const parentId = quotePublicScriptParentId.value
   const branchIndex = quotePublicScriptBranchIndex.value
+  scriptConfirmLoading.value = true
   try {
     const res = await api.batchCopyCaseStepTree({ case_ids: rows.map((r) => r.case_id) })
     const groups = Array.isArray(res?.data) ? res.data : []
@@ -671,6 +682,8 @@ const confirmCopySteps = async () => {
   } catch (error) {
     console.error('复制步骤失败', error)
     window.$message?.error?.(error?.message || error?.data?.message || '复制失败')
+  } finally {
+    scriptConfirmLoading.value = false
   }
 }
 
@@ -824,11 +837,11 @@ const quotePublicScriptColumns = [
     key: 'actions',
     width: 100,
     fixed: 'right',
-    render: (row) => {
+      render: (row) => {
       if (scriptDrawerMode.value === 'copy') {
         const isSelected = selectedForCopy.value.some((r) => r.case_id === row.case_id)
         return h(NButton, {
-          size: 'small',
+          size: 'tiny',
           type: isSelected ? 'default' : 'primary',
           onClick: () => isSelected ? removeFromCopySelection(row) : addToCopySelection(row)
         }, {default: () => isSelected ? '移除' : '加入'})
@@ -836,13 +849,13 @@ const quotePublicScriptColumns = [
       if (isQuoteMultiSelect.value) {
         const isSelected = selectedForQuote.value.some((r) => r.case_id === row.case_id)
         return h(NButton, {
-          size: 'small',
+          size: 'tiny',
           type: isSelected ? 'default' : 'primary',
           onClick: () => isSelected ? removeFromQuoteSelection(row) : addToQuoteSelection(row)
         }, {default: () => isSelected ? '移除' : '加入'})
       }
       return h(NButton, {
-        size: 'small',
+        size: 'tiny',
         type: 'primary',
         onClick: () => onSelectPublicScript(row)
       }, {default: () => '选择'})
@@ -1382,6 +1395,11 @@ const handleSaveAll = async () => {
       window.$message?.error?.(fileTransferValidation.message)
       return
     }
+    const branchLoopValidation = validateBranchAndLoopSteps(steps.value)
+    if (!branchLoopValidation.valid) {
+      window.$message?.error?.(branchLoopValidation.message)
+      return
+    }
 
     // 键值对去空校验：存在 Key 为空的项时不允许保存
     const emptyKeyValidation = validateEmptyKeyInSteps(steps.value)
@@ -1609,9 +1627,15 @@ const handleDebug = async () => {
     window.$message?.error?.(fileTransferValidation.message)
     return
   }
+  const branchLoopValidation = validateBranchAndLoopSteps(steps.value)
+  if (!branchLoopValidation.valid) {
+    window.$message?.error?.(branchLoopValidation.message)
+    return
+  }
   await execConfigModalRef.value?.openDebug({
     sourceSteps: steps.value,
     quoteStepsMap: { ...quoteStepsMap.value },
+    getQuoteStepsMap: () => quoteStepsMap.value,
     caseId: caseId.value,
     projectOptions: editorProjectOptions.value,
     ensureQuoteStepsLoaded: refreshAllQuoteSteps,

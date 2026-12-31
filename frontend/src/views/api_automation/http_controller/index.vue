@@ -507,6 +507,7 @@
 <script setup>
 import { withResizableColumns } from '@/utils/common/tableResizable'
 import {computed, h, nextTick, ref, watch} from 'vue'
+import { buildDebugAssertResultColumns } from '@/utils/common/debugAssertColumns'
 import {
   NBadge,
   NButton,
@@ -1162,6 +1163,7 @@ const buildConfigFromState = () => {
 const getBodyCount = computed(() => {
   switch (state.form.bodyType) {
     case 'params':
+      return state.form.params.length
     case 'x-www-form-urlencoded':
       return state.form.bodyForm.length
     case 'form-data':
@@ -1350,6 +1352,7 @@ const requestBodyData = computed(() => {
       }
       return state.form.bodyParams.filter(item => item.key)
     case 'params':
+      return state.form.params.filter(item => item.key)
     case 'x-www-form-urlencoded':
       // 优先使用后端返回的处理后数据
       if (requestInfo.value.formUrlencoded && typeof requestInfo.value.formUrlencoded === 'object') {
@@ -1624,85 +1627,7 @@ const extractColumns = [
 ]
 
 // 断言结果表格列定义
-const validatorColumns = [
-  {
-    title: '断言名称',
-    key: 'name',
-    width: 120,
-    ellipsis: {tooltip: true}
-  },
-  {
-    title: '断言对象',
-    key: 'source',
-    width: 120,
-    render: (row) => {
-      const sourceMap = {
-        'Request Json': 'requestJson',
-        'Request Text': 'requestText',
-        'Request XML': 'requestXml',
-        'Request Headers': 'requestHeaders',
-        'Request Cookie': 'requestCookie',
-        'Request Form-Data': 'requestFormData',
-        'Response Json': 'responseJson',
-        'Response Text': 'responseText',
-        'Response XML': 'responseXml',
-        'Response Headers': 'responseHeaders',
-        'Response Cookie': 'responseCookie',
-        '变量池': '变量池'
-      }
-      return sourceMap[row.source] || row.source
-    }
-  },
-  {
-    title: '断言路径',
-    key: 'expr',
-    width: 120,
-    ellipsis: {tooltip: true}
-  },
-  {
-    title: '结果值',
-    key: 'actual_value',
-    width: 150,
-    ellipsis: {tooltip: true},
-    render: (row) => {
-      if (row.actual_value === null || row.actual_value === undefined) {
-        return '-'
-      }
-      return String(row.actual_value)
-    }
-  },
-  {
-    title: '断言方式',
-    key: 'operation',
-    width: 100
-  },
-  {
-    title: '期望值',
-    key: 'expect_value',
-    width: 120,
-    ellipsis: {tooltip: true},
-    render: (row) => {
-      if (row.except_value === null || row.except_value === undefined) {
-        return '-'
-      }
-      return String(row.except_value)
-    }
-  },
-  {
-    title: '断言结果',
-    key: 'success',
-    width: 100,
-    render: (row) => {
-      return renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
-    }
-  },
-  {
-    title: '错误信息',
-    key: 'error',
-    ellipsis: {tooltip: true},
-    render: (row) => row.error || '-'
-  }
-]
+const validatorColumns = buildDebugAssertResultColumns()
 
 const dataSourcePanelRef = ref(null)
 const saveDataSource = async (opts = {}) => {

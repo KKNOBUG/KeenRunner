@@ -139,7 +139,7 @@
                     </n-space>
                   </div>
                 </template>
-                <div v-show="!opCollapseState[key]" class="db-op-body">
+                <div v-show="!opCollapseState[opKeyOf(item)]" class="db-op-body">
                   <n-form class="step-editor-form" :model="item" label-width="90px" label-placement="left" size="small">
                     <div class="db-op-field-rows">
                       <div class="db-op-field-row db-op-field-row--cols3">
@@ -396,6 +396,7 @@
 <script setup>
 import { withResizableColumns } from '@/utils/common/tableResizable'
 import {computed, h, nextTick, ref, watch} from 'vue'
+import { buildDebugAssertResultColumns } from '@/utils/common/debugAssertColumns'
 import {
   NBadge,
   NButton,
@@ -439,7 +440,7 @@ import {
   validateAssertList,
   validateExtractList,
 } from '@/utils/autotestExtractAssert'
-import { useStepEditorForm, useOperatesListEditor, useDictCardSort, findProjectNameById, findProjectIdByName } from '@/composables/step-editor'
+import { useStepEditorForm, useOperatesListEditor, useDictCardSort, useStepTreeValidation, findProjectNameById, findProjectIdByName } from '@/composables/step-editor'
 import { renderToneTag } from '@/utils/common/toneTag'
 
 const props = defineProps({
@@ -447,7 +448,8 @@ const props = defineProps({
   step: {type: Object, default: () => ({})},
   projectOptions: {type: Array, default: () => []},
   projectLoading: {type: Boolean, default: false},
-  readonly: {type: Boolean, default: false}
+  readonly: {type: Boolean, default: false},
+  caseSessionVariables: {type: Array, default: null}
 })
 
 const emit = defineEmits(['update:config'])
@@ -482,6 +484,7 @@ const buildConfigFromState = () => {
       database_name: resolveDatabaseNameForRow(row),
       variable_name: row.variable_name ?? '',
       expr: row.expr ?? '',
+      desc: row.desc ?? '',
     }
   })
   const ex = buildExtractForBackend()
@@ -523,6 +526,7 @@ const hydrateRedisForm = (p) => {
       database_name: row.database_name ?? '0',
       variable_name: row.variable_name ?? '',
       expr: row.expr ?? '',
+      desc: row.desc ?? '',
     }
   })
 
@@ -755,49 +759,7 @@ const extractColumns = [
   }
 ]
 
-const validatorColumns = [
-  { title: '断言名称', key: 'name', width: 120, ellipsis: { tooltip: true } },
-  {
-    title: '断言对象',
-    key: 'source',
-    width: 120,
-    render: (row) => row.source || '-'
-  },
-  { title: '断言路径', key: 'expr', width: 120, ellipsis: { tooltip: true } },
-  {
-    title: '结果值',
-    key: 'actual_value',
-    width: 150,
-    ellipsis: { tooltip: true },
-    render: (row) => {
-      if (row.actual_value === null || row.actual_value === undefined) return '-'
-      return String(row.actual_value)
-    }
-  },
-  { title: '断言方式', key: 'operation', width: 100 },
-  {
-    title: '期望值',
-    key: 'expect_value',
-    width: 120,
-    ellipsis: { tooltip: true },
-    render: (row) => {
-      if (row.except_value === null || row.except_value === undefined) return '-'
-      return String(row.except_value)
-    }
-  },
-  {
-    title: '断言结果',
-    key: 'success',
-    width: 100,
-    render: (row) => renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
-  },
-  {
-    title: '错误信息',
-    key: 'error',
-    ellipsis: { tooltip: true },
-    render: (row) => row.error || '-'
-  }
-]
+const validatorColumns = buildDebugAssertResultColumns({ sourceLabels: null })
 
 const envOptions = ref([])
 const envLoading = ref(false)
@@ -837,33 +799,30 @@ const loadEnvNames = async () => {
   }
 }
 
+const { validateRedisSteps: validateRedisStepsInTree } = useStepTreeValidation({ stepDefinitions: {} })
+
 const validateBeforeDebug = () => {
   if (!String(state.form.step_name ?? '').trim()) {
     window.$message?.warning?.('请填写步骤名称')
     return false
   }
-  if (!opKeys.value.length) {
-    window.$message?.warning?.('请至少添加一条 Redis 操作')
+  const config = buildConfigFromState()
+  const stepCheck = validateRedisStepsInTree([{ ...props.step, type: 'redis', config }])
+  if (!stepCheck.valid) {
+    window.$message?.warning?.(stepCheck.message)
     return false
   }
-  for (const k of opKeys.value) {
-    const row = state.form.redis_operates[k] || {}
-    if (!row.project_id) {
-      window.$message?.warning?.('请选择所属应用')
-      return false
-    }
-    if (!String(row.config_mode ?? '').trim()) {
-      window.$message?.warning?.('请选择配置名称')
-      return false
-    }
-    if (!String(row.expr ?? '').trim()) {
-      window.$message?.warning?.('请填写 Redis 命令')
-      return false
-    }
-    if (!String(row.variable_name ?? '').trim()) {
-      window.$message?.warning?.('请填写存储变量')
-      return false
-    }
+  const ev = buildExtractForBackend()
+  const extractCheck = validateExtractList(ev)
+  if (!extractCheck.valid) {
+    window.$message?.error?.(extractCheck.message)
+    return false
+  }
+  const av = buildValidatorsForBackend()
+  const assertCheck = validateAssertList(av)
+  if (!assertCheck.valid) {
+    window.$message?.error?.(assertCheck.message)
+    return false
   }
   return true
 }
@@ -893,27 +852,17 @@ const debugging = () => {
 const doDebugRequest = async (env_id) => {
   const ev = buildExtractForBackend()
   const av = buildValidatorsForBackend()
-  const extractCheck = validateExtractList(ev)
-  if (!extractCheck.valid) {
-    window.$message?.error?.(extractCheck.message)
-    return
-  }
-  const assertCheck = validateAssertList(av)
-  if (!assertCheck.valid) {
-    window.$message?.error?.(assertCheck.message)
-    return
-  }
+  const cfg = buildConfigFromState()
+  const original = props.step?.original || {}
 
   debugLoading.value = true
-  response.value = null
   try {
-    const cfg = buildConfigFromState()
-    const original = props.step?.original || {}
     const debugPayload = {
       env_id,
       step_name: state.form.step_name || original.step_name || 'Redis 调试',
       redis_searched: !!cfg.redis_searched,
-      redis_operates: cfg.redis_operates || []
+      redis_operates: cfg.redis_operates || [],
+      session_variables: Array.isArray(props.caseSessionVariables) && props.caseSessionVariables.length > 0 ? props.caseSessionVariables : null,
     }
     if (ev.length > 0) {
       debugPayload.extract_variables = ev
@@ -956,8 +905,24 @@ const doDebugRequest = async (env_id) => {
         })
       })
     }
-  } catch {
-    // 失败提示由全局响应拦截器统一弹出
+  } catch (error) {
+    // 失败提示由全局响应拦截器统一弹出；后端在 FailureResponse.data 回传已产出的执行日志
+    const failureData = error?.error?.data
+    const errorText = failureData?.error || error?.message || 'Redis请求调试失败'
+    response.value = {
+      status: 'ERROR',
+      elapsed: failureData?.elapsed ?? '0.00',
+      size: failureData?.size ?? '0B',
+      data: Array.isArray(failureData?.data) ? failureData.data : [{ error: errorText }],
+      extract_results: Array.isArray(failureData?.extract_results) ? failureData.extract_results : [],
+      validator_results: Array.isArray(failureData?.validator_results) ? failureData.validator_results : [],
+      logs: Array.isArray(failureData?.logs) ? failureData.logs : [],
+    }
+    requestInfo.value = {
+      request_env_name: requestInfo.value.request_env_name || '',
+      redis_searched: !!cfg.redis_searched,
+      redis_operates: cfg.redis_operates || []
+    }
   } finally {
     debugLoading.value = false
   }

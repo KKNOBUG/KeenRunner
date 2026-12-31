@@ -64,9 +64,11 @@
     </n-form>
 
     <n-card :bordered="false" size="small" class="file-transfer-operations-card">
+      <div class="file-transfer-table-scroll">
+      <div class="file-transfer-table-inner">
       <div class="file-transfer-layout-row">
         <span class="file-transfer-handle-spacer" aria-hidden="true"></span>
-        <n-grid :cols="24" :x-gap="10" class="file-transfer-header file-transfer-grid">
+        <n-grid :cols="24" :x-gap="12" class="file-transfer-header file-transfer-grid">
           <n-gi :span="4"><n-text strong>操作类型</n-text></n-gi>
           <n-gi :span="10"><n-text strong>服务器文件路径</n-text></n-gi>
           <n-gi :span="8"><n-text strong>文件 / 变量</n-text></n-gi>
@@ -74,10 +76,10 @@
         </n-grid>
       </div>
 
-      <!-- 暂存上传按行下标回填结果，上传期间禁用拖拽 -->
+      <!-- 暂存上传按行 _key 回填结果，上传期间禁用拖拽 -->
       <VueDraggable
           v-model="form.operations"
-          :disabled="props.readonly || uploadingIndex !== null"
+          :disabled="props.readonly || hasUploading"
           handle=".file-transfer-drag-handle"
           :animation="150"
           easing="cubic-bezier(0.2, 0, 0, 1)"
@@ -93,16 +95,16 @@
         >
           <span
               class="file-transfer-drag-handle"
-              :class="{ 'is-disabled': props.readonly || uploadingIndex !== null }"
+              :class="{ 'is-disabled': props.readonly || hasUploading }"
               title="拖拽调整执行顺序"
           >
             <TheIcon icon="mdi:drag" :size="18" />
           </span>
-          <n-grid :cols="24" :x-gap="10" class="file-transfer-grid">
+          <n-grid :cols="24" :x-gap="12" class="file-transfer-grid">
           <n-gi :span="4">
             <n-select
                 v-model:value="operation.operation"
-                :disabled="props.readonly"
+                :disabled="props.readonly || isRowUploading(operation)"
                 :options="operationOptions"
                 placeholder="请选择操作类型"
                 @update:value="(value) => handleOperationChange(value, index)"
@@ -121,8 +123,8 @@
                 v-if="operation.operation === 'local_upload'"
                 block
                 class="file-transfer-upload-button"
-                :disabled="props.readonly || uploadingIndex === index"
-                :loading="uploadingIndex === index"
+                :disabled="props.readonly || hasUploading"
+                :loading="isRowUploading(operation)"
                 :title="resolveUploadButtonTip(operation)"
                 @click="chooseFile(index)"
             >
@@ -145,6 +147,7 @@
                 type="primary"
                 tertiary
                 block
+                :disabled="isRowUploading(operation)"
                 @click="removeOperation(index)"
             >
               删除
@@ -159,6 +162,8 @@
         <div class="file-transfer-grid">
           <n-button type="primary" dashed block @click="addOperation">添加</n-button>
         </div>
+      </div>
+      </div>
       </div>
     </n-card>
     <input ref="fileInputRef" type="file" multiple class="file-transfer-native-input" @change="handleFileChange" />
@@ -188,8 +193,10 @@ const props = defineProps({
 const emit = defineEmits(['update:config'])
 const message = useMessage()
 const fileInputRef = ref(null)
-const pendingUploadIndex = ref(null)
-const uploadingIndex = ref(null)
+const pendingUploadKey = ref(null)
+const uploadingRowKeys = ref(new Set())
+const hasUploading = computed(() => uploadingRowKeys.value.size > 0)
+const isRowUploading = (row) => !!row?._key && uploadingRowKeys.value.has(row._key)
 const configLoading = ref(false)
 const configPairs = ref([])
 const publicKey = ref('')
@@ -200,6 +207,8 @@ const FILE_TRANSFER_MAX_SIZE = 20 * 1024 * 1024
 
 const formRules = {
   step_name: [{ required: true, message: '请输入步骤名称', trigger: 'blur' }],
+  request_project_id: [{ required: true, message: '请选择所属应用', trigger: ['blur', 'change'] }],
+  request_config_mode: [{ required: true, message: '请选择配置名称', trigger: ['blur', 'change'] }],
 }
 
 const operationOptions = [
@@ -295,6 +304,7 @@ const addOperation = () => {
 }
 
 const removeOperation = (index) => {
+  if (isRowUploading(form.operations[index])) return
   form.operations.splice(index, 1)
 }
 
@@ -309,18 +319,28 @@ const handleOperationChange = (value, index) => {
 }
 
 const chooseFile = async (index) => {
-  pendingUploadIndex.value = index
+  if (hasUploading.value) {
+    message.warning('当前有文件正在上传，请等待完成后再操作')
+    return
+  }
+  const row = form.operations[index]
+  if (!row) return
+  pendingUploadKey.value = row._key
   await nextTick()
   fileInputRef.value?.click?.()
 }
 
 const handleFileChange = async (event) => {
   const input = event.target
-  const index = pendingUploadIndex.value
+  const targetKey = pendingUploadKey.value
   const files = Array.from(input.files || [])
   input.value = ''
-  pendingUploadIndex.value = null
-  if (index == null || !files.length || props.readonly || !form.operations[index]) return
+  pendingUploadKey.value = null
+  if (!targetKey || !files.length || props.readonly || hasUploading.value) return
+
+  const index = form.operations.findIndex((item) => item._key === targetKey)
+  const row = index >= 0 ? form.operations[index] : null
+  if (!row || row.operation !== 'local_upload') return
 
   const oversize = files.find((file) => file.size > FILE_TRANSFER_MAX_SIZE)
   if (oversize) {
@@ -328,25 +348,37 @@ const handleFileChange = async (event) => {
     return
   }
 
+  const baseRemotePath = row.remote_path || ''
+  if (files.length > 1 && !baseRemotePath.trim().endsWith('/')) {
+    message.error('一次选择多个文件时，服务器文件路径必须是目录（以 / 结尾），否则多个文件会互相覆盖')
+    return
+  }
+
   const formData = new FormData()
   files.forEach((file) => formData.append('files', file))
-  const baseRemotePath = form.operations[index].remote_path || ''
-  uploadingIndex.value = index
+  uploadingRowKeys.value = new Set([...uploadingRowKeys.value, targetKey])
   try {
     const res = await api.uploadFileTransferStepFiles(formData)
     const uploadedList = Array.isArray(res?.data) ? res.data : []
     if (!uploadedList.length) return
+    const currentIndex = form.operations.findIndex((item) => item._key === targetKey)
+    if (currentIndex < 0) {
+      message.warning('文件已暂存，但对应操作行已被删除，本次结果未挂载到步骤')
+      return
+    }
     const replacementRows = uploadedList.map((localFile) => createOperation({
       operation: 'local_upload',
       remote_path: baseRemotePath,
       local_file: localFile,
     }))
-    form.operations.splice(index, 1, ...replacementRows)
+    form.operations.splice(currentIndex, 1, ...replacementRows)
     message.success(uploadedList.length > 1 ? `已暂存${uploadedList.length}个文件` : '文件暂存成功')
   } catch (e) {
     console.error('批量暂存文件失败', e)
   } finally {
-    uploadingIndex.value = null
+    const nextKeys = new Set(uploadingRowKeys.value)
+    nextKeys.delete(targetKey)
+    uploadingRowKeys.value = nextKeys
   }
 }
 
@@ -387,6 +419,8 @@ const formatSize = (size) => {
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)}KB`
   return `${(n / 1024 / 1024).toFixed(1)}MB`
 }
+defineExpose({ isUploading: () => hasUploading.value })
+
 </script>
 
 <style scoped>

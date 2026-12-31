@@ -1,4 +1,4 @@
-import { reactive, watch, nextTick } from 'vue'
+import { reactive, watch, nextTick, onBeforeUnmount } from 'vue'
 
 /**
  * 步骤子编辑器通用表单生命周期
@@ -63,6 +63,10 @@ export function useStepEditorForm({
         fn()
         nextTick(() => { isExternalUpdate = false })
     }
+
+    onBeforeUnmount(() => {
+        if (emitTimer) clearTimeout(emitTimer)
+    })
 
     return {
         form,

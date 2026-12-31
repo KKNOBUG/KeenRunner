@@ -11,7 +11,7 @@
 <template>
   <n-drawer
       v-model:show="showModel"
-      :width="'60%'"
+      :width="'min(1200px, 95vw)'"
       placement="right"
       :trap-focus="false"
       block-scroll
@@ -54,18 +54,20 @@
           </QueryBarItem>
         </template>
       </CrudTable>
-      <div v-if="scriptDrawerMode === 'copy'" class="script-drawer-footer">
-        <span>已选 {{ selectedForCopy.length }} 个脚本</span>
-        <n-button type="primary" :disabled="selectedForCopy.length === 0" @click="emit('confirm-copy')">
-          确定复制
-        </n-button>
-      </div>
-      <div v-else-if="quoteMultiSelect" class="script-drawer-footer">
-        <span>已选 {{ selectedForQuote.length }} 个公共用例</span>
-        <n-button type="primary" :disabled="selectedForQuote.length === 0" @click="emit('confirm-quote')">
-          确定引用
-        </n-button>
-      </div>
+      <template #footer>
+        <div v-if="scriptDrawerMode === 'copy'" class="script-drawer-footer">
+          <span>已选 {{ selectedForCopy.length }} 个脚本</span>
+          <n-button type="primary" :disabled="selectedForCopy.length === 0 || confirmLoading" :loading="confirmLoading" @click="emit('confirm-copy')">
+            确定复制
+          </n-button>
+        </div>
+        <div v-else-if="quoteMultiSelect" class="script-drawer-footer">
+          <span>已选 {{ selectedForQuote.length }} 个公共用例</span>
+          <n-button type="primary" :disabled="selectedForQuote.length === 0 || confirmLoading" :loading="confirmLoading" @click="emit('confirm-quote')">
+            确定引用
+          </n-button>
+        </div>
+      </template>
     </n-drawer-content>
   </n-drawer>
 </template>
@@ -96,6 +98,7 @@ const props = defineProps({
   selectedForCopy: { type: Array, default: () => [] },
   selectedForQuote: { type: Array, default: () => [] },
   quoteMultiSelect: { type: Boolean, default: false },
+  confirmLoading: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['confirm-copy', 'confirm-quote'])

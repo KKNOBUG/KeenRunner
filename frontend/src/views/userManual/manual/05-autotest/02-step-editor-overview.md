@@ -156,7 +156,7 @@ relatedFiles:
 
 1. 检查不在源数据模式、`saveLoading` 未占用、步骤树非空；空树提示 `请至少添加一个步骤后再点击保存`。
 2. 等待 320ms，让配置面板约 300ms 防抖的表单修改同步回 `step.config`。
-3. 依次跑校验：用例表单 → 步骤名称非空与受限类型重名（范围见第 7 节） → HTTP/TCP 必填 → JSON/XML 语法 → 数据库 → Redis → 文件传输 → 空键 → 提取与断言。
+3. 依次跑校验：用例表单 → 步骤名称非空与受限类型重名（范围见第 7 节） → HTTP/TCP 必填 → JSON/XML 语法 → 数据库 → Redis → 文件传输 → 条件分支与循环参数 → 空键 → 提取与断言。
 4. 公共接口再检查恰好 1 个根步骤，且类型必须是 HTTP请求 或 TCP请求。
 5. **先保存数据源**：先存当前激活面板的数据源，再等待切步骤触发的静默数据源保存全部落库。
 6. 序列化整棵树，调 `POST /autotest/step/update_or_create_tree` 事务保存。新草稿会把 `case_id` 和各级步骤标识置空。
@@ -193,6 +193,7 @@ relatedFiles:
 | 数据库请求 | 至少 1 条 `database_operates`；每条需应用、`config_mode`、`expr` SQL、`variable_name` 存储变量和 `name` 操作名；`name` 在同一数据库步骤内唯一 |
 | Redis 请求 | 至少 1 条 `redis_operates`；每条需应用、`config_mode`、`database_name` 库编号、`expr` 命令、`variable_name` 和 `name`；`name` 步骤内唯一 |
 | 文件传输 | 应用、`request_config_mode` 和至少 1 条操作必填；远端路径非空、禁 Windows 路径与反斜杠、禁 `..` 段；上传必须已暂存文件，中转必填来源变量名，下载远端路径不能以 `/` 结尾 |
+| 条件分支与循环 | IF/ELIF 与条件循环的 `condition_expr` 非空且不超过 128 字；列表/字典循环的 `loop_iterable` 非空（保存和顶部整树调试均执行） |
 | 空键检查 | 有值但 `key` 去空白为空时拦截；覆盖 HTTP 请求头/params/form-data/urlencoded/变量和用户变量 `session_variables`；键值都空的行会过滤 |
 | 提取与断言 | 提取每条 `name`、`source` 非空，`scope` 非 `ALL` 时 `expr` 非空；断言每条 `name`、`source`、`expr`、`operation` 全非空；独立提取或断言步骤至少 1 条规则 |
 

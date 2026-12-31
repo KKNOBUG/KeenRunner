@@ -539,17 +539,26 @@ const loadEnvOptionsForContext = async () => {
 }
 
 /** 打开弹窗：重置表单 →（调试时）加载引用脚本 → 聚合配置行 → 拉取环境绑定与配置字典 */
+let openingContext = false
+
 const openWithContext = async (ctx) => {
-  execCtx.value = ctx
-  execConfigMode.value = ctx.mode
-  resetModalFormState()
-  if (ctx.mode === 'debug' && typeof ctx.ensureQuoteStepsLoaded === 'function') {
-    await ctx.ensureQuoteStepsLoaded()
+  if (openingContext) return
+  openingContext = true
+  try {
+    execCtx.value = ctx
+    execConfigMode.value = ctx.mode
+    resetModalFormState()
+    if (ctx.mode === 'debug' && typeof ctx.ensureQuoteStepsLoaded === 'function') {
+      await ctx.ensureQuoteStepsLoaded()
+    }
+    const latestQuoteMap = typeof ctx.getQuoteStepsMap === 'function' ? ctx.getQuoteStepsMap() : ctx.quoteStepsMap
+    debugRows.value = collectDebugRows(ctx.sourceSteps, latestQuoteMap || {})
+    showModel.value = true
+    // 串行等待：全局环境选项先就位，避免与弹框内的配置字典收窄产生竞态覆盖
+    await loadEnvOptionsForContext()
+  } finally {
+    openingContext = false
   }
-  debugRows.value = collectDebugRows(ctx.sourceSteps, ctx.quoteStepsMap || {})
-  showModel.value = true
-  // 串行等待：全局环境选项先就位，避免与弹框内的配置字典收窄产生竞态覆盖
-  await loadEnvOptionsForContext()
 }
 
 /** 调试：当前编辑步骤树 + buildDebugExecutePayload */

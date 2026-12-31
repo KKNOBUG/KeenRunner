@@ -456,6 +456,7 @@ import { withResizableColumns } from '@/utils/common/tableResizable'
 defineOptions({ name: 'TCP请求控制器' })
 
 import { computed, ref, watch, h } from 'vue'
+import { buildDebugAssertResultColumns } from '@/utils/common/debugAssertColumns'
 import {
   NBadge,
   NButton,
@@ -1375,82 +1376,7 @@ const extractColumns = [
 ]
 
 // 断言结果表格列定义
-const validatorColumns = [
-  {
-    title: '断言名称',
-    key: 'name',
-    width: 120,
-    ellipsis: {tooltip: true}
-  },
-  {
-    title: '断言对象',
-    key: 'source',
-    width: 120,
-    render: (row) => {
-      const sourceMap = {
-        'Request Json': 'requestJson',
-        'Request Text': 'requestText',
-        'Request XML': 'requestXml',
-        'Response Json': 'responseJson',
-        'Response Text': 'responseText',
-        'Response XML': 'responseXml',
-        '变量池': '变量池'
-      }
-      return sourceMap[row.source] || row.source
-    }
-  },
-  {
-    title: '断言路径',
-    key: 'expr',
-    width: 120,
-    ellipsis: {tooltip: true}
-  },
-  {
-    title: '结果值',
-    key: 'actual_value',
-    width: 150,
-    ellipsis: {tooltip: true},
-    render: (row) => {
-      if (row.actual_value === null || row.actual_value === undefined) {
-        return '-'
-      }
-      const value = typeof row.actual_value === 'object'
-          ? JSON.stringify(row.actual_value)
-          : String(row.actual_value)
-      return value.length > 100 ? value.substring(0, 100) + '...' : value
-    }
-  },
-  {
-    title: '期望值',
-    key: 'expect_value',
-    width: 150,
-    ellipsis: {tooltip: true},
-    render: (row) => {
-      if (row.expect_value === null || row.expect_value === undefined) {
-        return '-'
-      }
-      const value = typeof row.expect_value === 'object'
-          ? JSON.stringify(row.expect_value)
-          : String(row.expect_value)
-      return value.length > 100 ? value.substring(0, 100) + '...' : value
-    }
-  },
-  {
-    title: '断言结果',
-    key: 'success',
-    width: 120,
-    render: (row) => {
-      return renderToneTag(h, row.success ? 'success' : 'error', row.success ? 'pass' : 'fail')
-    }
-  },
-  {
-    title: '错误信息',
-    key: 'error',
-    width: 120,
-    ellipsis: {tooltip: true},
-    render: (row) => row.error || '-'
-  }
-]
+const validatorColumns = buildDebugAssertResultColumns()
 
 const envOptions = ref([])
 const envLoading = ref(false)

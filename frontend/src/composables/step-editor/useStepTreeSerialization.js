@@ -346,7 +346,7 @@ export function useStepTreeSerialization({ steps, caseId, caseCode, appliedCaseM
             })
             backendStep.loop_conditions = null
         } else if (step.type === 'wait') {
-            backendStep.wait = config.seconds || original.wait || 0
+            backendStep.wait = config.seconds ?? original.wait ?? 0
         } else if (step.type === 'user_variables') {
             backendStep.step_name = config.step_name !== undefined ? config.step_name : (original.step_name || '')
             backendStep.step_desc = config.step_desc !== undefined ? config.step_desc : (original.step_desc ?? null)

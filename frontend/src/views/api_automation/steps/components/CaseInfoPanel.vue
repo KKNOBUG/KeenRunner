@@ -380,7 +380,10 @@ const currentTagNames = computed(() => {
   return tagModeGroups.value[selectedTagMode.value] || []
 })
 
+const caseSessionVariables = ref(null)
+
 const initCaseInfoFromRoute = () => {
+  caseSessionVariables.value = null
   if (!route.query.case_info) return
   try {
     const caseInfo = JSON.parse(route.query.case_info)
@@ -402,6 +405,9 @@ const initCaseInfoFromRoute = () => {
     caseForm.case_attr = caseInfo.case_attr || '正案例'
     caseForm.case_type = caseInfo.case_type || '用户脚本'
     caseForm.session_transfer = caseInfo.session_transfer || '禁用'
+    caseSessionVariables.value = Array.isArray(caseInfo.session_variables) && caseInfo.session_variables.length > 0
+      ? caseInfo.session_variables
+      : null
   } catch (error) {
     console.error('解析用例信息失败:', error)
   }
@@ -517,6 +523,9 @@ const validateCaseForm = () => {
 
 const hydrateFromStepTree = (data) => {
   const firstStepCase = data?.[0]?.case
+  caseSessionVariables.value = Array.isArray(firstStepCase?.session_variables) && firstStepCase.session_variables.length > 0
+    ? firstStepCase.session_variables
+    : null
   if (firstStepCase) {
     caseForm.case_project = firstStepCase.case_project || null
     caseForm.case_folder_id = firstStepCase.case_folder_id ?? null
@@ -557,6 +566,11 @@ const hydrateFromCasePayload = (caseInfo) => {
   if (caseInfo.case_attr != null) caseForm.case_attr = caseInfo.case_attr || '正案例'
   if (caseInfo.case_type != null) caseForm.case_type = caseInfo.case_type || '用户脚本'
   caseForm.session_transfer = caseInfo.session_transfer || '禁用'
+  if (caseInfo.session_variables !== undefined) {
+    caseSessionVariables.value = Array.isArray(caseInfo.session_variables) && caseInfo.session_variables.length > 0
+      ? caseInfo.session_variables
+      : null
+  }
 }
 
 const getCasePayload = () => ({
@@ -571,6 +585,7 @@ const getCasePayload = () => ({
   case_attr: caseForm.case_attr || null,
   case_desc: caseForm.case_desc ?? '',
   session_transfer: caseForm.session_transfer || '禁用',
+  session_variables: caseSessionVariables.value,
 })
 
 initCaseInfoFromRoute()
@@ -611,6 +626,7 @@ onMounted(() => {
 
 defineExpose({
   caseForm,
+  caseSessionVariables,
   getCasePayload,
   validateCaseForm,
   hydrateFromCasePayload,

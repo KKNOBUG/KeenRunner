@@ -140,7 +140,7 @@
                     />
                     <n-input-number
                         v-model:value="item.extractIndex"
-                        :min="0"
+                        :precision="0"
                         size="small"
                         class="kc-field-w-xs"
                         :disabled="readonly || item._locked || item.extractScope !== '部分提取' || !item.extractContinue"
