@@ -303,7 +303,7 @@ import ApiExtractEditor from "@/views/api_automation/extract_controller/index.vu
 import api from "@/api";
 import { awaitPendingDataSourceSaves } from '@/composables/step-editor/pendingDataSourceSaves'
 import { broadcastCaseSaved } from '@/utils/common/caseEditorSync'
-import { mapBackendStep, forEachStep, genLocalStepId } from './utils/stepTreeMap'
+import { mapBackendStep, forEachStep, genLocalStepId, STEP_TYPE_META, resolveStepNameAfterConfigPatch } from './utils/stepTreeMap'
 import { resolveCaseIdFromSteps, toPositiveCaseId } from './utils/prepareCaseExecute'
 import {
   stringifyStepTreePayload,
@@ -325,22 +325,12 @@ const notifyError = (msg) => {
 }
 
 // 顺序与 backend/enums/autotest_enum.py AutoTestStepType 一致（图标集中在 utils/stepIcons.js 维护）
-const stepDefinitions = {
-  user_variables: {label: '用户变量', allowChildren: false, icon: STEP_TYPE_ICONS.user_variables},
-  if: {label: '条件分支', allowChildren: true, icon: STEP_TYPE_ICONS.if},
-  wait: {label: '等待控制', allowChildren: false, icon: STEP_TYPE_ICONS.wait},
-  loop: {label: '循环结构', allowChildren: true, icon: STEP_TYPE_ICONS.loop},
-  tcp: {label: 'TCP请求', allowChildren: false, icon: STEP_TYPE_ICONS.tcp},
-  http: {label: 'HTTP请求', allowChildren: false, icon: STEP_TYPE_ICONS.http},
-  code: {label: '代码请求(Python)', allowChildren: false, icon: STEP_TYPE_ICONS.code},
-  database: {label: '数据库请求', allowChildren: false, icon: STEP_TYPE_ICONS.database},
-  redis: {label: 'Redis请求', allowChildren: false, icon: STEP_TYPE_ICONS.redis},
-  file_transfer: {label: '文件传输', allowChildren: false, icon: STEP_TYPE_ICONS.file_transfer},
-  quote_public_script: {label: '引用公共脚本', allowChildren: false, icon: STEP_TYPE_ICONS.quote_public_script},
-  quote_public_api: {label: '引用公共接口', allowChildren: false, icon: STEP_TYPE_ICONS.quote_public_api},
-  assert: {label: '断言', allowChildren: false, icon: STEP_TYPE_ICONS.assert},
-  extract: {label: '提取', allowChildren: false, icon: STEP_TYPE_ICONS.extract},
-}
+const stepDefinitions = Object.fromEntries(
+    Object.entries(STEP_TYPE_META).map(([type, meta]) => [
+      type,
+      { label: meta.label, allowChildren: meta.allowChildren, icon: STEP_TYPE_ICONS[type] },
+    ])
+)
 
 const {
   validateStepNames: validateStepNamesInSteps,
@@ -2411,65 +2401,8 @@ const updateStepConfig = (id, config) => {
       step.config = {...step.config, ...config}
     }
     // 根据配置更新步骤名称
-    const branchFixed = getFixedBranchStepDisplayName(step)
-    if (branchFixed) {
-      step.name = branchFixed
-    } else if (step.type === 'http') {
-      // 仅在显式携带 step_name 时同步树展示名；公共接口兜底同步 step_desc/request_project_id 等补丁不含该字段，不得覆盖已有名称
-      if (config.step_name !== undefined && config.step_name !== null) {
-        step.name = String(config.step_name).trim() || 'HTTP请求'
-      }
-    } else if (step.type === 'tcp') {
-      if (config.step_name !== undefined && config.step_name !== null) {
-        step.name = String(config.step_name).trim() || 'TCP请求'
-      }
-    } else if (step.type === 'wait') {
-      step.name = `控制等待(${config.seconds ?? 2}秒)`
-    } else if (step.type === 'user_variables') {
-      // 用户变量：步骤名称必填，修改时同步到步骤树（与等待控制一致）
-      if (config.step_name !== undefined && config.step_name !== null) {
-        step.name = String(config.step_name).trim() || '用户定义变量'
-      }
-    } else if (step.type === 'code') {
-      // 如果提供了 step_name，使用用户输入的步骤名称
-      if (config.step_name !== undefined) {
-        step.name = String(config.step_name).trim() || '代码请求(Python)'
-      }
-    } else if (step.type === 'assert') {
-      if (config.step_name !== undefined && config.step_name !== null) {
-        step.name = String(config.step_name).trim() || '断言'
-      }
-    } else if (step.type === 'extract') {
-      if (config.step_name !== undefined && config.step_name !== null) {
-        step.name = String(config.step_name).trim() || '提取'
-      }
-    } else if (step.type === 'database') {
-      if (config.step_name !== undefined && String(config.step_name).trim()) {
-        step.name = String(config.step_name).trim()
-      } else if (!String(step.name || '').trim()) {
-        step.name = '数据库请求'
-      }
-    } else if (step.type === 'redis') {
-      if (config.step_name !== undefined && String(config.step_name).trim()) {
-        step.name = String(config.step_name).trim()
-      } else if (!String(step.name || '').trim()) {
-        step.name = 'Redis请求'
-      }
-    } else if (step.type === 'file_transfer') {
-      if (config.step_name !== undefined && String(config.step_name).trim()) {
-        step.name = String(config.step_name).trim()
-      } else if (!String(step.name || '').trim()) {
-        step.name = '文件传输'
-      }
-    } else if (step.type === 'quote_public_script' || step.type === 'quote_public_api') {
-      if (config.step_name !== undefined && config.step_name !== null) {
-        step.name = String(config.step_name).trim() || (step.type === 'quote_public_api' ? '引用公共接口' : '引用公共脚本')
-      }
-    }
-    // 条件分支仅改 branch_items 时左侧树展示名不变，跳过同步刷新减轻输入卡顿
-    if (!isIfBranchesOnlyPatch(step, config)) {
-      updateStepDisplayNames()
-    }
+    const nextName = resolveStepNameAfterConfigPatch(step, config, getFixedBranchStepDisplayName(step))
+    if (nextName !== null) step.name = nextName
   }
 }
 
@@ -2503,120 +2436,17 @@ const getStepNumber = (stepId) => {
   return stepNumberMap.value.get(stepId) || 0
 }
 
-// ==================== 步骤名称宽度自适应省略 ====================
-// 存储每个步骤按当前面板宽度计算出的显示名称（尾部省略）
-const stepDisplayNames = ref(new Map())
-
-/** 行内固定占宽估算（px）：卡片边框 2 + 树容器左右留白 10 + 行左右留白 10 + 箭头 16 + 图标 16 + 两处 6px 间距 12 + 文本右内边距 2 */
-const STEP_NAME_FIXED_WIDTH = 68
-/** 宽度安全余量（px）：吸收滚动条槽与字体测量的细微差异 */
-const STEP_NAME_SAFETY_WIDTH = 4
-/** 折叠态“N 步”胶囊占宽（px）：胶囊 + 间距 */
-const STEP_COLLAPSED_HINT_WIDTH = 42
-/** 每层缩进（px）：与 `.step-item-child` 的 padding-left 保持一致 */
-const STEP_TREE_INDENT_WIDTH = 20
-
-let stepNameMeasureCtx = null
-
-/** 用 canvas 按真实字体测量文本宽度，避免按字符数估算导致中英文混排偏差 */
-const measureStepNameWidth = (text, font) => {
-  if (!stepNameMeasureCtx && typeof document !== 'undefined') {
-    stepNameMeasureCtx = document.createElement('canvas').getContext('2d')
+// 树节点名称截断由 .step-name-text 的 CSS text-overflow: ellipsis 原生处理；
+// 展开态补默认只在结构（节点 id / 分支归属）变化时触发，不深度监听 config 输入
+const buildStepTreeStructureKey = (list = steps.value, out = []) => {
+  for (const node of list) {
+    out.push(node.id, node.branch_index ?? '')
+    if (node.children?.length) buildStepTreeStructureKey(node.children, out)
   }
-  if (!stepNameMeasureCtx) return String(text).length * 13
-  stepNameMeasureCtx.font = font
-  return stepNameMeasureCtx.measureText(text).width
+  return out.join('|')
 }
 
-/** 读取步骤名称的实际字体（随主题字号变化），取不到时回落到设计基准 */
-const resolveStepNameFont = () => {
-  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return '400 13px sans-serif'
-  const el = document.querySelector('.step-tree-container .step-name-text')
-  return (el && getComputedStyle(el).font) || '400 13px sans-serif'
-}
-
-/** 折叠态的“N 步”胶囊会挤占名称宽度，预先扣除 */
-const hasCollapsedStepHint = (step) => {
-  if (isQuoteStepType(step.type)) {
-    return (quoteStepsMap.value[step.id] || []).length > 0 && quoteExpandStates.value.get(step.id) === false
-  }
-  return !!(step.children && step.children.length) && stepExpandStates.value.get(step.id) === false
-}
-
-/** 当前层级名称可用宽度 = 面板宽 - 行内固定占宽 - 折叠胶囊 - 层级缩进 */
-const resolveStepNameMaxWidth = (step, depth) => {
-  const collapsedHint = hasCollapsedStepHint(step) ? STEP_COLLAPSED_HINT_WIDTH : 0
-  const width = leftPanelWidth.value - STEP_NAME_FIXED_WIDTH - STEP_NAME_SAFETY_WIDTH - collapsedHint - depth * STEP_TREE_INDENT_WIDTH
-  return Math.max(20, width)
-}
-
-/** 按真实像素宽度截断名称，尾部统一使用单字符省略号 */
-const truncateStepNameToWidth = (text, maxWidth, font) => {
-  if (!text) return ''
-  if (measureStepNameWidth(text, font) <= maxWidth) return text
-  const ellipsis = '…'
-  const limit = maxWidth - measureStepNameWidth(ellipsis, font)
-  if (limit <= 0) return ellipsis
-  const chars = Array.from(text)
-  let low = 0
-  let high = chars.length
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2)
-    if (measureStepNameWidth(chars.slice(0, mid).join(''), font) <= limit) {
-      low = mid
-    } else {
-      high = mid - 1
-    }
-  }
-  return low > 0 ? `${chars.slice(0, low).join('')}${ellipsis}` : ellipsis
-}
-
-/** 获取步骤显示名称：已按面板宽度算好则用结果，否则回落到全名由 CSS 省略号兜底 */
-const getStepDisplayName = (name, stepId) => stepDisplayNames.value.get(stepId) ?? (name || '')
-
-// 更新步骤显示名称（按当前步骤树宽度与层级计算可显示字数，尾部省略）
-const updateStepDisplayNames = () => {
-  nextTick(() => {
-    const nameMap = new Map()
-    const font = resolveStepNameFont()
-
-    const updateNames = (list, depth = 0) => {
-      for (const step of list) {
-        nameMap.set(step.id, truncateStepNameToWidth(step.name || '', resolveStepNameMaxWidth(step, depth), font))
-        if (step.children && step.children.length) {
-          updateNames(step.children, depth + 1)
-        }
-      }
-    }
-    updateNames(steps.value)
-    stepDisplayNames.value = nameMap
-  })
-}
-
-// 监听 steps 变化：防抖刷新左侧树展示名（避免条件分支等编辑器逐字 emit 时整树重算导致输入卡顿）
-let stepTreeLayoutTimer = null
-
-/** 防抖重算名称宽度：面板拖宽、折叠恢复与步骤变化共用一个计时器 */
-function scheduleStepDisplayNameUpdate() {
-  if (stepTreeLayoutTimer) {
-    clearTimeout(stepTreeLayoutTimer)
-  }
-  stepTreeLayoutTimer = setTimeout(() => {
-    updateStepDisplayNames()
-    stepTreeLayoutTimer = null
-  }, 80)
-}
-
-watch(() => steps.value, () => {
-  if (stepTreeLayoutTimer) {
-    clearTimeout(stepTreeLayoutTimer)
-  }
-  stepTreeLayoutTimer = setTimeout(() => {
-    updateStepDisplayNames()
-    initializeStepExpandStates()
-    stepTreeLayoutTimer = null
-  }, 80)
-}, {deep: true})
+watch(buildStepTreeStructureKey, () => initializeStepExpandStates())
 
 // 当前路由的 case 上下文（case_id/case_code/case_info）与已加载内容是否不一致（需要重载）
 const isRouteCaseStale = () => {

@@ -194,6 +194,7 @@
 
 <script setup>
 import { NForm, NFormItem, NInput, NInputNumber, NRadio, NRadioGroup, NSpace, NCard, NSelect } from 'naive-ui'
+import { normalizeConditionFields, resolveLoopConditionSource, MAX_CONDITION_LOOP_TIMEOUT } from '@/utils/autotestConditionLoop'
 import {
   assertionOperationSelectOptions,
   DEFAULT_ASSERTION_OPERATION,
@@ -205,7 +206,7 @@ const DEFAULT_INDEX_VAR = 'loop_index'
 const DEFAULT_KEY_VAR = 'loop_key'
 const DEFAULT_VALUE_VAR = 'loop_value'
 /** 条件循环最大循环时间上限(秒)，与后端 schema/执行引擎 clamp 同口径 */
-const MAX_LOOP_TIMEOUT = 300
+const MAX_LOOP_TIMEOUT = MAX_CONDITION_LOOP_TIMEOUT
 
 /** 规范化循环变量名：trim 后为空回落默认名 */
 const normalizeLoopVar = (v, fallback) => {
@@ -235,20 +236,7 @@ const errorStrategyOptions = [
 
 const normalizeLoopMode = (m) => m || '次数循环'
 
-const parseCondition = (c) => {
-  if (!c || typeof c !== 'object' || Array.isArray(c)) {
-    return {
-      condition_expr: '',
-      condition_compare: DEFAULT_ASSERTION_OPERATION,
-      condition_value: ''
-    }
-  }
-  return {
-    condition_expr: c.condition_expr != null ? String(c.condition_expr) : '',
-    condition_compare: c.condition_compare || DEFAULT_ASSERTION_OPERATION,
-    condition_value: c.condition_value != null ? String(c.condition_value) : ''
-  }
-}
+
 
 const normalizeLoopMaximums = (v) => {
   if (v === undefined || v === null || v === '') return '5'
@@ -270,26 +258,7 @@ const mergeConfigAndOriginal = (config, original) => {
     loop_value: normalizeLoopVar(config.loop_value !== undefined ? config.loop_value : original?.loop_value, DEFAULT_VALUE_VAR)
   }
 
-  const fromConfigDict = config.loop_conditions && typeof config.loop_conditions === 'object' && !Array.isArray(config.loop_conditions)
-      ? config.loop_conditions
-      : null
-  if (fromConfigDict) {
-    Object.assign(merged, parseCondition(fromConfigDict))
-  } else if (
-      config.condition_expr !== undefined ||
-      config.condition_compare !== undefined ||
-      config.condition_value !== undefined
-  ) {
-    merged.condition_expr = config.condition_expr != null ? String(config.condition_expr) : ''
-    merged.condition_compare = config.condition_compare || DEFAULT_ASSERTION_OPERATION
-    merged.condition_value = config.condition_value != null ? String(config.condition_value) : ''
-  } else if (original?.loop_conditions) {
-    Object.assign(merged, parseCondition(original.loop_conditions))
-  } else {
-    merged.condition_expr = ''
-    merged.condition_compare = DEFAULT_ASSERTION_OPERATION
-    merged.condition_value = ''
-  }
+  Object.assign(merged, normalizeConditionFields(resolveLoopConditionSource(config, original)))
 
   return merged
 }

@@ -17,6 +17,19 @@ const CARD_SORT_FILTER = [
     '.n-button',
 ].join(', ')
 
+/** 锁定行（_locked）原位保留：拖拽候选顺序过滤掉锁定项后，按原下标插回 */
+export function pinLockedItems(source, nextItems) {
+    const lockedSlots = []
+    source.forEach((item, index) => {
+        if (item?._locked) lockedSlots.push({ index, item })
+    })
+    let result = Array.isArray(nextItems) ? [...nextItems] : []
+    if (!lockedSlots.length) return result
+    result = result.filter((item) => !item?._locked)
+    lockedSlots.forEach(({ index, item }) => result.splice(index, 0, item))
+    return result
+}
+
 /**
  * 编号字典驱动卡片的整卡拖拽排序：重排后按键起始值重编连续键，保证 Object.values / 数值键升序序列化顺序与界面一致
  * @param {object} options
@@ -53,16 +66,7 @@ export function useDictCardSort({
         get: () => Object.values(getDict() || {}),
         set: (nextList) => {
             if (readonly()) return
-            const source = Object.values(getDict() || {})
-            const lockedSlots = []
-            source.forEach((item, index) => {
-                if (item?._locked) lockedSlots.push({ index, item })
-            })
-            let ordered = [...nextList]
-            if (lockedSlots.length) {
-                ordered = ordered.filter((item) => !item?._locked)
-                lockedSlots.forEach(({ index, item }) => ordered.splice(index, 0, item))
-            }
+            const ordered = pinLockedItems(Object.values(getDict() || {}), nextList)
 
             const nextDict = {}
             const nextCollapse = {}

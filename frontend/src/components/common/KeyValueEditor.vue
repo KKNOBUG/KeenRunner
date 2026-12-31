@@ -331,6 +331,7 @@
 <script setup>
 import {computed, defineEmits, defineProps, ref, watch} from 'vue';
 import {VueDraggable} from 'vue-draggable-plus';
+import {pinLockedItems} from '@/composables/step-editor/useDictCardSort';
 import TheIcon from "@/components/icon/TheIcon.vue";
 
 
@@ -487,17 +488,7 @@ const handleDragStart = () => {
   associationTargetIndex.value = -1;
 };
 
-// 锁定行固定在原下标，与批量添加“锁定行原位保留”口径一致
-const pinLockedItems = (source, nextItems) => {
-  const lockedSlots = [];
-  source.forEach((item, index) => {
-    if (item?._locked) lockedSlots.push({ index, item });
-  });
-  if (!lockedSlots.length) return nextItems;
-  const result = nextItems.filter((item) => !item?._locked);
-  lockedSlots.forEach(({ index, item }) => result.splice(index, 0, item));
-  return result;
-};
+/* pinLockedItems 复用 useDictCardSort 导出 */
 
 const handleSortUpdate = (nextItems) => {
   emit('update:items', pinLockedItems(props.items, nextItems));

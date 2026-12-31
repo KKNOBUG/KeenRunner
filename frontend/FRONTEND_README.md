@@ -844,6 +844,7 @@ await handleDownloadError(e, '下载失败')                      // 401/400401 
 
 - 所有表单型控制器共用 `useStepEditorForm`：`props.step.id` 变化时重置表单，内部回写被 `isExternalUpdate` 抑制，防抖由调用方给（保存前页面还会等 320ms 让防抖落盘）。
 - 提取/断言的来源枚举与比较符集中在 `src/utils/autotestExtractAssert.js` 与 `src/constants/autotestAssertionOperation.js`；后者与接口枚举同值，新增比较符要先确认接口侧已支持。
+- 条件分支与循环条件的纯编解码统一在 `src/utils/autotestConditionLoop.js`（表单 hydrate/emit、`stepTreeMap.js`、序列化器共用）；单步调试 Response 的断言结果列统一由 `src/utils/common/debugAssertColumns.js` 的 `buildDebugAssertResultColumns` 生成，各控制器只传入来源标签映射。步骤类型的 `label`/`allowChildren` 以 `stepTreeMap.js` 的 `STEP_TYPE_META` 为单一来源（步骤树装配与添加步骤菜单共用），树名随配置同步规则由同文件 `resolveStepNameAfterConfigPatch` 集中维护。
 
 #### 11.1.4 报告与明细
 
@@ -1544,7 +1545,7 @@ grep -rn "box-shadow" frontend/src --include=*.vue --include=*.scss | grep -E "#
 |------|----------------|
 | 新增/改名接口 | `src/api/index.js` 声明与注释 → 调用方 → 接口权限键（`apiPermissionKey` / 角色授权）；路径变化后还要到「路由管理」点「刷新 API」并复核角色授权 |
 | 新增页面 | `views/<模块>/<页面>/index.vue` → 菜单记录（`component`/`path`/`name`/`keepalive`）→ `defineOptions` 名称 → 必要的接口与权限键 |
-| 新增步骤类型 | 前端 7 处：`stepTreeMap.js`（映射与 `stepDefinitions`）→ `useStepTreeSerialization.js`（本地↔后端字段）→ `stepSourceJson.js`（合法类型/子节点规则）→ `stepIcons.js`（图标与着色类）→ `steps/index.vue`（`stepDefinitions`/`editorMap`）→ 新增控制器组件与面板 → `useStepTreeValidation.js`（必填校验）；服务端枚举与执行器需同批支持（跨端协同，单改前端会断链） |
+| 新增步骤类型 | 前端 7 处：`stepTreeMap.js`（映射与 `STEP_TYPE_META`）→ `useStepTreeSerialization.js`（本地↔后端字段）→ `stepSourceJson.js`（合法类型/子节点规则）→ `stepIcons.js`（图标与着色类）→ `steps/index.vue`（按 `STEP_TYPE_META` 装配 `stepDefinitions` 及 `editorMap`）→ 新增控制器组件与面板 → `useStepTreeValidation.js`（必填校验）；服务端枚举与执行器需同批支持（跨端协同，单改前端会断链） |
 | 修改提取/断言 | `utils/autotestExtractAssert.js`（来源枚举）→ `constants/autotestAssertionOperation.js`（比较符）→ 对应面板组件 → 压测侧 `utils/perfExtractAssert.js`（两套实现必须同批） |
 | 修改环境/配置引用 | 步骤控制器与 `useOperatesListEditor` → `ExecConfigModal`（配置聚合与提交流）→ 任务 `TaskFormModal`（`cases_execute_config`）→ 环境配置弹窗（`config_mode` 下拉与密码加密） |
 | 修改密码/加密 | `utils/crypto`（长度与公钥缓存）→ 登录页 → 环境配置弹窗（哨兵、免密开关） |

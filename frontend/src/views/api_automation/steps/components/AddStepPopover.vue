@@ -59,6 +59,7 @@
 </template>
 
 <script setup>
+import { STEP_TYPE_LABELS } from '../utils/stepTreeMap'
 import { computed, ref } from 'vue'
 import { NButton, NPopover } from 'naive-ui'
 import TheIcon from '@/components/icon/TheIcon.vue'
@@ -88,20 +89,7 @@ const popoverContentStyle = {
 
 const buildItem = (key, { label, desc, iconName, disabled } = {}) => {
   const labels = {
-    user_variables: '用户变量',
-    http: 'HTTP请求',
-    tcp: 'TCP请求',
-    code: '代码请求(Python)',
-    database: '数据库请求',
-    redis: 'Redis请求',
-    file_transfer: '文件传输',
-    assert: '断言',
-    extract: '提取',
-    wait: '等待控制',
-    if: '条件分支',
-    loop: '循环结构',
-    quote_public_script: '引用公共脚本',
-    quote_public_api: '引用公共接口',
+    ...STEP_TYPE_LABELS,
     copy_steps: '复制指定脚本',
     batch_upload_datasource: '批量上传数据源',
     summary_download_datasource: '汇总下载数据源',

@@ -1,24 +1,29 @@
 /**
  * 步骤树：后端数据 ↔ 前端树节点（执行配置弹窗、用例编辑页共用）
  */
+import { normalizeConditionFields, mapBackendBranchItems } from '@/utils/autotestConditionLoop'
 
-/** 步骤类型是否允许挂子节点 */
-const stepDefinitions = {
-  user_variables: { allowChildren: false },
-  if: { allowChildren: true },
-  wait: { allowChildren: false },
-  loop: { allowChildren: true },
-  tcp: { allowChildren: false },
-  http: { allowChildren: false },
-  code: { allowChildren: false },
-  database: { allowChildren: false },
-  redis: { allowChildren: false },
-  file_transfer: { allowChildren: false },
-  quote_public_script: { allowChildren: false },
-  quote_public_api: { allowChildren: false },
-  assert: { allowChildren: false },
-  extract: { allowChildren: false },
+/** 步骤类型元数据单一来源：label 与 allowChildren（editorMap/图标见 stepIcons 与页面装配） */
+export const STEP_TYPE_META = {
+  user_variables: { label: '用户变量', allowChildren: false },
+  if: { label: '条件分支', allowChildren: true },
+  wait: { label: '等待控制', allowChildren: false },
+  loop: { label: '循环结构', allowChildren: true },
+  tcp: { label: 'TCP请求', allowChildren: false },
+  http: { label: 'HTTP请求', allowChildren: false },
+  code: { label: '代码请求(Python)', allowChildren: false },
+  database: { label: '数据库请求', allowChildren: false },
+  redis: { label: 'Redis请求', allowChildren: false },
+  file_transfer: { label: '文件传输', allowChildren: false },
+  quote_public_script: { label: '引用公共脚本', allowChildren: false },
+  quote_public_api: { label: '引用公共接口', allowChildren: false },
+  assert: { label: '断言', allowChildren: false },
+  extract: { label: '提取', allowChildren: false },
 }
+
+export const STEP_TYPE_LABELS = Object.fromEntries(Object.entries(STEP_TYPE_META).map(([k, v]) => [k, v.label]))
+
+const LOCAL_TYPE_BY_LABEL = Object.fromEntries(Object.entries(STEP_TYPE_LABELS).map(([k, v]) => [v, k]))
 
 let localStepSeed = 0
 /**
@@ -34,40 +39,7 @@ export function genLocalStepId() {
 }
 
 /** 后端 step_type 枚举文案 → 前端本地 type */
-export const backendTypeToLocal = (step_type) => {
-  switch (step_type) {
-    case '用户变量':
-      return 'user_variables'
-    case 'TCP请求':
-      return 'tcp'
-    case 'HTTP请求':
-      return 'http'
-    case '代码请求(Python)':
-      return 'code'
-    case '条件分支':
-      return 'if'
-    case '等待控制':
-      return 'wait'
-    case '循环结构':
-      return 'loop'
-    case '引用公共脚本':
-      return 'quote_public_script'
-    case '引用公共接口':
-      return 'quote_public_api'
-    case '数据库请求':
-      return 'database'
-    case 'Redis请求':
-      return 'redis'
-    case '文件传输':
-      return 'file_transfer'
-    case '断言':
-      return 'assert'
-    case '提取':
-      return 'extract'
-    default:
-      return 'code'
-  }
-}
+export const backendTypeToLocal = (step_type) => LOCAL_TYPE_BY_LABEL[step_type] || 'code'
 
 /**
  * 归一化请求体：后端 request_body 既可能是对象，也可能是 JSON 字符串（TEXT 列存储），
@@ -136,16 +108,7 @@ export function mapBackendStep(step) {
       loop_key: step.loop_key || 'loop_key',
       loop_value: step.loop_value || 'loop_value',
     }
-    if (step.loop_conditions && typeof step.loop_conditions === 'object' && !Array.isArray(step.loop_conditions)) {
-      const condition = step.loop_conditions
-      base.config.condition_expr = condition.condition_expr != null ? String(condition.condition_expr) : ''
-      base.config.condition_compare = condition.condition_compare || '不为空'
-      base.config.condition_value = condition.condition_value != null ? String(condition.condition_value) : ''
-    } else {
-      base.config.condition_expr = ''
-      base.config.condition_compare = '不为空'
-      base.config.condition_value = ''
-    }
+    Object.assign(base.config, normalizeConditionFields(step.loop_conditions))
     base.children = []
   } else if (localType === 'code') {
     base.config = {
@@ -211,16 +174,7 @@ export function mapBackendStep(step) {
     const rawBranches = Array.isArray(step.branch_items) ? step.branch_items : null
     if (rawBranches && rawBranches.length > 0) {
       base.config = {
-        branch_items: rawBranches.map(b => ({
-          _key: genLocalStepId(),
-          branch_type: b.branch_type || 'if',
-          branch_conditions: b.branch_conditions && typeof b.branch_conditions === 'object' ? {
-            condition_expr: b.branch_conditions.condition_expr != null ? String(b.branch_conditions.condition_expr) : '',
-            condition_compare: b.branch_conditions.condition_compare || '不为空',
-            condition_value: b.branch_conditions.condition_value != null ? String(b.branch_conditions.condition_value) : '',
-          } : null,
-          branch_desc: b.branch_desc || '',
-        })),
+        branch_items: mapBackendBranchItems(rawBranches, genLocalStepId),
       }
       const branchChildren = []
       rawBranches.forEach((b, bi) => {
@@ -322,12 +276,12 @@ export function mapBackendStep(step) {
     }
   }
 
-  if (step.children?.length && stepDefinitions[localType]?.allowChildren) {
+  if (step.children?.length && STEP_TYPE_META[localType]?.allowChildren) {
     base.children = step.children.map(mapBackendStep).filter(Boolean)
     base.original.children = step.children
   }
 
-  if (!stepDefinitions[localType]?.allowChildren) {
+  if (!STEP_TYPE_META[localType]?.allowChildren) {
     delete base.children
     base.original.children = step.children || []
   } else if (!base.children) {
@@ -352,4 +306,44 @@ export function buildQuoteStepsMapFromSteps(mappedList) {
     map[step.id] = Array.isArray(inner) ? inner.map(mapBackendStep).filter(Boolean) : []
   })
   return map
+}
+
+/**
+ * 配置补丁写回后计算左侧步骤树展示名：返回字符串表示更新 step.name，返回 null 表示保持原名称不变。
+ */
+export const resolveStepNameAfterConfigPatch = (step, config, branchFixed = null) => {
+  if (!step) return null
+  if (branchFixed) return branchFixed
+  switch (step.type) {
+    case 'http':
+      return config.step_name !== undefined && config.step_name !== null ? (String(config.step_name).trim() || 'HTTP请求') : null
+    case 'tcp':
+      return config.step_name !== undefined && config.step_name !== null ? (String(config.step_name).trim() || 'TCP请求') : null
+    case 'wait':
+      return `控制等待(${config.seconds ?? 2}秒)`
+    case 'user_variables':
+      return config.step_name !== undefined && config.step_name !== null ? (String(config.step_name).trim() || '用户定义变量') : null
+    case 'code':
+      return config.step_name !== undefined ? (String(config.step_name).trim() || '代码请求(Python)') : null
+    case 'assert':
+      return config.step_name !== undefined && config.step_name !== null ? (String(config.step_name).trim() || '断言') : null
+    case 'extract':
+      return config.step_name !== undefined && config.step_name !== null ? (String(config.step_name).trim() || '提取') : null
+    case 'database':
+      if (config.step_name !== undefined && String(config.step_name).trim()) return String(config.step_name).trim()
+      return !String(step.name || '').trim() ? '数据库请求' : null
+    case 'redis':
+      if (config.step_name !== undefined && String(config.step_name).trim()) return String(config.step_name).trim()
+      return !String(step.name || '').trim() ? 'Redis请求' : null
+    case 'file_transfer':
+      if (config.step_name !== undefined && String(config.step_name).trim()) return String(config.step_name).trim()
+      return !String(step.name || '').trim() ? '文件传输' : null
+    case 'quote_public_script':
+    case 'quote_public_api':
+      return config.step_name !== undefined && config.step_name !== null
+        ? (String(config.step_name).trim() || (step.type === 'quote_public_api' ? '引用公共接口' : '引用公共脚本'))
+        : null
+    default:
+      return null
+  }
 }

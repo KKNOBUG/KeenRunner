@@ -144,6 +144,7 @@ import {
   DEFAULT_ASSERTION_OPERATION,
 } from '@/constants/autotestAssertionOperation'
 import { useStepEditorForm } from '@/composables/step-editor'
+import { ELSE_FIXED_DESC, parseBranchItemsForForm, serializeBranchItemsForForm } from '@/utils/autotestConditionLoop'
 
 const props = defineProps({
   config: { type: Object, default: () => ({}) },
@@ -153,7 +154,6 @@ const props = defineProps({
 
 const emit = defineEmits(['update:config'])
 
-const ELSE_FIXED_DESC = '上述IF/ELIF条件均未命中时执行'
 
 let branchKeySeq = 0
 const nextBranchKey = () => `branch-${Date.now()}-${++branchKeySeq}`
@@ -170,19 +170,8 @@ const defaultBranchItems = () => ([
 
 const hydrateBranchItems = (config) => {
   const raw = config?.branch_items
-  if (Array.isArray(raw) && raw.length > 0) {
-    return raw.map(b => ({
-      // 保留已有 _key：分支结构变化（新增/删除/移动）时父级据此重映射子步骤 branch_index
-      _key: b._key || nextBranchKey(),
-      branch_type: b.branch_type || 'if',
-      branch_conditions: b.branch_type !== 'else' && b.branch_conditions ? {
-        condition_expr: b.branch_conditions.condition_expr != null ? String(b.branch_conditions.condition_expr) : '',
-        condition_compare: b.branch_conditions.condition_compare || DEFAULT_ASSERTION_OPERATION,
-        condition_value: b.branch_conditions.condition_value != null ? String(b.branch_conditions.condition_value) : '',
-      } : emptyCondition(),
-      branch_desc: b.branch_type === 'else' ? ELSE_FIXED_DESC : (b.branch_desc || ''),
-    }))
-  }
+  // _key 保留给父级重映射子步骤 branch_index；缺失时由 nextBranchKey 生成
+  if (Array.isArray(raw) && raw.length > 0) return parseBranchItemsForForm(raw, nextBranchKey)
   return defaultBranchItems()
 }
 
@@ -192,16 +181,7 @@ const { form } = useStepEditorForm({
   defaults: () => ({ branch_items: defaultBranchItems() }),
   hydrate: (p) => ({ branch_items: hydrateBranchItems(p.config) }),
   buildConfig: (f) => ({
-    branch_items: f.branch_items.map(b => ({
-      _key: b._key,
-      branch_type: b.branch_type,
-      branch_desc: b.branch_type === 'else' ? ELSE_FIXED_DESC : (b.branch_desc || ''),
-      branch_conditions: b.branch_type !== 'else' ? {
-        condition_expr: String(b.branch_conditions?.condition_expr ?? ''),
-        condition_compare: b.branch_conditions?.condition_compare || DEFAULT_ASSERTION_OPERATION,
-        condition_value: String(b.branch_conditions?.condition_value ?? ''),
-      } : null,
-    })),
+    branch_items: serializeBranchItemsForForm(f.branch_items),
   }),
   watchFields: (f) => [f.branch_items],
 })

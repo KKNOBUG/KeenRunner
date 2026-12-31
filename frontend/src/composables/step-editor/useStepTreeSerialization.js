@@ -1,4 +1,5 @@
 import { forEachStep } from '@/views/api_automation/steps/utils/stepTreeMap'
+import { buildBranchItemForSerialization, buildLoopConditionsPayload, MAX_CONDITION_LOOP_TIMEOUT } from '@/utils/autotestConditionLoop'
 import { toPositiveCaseId } from '@/views/api_automation/steps/utils/prepareCaseExecute'
 import {
     createEmptyStepTreePayloadTemplate,
@@ -282,38 +283,10 @@ export function useStepTreeSerialization({ steps, caseId, caseCode, appliedCaseM
                 backendStep.loop_key = resolveLoopVar('loop_key')
                 backendStep.loop_value = resolveLoopVar('loop_value')
             } else if (backendStep.loop_mode === '条件循环') {
-                const fromConfigDict = config.loop_conditions && typeof config.loop_conditions === 'object' && !Array.isArray(config.loop_conditions)
-                    ? config.loop_conditions
-                    : null
-                if (fromConfigDict) {
-                    backendStep.loop_conditions = {
-                        condition_expr: fromConfigDict.condition_expr != null ? String(fromConfigDict.condition_expr) : '',
-                        condition_compare: fromConfigDict.condition_compare || '不为空',
-                        condition_value: fromConfigDict.condition_value != null ? String(fromConfigDict.condition_value) : '',
-                    }
-                } else if (
-                    config.condition_expr !== undefined
-                    || config.condition_compare !== undefined
-                    || config.condition_value !== undefined
-                ) {
-                    backendStep.loop_conditions = {
-                        condition_expr: config.condition_expr != null ? String(config.condition_expr) : '',
-                        condition_compare: config.condition_compare || '不为空',
-                        condition_value: config.condition_value != null ? String(config.condition_value) : '',
-                    }
-                } else if (original.loop_conditions && typeof original.loop_conditions === 'object' && !Array.isArray(original.loop_conditions)) {
-                    const oc = original.loop_conditions
-                    backendStep.loop_conditions = {
-                        condition_expr: oc.condition_expr != null ? String(oc.condition_expr) : '',
-                        condition_compare: oc.condition_compare || '不为空',
-                        condition_value: oc.condition_value != null ? String(oc.condition_value) : '',
-                    }
-                } else {
-                    backendStep.loop_conditions = null
-                }
+                backendStep.loop_conditions = buildLoopConditionsPayload(config, original)
                 // 条件循环最大循环时间上限300秒，与后端 schema/执行引擎 clamp 同口径
                 const rawTimeout = config.loop_timeout !== undefined ? Number(config.loop_timeout) : (original.loop_timeout ? Number(original.loop_timeout) : 0)
-                backendStep.loop_timeout = Number.isFinite(rawTimeout) ? Math.min(Math.max(rawTimeout, 0), 300) : 0
+                backendStep.loop_timeout = Number.isFinite(rawTimeout) ? Math.min(Math.max(rawTimeout, 0), MAX_CONDITION_LOOP_TIMEOUT) : 0
                 backendStep.loop_index = resolveLoopVar('loop_index')
                 backendStep.loop_key = null
                 backendStep.loop_value = null
@@ -327,18 +300,7 @@ export function useStepTreeSerialization({ steps, caseId, caseCode, appliedCaseM
                 childrenByBranch[bi].push(child)
             }
             backendStep.branch_items = branchItems.map((branch, bi) => {
-                const branchPayload = {
-                    branch_type: branch.branch_type || 'if',
-                    branch_desc: branch.branch_desc || '',
-                    branch_conditions: null,
-                }
-                if (branch.branch_type !== 'else' && branch.branch_conditions) {
-                    branchPayload.branch_conditions = {
-                        condition_expr: branch.branch_conditions.condition_expr != null ? String(branch.branch_conditions.condition_expr) : '',
-                        condition_compare: branch.branch_conditions.condition_compare || '不为空',
-                        condition_value: branch.branch_conditions.condition_value != null ? String(branch.branch_conditions.condition_value) : '',
-                    }
-                }
+                const branchPayload = buildBranchItemForSerialization(branch)
                 const branchChildren = childrenByBranch[bi] || []
                 const parentIdForChildren = isUpdate ? original.id : null
                 branchPayload.branch_children = branchChildren.map((child) => convertStepToBackend(child, parentIdForChildren, stepNoMap))
