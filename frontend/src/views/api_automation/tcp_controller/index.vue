@@ -326,7 +326,12 @@
       <!-- 响应内容 -->
       <n-tabs v-else type="line" animated>
         <!-- 请求信息 -->
-        <n-tab-pane name="requestInfo" tab="请求信息">
+        <n-tab-pane name="requestInfo">
+          <template #tab>
+            <n-badge :value="2" :max="99" show-zero>
+              <span>请求信息</span>
+            </n-badge>
+          </template>
           <n-space vertical :size="16" v-if="response">
             <n-collapse :default-expanded-names="['requestBasic', 'requestBody']">
               <n-collapse-item title="Basic" name="requestBasic">
@@ -354,7 +359,12 @@
           </n-space>
         </n-tab-pane>
         <!-- 响应信息 -->
-        <n-tab-pane name="responseInfo" tab="响应信息">
+        <n-tab-pane name="responseInfo">
+          <template #tab>
+            <n-badge :value="1" :max="99" show-zero>
+              <span>响应信息</span>
+            </n-badge>
+          </template>
           <n-space vertical :size="16" v-if="response">
             <n-collapse :default-expanded-names="['responseBody']" arrow-placement="right">
               <n-collapse-item :title="`Body (${contentType})`" name="responseBody">
@@ -370,7 +380,12 @@
           </n-space>
         </n-tab-pane>
         <!-- 数据提取 -->
-        <n-tab-pane name="extract_variables" tab="数据提取">
+        <n-tab-pane name="extract_variables">
+          <template #tab>
+            <n-badge :value="response?.extract_results?.length || 0" :max="99" show-zero>
+              <span>数据提取</span>
+            </n-badge>
+          </template>
           <n-data-table
               v-if="response && response.extract_results && response.extract_results.length > 0"
               :columns="withResizableColumns(extractColumns)"
@@ -381,7 +396,12 @@
           <n-empty v-else description="暂无数据提取结果"/>
         </n-tab-pane>
         <!-- 断言结果 -->
-        <n-tab-pane name="assert" tab="断言结果">
+        <n-tab-pane name="assert">
+          <template #tab>
+            <n-badge :value="response?.validator_results?.length || 0" :max="99" show-zero>
+              <span>断言结果</span>
+            </n-badge>
+          </template>
           <n-data-table
               v-if="response && response.validator_results && response.validator_results.length > 0"
               :columns="withResizableColumns(validatorColumns)"
@@ -392,7 +412,12 @@
           <n-empty v-else description="暂无断言结果"/>
         </n-tab-pane>
         <!-- 执行日志 -->
-        <n-tab-pane name="logs" tab="执行日志">
+        <n-tab-pane name="logs">
+          <template #tab>
+            <n-badge :value="response?.logs?.length || 0" :max="99" show-zero>
+              <span>执行日志</span>
+            </n-badge>
+          </template>
           <n-space vertical :size="12" v-if="response && response.logs && response.logs.length > 0">
                 <pre
                     v-for="(log, index) in response.logs"

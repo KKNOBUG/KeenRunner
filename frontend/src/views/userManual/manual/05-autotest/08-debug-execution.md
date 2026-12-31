@@ -13,6 +13,9 @@ relatedFiles:
   - backend/applications/autotest/services/autotest_step_engine.py
   - frontend/src/views/api_automation/http_controller/index.vue
   - frontend/src/views/api_automation/steps/components/ExecConfigModal.vue
+  - frontend/src/views/api_automation/tcp_controller/index.vue
+  - frontend/src/views/api_automation/redis_controller/index.vue
+  - frontend/src/views/api_automation/run_code_controller/index.vue
 ---
 
 ## 1. 先分清三条调试/执行链路
@@ -347,19 +350,19 @@ HTTP 步骤在「Request」卡片下方显示「Response」卡片（首次调试
 | `Size: <值>` | `response.size` | 响应大小（`B` 或 `KB`） |
 | `Type: <值>` | 内容类型展示值 | 按返回数据/内容类型推断 |
 
-卡片正文有 5 个 Tab：
+卡片正文有 5 个 Tab，**5 个页签都带数字角标**（原生徽章样式与 Request 一致，上限显示 `99+`）。角标规则分两类：详情页签显示内部固定段落数，列表页签显示对应结果数组条数（空列表显示 `0`）：
 
-1. **请求信息**：默认展开 `Basic`、`Headers`、`Body`。前端用后端 `request_info` 覆盖本地缓存，展示的是**变量替换和组装后实际发出**的方法、URL、头与体，不是表单草稿。
-2. **响应信息**：默认展开 `Headers`、`Cookies`、`Body (contentType)`。JSON/XML 用 Monaco 只读美化（不影响断言取值），其余用带行号文本块。
-3. **数据提取**：列含变量名、来源、范围（`ALL` 显示「全部提取」）、路径、值（超 100 字符截断加 `...`，`null` 显示 `-`）、`pass`/`fail` 和错误；无数据显示「暂无数据提取结果」。
-4. **断言结果**：列含断言名称、断言对象（如 `responseJson` 短名，未映射来源按原串显示）、断言路径、结果值、断言方式、期望值、`pass`/`fail` 标签与错误信息。
-5. **执行日志**：逐条 `<pre>` 块展示占位符替换、提取和断言对比日志；无日志显示「暂无执行日志」。
+1. **请求信息**（角标为段落数 `4`）：含 `Basic`、`Headers`、`Cookies`、`Body` 四段，默认展开 `Basic`、`Headers`、`Body`。前端用后端 `request_info` 覆盖本地缓存，展示的是**变量替换和组装后实际发出**的方法、URL、头与体，不是表单草稿。
+2. **响应信息**（角标为段落数 `3`）：含 `Headers`、`Cookies`、`Body (contentType)` 三段且默认全部展开。JSON/XML 用 Monaco 只读美化（不影响断言取值），其余用带行号文本块。
+3. **数据提取**（角标为 `extract_results` 条数）：列含变量名、来源、范围（`ALL` 显示「全部提取」）、路径、值（超 100 字符截断加 `...`，`null` 显示 `-`）、`pass`/`fail` 和错误；无数据显示「暂无数据提取结果」。
+4. **断言结果**（角标为 `validator_results` 条数）：列含断言名称、断言对象（如 `responseJson` 短名，未映射来源按原串显示）、断言路径、结果值、断言方式、期望值、`pass`/`fail` 标签与错误信息。
+5. **执行日志**（角标为 `logs` 条数）：逐条 `<pre>` 块展示占位符替换、提取和断言对比日志；无日志显示「暂无执行日志」。
 
 其他协议的 Response 卡片差异：
 
-- **TCP**：同样是这 5 个页签，头部没有 `Status` 标签，只显示 `Time`、`Size` 等。
-- **Redis**：同样是这 5 个页签，头部有 `Status`（状态文本）、`Time`、`Size`。
-- **Python**：只有「结果」和「断言」两个页签，分别展示返回结果 JSON 和断言列表；断言失败走失败响应，卡片拿不到成功壳数据。
+- **TCP**：同样是 5 个全带角标的页签，但详情段落数不同：`请求信息` 角标 `2`（`Basic`、`Body` 两段），`响应信息` 角标 `1`（`Body` 一段），其余三个页签按列表条数显示。卡片头没有 `Status` 标签，显示 `Time`、`Size`、`Type`。
+- **Redis**：同样是 5 个全带角标的页签，`请求信息` 角标 `2`（`Basic`、`Redis操作` 两段），`响应信息` 角标 `1`（`Body` 一段），其余三个页签按列表条数显示；卡片头有 `Status`（状态文本）、`Time`、`Size`、`Type`。
+- **Python**：只有「结果」和「断言」两个页签，分别展示返回结果 JSON 和断言列表；其中「断言」页签带断言结果条数角标，「结果」是单份 JSON 编辑区没有角标。断言失败走失败响应，卡片拿不到成功壳数据。
 
 ## 8. 单步、整树调试与正式运行落库对照
 
