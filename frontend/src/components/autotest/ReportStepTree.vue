@@ -440,7 +440,7 @@ defineExpose({ revealKey, revealDetail })
   align-items: center;
   gap: var(--kc-space-2);
   padding: 48px var(--kc-space-4);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-size: var(--kc-fs-xs);
   text-align: center;
 }
@@ -573,14 +573,14 @@ defineExpose({ revealKey, revealDetail })
   justify-content: center;
   border: none;
   background: transparent;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   cursor: pointer;
   border-radius: var(--kc-radius-xs);
   padding: 0;
 }
 
 .rpt-twist:hover {
-  background: color-mix(in srgb, var(--n-text-color-3) 16%, transparent);
+  background: color-mix(in srgb, var(--kc-text-3) 16%, transparent);
   color: var(--n-text-color);
 }
 
@@ -634,7 +634,7 @@ defineExpose({ revealKey, revealDetail })
   white-space: nowrap;
   font-size: var(--kc-fs-xs);
   line-height: 1.45;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-weight: 400;
 }
 
@@ -685,9 +685,9 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-badge.tone-dataset {
-  color: var(--n-text-color-3);
-  background: color-mix(in srgb, var(--n-text-color-3) 10%, transparent);
-  border-color: color-mix(in srgb, var(--n-text-color-3) 24%, transparent);
+  color: var(--kc-text-3);
+  background: color-mix(in srgb, var(--kc-text-3) 10%, transparent);
+  border-color: color-mix(in srgb, var(--kc-text-3) 24%, transparent);
 }
 
 .rpt-badge.tone-error {
@@ -707,14 +707,14 @@ defineExpose({ revealKey, revealDetail })
   align-items: center;
   gap: var(--kc-space-2);
   flex-shrink: 0;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-size: var(--kc-fs-xs);
 }
 
 .rpt-node-no {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--kc-fs-2xs);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   opacity: 0.85;
 }
 
@@ -741,6 +741,6 @@ defineExpose({ revealKey, revealDetail })
 }
 
 .rpt-state.is-muted {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 </style>

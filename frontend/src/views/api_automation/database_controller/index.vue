@@ -431,9 +431,7 @@ watch(
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 卡片壳 / 标题 / 折叠见 .step-editor-card */
 
-.card-header-row {
-  padding-right: 220px;
-}
+/* 卡片头操作区由全局 .step-editor-card .card-header-actions 流式右对齐 */
 
 .card-header-actions {
   gap: var(--kc-space-3);

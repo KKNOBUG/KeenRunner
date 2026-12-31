@@ -286,7 +286,7 @@
       :class="['step-editor-card', { 'is-collapsed': responseCardCollapsed }]"
   >
     <template #header>
-      <div class="card-header-row card-header-row--with-actions">
+      <div class="card-header-row">
         <div
             class="panel-title-wrap"
             role="button"
@@ -302,8 +302,8 @@
           <div class="panel-title">Response</div>
         </div>
         <div class="card-header-actions">
-          <n-space align="center" :wrap="false">
-            <n-space class="header-tags" v-if="response && !debugLoading" align="center" :wrap="false">
+          <n-space align="center">
+            <n-space class="header-tags" v-if="response && !debugLoading" align="center">
               <n-tag :type="durationTagType" round size="small">Time: {{ response.elapsed }}s</n-tag>
               <n-tag :type="sizeTagType" round size="small">Size: {{ response.size }}</n-tag>
               <n-tag round size="small">Type: {{ contentType }}</n-tag>
@@ -1550,14 +1550,6 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 <style scoped>
 /* 卡片壳 / 标题 / 折叠见 .step-editor-card */
 
-.card-header-row {
-  padding-right: 0;
-}
-
-.card-header-row--with-actions {
-  padding-right: 220px;
-}
-
 /* debug-loading / response-code / json-editor 样式见全局 autotest-theme.scss（.step-editor-card 作用域） */
 
 .tcp-request-row {
@@ -1657,5 +1649,16 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 
 .header-tags {
   gap: var(--kc-space-2);
+}
+
+@container (max-width: 880px) {
+  .tcp-request-row-top,
+  .tcp-request-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tcp-frame-cell {
+    grid-column: auto;
+  }
 }
 </style>

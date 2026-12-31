@@ -28,7 +28,7 @@
 
 .extract-validator-collapse-icon {
   flex-shrink: 0;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .extract-validator-title {
@@ -73,9 +73,9 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* 提取：范围略窄、路径更宽、继续提取保持一列 */
+/* 提取：首列需容纳 80/90px 标签 + 双 radio + tips，最小宽兜底避免挤压相邻列 */
 .step-ev-row--extract {
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.45fr) minmax(0, 1fr);
+  grid-template-columns: minmax(300px, 1.2fr) minmax(200px, 1.25fr) minmax(200px, 1fr);
 }
 
 /* 断言：表达式更宽、操作符略窄、预期值保持一列 */
@@ -106,7 +106,7 @@
 .extract-scope-help {
   flex-shrink: 0;
   cursor: help;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .step-ev-fi {
@@ -122,6 +122,19 @@
 }
 
 @media (max-width: 900px) {
+  .step-ev-row--2,
+  .step-ev-row--extract,
+  .step-ev-row--assert {
+    grid-template-columns: 1fr;
+  }
+
+  .step-ev-fi--span2 {
+    grid-column: auto;
+  }
+}
+
+/* 右栏容器宽度（受左树拖宽影响）不足时同样降为单列，不依赖浏览器视口宽度 */
+@container (max-width: 940px) {
   .step-ev-row--2,
   .step-ev-row--extract,
   .step-ev-row--assert {

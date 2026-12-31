@@ -240,12 +240,12 @@
       <div class="card-header-row">
         <div class="panel-title">Response</div>
         <div class="card-header-actions">
-          <n-space align="center" :wrap="false">
-            <n-space v-if="response && !debugLoading" align="center" :wrap="false">
+          <n-space align="center">
+            <n-space v-if="response && !debugLoading" align="center">
               <n-tag :type="responseStatusType" round size="small">Status: {{ responseStatusText }}</n-tag>
               <n-tag :type="durationTagType" round size="small">Time: {{ response.elapsed }}s</n-tag>
               <n-tag :type="sizeTagType" round size="small">Size: {{ response.size }}</n-tag>
-              <n-tag round>Type: {{ contentType }}</n-tag>
+              <n-tag round size="small">Type: {{ contentType }}</n-tag>
             </n-space>
             <n-tag v-if="debugLoading" type="info" round size="small">
               <template #icon>
@@ -708,12 +708,12 @@ const durationTagType = computed(() => {
 
 const sizeTagType = computed(() => {
   if (!response.value) return 'default'
-  const sizeStr = String(response.value.size || '')
-  const num = parseFloat(sizeStr)
-  if (Number.isFinite(num) && sizeStr.toUpperCase().includes('KB')) {
-    return num > 100 ? 'warning' : 'success'
-  }
-  return num > 102400 ? 'warning' : 'success'
+  const match = String(response.value.size || '').match(/^([\d.]+)\s*(B|KB|MB|GB)$/i)
+  if (!match) return 'default'
+  const num = parseFloat(match[1])
+  const unit = match[2].toUpperCase()
+  const bytes = unit === 'B' ? num : unit === 'KB' ? num * 1024 : unit === 'MB' ? num * 1048576 : num * 1073741824
+  return bytes >= 102400 ? 'warning' : 'success'
 })
 
 const extractColumns = [
@@ -933,10 +933,6 @@ const doDebugRequest = async (env_id) => {
 /* 数值取 styles/design-tokens.scss 的字阶/圆角档位，改档位请改令牌 */
 /* 卡片壳 / 标题 / 折叠见 .step-editor-card */
 
-.card-header-row {
-  padding-right: 220px;
-}
-
 .card-header-actions {
   gap: var(--kc-space-3);
 }
@@ -960,6 +956,12 @@ const doDebugRequest = async (env_id) => {
   grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr);
   gap: var(--kc-space-3);
   align-items: start;
+}
+
+@container (max-width: 860px) {
+  .db-op-field-row--cols3 {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* 第二行：Redis命令 */

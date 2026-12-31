@@ -303,7 +303,7 @@ const handleSelectItem = (item) => {
 .add-step-item-desc {
   margin-top: var(--kc-space-1);
   font-size: var(--kc-fs-2xs);
-  color: var(--n-text-color-3, #999);
+  color: var(--kc-text-3);
   line-height: 1.15;
   word-break: break-word;
 }

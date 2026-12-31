@@ -285,7 +285,7 @@
       ref="debugResultRef"
   >
     <template #header>
-      <div class="card-header-row card-header-row--with-actions">
+      <div class="card-header-row">
         <div
             class="panel-title-wrap"
             role="button"
@@ -301,8 +301,8 @@
           <div class="panel-title">Response</div>
         </div>
         <div class="card-header-actions">
-          <n-space align="center" :wrap="false">
-            <n-space v-if="response && !debugLoading" align="center" :wrap="false" class="header-tags">
+          <n-space align="center">
+            <n-space v-if="response && !debugLoading" align="center" class="header-tags">
               <n-tag :type="responseStatusType" round size="small">Status: {{ response.status }}</n-tag>
               <n-tag :type="durationTagType" round size="small">Time: {{ response.elapsed }}s</n-tag>
               <n-tag :type="sizeTagType" round size="small">Size: {{ response.size }}</n-tag>
@@ -338,7 +338,7 @@
                 <n-space vertical :size="12">
                   <n-descriptions bordered :column="2" size="small">
                     <n-descriptions-item label="方法">
-                      <n-tag :style="{ color: methodColor, borderColor: methodColor }">{{ requestInfo.method }}</n-tag>
+                      <span class="tone-tag" :class="'tone-' + methodTone">{{ requestInfo.method }}</span>
                     </n-descriptions-item>
                     <n-descriptions-item label="URL">
                       <n-text copyable>{{ requestInfo.url }}</n-text>
@@ -541,7 +541,7 @@ import StepExtractPanel from '@/components/autotest/StepExtractPanel.vue'
 import StepAssertPanel from '@/components/autotest/StepAssertPanel.vue'
 import StepDataSourcePanel from '@/components/autotest/StepDataSourcePanel.vue'
 import CopyablePre from '@/components/common/CopyablePre.vue'
-import { HTTP_METHOD_COLORS } from '@/utils/common/httpMethodColors'
+import { HTTP_METHOD_COLORS, HTTP_METHOD_TONES } from '@/utils/common/httpMethodColors'
 import {
   ASSERT_MODE_RESPONSE,
   buildAssertListFromDict,
@@ -1291,7 +1291,8 @@ const requestCookiesText = computed(() => {
 })
 const responseStatusType = computed(() => {
   if (!response.value) return 'default'
-  return response.value.status === 200 ? 'success' : 'error'
+  const status = Number(response.value.status)
+  return Number.isFinite(status) && status >= 200 && status < 300 ? 'success' : 'error'
 })
 
 const durationTagType = computed(() => {
@@ -1311,10 +1312,10 @@ const sizeTagType = computed(() => {
   return bytes >= 102400 ? 'warning' : 'success'
 })
 
-/** 方法标签颜色对齐 Request 面板请求方式下拉（methodOptions 四色口径） */
-const methodColor = computed(() => {
+/** 方法标签色调与步骤树 StepMethodText 同一口径（HTTP_METHOD_TONES） */
+const methodTone = computed(() => {
   const method = (requestInfo.value.method || '').toUpperCase()
-  return HTTP_METHOD_COLORS[method] || 'var(--autotest-tone-unknown)'
+  return HTTP_METHOD_TONES[method] || 'unknown'
 })
 
 
@@ -1732,12 +1733,28 @@ defineExpose({ saveDataSource, getPendingDataSourceSceneNames })
 
 /* .panel-title 见 .step-editor-card */
 
-.card-header-row {
-  padding-right: 0;
+/* 窄右栏（容器宽度而非视口宽度）下请求行由多列降为单列，避免 80px 标签挤占控件 */
+@container (max-width: 880px) {
+  .http-request-row-top {
+    grid-template-columns: 1fr;
+  }
 }
 
-.card-header-row--with-actions {
-  padding-right: 220px; /* 预留右侧 status / tip 空间 */
+@container (max-width: 720px) {
+  .http-request-row-bottom {
+    grid-template-columns: 1fr;
+  }
+}
+
+.request-raw-body pre {
+  margin: 0;
+  padding: var(--kc-space-2) var(--kc-space-3);
+  font-family: 'Fira Code', monospace;
+  font-size: var(--kc-fs-sm);
+  white-space: pre-wrap;
+  word-break: break-all;
+  background: var(--kc-surface-subtle);
+  border-radius: var(--kc-radius-sm);
 }
 
 /* json-editor / response-code / debug-loading 样式见全局 autotest-theme.scss（.step-editor-card 作用域） */

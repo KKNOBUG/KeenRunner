@@ -3,7 +3,7 @@
     <template #header>
       <div class="panel-title">循环结构</div>
     </template>
-    <n-form class="step-editor-form" label-placement="left" label-width="110px" size="small" :model="form">
+    <n-form class="step-editor-form" label-placement="left" label-width="90px" size="small" :model="form">
       <n-form-item label="循环模式" required>
         <n-radio-group v-model:value="form.loop_mode" name="loop-mode" :disabled="props.readonly">
           <n-space>

@@ -456,29 +456,8 @@ const handleDebug = async () => {
   width: 100%;
 }
 
-.hint-box {
-  background-color: color-mix(in srgb, var(--step-editor-accent, #f4511e) 12%, transparent);
-  border-radius: var(--kc-radius-sm);
-  padding: var(--kc-space-2) var(--kc-space-3);
-  margin-bottom: var(--kc-space-3);
-}
-
-.hint-content {
-  font-size: var(--step-editor-meta-size, 12px);
-  line-height: 1.5;
-}
-
-.hint-content p {
-  margin: var(--kc-space-1) 0;
-}
-
 .hint-content code {
-  background-color: var(--n-color-embedded);
-  padding: 1px var(--kc-space-1);
-  border-radius: var(--kc-radius-xs);
   font-family: 'Fira Code', monospace;
-  font-size: var(--step-editor-meta-size, 12px);
-  color: var(--step-editor-accent, #f4511e);
 }
 
 .code-tabs {
@@ -508,9 +487,27 @@ const handleDebug = async () => {
   max-width: 15%;
   min-width: 0;
   padding: 2px var(--kc-space-1) var(--kc-space-2) var(--kc-space-2);
-  border-left: 1px solid var(--n-border-color);
+  border-left: 1px solid var(--kc-border);
   box-sizing: border-box;
   line-height: 1.2;
+}
+
+@container (max-width: 760px) {
+  .code-editor-row {
+    flex-direction: column;
+  }
+
+  .code-editor-main,
+  .code-snippets-panel {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .code-snippets-panel {
+    border-left: none;
+    border-top: 1px solid var(--kc-border);
+  }
 }
 
 .code-snippets-title {
@@ -538,17 +535,17 @@ const handleDebug = async () => {
   text-align: left;
   font-size: var(--step-editor-meta-size, 12px);
   line-height: 1.4;
-  color: var(--n-primary-color, #2080f0);
+  color: var(--primary-color);
   cursor: pointer;
 }
 
 .code-snippet-link:hover:not(:disabled) {
-  color: var(--step-editor-accent, #f4511e);
+  color: var(--primary-color-active, var(--primary-color));
   text-decoration: underline;
 }
 
 .code-snippet-link:disabled {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   cursor: not-allowed;
 }
 

@@ -2754,7 +2754,7 @@ provide('stepTreeContext', {
   touch-action: none;
   user-select: none;
   z-index: var(--kc-z-raised);
-  color: var(--n-text-color-3, #999);
+  color: var(--kc-text-3);
 }
 
 /* 分隔条中线（常态细线，悬停/拖拽时加粗高亮） */
@@ -2765,7 +2765,7 @@ provide('stepTreeContext', {
   left: 50%;
   width: 1px;
   transform: translateX(-50%);
-  background: var(--n-border-color, rgba(0, 0, 0, 0.08));
+  background: var(--kc-border);
   transition: width var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease, box-shadow var(--kc-dur-fast) ease;
   pointer-events: none;
 }
@@ -2780,8 +2780,8 @@ provide('stepTreeContext', {
   width: 14px;
   height: 28px;
   border-radius: var(--kc-radius-pill);
-  background: var(--n-color, #fff);
-  border: 1px solid var(--n-border-color, rgba(0, 0, 0, 0.1));
+  background: var(--kc-surface);
+  border: 1px solid var(--kc-border);
   opacity: 0.55;
   transform: scale(0.92);
   transition:
@@ -2828,9 +2828,9 @@ provide('stepTreeContext', {
   padding: 0;
   margin: 0;
   border: none;
-  border-radius: 0 6px 6px 0;
-  background: color-mix(in srgb, var(--n-text-color-3, #999) 15%, transparent);
-  color: var(--n-text-color-3, #999);
+  border-radius: 0 var(--kc-radius-sm) var(--kc-radius-sm) 0;
+  background: color-mix(in srgb, var(--kc-text-3) 15%, transparent);
+  color: var(--kc-text-3);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -2895,8 +2895,10 @@ provide('stepTreeContext', {
   padding: 0;
 }
 
-/* 右侧明细容器：仅布局滚动，不再套一层 n-card，子页自带红边卡片 */
+/* 右侧明细容器：仅布局滚动，同时作为容器查询上下文供窄栏栅格按实际可用宽度折行 */
 .config-panel {
+  container-type: inline-size;
+  container-name: step-editor;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -3058,7 +3060,7 @@ provide('stepTreeContext', {
 }
 
 :deep(.step-drop-zone-hint) {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-size: var(--kc-fs-xs);
   font-weight: 400;
   padding: var(--kc-space-1);
@@ -3092,7 +3094,7 @@ provide('stepTreeContext', {
   box-sizing: border-box;
   position: relative;
   min-width: 0;
-  transition: background-color var(--kc-dur-fast) ease;
+  transition: background-color var(--kc-dur-hover) ease;
 }
 
 :deep(.step-name:hover) {
@@ -3109,7 +3111,7 @@ provide('stepTreeContext', {
   height: 16px;
   padding: 0;
   border-radius: var(--kc-radius-xs);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   cursor: pointer;
   opacity: 0.75;
   transition: opacity var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease;
@@ -3117,7 +3119,7 @@ provide('stepTreeContext', {
 
 :deep(.step-twist:hover) {
   opacity: 1;
-  background-color: color-mix(in srgb, var(--n-text-color-3) 16%, transparent);
+  background-color: color-mix(in srgb, var(--kc-text-3) 16%, transparent);
 }
 
 :deep(.step-twist.is-placeholder) {
@@ -3130,7 +3132,7 @@ provide('stepTreeContext', {
   padding: 0 var(--kc-space-1);
   border-radius: var(--kc-radius-pill);
   background-color: color-mix(in srgb, var(--n-text-color) 6%, transparent);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-size: var(--kc-fs-xs);
   line-height: 16px;
 }
@@ -3148,32 +3150,34 @@ provide('stepTreeContext', {
 }
 
 :deep(.step-actions) {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
+  opacity: 0.45;
+  transition: opacity var(--kc-dur-hover) ease;
 }
 
-:deep(.step-name:hover .step-actions) {
-  display: flex;
+:deep(.step-name:hover .step-actions),
+:deep(.step-name:focus-within .step-actions),
+:deep(.step-item.is-skipped .step-actions) {
+  opacity: 1;
 }
 
-/* 步骤序号：默认隐藏，悬停整行时与操作按钮一起出现，避免静态列表被序号占宽 */
+/* 序号常显、悬停/聚焦不改占位，避免名称宽度与文字截断抖动；键盘 Tab 可达 */
 :deep(.step-number) {
-  display: none;
+  display: inline-block;
   flex: 0 0 auto;
   min-width: 24px;
   padding-right: 2px;
   text-align: right;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--kc-fs-xs);
   font-variant-numeric: tabular-nums;
 }
 
-:deep(.step-name:hover .step-number) {
-  display: inline-block;
-}
+
 
 :deep(.step-icon) {
   font-size: var(--kc-fs-lg);
@@ -3186,13 +3190,13 @@ provide('stepTreeContext', {
 :deep(.action-btn) {
   padding: 1px 2px;
   border-radius: var(--kc-radius-xs);
-  opacity: 0.7;
+  opacity: 1;
   transition: opacity var(--kc-dur-fast) ease, background-color var(--kc-dur-fast) ease;
 }
 
 :deep(.action-btn:hover) {
   opacity: 1;
-  background-color: color-mix(in srgb, var(--n-text-color-3) 14%, transparent);
+  background-color: color-mix(in srgb, var(--kc-text-3) 14%, transparent);
 }
 
 :deep(.step-add-btn) {
@@ -3221,7 +3225,7 @@ provide('stepTreeContext', {
 :deep(.quote-inner-empty) {
   font-size: var(--kc-fs-xs);
   font-weight: 400;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   padding: var(--kc-space-1) 2px;
 }
 

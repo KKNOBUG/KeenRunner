@@ -274,7 +274,7 @@
                   </div>
                 </div>
                 <div v-if="currentDetail.loop_conditions" style="margin-top: var(--kc-space-3);">
-                  <div style="margin-bottom: var(--kc-space-2); color: var(--n-text-color-2);">条件循环判断条件（loop_conditions）：</div>
+                  <div style="margin-bottom: var(--kc-space-2); color: var(--kc-text-2);">条件循环判断条件（loop_conditions）：</div>
                   <MonacoEditor
                       :value="formatJson(currentDetail.loop_conditions)"
                       :options="monacoEditorOptions(true)"
@@ -2032,7 +2032,7 @@ async function downloadFileTransferArtifact(file) {
   height: 24px;
   padding: 0;
   border-radius: var(--kc-radius-sm);
-  color: var(--n-text-color-2);
+  color: var(--kc-text-2);
   transition: background-color var(--kc-dur-base), color var(--kc-dur-base);
 }
 
@@ -2082,7 +2082,7 @@ async function downloadFileTransferArtifact(file) {
 .rpt-detail-empty-title {
   font-size: var(--kc-fs-lg);
   font-weight: 600;
-  color: var(--n-text-color-2);
+  color: var(--kc-text-2);
 }
 
 .rpt-detail-empty-hint {
@@ -2217,7 +2217,7 @@ async function downloadFileTransferArtifact(file) {
   gap: var(--kc-space-3);
   padding: var(--kc-space-3) var(--kc-space-3);
   border: 1px solid var(--n-border-color);
-  border-left: 3px solid var(--n-text-color-3);
+  border-left: 3px solid var(--kc-text-3);
   border-radius: var(--kc-radius-sm);
   background: var(--n-color-embedded);
 }
@@ -2324,7 +2324,7 @@ async function downloadFileTransferArtifact(file) {
 .step-info-label {
   font-size: var(--kc-fs-md);
   font-weight: bold;
-  color: var(--n-text-color-2);
+  color: var(--kc-text-2);
   flex-shrink: 0;
 }
 .step-info-value {
@@ -2334,13 +2334,7 @@ async function downloadFileTransferArtifact(file) {
   word-break: break-all;
 }
 
-/* 普通日志 pre.log-item 与错误日志 .autotest-error-log-pre 样式均由全局 autotest-theme.scss 提供，与 http_controller 执行日志一致；
-   错误日志字体使用语义 danger 色（随语义色板深浅色切换） */
-.autotest-error-log-pre {
-  color: var(--autotest-tone-error);
-}
-
-@media (max-width: 1180px) {
+/* 普通日志 pre.log-item 与错误日志 .autotest-error-log-pre 样式均由全局 autotest-theme.scss 统一提供 */@media (max-width: 1180px) {
   .rpt-tree-pane {
     width: 42%;
     min-width: 360px;

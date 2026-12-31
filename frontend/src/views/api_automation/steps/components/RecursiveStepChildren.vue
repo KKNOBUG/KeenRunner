@@ -423,7 +423,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 .branch-condition-summary {
   flex: 1;
   min-width: 0;
-  color: var(--n-text-color-2);
+  color: var(--kc-text-2);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--kc-fs-sm);
   overflow: hidden;
@@ -434,7 +434,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 .branch-else-hint {
   flex: 1;
   min-width: 0;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-size: var(--kc-fs-sm);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -443,7 +443,7 @@ const insertIndicatorStyle = (targetId, position, requireChildren = false) => {
 
 .branch-collapsed-count {
   flex-shrink: 0;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-size: var(--kc-fs-xs);
 }
 

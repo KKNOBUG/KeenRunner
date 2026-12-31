@@ -456,13 +456,13 @@ if (!panel) {
 
 .exec-config-datasource-radio-label {
   font-size: var(--kc-fs-sm);
-  color: var(--n-text-color-2);
+  color: var(--kc-text-2);
   white-space: nowrap;
 }
 
 .exec-config-datasource-tip {
   font-size: var(--kc-fs-xs);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .exec-config-datasource-tip.is-warn {

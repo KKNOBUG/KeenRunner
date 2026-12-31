@@ -588,17 +588,6 @@ const assertColumns = computed(() => {
   border-radius: var(--kc-radius-sm);
 }
 
-.log-item {
-  margin: 0;
-  padding: var(--kc-space-1) var(--kc-space-3);
-  font-family: 'Fira Code', monospace;
-  font-size: var(--kc-fs-sm);
-  white-space: pre-wrap;
-  word-break: break-all;
-  background: var(--n-action-color, rgba(128, 128, 128, 0.08));
-  border-radius: var(--kc-radius-xs);
-}
-
 .debug-loading {
   display: flex;
   align-items: center;

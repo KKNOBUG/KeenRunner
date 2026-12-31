@@ -1563,7 +1563,7 @@ defineExpose({
   padding: var(--kc-space-2) var(--kc-space-3);
   font-size: var(--autotest-font-size);
   font-weight: 600;
-  color: var(--n-text-color-2);
+  color: var(--kc-text-2);
   background-color: var(--n-action-color, var(--n-color-embedded));
   border-bottom: 1px solid var(--n-border-color);
 }
@@ -1607,7 +1607,7 @@ defineExpose({
   margin-top: var(--kc-space-2);
   padding-top: var(--kc-space-2);
   font-size: var(--autotest-font-size-mini);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .exec-config-dataset-footer-inner {
@@ -1625,7 +1625,7 @@ defineExpose({
 
 .exec-config-dataset-mode-tip {
   margin-left: var(--kc-space-1);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   font-size: var(--autotest-font-size-mini);
 }
 
@@ -1692,13 +1692,13 @@ defineExpose({
 }
 
 .exec-config-app-count {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   margin-top: var(--kc-space-1);
   font-size: var(--autotest-font-size-mini);
 }
 
 .exec-config-empty {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   padding: var(--kc-space-4) var(--kc-space-3);
   font-size: var(--autotest-font-size-mini);
 }

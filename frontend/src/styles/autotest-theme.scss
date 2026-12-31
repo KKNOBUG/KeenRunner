@@ -5,9 +5,6 @@
  */
 
 :root {
-  --autotest-pre-bg-color: var(--n-color-embedded);
-  --autotest-pre-text-color: var(--n-text-color);
-  /* 主体字号：与 settings/theme.json → AppProvider setupCssVar 同步 */
   --autotest-font-size: var(--font-size);
   --autotest-font-size-mini: var(--font-size-mini);
   --autotest-font-size-small: var(--font-size-small);
@@ -63,7 +60,7 @@
 
 .step-editor-card .panel-collapse-icon {
   flex-shrink: 0;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .step-editor-card .card-header-row {
@@ -71,17 +68,19 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  gap: var(--kc-space-2);
   width: 100%;
   min-height: 24px;
 }
 
 .step-editor-card .card-header-actions {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
+  position: static;
+  margin-left: auto;
+  flex-shrink: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: var(--kc-space-2);
 }
 
@@ -117,8 +116,37 @@
 
 .step-editor-hint {
   font-size: var(--step-editor-meta-size);
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   line-height: 1.5;
+}
+
+.step-editor-card .hint-box {
+  margin-bottom: var(--kc-space-3);
+  padding: var(--kc-space-2) var(--kc-space-3);
+  border-radius: var(--kc-radius-sm);
+  background: var(--kc-surface-subtle);
+  border: 1px solid var(--kc-border);
+}
+
+.step-editor-card .hint-content {
+  font-size: var(--kc-fs-xs);
+  color: var(--kc-text-2);
+  line-height: 1.55;
+}
+
+.step-editor-card .hint-content p {
+  margin: 0 0 var(--kc-space-1);
+}
+
+.step-editor-card .hint-content p:last-child {
+  margin-bottom: 0;
+}
+
+.step-editor-card .hint-content code {
+  padding: 0 var(--kc-space-1);
+  border-radius: var(--kc-radius-xs);
+  font-size: var(--kc-fs-2xs);
+  background: color-mix(in srgb, var(--kc-border) 55%, transparent);
 }
 
 /*
@@ -263,16 +291,16 @@ html.dark {
    着色类映射见 steps/utils/stepIcons.js，页面内不得本地重定义颜色 */
 /*
  * 步骤图标色板：5 个语义族（变量/复用、请求、数据、结果、控制），每族一对浅/深取值。
- * 取值按对白底/深底的非文本对比度 ≥3:1（浅）与 ≥4.5:1（深）选：
+ * 取值按对白底/深底的非文本对比度 ≥3:1（浅色 ≥4.5:1 档）与 ≥4.5:1（深）选：
  * - 浅色：不能用太亮的琥珀/粉，原 #F0A020(2.2:1) 与 #FF69B4(2.65:1) 在小图标上会"消失"；
  * - 深色：整体提亮一档，避免深底上发暗；
  * - 色相与 --autotest-tone-* 同族（蓝/青/绿/琥珀/紫），与全站语义标签观感一致。
  * 改色只改这里，步骤树 / 添加步骤菜单 / 报告明细同源。
  */
 :root {
-  --autotest-step-icon-variable: #FF69B4; /* 变量与复用类：用户变量 / 引用公共脚本 / 引用公共接口：牡丹红 */
+  --autotest-step-icon-variable: #C2185B; /* 变量与复用类：用户变量：玫红（白底实测对比度 5.87:1） */
   --autotest-step-icon-request: #4B5CC4; /* 请求类：HTTP / TCP：蓝 */
-  --autotest-step-icon-database: #F0A020; /* 数据类：代码 / 数据库 / Redis：巧克力 */
+  --autotest-step-icon-database: #B45309; /* 数据类：代码 / 数据库 / Redis：琥珀棕（白底实测对比度 5.02:1） */
   --autotest-step-icon-result: #8A2BE2; /* 结果类：提取 / 断言：紫罗兰 */
   --autotest-step-icon-control: #18A058; /* 控制类：等待控制 / 条件分支 / 循环结构：翡翠绿 */
   --autotest-step-icon-reuse-step: #F4511E; /* 复用步骤类：与变量同族 */
@@ -344,35 +372,39 @@ html.dark {
 .autotest-empty-hint {
   padding: var(--kc-space-4);
   text-align: center;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .autotest-pre-block {
   white-space: pre-wrap;
   word-wrap: break-word;
-  background: var(--autotest-pre-bg-color);
-  color: var(--autotest-pre-text-color);
+  background: var(--kc-surface-subtle);
+  color: var(--kc-text-1);
   padding: var(--kc-space-3);
   border-radius: var(--kc-radius-xs);
 }
 
 .autotest-error-log-pre {
   white-space: pre-wrap;
-  word-wrap: break-word;
-  color: var(--n-color-error);
-  background: var(--n-color-error-hover);
+  word-break: break-all;
+  color: var(--autotest-tone-error);
+  background: color-mix(in srgb, var(--autotest-tone-error) 10%, transparent);
   padding: var(--kc-space-3);
   border-radius: var(--kc-radius-xs);
-  border: 1px solid var(--n-color-error-suppl);
+  border: 1px solid color-mix(in srgb, var(--autotest-tone-error) 28%, transparent);
 }
 
 /* 执行日志条目统一样式：各页面执行日志 pre.log-item 均引用此类，页面内不得本地重定义 */
 pre.log-item,
 .log-item {
-  background-color: var(--autotest-pre-bg-color);
-  color: var(--autotest-pre-text-color);
+  background-color: var(--kc-surface-subtle);
+  color: var(--kc-text-1);
   white-space: pre-wrap;
   word-break: break-all;
+  font-family: 'Fira Code', monospace;
+  font-size: var(--kc-fs-sm);
+  padding: var(--kc-space-1) var(--kc-space-3);
+  border-radius: var(--kc-radius-xs);
   margin: 0;
 }
 
@@ -424,7 +456,7 @@ pre.log-item,
  */
 .step-editor-card .db-stop-label {
   font-size: var(--step-editor-font-size, 13px);
-  color: var(--n-text-color-2);
+  color: var(--kc-text-2);
 }
 
 .step-editor-card .db-op-header {
@@ -451,7 +483,7 @@ pre.log-item,
 
 .step-editor-card .db-op-title-row .panel-collapse-icon {
   flex-shrink: 0;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 
 .step-editor-card .db-op-title-text {
@@ -562,8 +594,14 @@ pre.log-item,
   padding-bottom: 0;
 }
 
-/* 与提取/断言卡片一致的窄屏折叠：900px 以下三列字段改为单列，避免 DB/Redis 卡片被挤爆 */
+/* 与提取/断言卡片一致的窄屏折叠：容器宽度不足时三列字段改为单列，避免 DB/Redis 卡片被挤爆 */
 @media (max-width: 900px) {
+  .step-editor-card .db-op-card-wrap .db-op-field-row--cols3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 860px) {
   .step-editor-card .db-op-card-wrap .db-op-field-row--cols3 {
     grid-template-columns: 1fr;
   }

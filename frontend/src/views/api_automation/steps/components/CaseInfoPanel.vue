@@ -701,7 +701,7 @@ defineExpose({
 .case-mode-switch-text.is-tree {
   left: 26px;
   right: 8px;
-  color: var(--n-text-color-2);
+  color: var(--kc-text-2);
 }
 
 /* 源数据模式：滑块在右，文案在左（轨道主色） */
@@ -741,7 +741,7 @@ defineExpose({
 }
 
 .case-field-tip-icon {
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   cursor: help;
 }
 

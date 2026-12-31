@@ -143,32 +143,5 @@ const validatorsCount = computed(() => countDictKeys(form.assert_validators))
   margin-top: var(--kc-space-1);
 }
 
-.hint-box {
-  margin-bottom: var(--kc-space-3);
-  padding: var(--kc-space-2) var(--kc-space-3);
-  border-radius: var(--kc-radius-sm);
-  background: color-mix(in srgb, var(--n-color-embedded, #fafafa) 88%, transparent);
-  border: 1px solid var(--n-border-color);
-}
-
-.hint-content {
-  font-size: var(--step-editor-meta-size, 12px);
-  color: var(--n-text-color-2);
-  line-height: 1.55;
-}
-
-.hint-content p {
-  margin: 0 0 var(--kc-space-1);
-}
-
-.hint-content p:last-child {
-  margin-bottom: 0;
-}
-
-.hint-content code {
-  padding: 0 var(--kc-space-1);
-  border-radius: var(--kc-radius-xs);
-  font-size: var(--kc-fs-2xs);
-  background: color-mix(in srgb, var(--n-border-color) 35%, transparent);
-}
+/* .hint-box / .hint-content 由全局 autotest-theme.scss 统一样式提供 */
 </style>

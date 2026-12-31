@@ -519,6 +519,18 @@ defineExpose({ isUploading: () => hasUploading.value })
   display: none;
 }
 
+.file-transfer-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+/* 窄右栏下保留四列表头与控件对齐，由卡片内横向滚动承接而不压扁控件 */
+@container (max-width: 680px) {
+  .file-transfer-table-inner {
+    min-width: 640px;
+  }
+}
+
 </style>
 
 <style>

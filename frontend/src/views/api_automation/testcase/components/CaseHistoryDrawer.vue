@@ -98,7 +98,7 @@ const detailReportRow = ref(null)
 
 function dashText(val) {
   if (val == null || String(val).trim() === '') {
-    return h('span', { style: { color: 'var(--n-text-color-3)' } }, '-')
+    return h('span', { style: { color: 'var(--kc-text-3)' } }, '-')
   }
   return h('span', String(val))
 }
@@ -287,7 +287,7 @@ function renderInvolveEnvs(row) {
     ? row.involve_envs.map((env) => String(env ?? '').trim()).filter(Boolean)
     : []
   if (!envs.length) {
-    return h('span', { style: { color: 'var(--n-text-color-3)' } }, '-')
+    return h('span', { style: { color: 'var(--kc-text-3)' } }, '-')
   }
   const text = envs.join('、')
   return h('span', { title: text }, text)
@@ -328,7 +328,7 @@ const batchColumns = computed(() => [
         return renderToneTag(h, 'info', `${row.dataset_count} 个数据场景`)
       }
       if (!row.dataset_name) {
-        return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
+        return h('span', { style: { color: 'var(--kc-text-3)' } }, '未使用数据源')
       }
       return renderToneTag(h, 'info', row.dataset_name)
     },
@@ -467,7 +467,7 @@ const datasetColumns = [
     ellipsis: { tooltip: true },
     render(row) {
       if (!row.dataset_name) {
-        return h('span', { style: { color: 'var(--n-text-color-3)' } }, '未使用数据源')
+        return h('span', { style: { color: 'var(--kc-text-3)' } }, '未使用数据源')
       }
       return renderToneTag(h, 'info', row.dataset_name)
     },
@@ -817,7 +817,7 @@ const datasetColumns = [
 .history-tip-icon {
   display: inline-flex;
   align-items: center;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
   cursor: help;
 }
 .history-tip-content {
@@ -839,7 +839,7 @@ const datasetColumns = [
 .case-history-empty {
   padding: 48px var(--kc-space-4);
   text-align: center;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 .case-history-modal-empty {
   padding: var(--kc-space-5);

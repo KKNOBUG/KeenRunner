@@ -290,8 +290,9 @@ const moveBranch = (index, direction) => {
 }
 
 .branch-item :deep(.n-card) {
-  border: 1px solid var(--n-border-color);
-  background-color: var(--n-color);
+  border: 1px solid var(--kc-border);
+  border-radius: var(--kc-radius-md);
+  background-color: var(--kc-surface);
 }
 
 .branch-card :deep(.n-card-header) {
@@ -300,7 +301,9 @@ const moveBranch = (index, direction) => {
   min-height: 36px;
   padding: var(--kc-space-1) var(--kc-space-3);
   box-sizing: border-box;
-  background-color: var(--n-color-embedded);
+  background-color: transparent;
+  border-bottom: none;
+  box-shadow: inset 0 -1px 0 var(--kc-border);
 }
 
 .branch-card :deep(.n-card-header__main) {
@@ -316,6 +319,7 @@ const moveBranch = (index, direction) => {
 
 .branch-card.is-else-only :deep(.n-card-header) {
   border-bottom: none;
+  box-shadow: none;
 }
 
 .branch-card.is-else-only :deep(.n-card__content) {
@@ -355,6 +359,6 @@ const moveBranch = (index, direction) => {
   white-space: nowrap;
   font-size: var(--kc-fs-xs);
   font-weight: 400;
-  color: var(--n-text-color-3);
+  color: var(--kc-text-3);
 }
 </style>
