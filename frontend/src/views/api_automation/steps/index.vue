@@ -2253,6 +2253,9 @@ const handleCopyStep = (id) => {
   const copiedStep = JSON.parse(JSON.stringify(step))
   const fixedName = getFixedBranchStepDisplayName(copiedStep)
   copiedStep.name = fixedName ?? `${copiedStep.name}(copy)`
+  if (!fixedName && copiedStep.config && Object.prototype.hasOwnProperty.call(copiedStep.config, 'step_name')) {
+    copiedStep.config.step_name = copiedStep.name
+  }
 
   // 复制的步骤是新增的，需要删除 original 中的 id 和 step_code
   // 这样 convertStepToBackend 会将其识别为新增步骤

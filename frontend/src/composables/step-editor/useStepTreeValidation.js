@@ -1,6 +1,15 @@
 import { validateAssertList, validateExtractList } from '@/utils/autotestExtractAssert'
 import { validateXmlPayload } from '@/utils/xmlPayload'
 
+const STEP_NAME_UNIQUE_TYPES = new Set([
+    'http',
+    'tcp',
+    'quote_public_api',
+    'quote_public_script',
+    'database',
+    'redis',
+])
+
 const hasEmptyKeyInList = (list) => {
     if (!Array.isArray(list)) return false
     return list.some((item) => item != null && String(item.key ?? '').trim() === '' && String(item.value ?? '').trim() !== '')
@@ -444,8 +453,9 @@ const validateXmlBodyInSteps = (stepList) => {
     return { valid: true }
 }
 
-const validateStepNamesInSteps = (stepList, stepDefinitions) => {
-    const walk = (list, usedNames) => {
+const validateStepNamesInSteps = (stepList, stepDefinitions = {}) => {
+    const usedNames = new Set()
+    const walk = (list) => {
         if (!Array.isArray(list)) return { valid: true }
         for (const step of list) {
             const typeLabel = stepDefinitions[step.type]?.label || (step.type || '步骤')
@@ -459,36 +469,22 @@ const validateStepNamesInSteps = (stepList, stepDefinitions) => {
                 return { valid: false, message: `${typeLabel}：步骤名称不能为空，请填写后再保存` }
             }
 
-            const exemptDuplicate = step.type === 'loop' || step.type === 'if'
-            if (!exemptDuplicate) {
+            // 仅受限类型自身计入共享集合；容器不豁免子步骤，也不按分支隔离，保证全用例唯一
+            if (STEP_NAME_UNIQUE_TYPES.has(step.type)) {
                 if (usedNames.has(name)) {
-                    return { valid: false, message: `步骤名称重复：${name}，除循环结构、条件分支外步骤名称不可重复，请修改后再保存` }
+                    return { valid: false, message: `步骤名称重复：${name}，HTTP/TCP/引用公共接口/引用公共脚本/数据库/Redis步骤要求全用例内不重名（含循环、条件分支内部），请修改后再保存` }
                 }
-                usedNames.set(name, true)
+                usedNames.add(name)
             }
             if (step.children && step.children.length > 0) {
-                if (step.type === 'if') {
-                    // 条件分支各分支互斥执行：分支之间允许重名，每个分支继承外层已用名称单独校验
-                    const byBranch = new Map()
-                    for (const child of step.children) {
-                        const bi = child.branch_index ?? 0
-                        if (!byBranch.has(bi)) byBranch.set(bi, [])
-                        byBranch.get(bi).push(child)
-                    }
-                    for (const branchChildren of byBranch.values()) {
-                        const child = walk(branchChildren, new Map(usedNames))
-                        if (!child.valid) return child
-                    }
-                } else {
-                    const child = walk(step.children, usedNames)
-                    if (!child.valid) return child
-                }
+                const child = walk(step.children)
+                if (!child.valid) return child
             }
         }
         return { valid: true }
     }
 
-    return walk(stepList, new Map())
+    return walk(stepList)
 }
 
 /**

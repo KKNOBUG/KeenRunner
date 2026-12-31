@@ -128,6 +128,8 @@ relatedFiles:
 
 手工调 `/autotest/step/execute_or_debugging` 时，若漏写 `_@@0` 或映射键写错，该步骤就找不到配置快照。正常使用前端弹窗会自动生成正确的键。
 
+若多个**未落库（无 `step_id`）的草稿步骤同名**，映射键同为 `@@<step_name>` 会相互覆盖（文件传输、提取、断言等豁免重名的类型更容易出现同名）。先保存用例让步骤拿到 `step_id`，键就全局唯一不再受同名影响。
+
 下面是一段可直接用于 `/autotest/step/execute_or_debugging` 的 `steps_execute_config` 示例（ID 均为演示值）：
 
 ```json
