@@ -7,6 +7,7 @@
   <div class="header-tools" ml-auto flex items-center flex-shrink-0>
     <MenuSearch />
     <FullScreen />
+    <ManualHelpButton />
     <PreferencesButton />
     <UserAvatar />
   </div>
@@ -18,6 +19,7 @@ import MenuCollapse from './components/MenuCollapse.vue'
 import FullScreen from './components/FullScreen.vue'
 import UserAvatar from './components/UserAvatar.vue'
 import MenuSearch from './components/MenuSearch.vue'
+import ManualHelpButton from './components/ManualHelpButton.vue'
 import PreferencesButton from './components/PreferencesButton.vue'
 
 defineOptions({ name: 'AppHeader' })

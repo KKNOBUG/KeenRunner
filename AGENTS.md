@@ -365,6 +365,7 @@ EOF
 | `frontend/src/views/api_automation/steps/index.vue` | 用例编辑器主页面（`stepDefinitions`/`editorMap`） |
 | `frontend/src/views/api_automation/steps/utils/`、`composables/step-editor/` | 类型映射与图标 / 步骤树序列化与校验 |
 | `frontend/src/layout/components/AppMain.vue`、`components/page/`、`components/table/` | KeepAlive 实例键 / 页面骨架与弹窗 |
+| `frontend/src/views/userManual/`、`frontend/scripts/check-manual.mjs` | 「使用手册」页面与按分类 `.md` 正文/截图目录（维护规范见其 `manual/README.md`；完整性检查命令 `cd frontend && node --experimental-default-type=module scripts/check-manual.mjs`） |
 | `frontend/src/styles/autotest-theme.scss`、`frontend/build/constant.js` | 样式基线 / 代理目标（硬编码例外） |
 
 ---

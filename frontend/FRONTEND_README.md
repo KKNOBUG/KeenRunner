@@ -950,6 +950,8 @@ JSONPath解析菜单已加入初始化种子；既有数据库需在便捷工具
 
 XPath解析菜单已加入初始化种子；既有数据库需在便捷工具目录下新增 `xpathTester`（名称「XPath解析」，组件 `/toolbox/xpathTester`，图标 `tabler:file-type-xml`，排序 10，关闭 KeepAlive），并在角色授权后开放。该页面无后端接口，不需要刷新接口权限路由。
 
+「使用手册」（根级独立叶子菜单，`path="/user-manual"`，`menu_type="menu"`，组件 `/userManual`，图标 `gravity-ui:book-open`，种子排序 `order=1`（位置可在菜单管理调整），开启 KeepAlive）也已加入初始化种子，新库初始化时随 `init_database_role` 一并绑定三默认角色；既有数据库若未补 `krun_menu` 记录，需在「系统管理 → 菜单」根目录按上述参数新增并在角色管理中授权（超管默认读取全部菜单）。手册为纯前端页面，不新增后端接口与接口权限键；顶栏在拥有该菜单时显示书本帮助入口，跳转带 `?from=` 并在手册内提供「返回原页面」。手册按前端菜单分 11 个分类目录，采用「一章一个 `.md` 文件 + YAML frontmatter + 分类 `images/` 本地截图」，经 Vite `import.meta.glob` 自动收录；维护规范、字段约束与检查命令见 `src/views/userManual/manual/README.md`，提交前在 `frontend/` 执行 `node --experimental-default-type=module scripts/check-manual.mjs` 校验 frontmatter、分类排序、跨章死链与本地配图完整性。
+
 ### 11.7 占位页与不可用入口
 
 以下页面只有占位内容，**不要据此推断能力存在**，也不要顺手把它们接成半成品：

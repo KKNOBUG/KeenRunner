@@ -39,6 +39,7 @@
     "jsencrypt": "^3.5.4",
     "lodash-es": "^4.17.21",
     "luckysheet": "^2.1.13",
+    "markdown-it": "^15.3.0",
     "monaco-editor": "0.34.1",
     "naive-ui": "^2.34.4",
     "pinia": "^2.1.6",

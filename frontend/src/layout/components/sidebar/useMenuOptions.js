@@ -39,7 +39,12 @@ export function buildMenuItem(route, basePath = '') {
     ? route.children.filter((item) => item.name && !item.isHidden)
     : []
 
-  if (!visibleChildren.length) return menuItem
+  if (!visibleChildren.length) {
+    // 无子菜单的叶子路由会被包装成 path='' 的隐藏默认子路由，激活时 route.name 是该默认子路由的 name
+    const defaultChild = route.children?.find(child => child.path === '' && child.isHidden)
+    if (defaultChild) menuItem.key = defaultChild.name
+    return menuItem
+  }
 
   if (visibleChildren.length === 1 && route.meta?.menuType !== 'catalog') {
     // 目录始终保留层级；其他节点的单个子路由提升展示

@@ -204,13 +204,76 @@ async def init_database_menu():
     if await menu_crud.model.exists():
         LOGGER.info("[菜单]已有数据，跳过初始化")
         return
+
+    # 平台使用手册
+    await menu_crud.create_menu(
+        MenuCreate(
+            menu_type=MenuType.MENU,
+            name="使用手册",
+            path="/user-manual",
+            order=1,
+            parent_id=0,
+            icon="gravity-ui:book-open",
+            is_hidden=False,
+            component="/userManual",
+            keepalive=True,
+            redirect="",
+            created_user=ADMIN,
+        ),
+    )
+
+    # 接口管理
+    interface_parent_menu = await menu_crud.create_menu(
+        MenuCreate(
+            menu_type=MenuType.CATALOG,
+            name="接口管理",
+            path="/interface",
+            order=2,
+            parent_id=0,
+            icon="gravity-ui:abbr-api",
+            is_hidden=False,
+            component="Layout",
+            keepalive=False,
+            redirect="/interface/swagger",
+            created_user=ADMIN,
+        ),
+    )
+    interface_children_menu = [
+        Menu(
+            menu_type=MenuType.MENU,
+            name="Swagger文档",
+            path="swagger",
+            order=1,
+            parent_id=interface_parent_menu.id,
+            icon="devicon:swagger",
+            is_hidden=False,
+            component="/interface/swagger",
+            keepalive=False,
+            created_user=ADMIN
+        ),
+        Menu(
+            menu_type=MenuType.MENU,
+            name="ReDoc文档",
+            path="redoc",
+            order=2,
+            parent_id=interface_parent_menu.id,
+            icon="devicon:swagger",
+            is_hidden=False,
+            component="/interface/redoc",
+            keepalive=False,
+            created_user=ADMIN
+        ),
+    ]
+    await Menu.bulk_create(interface_children_menu)
+    LOGGER.info(f"创建[接口管理]目录及子菜单成功")
+
     # 系统设置菜单配置
     system_parent_menu = await menu_crud.create_menu(
         MenuCreate(
             menu_type=MenuType.CATALOG,
             name="系统管理",
             path="/system",
-            order=1,
+            order=3,
             parent_id=0,
             icon="gravity-ui:gear",
             is_hidden=False,
@@ -327,7 +390,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="应用管理",
             path="/program",
-            order=2,
+            order=4,
             parent_id=0,
             icon="gravity-ui:box",
             is_hidden=False,
@@ -378,58 +441,13 @@ async def init_database_menu():
     await Menu.bulk_create(program_children_menu)
     LOGGER.info(f"创建[应用管理]目录及子菜单成功")
 
-    # 接口管理
-    interface_parent_menu = await menu_crud.create_menu(
-        MenuCreate(
-            menu_type=MenuType.CATALOG,
-            name="接口管理",
-            path="/interface",
-            order=3,
-            parent_id=0,
-            icon="gravity-ui:abbr-api",
-            is_hidden=False,
-            component="Layout",
-            keepalive=False,
-            redirect="/interface/swagger",
-            created_user=ADMIN,
-        ),
-    )
-    interface_children_menu = [
-        Menu(
-            menu_type=MenuType.MENU,
-            name="Swagger文档",
-            path="swagger",
-            order=1,
-            parent_id=interface_parent_menu.id,
-            icon="devicon:swagger",
-            is_hidden=False,
-            component="/interface/swagger",
-            keepalive=False,
-            created_user=ADMIN
-        ),
-        Menu(
-            menu_type=MenuType.MENU,
-            name="ReDoc文档",
-            path="redoc",
-            order=2,
-            parent_id=interface_parent_menu.id,
-            icon="devicon:swagger",
-            is_hidden=False,
-            component="/interface/redoc",
-            keepalive=False,
-            created_user=ADMIN
-        ),
-    ]
-    await Menu.bulk_create(interface_children_menu)
-    LOGGER.info(f"创建[接口管理]目录及子菜单成功")
-
     # API 自动化菜单配置
     api_parent_menu = await menu_crud.create_menu(
         MenuCreate(
             menu_type=MenuType.CATALOG,
             name="API 自动化",
             path="/autotest",
-            order=4,
+            order=5,
             parent_id=0,
             icon="gravity-ui:rocket",
             is_hidden=False,
@@ -486,7 +504,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="WEB 自动化",
             path="/web-autotest",
-            order=5,
+            order=6,
             parent_id=0,
             icon="gravity-ui:display",
             is_hidden=False,
@@ -518,7 +536,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="APP 自动化",
             path="/app-autotest",
-            order=6,
+            order=7,
             parent_id=0,
             icon="gravity-ui:smartphone",
             is_hidden=False,
@@ -550,7 +568,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="性能测试",
             path="/performance",
-            order=7,
+            order=8,
             parent_id=0,
             icon="gravity-ui:tachometer",
             is_hidden=False,
@@ -667,7 +685,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="任务管理",
             path="/task",
-            order=8,
+            order=9,
             parent_id=0,
             icon="gravity-ui:alarm",
             is_hidden=False,
@@ -727,7 +745,7 @@ async def init_database_menu():
             menu_type=MenuType.CATALOG,
             name="便捷工具",
             path="/toolbox",
-            order=9,
+            order=10,
             parent_id=0,
             icon="gravity-ui:hammer",
             is_hidden=False,
@@ -740,9 +758,21 @@ async def init_database_menu():
     toolbox_children_menu = [
         Menu(
             menu_type=MenuType.MENU,
+            name="知识速查表",
+            path="knowledge",
+            order=1,
+            parent_id=toolbox_parent_menu.id,
+            icon="gravity-ui:book-open",
+            is_hidden=False,
+            component="/toolbox/knowledge",
+            keepalive=False,
+            created_user=ADMIN
+        ),
+        Menu(
+            menu_type=MenuType.MENU,
             name="Python帮助文档",
             path="pythonHelpDoc",
-            order=1,
+            order=2,
             parent_id=toolbox_parent_menu.id,
             icon="gravity-ui:logo-python",
             is_hidden=False,
@@ -754,7 +784,7 @@ async def init_database_menu():
             menu_type=MenuType.MENU,
             name="数据生成",
             path="generate",
-            order=2,
+            order=3,
             parent_id=toolbox_parent_menu.id,
             icon="tabler:image-generation",
             is_hidden=False,
@@ -766,7 +796,7 @@ async def init_database_menu():
             menu_type=MenuType.MENU,
             name="数据处理",
             path="textAnalysis",
-            order=3,
+            order=4,
             parent_id=toolbox_parent_menu.id,
             icon="gravity-ui:font-case",
             is_hidden=False,
@@ -778,7 +808,7 @@ async def init_database_menu():
             menu_type=MenuType.MENU,
             name="进制转换",
             path="baseConversion",
-            order=4,
+            order=5,
             parent_id=toolbox_parent_menu.id,
             icon="tabler:math",
             is_hidden=False,
@@ -790,7 +820,7 @@ async def init_database_menu():
             menu_type=MenuType.MENU,
             name="加密解密",
             path="encryption",
-            order=5,
+            order=6,
             parent_id=toolbox_parent_menu.id,
             icon="gravity-ui:lock",
             is_hidden=False,
@@ -800,33 +830,9 @@ async def init_database_menu():
         ),
         Menu(
             menu_type=MenuType.MENU,
-            name="数据查询",
-            path="databaseSearch",
-            order=6,
-            parent_id=toolbox_parent_menu.id,
-            icon="gravity-ui:layout-header-cells-large-letter-d",
-            is_hidden=False,
-            component="/toolbox/databaseSearch",
-            keepalive=False,
-            created_user=ADMIN
-        ),
-        Menu(
-            menu_type=MenuType.MENU,
-            name="知识手册",
-            path="knowledge",
-            order=7,
-            parent_id=toolbox_parent_menu.id,
-            icon="gravity-ui:book-open",
-            is_hidden=False,
-            component="/toolbox/knowledge",
-            keepalive=False,
-            created_user=ADMIN
-        ),
-        Menu(
-            menu_type=MenuType.MENU,
-            name="Regex解析",
+            name="Regex 解析",
             path="regexTester",
-            order=8,
+            order=7,
             parent_id=toolbox_parent_menu.id,
             icon="tabler:regex",
             is_hidden=False,
@@ -836,7 +842,19 @@ async def init_database_menu():
         ),
         Menu(
             menu_type=MenuType.MENU,
-            name="JSONPath解析",
+            name="XPath 解析",
+            path="xpathTester",
+            order=8,
+            parent_id=toolbox_parent_menu.id,
+            icon="tabler:file-type-xml",
+            is_hidden=False,
+            component="/toolbox/xpathTester",
+            keepalive=False,
+            created_user=ADMIN
+        ),
+        Menu(
+            menu_type=MenuType.MENU,
+            name="JSONPath 解析",
             path="jsonPathTester",
             order=9,
             parent_id=toolbox_parent_menu.id,
@@ -848,13 +866,13 @@ async def init_database_menu():
         ),
         Menu(
             menu_type=MenuType.MENU,
-            name="XPath解析",
-            path="xpathTester",
+            name="数据查询",
+            path="databaseSearch",
             order=10,
             parent_id=toolbox_parent_menu.id,
-            icon="tabler:file-type-xml",
+            icon="gravity-ui:layout-header-cells-large-letter-d",
             is_hidden=False,
-            component="/toolbox/xpathTester",
+            component="/toolbox/databaseSearch",
             keepalive=False,
             created_user=ADMIN
         ),
@@ -868,7 +886,7 @@ async def init_database_menu():
             menu_type=MenuType.MENU,
             name="一级菜单",
             path="/top-menu",
-            order=10,
+            order=11,
             parent_id=0,
             icon="material-symbols:featured-play-list-outline",
             is_hidden=False,
